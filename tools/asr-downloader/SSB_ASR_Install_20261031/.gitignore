@@ -1,0 +1,6 @@
+.venv/
+asr_model/
+wheelhouse/
+__pycache__/
+*.pyc
+transcripts_fresh.csv

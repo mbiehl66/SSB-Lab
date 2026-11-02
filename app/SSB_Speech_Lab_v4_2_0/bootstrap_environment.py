@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Create and maintain ONLY this release's Python environment.
+
+This file is invoked by the macOS launcher using a standalone
+Python interpreter. All pip operations are executed via the local venv's
+Python; no global, user-site, or older-release virtual environments are used.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent
+VENV = ROOT / '.venv'
+VENV_PYTHON = VENV / 'bin' / 'python'
+STATE = ROOT / '.setup-status.json'
+CORE_REQ = ROOT / 'requirements-core.txt'
+NEURAL_REQ = ROOT / 'requirements-neural.txt'
+MIN_VERSION = (3, 10)
+MAX_VERSION_EXCLUSIVE = (3, 14)
+
+
+def run(*args: str) -> None:
+    subprocess.run([str(item) for item in args], cwd=ROOT, check=True)
+
+
+def python_is_local() -> bool:
+    if not VENV_PYTHON.is_file():
+        return False
+    code = ('import sys,pathlib; '
+            'assert (3,10) <= sys.version_info[:2] < (3,14); '
+            'print(pathlib.Path(sys.prefix).resolve())')
+    try:
+        proc = subprocess.run([str(VENV_PYTHON), '-c', code], check=True,
+                              capture_output=True, text=True, timeout=15)
+        return Path(proc.stdout.strip()) == VENV.resolve()
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def verify(package_names: tuple[str, ...]) -> bool:
+    code = ('import importlib.util,sys; '
+            'sys.exit(0 if all(importlib.util.find_spec(x) '
+            'for x in '+repr(package_names)+') else 1)')
+    try:
+        return subprocess.run([str(VENV_PYTHON), '-c', code],
+                              stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=20).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def load_state() -> dict:
+    try:
+        obj = json.loads(STATE.read_text(encoding='utf-8'))
+        return obj if isinstance(obj, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(state: dict) -> None:
+    tmp = STATE.with_suffix('.json.tmp')
+    tmp.write_text(json.dumps(state, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+    tmp.replace(STATE)
+
+
+def fingerprint(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def ensure_venv() -> bool:
+    if python_is_local():
+        return False
+    if VENV.exists():
+        # Never overwrite an unknown existing environment or follow symlinks.
+        raise RuntimeError(f'{VENV} exists but is not a usable local virtual environment. '
+                           'Rename that folder and retry; nothing was deleted.')
+    if not MIN_VERSION <= sys.version_info[:2] < MAX_VERSION_EXCLUSIVE:
+        raise RuntimeError('Python 3.10–3.13 is required; Python 3.12 is recommended. '
+                           f'Found {sys.version.split()[0]}.')
+    print(f'Creating isolated Python environment: {VENV}', flush=True)
+    run(sys.executable, '-m', 'venv', str(VENV))
+    if not python_is_local():
+        raise RuntimeError('The newly created environment could not be validated.')
+    return True
+
+
+def install_requirements(filename: Path) -> None:
+    # pip can ONLY run in this app's own verified virtual environment.
+    if not python_is_local():
+        raise RuntimeError('Refusing to install outside the application environment')
+    print(f'Installing {filename.name} into local .venv ...', flush=True)
+    run(VENV_PYTHON, '-m', 'pip', 'install', '--disable-pip-version-check', '-r', filename)
+
+
+def install_neural() -> list[str]:
+    """Independently install both neural engines; report failures accurately."""
+    errors = []
+    if not python_is_local():
+        raise RuntimeError('Refusing to install outside the application environment')
+    # Platform-specific pyrnnoise requirements for this release.
+    # macOS <=25 -> 0.4.2, macOS >=26 -> 0.4.5.
+    if sys.platform == 'darwin':
+        mac_version = __import__('platform').mac_ver()[0]
+        try:
+            major = int(mac_version.split('.')[0])
+        except (ValueError, IndexError):
+            major = 0
+        rn_pkg = 'pyrnnoise==0.4.5' if major >= 26 else 'pyrnnoise==0.4.2'
+    else:
+        rn_pkg = 'pyrnnoise>=0.4.2,<0.5'
+    for label, package, module in [('DPDFNet-2', 'dpdfnet', 'dpdfnet'),
+                                   ('RNNoise pretrained', rn_pkg, 'pyrnnoise'),
+                                   ('Optional WebRTC VAD', 'webrtcvad-wheels>=2.0,<3', 'webrtcvad')]:
+        if verify((module,)):
+            print(f'{label}: installed in local environment', flush=True)
+            continue
+        try:
+            run(VENV_PYTHON, '-m', 'pip', 'install', '--disable-pip-version-check', package)
+            if not verify((module,)):
+                raise RuntimeError('installed distribution does not expose expected module')
+        except (subprocess.CalledProcessError, RuntimeError) as exc:
+            errors.append(f'{label}: {exc}')
+    # Model download is a separate operation: a missing network connection
+    # should not disable conventional processing, RNNoise, or local VAD.
+    if verify(('dpdfnet',)):
+        try:
+            run(VENV_PYTHON, '-c',
+                'import dpdfnet; dpdfnet.download("dpdfnet2_8khz")')
+        except subprocess.CalledProcessError as exc:
+            errors.append(f'DPDFNet-2 8 kHz weights: {exc}')
+    return errors
+
+
+def setup(mode: str) -> int:
+    ensure_venv()
+    state = load_state()
+    py_id = subprocess.check_output(
+        [str(VENV_PYTHON), '-c', 'import sys; print(sys.version)'], text=True).strip()
+    core_hash = fingerprint(CORE_REQ)
+    if (state.get('core_sha256') != core_hash or state.get('python') != py_id
+            or not verify(('numpy', 'scipy', 'soundfile', 'torch', 'sounddevice'))):
+        install_requirements(CORE_REQ)
+        if not verify(('numpy', 'scipy', 'soundfile', 'torch', 'sounddevice')):
+            raise RuntimeError('Core dependencies did not pass import checks')
+        state['core_sha256'] = core_hash
+        state['python'] = py_id
+        # Core installation can change the dependency graph; reassess engines.
+        state.pop('neural_attempt_sha256', None)
+        save_state(state)
+    neural_hash = fingerprint(NEURAL_REQ) + ':' + core_hash + ':' + py_id
+    if mode == 'neural' or state.get('neural_attempt_sha256') != neural_hash:
+        errors = install_neural()
+        state['neural_attempt_sha256'] = neural_hash
+        state['neural_errors'] = errors
+        save_state(state)
+    else:
+        errors = state.get('neural_errors', [])
+    print(f'Using this release\'s Python: {VENV_PYTHON}', flush=True)
+    if errors:
+        print('WARNING: some optional audio/VAD components are unavailable:', flush=True)
+        for error in errors:
+            print('  - ' + error, flush=True)
+        print('Conventional DSP and the included CNN-GRU VAD remain available.\n'
+              'To retry neural installation, run ./Update_or_Run_v4_2.command --retry-neural in Terminal.',
+              flush=True)
+    return 0 if (not errors or mode != 'neural') else 2
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description='Setup isolated SSB Speech Lab v4.2.0 environment')
+    parser.add_argument('--mode', choices=['launch', 'neural'], default='launch')
+    args = parser.parse_args()
+    if not (MIN_VERSION <= sys.version_info[:2] < MAX_VERSION_EXCLUSIVE):
+        print('ERROR: Python 3.10–3.13 required (3.12 preferred).', file=sys.stderr)
+        return 1
+    try:
+        return setup(args.mode)
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
+        print(f'ERROR: Environment setup failed: {exc}', file=sys.stderr)
+        print('Check internet access, free disk space, and Python availability. '
+              'No older installation was modified.', file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

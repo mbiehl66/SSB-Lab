@@ -1,0 +1,24 @@
+{
+  "source_archive": "DPDF_ASR_Evaluation_20261031(1).zip/asr_results/model_files.json",
+  "repository": "Systran/faster-whisper-base.en",
+  "revision": "fad79c08a643e3aa623adfae1c1861e50438482d",
+  "sha256": {
+    "vocabulary.txt": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf",
+    "config.json": "f3bc3821e9fc76a27bae538e11ae5b677dcdd352b4600429ce7951d398569aeb",
+    "model.bin": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "tokenizer.json": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df"
+  },
+  "asr_configuration": {
+    "device": "cpu",
+    "compute_type": "int8",
+    "cpu_threads": 4,
+    "language": "en",
+    "beam_size": 5,
+    "temperature": 0,
+    "condition_on_previous_text": false,
+    "vad_filter": false,
+    "audio_resample_to_hz": 16000,
+    "audio_resampler": "scipy.signal.resample_poly",
+    "gain_normalization": false
+  }
+}

@@ -1,0 +1,22 @@
+# Local environments and downloaded models
+.venv/
+**/.venv/
+**/asr_model/
+**/models/*.bin
+*.pt
+*.pth
+**/wheelhouse/
+**/__pycache__/
+*.py[cod]
+
+# Local audio, corpora, and experiment outputs
+*.wav
+*.flac
+*.opus
+*.mp3
+*.m4a
+*.tar
+*.tar.gz
+*.zip
+**/results/
+**/outputs/
