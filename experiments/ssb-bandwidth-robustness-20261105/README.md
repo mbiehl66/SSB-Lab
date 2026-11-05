@@ -1,3 +1,5 @@
+> **Update 5 November 2026:** The DPDFNet-2/Faster-Whisper WER evaluation has now been executed, including a frozen 2.7 kHz development selection and independent-speaker validation across four SSB bandwidths. See [WER_FINAL_REPORT_20261105.md](WER_FINAL_REPORT_20261105.md) and the accompanying WER CSV files. The material below documents the preceding acoustic-only stage, not the latest conclusions.
+
 # SSB Bandwidth Experiment — 2026-11-05
 
 **Completed:** 4 SSB-bandwidth input generation (2.1/2.4/2.7/3.0 kHz), strict speech-free noise controls, 720 conventional-filter acoustic observations, 7 passing automated checks, offline A/B listening preview. **Not completed:** DPDFNet-2 and Faster-Whisper WER evaluation (Python 3.12 native dependencies unavailable in current Python 3.13 execution environment).
