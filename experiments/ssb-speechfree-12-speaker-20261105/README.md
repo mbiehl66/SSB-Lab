@@ -4,7 +4,7 @@
 
 ## Setup
 
-Use the same application conventional filtering implementation (`broadband_chain.py`), plus Python, NumPy, SciPy, SoundFile, dpdfnet 0.6.0, ONNX Runtime, Faster-Whisper 1.2.1, and pandas. The project contains the offline DPDFNet-2 8 kHz model and Faster Whisper model. The source LibriSpeech `dev-clean.tar.gz` and the model binaries are external to the Git repository.
+Use the same application conventional filtering implementation (`broadband_chain.py`), plus Python, NumPy, SciPy, SoundFile, dpdfnet 0.6.0, ONNX Runtime, Faster-Whisper 1.2.1, and pandas. The project contains the offline DPDFNet-2 8 kHz model and Faster Whisper model. The source LibriSpeech `dev-clean.tar.gz` and the model binaries are external to the Git repository and this ZIP. `deps/` contains the exact measured offline CF and DPDF scripts.
 
 Generate all target/warm-up source utterances from `dev-clean.tar.gz`, which the user has already supplied:
 
