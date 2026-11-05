@@ -1,0 +1,13 @@
+snr_db,method,noise_family,n_speakers,n_conditions,reference_words,errors,wer_pct,ci95_low_pp,ci95_high_pp
+-5.0,raw,both,12,24,824,870,105.583,,
+-5.0,direct20,both,12,24,824,689,83.617,,
+-5.0,light20,both,12,24,824,717,87.015,,
+-5.0,light20-minus-direct20,both,12,24,824,28,3.398,-1.16,9.826
+0.0,raw,both,12,24,824,633,76.82,,
+0.0,direct20,both,12,24,824,485,58.859,,
+0.0,light20,both,12,24,824,542,65.777,,
+0.0,light20-minus-direct20,both,12,24,824,57,6.917,1.794,12.169
+5.0,raw,both,12,24,824,289,35.073,,
+5.0,direct20,both,12,24,824,251,30.461,,
+5.0,light20,both,12,24,824,285,34.587,,
+5.0,light20-minus-direct20,both,12,24,824,34,4.126,-0.12,9.36
