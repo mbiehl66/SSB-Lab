@@ -41,3 +41,22 @@ Freeze a compact set of CF presets (0/0/0; 0/5/35; 0/10/45; 5/15/25; optionally 
 ## Reproduction
 
 The reproducible mixture generator is in [datasets/single-speaker-ssb-gaussian-20261105](../../datasets/single-speaker-ssb-gaussian-20261105). Model/ASR assets remain external to Git. The project conversation contains the complete experiment and listening archives, including the exact `run_joint.py` and `run.log` used to obtain scores. Git `summary.csv` contains the numerical score table; original source WAV/FLAC assets are not in GitHub.
+
+## Speaker-disjoint validation (four additional dev-clean speakers)
+
+Frozen per-SNR hybrid combinations were selected on speakers 174/2078 **before** running four independent speakers 84, 251, 1462 and 6319. Each SNR has 183 reference words across these four voices. The direct-DPDF 20 dB and 25 dB ceilings were also prespecified as fixed reference alternatives; these are not a tuned per-SNR winner. The additional low-mask/high-spectral `0/10/45 + DPDF cap20` hypothesis was prespecified at −5, 0 and +5 dB, but it did not show a consistent advantage.
+
+| SNR | Unfiltered WER | Direct DPDF cap20 | Direct DPDF cap25 | Frozen hybrid W/M/S, cap | Frozen hybrid WER |
+|---:|---:|---:|---:|---|---:|
+| −10 | 100.00% | 99.45% | 97.27% | 0/5/35, 25 | 104.92% |
+| −7.5 | 100.00% | 86.34% | 87.43% | 5/15/25, 20 | 96.17% |
+| −5 | 99.45% | 83.61% | 86.34% | 5/15/25, 20 | 83.06% |
+| −2.5 | 92.90% | 71.04% | 65.57% | 0/5/35, 25 | 75.96% |
+| 0 | 69.95% | 55.19% | 54.10% | 5/15/25, 20 | 56.83% |
+| +2.5 | 62.30% | 46.45% | 44.81% | 5/15/25, 20 | 45.90% |
+| +5 | 49.73% | 33.33% | 33.33% | 5/15/25, 25 | 38.80% |
+| +10 | 21.86% | 17.49% | 15.85% | 5/15/25, 25 | 20.22% |
+
+**Decision after independent validation:** Do not make CF→DPDF mandatory. The CF hybrid's apparent development-set advantage fails to transfer at seven of eight SNRs; the −5 dB advantage is just one fewer word error in 183. Continue using direct DPDF as a baseline and investigate CF as an SNR/comfort-conditional option under perceptual tests and a substantially larger test set. These four speakers are still not a production-quality held-out `test-clean` evaluation.
+
+Files: `confirmation.csv` (all 216 individual inference/ASR outputs with transcripts), `confirmation_summary.csv` (pooled WER, SI-SDR), and `INDEPENDENT_SPEAKERS.md` under the dataset directory.
