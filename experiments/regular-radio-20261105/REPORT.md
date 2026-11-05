@@ -1,3 +1,5 @@
+> **INVALIDATED FOR BACKGROUND-NOISE BENCHMARKING (2026-11-05):** User inspection of the listening samples revealed an interfering voice in the supposed regular-radio noise source. The noise-generator code used an unverified segment from a French radio QSO. Accordingly, all WER interpretations and per-SNR filter rankings below are withdrawn for the intended single-speaker-plus-noise task; data remain for audit only. See [ERRATUM_SPEECH_CONTAMINATION.md](ERRATUM_SPEECH_CONTAMINATION.md).
+
 # SSB Speech Lab — Regular HF radio noise: conventional→DPDF optimization pilot
 
 **Date:** 5 November 2026. **Status:** completed exploratory, small-sample evaluation; **not** an independently established production preset. This project contains actual measured ASR outputs, including raw/unfiltered WER. The earlier experiments with solar/furnace noise are excluded, as is RNNoise.
