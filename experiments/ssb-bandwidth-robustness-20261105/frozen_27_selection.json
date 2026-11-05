@@ -1,0 +1,46 @@
+{
+  "selected_on": "development only, bandwidth 2.7 kHz",
+  "high_snr_max_added_wer_pp": 2,
+  "selection": {
+    "-10.0": {
+      "profile": "L01045",
+      "method": "dpdf",
+      "cap_db": 25
+    },
+    "-7.5": {
+      "profile": "L01045",
+      "method": "dpdf",
+      "cap_db": 20
+    },
+    "-5.0": {
+      "profile": "L51525",
+      "method": "dpdf",
+      "cap_db": 25
+    },
+    "-2.5": {
+      "profile": "000",
+      "method": "dpdf",
+      "cap_db": 20
+    },
+    "0.0": {
+      "profile": "L51525",
+      "method": "dpdf",
+      "cap_db": 20
+    },
+    "2.5": {
+      "profile": "L51525",
+      "method": "dpdf",
+      "cap_db": null
+    },
+    "5.0": {
+      "profile": "L51525",
+      "method": "dpdf",
+      "cap_db": 25
+    },
+    "10.0": {
+      "profile": "STRONG53065",
+      "method": "dpdf",
+      "cap_db": null
+    }
+  }
+}
