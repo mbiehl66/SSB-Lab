@@ -1,3 +1,5 @@
+> **Update 5 November 2026:** The DPDFNet-2/Faster-Whisper WER evaluation has now been executed, including a frozen 2.7 kHz development selection and independent-speaker validation across four SSB bandwidths. See [WER_FINAL_REPORT_20261105.md](WER_FINAL_REPORT_20261105.md) and the accompanying WER CSV files. The material below documents the preceding acoustic-only stage, not the latest conclusions.
+
 # SSB Speech Lab — 2.7 kHz optimization and bandwidth robustness
 
 **Experiment date:** 5 November 2026.  **Status:** input generation and conventional-filter acoustic screening completed; DPDFNet-2/ASR WER evaluation prepared but **not executed in this runtime**. This is not a production-preset selection.
