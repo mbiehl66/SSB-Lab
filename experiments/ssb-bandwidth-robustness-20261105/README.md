@@ -6,7 +6,7 @@ Read [`REPORT.md`](REPORT.md) before interpreting any results. It separates meas
 
 Files:
 
-- `dataset/manifest.json`, `dataset/audio/`: matched source inputs: 192 conditions × clean/noise/raw = 576 FLACs. `dataset/_corpus` contains original LibriSpeech chapter copies used to rebuild these and is not required for evaluation; original corpus is CC BY 4.0.
+- `dataset/manifest.json`, `dataset/audio/`: matched source inputs: 192 conditions × clean/noise/raw = 576 FLACs. Original LibriSpeech source chapters are not bundled; the dataset can be regenerated from the separately supplied `dev-clean.tar.gz`. The upstream corpus is CC BY 4.0.
 - `build_bandwidth_dataset.py`: regenerate mixtures from dev-clean tar.gz or extracted chapters and verify target SNRs.
 - `measure_cf.py`: reproduce objective conventional-filter metrics using `broadband_chain.py` from SSB Speech Lab v4.2.0.
 - `cf_acoustic_all.csv`: 720 individual measured rows (not WER).
