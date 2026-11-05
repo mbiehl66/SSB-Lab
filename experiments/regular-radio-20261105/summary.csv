@@ -1,0 +1,86 @@
+cohort,snr_db,variant,n_speakers,reference_words,errors,wer_pct,mean_si_sdr_db
+development,-10,Unfiltered mixture,3,130,149,114.615,-11.321
+development,-10,Receiver front-end,3,130,136,104.615,-11.674
+development,-10,W05/T15/S25 only,3,130,127,97.692,-12.18
+development,-10,Front → DPDF,3,130,129,99.231,-12.886
+development,-10,W05/T15/S25 → DPDF,3,130,128,98.462,-13.568
+development,-10,Front → DPDF cap20,3,130,142,109.231,-12.862
+development,-10,W05/T15/S25 → DPDF cap20,3,130,155,119.231,-13.523
+development,-10,Unfiltered → DPDF,3,130,126,96.923,-12.111
+development,-10,Unfiltered → DPDF cap20,3,130,130,100.0,-12.095
+development,-5,Unfiltered mixture,3,130,130,100.0,-6.278
+development,-5,Receiver front-end,3,130,148,113.846,-6.643
+development,-5,W05/T15/S25 only,3,130,130,100.0,-6.937
+development,-5,Front → DPDF,3,130,122,93.846,-5.097
+development,-5,W05/T15/S25 → DPDF,3,130,122,93.846,-5.244
+development,-5,Front → DPDF cap20,3,130,120,92.308,-5.122
+development,-5,W05/T15/S25 → DPDF cap20,3,130,120,92.308,-5.273
+development,-5,Unfiltered → DPDF,3,130,118,90.769,-3.623
+development,-5,Unfiltered → DPDF cap20,3,130,109,83.846,-3.683
+development,0,Unfiltered mixture,3,130,101,77.692,-1.255
+development,0,Receiver front-end,3,130,128,98.462,-1.654
+development,0,W05/T15/S25 only,3,130,128,98.462,-1.792
+development,0,Front → DPDF,3,130,107,82.308,3.03
+development,0,W05/T15/S25 → DPDF,3,130,109,83.846,2.998
+development,0,Front → DPDF cap20,3,130,107,82.308,2.959
+development,0,W05/T15/S25 → DPDF cap20,3,130,110,84.615,2.924
+development,0,Unfiltered → DPDF,3,130,85,65.385,4.526
+development,0,Unfiltered → DPDF cap20,3,130,97,74.615,4.444
+development,5,Unfiltered mixture,3,130,58,44.615,3.759
+development,5,Receiver front-end,3,130,95,73.077,3.238
+development,5,W05/T15/S25 only,3,130,92,70.769,3.198
+development,5,Front → DPDF,3,130,75,57.692,8.489
+development,5,W05/T15/S25 → DPDF,3,130,74,56.923,8.247
+development,5,Front → DPDF cap20,3,130,81,62.308,8.432
+development,5,Unfiltered → DPDF,3,130,54,41.538,9.693
+development,5,Unfiltered → DPDF cap20,3,130,60,46.154,9.613
+development,10,Unfiltered mixture,3,130,23,17.692,8.766
+development,10,Receiver front-end,3,130,52,40.0,7.795
+development,10,W05/T15/S25 only,3,130,60,46.154,7.742
+development,10,Unfiltered → DPDF,3,130,22,16.923,14.348
+development,10,Unfiltered → DPDF cap20,3,130,23,17.692,14.311
+heldout_speakers,-10,Unfiltered mixture,2,86,85,98.837,-10.446
+heldout_speakers,-10,Receiver front-end,2,86,85,98.837,-10.538
+heldout_speakers,-10,W05/T15/S25 only,2,86,84,97.674,-10.986
+heldout_speakers,-10,Front → DPDF,2,86,84,97.674,-11.477
+heldout_speakers,-10,W05/T15/S25 → DPDF,2,86,84,97.674,-11.918
+heldout_speakers,-10,Front → DPDF cap20,2,86,84,97.674,-11.454
+heldout_speakers,-10,W05/T15/S25 → DPDF cap20,2,86,85,98.837,-11.895
+heldout_speakers,-10,Unfiltered → DPDF,2,86,81,94.186,-9.913
+heldout_speakers,-10,Unfiltered → DPDF cap20,2,86,83,96.512,-9.896
+heldout_speakers,-5,Unfiltered mixture,2,86,84,97.674,-5.401
+heldout_speakers,-5,Receiver front-end,2,86,86,100.0,-5.502
+heldout_speakers,-5,W05/T15/S25 only,2,86,86,100.0,-5.723
+heldout_speakers,-5,Front → DPDF,2,86,63,73.256,-2.284
+heldout_speakers,-5,W05/T15/S25 → DPDF,2,86,73,84.884,-2.362
+heldout_speakers,-5,Front → DPDF cap20,2,86,85,98.837,-2.341
+heldout_speakers,-5,W05/T15/S25 → DPDF cap20,2,86,81,94.186,-2.421
+heldout_speakers,-5,Unfiltered → DPDF,2,86,79,91.86,0.135
+heldout_speakers,-5,Unfiltered → DPDF cap20,2,86,59,68.605,0.001
+heldout_speakers,0,Unfiltered mixture,2,86,41,47.674,-0.376
+heldout_speakers,0,Receiver front-end,2,86,82,95.349,-0.504
+heldout_speakers,0,W05/T15/S25 only,2,86,78,90.698,-0.559
+heldout_speakers,0,Front → DPDF,2,86,32,37.209,5.077
+heldout_speakers,0,W05/T15/S25 → DPDF,2,86,39,45.349,4.915
+heldout_speakers,0,Front → DPDF cap20,2,86,39,45.349,4.994
+heldout_speakers,0,W05/T15/S25 → DPDF cap20,2,86,40,46.512,4.835
+heldout_speakers,0,Unfiltered → DPDF,2,86,19,22.093,6.156
+heldout_speakers,0,Unfiltered → DPDF cap20,2,86,27,31.395,6.053
+heldout_speakers,5,Unfiltered mixture,2,86,6,6.977,4.638
+heldout_speakers,5,Receiver front-end,2,86,10,11.628,4.268
+heldout_speakers,5,W05/T15/S25 only,2,86,11,12.791,4.297
+heldout_speakers,5,Front → DPDF,2,86,14,16.279,8.85
+heldout_speakers,5,W05/T15/S25 → DPDF,2,86,15,17.442,8.535
+heldout_speakers,5,Front → DPDF cap20,2,86,20,23.256,8.8
+heldout_speakers,5,W05/T15/S25 → DPDF cap20,2,86,16,18.605,8.491
+heldout_speakers,5,Unfiltered → DPDF,2,86,8,9.302,10.249
+heldout_speakers,5,Unfiltered → DPDF cap20,2,86,5,5.814,10.191
+heldout_speakers,10,Unfiltered mixture,2,86,3,3.488,9.646
+heldout_speakers,10,Receiver front-end,2,86,6,6.977,8.737
+heldout_speakers,10,W05/T15/S25 only,2,86,5,5.814,8.72
+heldout_speakers,10,Front → DPDF,2,86,6,6.977,12.741
+heldout_speakers,10,W05/T15/S25 → DPDF,2,86,7,8.14,12.044
+heldout_speakers,10,Front → DPDF cap20,2,86,4,4.651,12.718
+heldout_speakers,10,W05/T15/S25 → DPDF cap20,2,86,5,5.814,12.025
+heldout_speakers,10,Unfiltered → DPDF,2,86,4,4.651,15.056
+heldout_speakers,10,Unfiltered → DPDF cap20,2,86,4,4.651,15.016
