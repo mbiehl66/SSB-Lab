@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-05",
+  "source_file": "ScreenRecording_11-05-2026 23-37-48_1.mov",
+  "source_sha256": "51b4cfbc562ca8ba12bcca792d7994b08e16ac6c7de5c95f430044214d3da963",
+  "source_duration_seconds": 89.8598,
+  "audio_in_file": {
+    "codec": "AAC",
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "channels_identical_after_decoding": true
+  },
+  "output_audio": {
+    "sample_rate_hz": 16000,
+    "channels": 1,
+    "format": "FLAC PCM16",
+    "processing": "decode AAC, resample to 16 kHz; no additional bandpass, blanking or gain normalisation"
+  },
+  "source_periods": [
+    {
+      "id": "noise_A",
+      "start_seconds": 2,
+      "end_seconds": 28,
+      "provisional_type": "noise-only candidate; requires human ear approval",
+      "sha256_flac": "911e8f02342872f87c422ff38553b8023d438b2228af46f58e7b988979e7848b"
+    },
+    {
+      "id": "speech",
+      "start_seconds": 30,
+      "end_seconds": 67,
+      "provisional_type": "actual speech mixed with receiver hiss; ground truth transcript unknown",
+      "sha256_unprocessed_flac": "dfca227c8d2ce2405b1f38182808b8d40a85399fd0ad6dbebc49edc828066af2"
+    },
+    {
+      "id": "noise_B",
+      "start_seconds": 68,
+      "end_seconds": 87,
+      "provisional_type": "noise-only candidate; requires human ear approval",
+      "sha256_flac": "6ed4c66646c309d62573b622e257de4585d57e5e864a5ca655af9ea3467150b5"
+    }
+  ],
+  "postprocess_details": {
+    "model": "dpdfnet2_8khz",
+    "sample_rate_hz": 8000,
+    "experimental_postmodel_floor_db": 20,
+    "delay_samples_at_16k": 640,
+    "cf_profiles": [
+      {
+        "wiener": 0,
+        "mask": 10,
+        "spectral": 45
+      },
+      {
+        "wiener": 5,
+        "mask": 30,
+        "spectral": 65
+      }
+    ],
+    "cf_order": [
+      "multi",
+      "mask",
+      "spectral"
+    ]
+  },
+  "source_labeled_for_wER": false,
+  "binary_in_github": false
+}
