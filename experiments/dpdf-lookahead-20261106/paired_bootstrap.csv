@@ -1,0 +1,17 @@
+detector_variant,snr_db,path,delta_wer_pp,ci95_low_pp,ci95_high_pp,margin_5pp_point_estimate_pass,margin_5pp_upper_ci_pass,num_independent_speakers
+revised_rearm_0.8db,-5.0,look100_floor0,2.823,-6.148,10.0,True,False,4
+revised_rearm_0.8db,-5.0,look150_floor0,-0.403,-5.738,7.031,True,False,4
+revised_rearm_0.8db,-5.0,look60_floor0,6.452,2.326,10.484,False,False,4
+revised_rearm_0.8db,0.0,look100_floor0,-3.226,-6.504,-0.806,True,True,4
+revised_rearm_0.8db,0.0,look150_floor0,-1.613,-4.839,1.613,True,True,4
+revised_rearm_0.8db,0.0,look60_floor0,-5.645,-12.097,0.806,True,True,4
+strict_rearm_0.35db,-5.0,look100_floor0,4.435,0.407,7.563,True,False,4
+strict_rearm_0.35db,-5.0,look100_raw,2.419,-0.397,4.264,True,True,4
+strict_rearm_0.35db,-5.0,look150_floor0,2.823,2.049,3.333,True,True,4
+strict_rearm_0.35db,-5.0,look60_floor0,0.403,-3.101,3.846,True,True,4
+strict_rearm_0.35db,-5.0,oracle_floor0,2.419,-5.645,10.484,True,False,4
+strict_rearm_0.35db,0.0,look100_floor0,-3.226,-5.645,-0.806,True,True,4
+strict_rearm_0.35db,0.0,look100_raw,-0.403,-3.488,2.439,True,True,4
+strict_rearm_0.35db,0.0,look150_floor0,-2.016,-3.226,-0.806,True,True,4
+strict_rearm_0.35db,0.0,look60_floor0,-1.613,-3.782,0.0,True,True,4
+strict_rearm_0.35db,0.0,oracle_floor0,-5.645,-15.6,2.419,True,True,4
