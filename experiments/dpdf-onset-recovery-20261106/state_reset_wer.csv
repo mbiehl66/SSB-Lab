@@ -1,0 +1,17 @@
+speaker,fraction,onset_ms,delay_samples,first50_gain,later_gain,atten_db,errors,reference_words,wer_pct,hypothesis
+3170,0,400,640,0.026,0.916,30.02,28,30,93.333,That's a lot of sweet and tight at the end. It's a totally casual roundness. It was an expensive example for two friends in Florida.
+3170,0.25,400,640,0.021,0.916,30.02,30,30,100.0,"That's a lot of people inside the room to support the table and the garbage that's on. Anyway, we're here in such a way as two friends, including Lisa Hagg."
+3170,0.5,400,640,0.03,0.91,30.02,30,30,100.0,"That's a lot of people's privacy, which is a totally casual job, isn't it? And we're seeing such as my family, who have two friends, and a lot of them, who can help."
+3170,1.0,400,640,0.059,0.894,30.02,26,30,86.667,"The Colorado City private room is securely tabled and grounded. In addition, such as my family, there are two friends in Florida."
+3536,0,480,640,0.493,0.905,29.99,30,32,93.75,"Just to be what kind of person often finds their high at least in the front of the arms of themselves, first they remind them, and then a sudden drop that keeps their depressed face."
+3536,0.25,480,640,0.48,0.908,29.99,28,32,87.5,"Just to be what kind of person often finds the attire in the front of the shelf, perfectly mind-based, and then a sudden drop that keeps the dress safe."
+3536,0.5,480,640,0.644,0.909,29.99,32,32,100.0,"Just to be watched from the foot, I'll sometimes feel high at least in the front of the arms of the shell. But to be mindful, and then a sudden drop will keep you at the front."
+3536,1.0,480,640,0.495,0.898,29.99,31,32,96.875,"Just to be walked from the foot, I'll sometimes feel high at least in the front room to go south. But to remind them, when then a sudden drop will keep you at the front."
+3752,0,400,640,0.856,0.943,25.25,25,33,75.758,"When the mosquito ramen came to a trap, we could start at a final place with a effect there. There was a notable change in the custom of this particular viewfinder."
+3752,0.25,400,640,0.741,0.934,25.25,26,33,78.788,"In the must-be-jaw-11, in the south, we saw a sign of race with a set sail. There was a notable change in the custom of this particular viewfinder."
+3752,0.5,400,640,0.898,0.928,25.25,25,33,75.758,"In the Musketeer 11, in the dropout, we saw a sign of race with a set sail. There is a notable change in the custom of this particular viewfinder."
+3752,1.0,400,640,0.79,0.925,25.25,29,33,87.879,"In the Muscito 11, it's a beautiful star and a final place to accept their views in multiple streams its custom, its tradition of re-font."
+3853,0,340,640,0.838,0.833,30.05,17,29,58.621,"From meeting with wedding, we can describe the attendance and the days that followed were quickly full divided between her and her brother and their family while going together."
+3853,0.25,340,640,0.83,0.814,30.05,18,29,62.069,"From meeting with wedding, we can describe the same thing. And the days that followed were quickly fully divided between her and her brother, and their family, while she was in the oven."
+3853,0.5,340,640,0.843,0.8,30.05,19,29,65.517,"from meeting with wedding we can just try to say send it. And the days that followed were pretty full of vibes between her and her brother, nursing the wados, welcome together."
+3853,1.0,340,640,0.563,0.797,30.05,19,29,65.517,"from meeting with wedding we can just try to say send it. And the days that followed were pretty full of vibes between her and her brother, nursing the wardos, welcome together."
