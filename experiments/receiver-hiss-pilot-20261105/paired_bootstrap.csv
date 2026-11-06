@@ -1,0 +1,13 @@
+snr_db,comparison,delta_wer_pp,ci95_low_pp,ci95_high_pp,speakers
+-5.0,low20 - direct20,7.52,-3.91,18.12,5
+-5.0,raw - direct20,13.53,2.99,23.62,5
+-5.0,cf_low - direct20,9.77,0.0,19.84,5
+-5.0,cf_strong - direct20,8.27,-1.52,17.91,5
+0.0,low20 - direct20,6.77,-4.32,18.9,5
+0.0,raw - direct20,6.77,-2.67,15.75,5
+0.0,cf_low - direct20,9.77,-2.07,20.63,5
+0.0,cf_strong - direct20,10.53,2.0,19.69,5
+5.0,low20 - direct20,4.51,-2.29,10.29,5
+5.0,raw - direct20,0.75,-4.8,6.72,5
+5.0,cf_low - direct20,7.52,3.25,10.67,5
+5.0,cf_strong - direct20,4.51,-3.08,11.94,5
