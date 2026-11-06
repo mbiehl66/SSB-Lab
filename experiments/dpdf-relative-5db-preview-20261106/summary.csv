@@ -1,0 +1,15 @@
+dataset,snr_db,method,errors,reference_words,wer_pct,first5_errors,n_speakers
+short,-5.0,relative_10,215,248,86.694,44,4
+short,-5.0,relative_5,232,248,93.548,44,4
+short,-5.0,steady,217,248,87.5,36,4
+short,0.0,relative_10,112,248,45.161,22,4
+short,0.0,relative_5,122,248,49.194,23,4
+short,0.0,steady,124,248,50.0,25,4
+long,-5.0,raw,299,311,96.141,32,2
+long,-5.0,relative_10,286,311,91.961,28,2
+long,-5.0,relative_5,277,311,89.068,26,2
+long,-5.0,steady,291,311,93.569,33,2
+long,0.0,raw,288,311,92.605,31,2
+long,0.0,relative_10,243,311,78.135,26,2
+long,0.0,relative_5,224,311,72.026,15,2
+long,0.0,steady,222,311,71.383,16,2
