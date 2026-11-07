@@ -1,0 +1,5 @@
+numpy>=1.26
+scipy>=1.11
+soundfile>=0.13
+faster-whisper==1.2.1
+onnxruntime>=1.20
