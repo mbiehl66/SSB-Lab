@@ -1,0 +1,7 @@
+noise,snr_db,engine,n_clips,n_speakers,n_ref,S,D,I,errors,wer_percent
+clean,,dpdfnet2,1,1,29,0,0,0,0,0.0
+clean,,unprocessed,1,1,29,0,0,0,0,0.0
+solar,-5,dpdfnet2,1,1,29,4,0,1,5,17.24137931034483
+solar,-5,unprocessed,1,1,29,5,1,0,6,20.689655172413794
+solar,5,dpdfnet2,1,1,29,2,0,0,2,6.896551724137931
+solar,5,unprocessed,1,1,29,2,0,0,2,6.896551724137931
