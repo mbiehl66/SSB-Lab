@@ -1,0 +1,27 @@
+{
+  "seed": 20261106,
+  "SNR_levels": [
+    -10,
+    -5,
+    0,
+    5
+  ],
+  "noise_types": [
+    "gaussian",
+    "solar"
+  ],
+  "clips": [
+    "test_260_123286_0000",
+    "test_3729_6852_0000",
+    "test_7127_75946_0001"
+  ],
+  "dpdfnet_weights": "/mnt/data/dpdfnet2_8khz(1).onnx",
+  "whisper_model": "/mnt/data/whisper_local",
+  "word_normalization": "lowercase ASCII alphanumerics with apostrophes retained",
+  "receiver_band": "300-3100 Hz, Butterworth order 5 SOS causal",
+  "conventional_noise_suppression": "off",
+  "rnnoise_available": false,
+  "DPDF_available": true,
+  "evaluation": "filter full clip; crop after eval_start_s",
+  "rnnoise_note": "Unmodified stock model via pyrnnoise when installed; no user-tunable attack in stock public wrapper."
+}
