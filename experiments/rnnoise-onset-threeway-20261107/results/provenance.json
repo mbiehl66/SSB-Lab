@@ -1,0 +1,54 @@
+{
+  "experiment": "RNNoise threeway vs DPDF exact paired inputs",
+  "native_model": "librnnoise.so bundled in pyrnnoise-0.4.5 wheel; ctypes exact C RNNoise",
+  "engines": [
+    "rn-stock",
+    "rn-fast-rise",
+    "rn-onset-floor"
+  ],
+  "raw_dpdf_record_source": "/mnt/data/ssb_benchmark/results/per_clip_wer.csv",
+  "parameters": {
+    "vad_on": 0.65,
+    "vad_off": 0.4,
+    "minimum_rise_db": 1.5,
+    "energy_margin_db": 3.5,
+    "refractory_frames": 25,
+    "lookahead_frames": 2,
+    "future_gain_retention": 0.94,
+    "onset_floor": 0.32,
+    "floor_frames": 5,
+    "floor_low_hz": 400,
+    "floor_high_hz": 3100
+  },
+  "condition_seed": 20261106,
+  "conventional_noise_suppression": "bypass",
+  "rnnoise_native_output_alignment_ms": 20,
+  "requested_SNR_db": [
+    -10,
+    -5,
+    0,
+    5
+  ],
+  "noise": [
+    "gaussian",
+    "solar"
+  ],
+  "claims": "RN corrections are post-model STFT onset interventions, not native RNNoise attack settings",
+  "rnnoise_library_sha256": "de5120abce147a72ba343296744ae7cc0a97298e19307c7d3f01cce8c34b18ff",
+  "wheel_library": "pyrnnoise 0.4.5 supplied by user, native Xiph RNNoise weights bundled",
+  "c_model_source": "user supplied rnnoise-main(2).zip; gain change only in proposed postprocessor, not rebuilt native binary",
+  "input_audio": "SSB_LibriSpeech_FLAC_part_04.zip, 3 selected test-clean clips, and Solar noise 1a.mp4",
+  "baseline_csv": "/mnt/data/ssb_benchmark/results/per_clip_wer.csv",
+  "asr_model": "offline Whisper base.en identical to prior DPDF pilot",
+  "native_audio_output_delay_compensated_ms": 20,
+  "rn_variants": "onset-local post-model spectral corrections; stock genuine C inference",
+  "no_oracle": "onsets found from noisy audio energy and RNNoise built-in VAD; no clean onset timings used",
+  "unit_tests": "12 PASS including one real ASR regeneration of archived baseline",
+  "requested_SNR_dB": [
+    -10,
+    -5,
+    0,
+    5
+  ],
+  "sha256_verified": true
+}
