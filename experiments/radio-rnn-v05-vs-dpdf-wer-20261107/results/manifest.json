@@ -1,0 +1,26 @@
+{
+  "model_v04_sha256": "257b30c186191381a26fe1552891f9da859e518c6d72077b3ecb9e8519aaad7b",
+  "model_v05_sha256": "4a2c6d65743813b93e46dab8ec3c58650c2b4f0bbf7f2def01701e594eacb3e9",
+  "baseline_path": "/mnt/data/ssb_benchmark/results/per_clip_wer.csv",
+  "controls": "raw and unrestricted dpdfnet2 freshly re-evaluated in exact same ASR runtime",
+  "bandpass": "300-3100 Hz 5-pole Butterworth SOS causal (existing benchmark)",
+  "no_extra_CF": true,
+  "snrs": [
+    -10,
+    -5,
+    0,
+    5
+  ],
+  "noise_types": [
+    "gaussian",
+    "solar"
+  ],
+  "seed": 20261106,
+  "clips": [
+    "test_260_123286_0000",
+    "test_3729_6852_0000",
+    "test_7127_75946_0001"
+  ],
+  "rn_processing": "native checkpoint original 8kHz STFT enhancement, pure and historical 90/85% mix variants",
+  "ASR": "whisper local base.en beam=5"
+}
