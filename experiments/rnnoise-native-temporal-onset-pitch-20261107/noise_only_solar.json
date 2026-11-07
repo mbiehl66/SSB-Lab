@@ -1,0 +1,62 @@
+[
+  {
+    "noise": "solar",
+    "snr_db": -10,
+    "seconds": 25.0,
+    "false_triggers": 0,
+    "false_triggers_per_min": 0.0,
+    "stock_atten_db": 41.23121016356086,
+    "variant_atten_db": 30.72949099950661,
+    "stats": [
+      2493,
+      0,
+      2493,
+      0
+    ]
+  },
+  {
+    "noise": "solar",
+    "snr_db": -5,
+    "seconds": 25.0,
+    "false_triggers": 0,
+    "false_triggers_per_min": 0.0,
+    "stock_atten_db": 42.11270720312605,
+    "variant_atten_db": 30.732626419525914,
+    "stats": [
+      2493,
+      0,
+      2493,
+      0
+    ]
+  },
+  {
+    "noise": "solar",
+    "snr_db": 0,
+    "seconds": 25.0,
+    "false_triggers": 0,
+    "false_triggers_per_min": 0.0,
+    "stock_atten_db": 43.62229748385631,
+    "variant_atten_db": 30.741623788779627,
+    "stats": [
+      2488,
+      0,
+      2488,
+      0
+    ]
+  },
+  {
+    "noise": "solar",
+    "snr_db": 5,
+    "seconds": 25.0,
+    "false_triggers": 0,
+    "false_triggers_per_min": 0.0,
+    "stock_atten_db": 42.313918150911846,
+    "variant_atten_db": 30.773109747561836,
+    "stats": [
+      2486,
+      0,
+      2486,
+      0
+    ]
+  }
+]
