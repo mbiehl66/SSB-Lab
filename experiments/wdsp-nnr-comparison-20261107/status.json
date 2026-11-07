@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-07",
+  "status": "smoke_only_not_model_ranking",
+  "n_reference_words": 29,
+  "n_speakers": 1,
+  "n_utterances": 1,
+  "noise_source": "Solar noise 1a.mp4, not independently verified speech-free",
+  "available_engines": [
+    "unprocessed",
+    "dpdfnet2"
+  ],
+  "unmeasured_engines": [
+    "wdsp_standard",
+    "wdsp_premium",
+    "rnnoise"
+  ],
+  "unit_tests_passed": 6,
+  "model_ids": {
+    "dpdf": "user supplied dpdfnet2_8khz(1).onnx",
+    "asr": "offline whisper base.en checkpoint"
+  },
+  "algorithmic_latency_verified_wdsp": false
+}
