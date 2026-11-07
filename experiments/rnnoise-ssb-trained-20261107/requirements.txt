@@ -1,0 +1,7 @@
+numpy
+scipy
+soundfile
+torch
+faster-whisper==1.2.1
+dpdfnet==0.6.0
+onnxruntime
