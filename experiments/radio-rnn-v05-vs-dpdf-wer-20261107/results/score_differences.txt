@@ -1,0 +1,4 @@
+radio_v04_90: DPDF lower errors in 23/24 cases, equal 0, Radio lower 1, median excess errors 30.0, range -83..236
+radio_v05_pure: DPDF lower errors in 23/24 cases, equal 0, Radio lower 1, median excess errors 52.5, range -82..341
+radio_v05_90: DPDF lower errors in 23/24 cases, equal 0, Radio lower 1, median excess errors 47.5, range -84..331
+radio_v05_85: DPDF lower errors in 23/24 cases, equal 0, Radio lower 1, median excess errors 39.5, range -34..288
