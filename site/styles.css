@@ -53,3 +53,14 @@
 #listen .article-copy,#interface .article-copy{margin-bottom:35px}
 #outlook .article-copy h3{margin-top:30px}
 @media(max-width:760px){.article-section{padding:64px 0}.article-copy p{font-size:1.01rem;line-height:1.78}.research-figure{padding:9px;margin:27px 0 35px}.science-hero{padding:59px 0}.science-hero h1{font-size:clamp(2.7rem,9vw,4.5rem)}.science-abstract p{font-size:1.01rem}.research-pipeline span{display:none}.research-pipeline div{flex:1 1 145px}}
+
+
+/* Scientific model-mechanism expansion: retain readable prose and figure spacing */
+#methods .article-copy{max-width:880px}
+#methods .article-copy h3{margin-top:42px;margin-bottom:16px}
+#methods .article-copy p{font-size:1.055rem;line-height:1.87;margin-bottom:20px}
+#methods .article-copy p code{font-family:var(--mono);font-size:.91em;white-space:normal;word-break:break-word}
+#methods .source-note{max-width:900px;margin-top:-13px!important;margin-bottom:37px!important}
+#methods .source-note a{white-space:normal}
+#methods .research-figure{margin-top:29px;margin-bottom:34px}
+@media(max-width:760px){#methods .article-copy p{font-size:1rem;line-height:1.78}#methods .article-copy h3{margin-top:30px}}
