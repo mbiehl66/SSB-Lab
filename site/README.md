@@ -4,13 +4,13 @@ This is a static research exhibit summarizing the SSB Speech Lab project through
 
 ## Open the downloadable edition
 
-Unzip the package and open `index.html` in a modern desktop browser. It has no remote JavaScript or CSS dependencies. If the browser restricts local-media playback from `file://`, start a local web server in this directory with:
+Unzip the package. **Serve the folder over HTTP for synchronized audio playback.** The page has no external JavaScript or CSS dependencies. Modern browsers restrict Web Audio media decoding when opened directly with `file://`; start a local server in this directory with:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Then open `http://127.0.0.1:8000/`. The audio controls play all matched tracks simultaneously and allow switching at their current time; the active track is the only one audible. Small MP4 decode/seek differences across browser implementations mean switching is designed for perceptually aligned comparison, not a laboratory sample-accurate null test. The raw-level view is the default; optional level-matching attenuates all paths to the quietest track's full-clip RMS.
+Then open `http://127.0.0.1:8000/`. The Web Audio player decodes the MP4/AAC files, starts all tracks on **one shared audio clock**, and crossfades the gains when you switch. Unlike independent HTML audio players, switching does not restart or seek any track. The source pair may have original encoder/delay offsets; therefore this is still a perceptual demonstration, not a formally verified sample-accurate null test. The raw-level view is the default; optional level-matching attenuates all paths to the quietest track's full-clip RMS.
 
 ## Data provenance, audio and video caveats
 
