@@ -25,3 +25,7 @@ Required uploaded experimental assets: `OpenHPSDR-wdsp-master.zip`, `SSB_LibriSp
 - `results/pooled.csv`: pooled micro WER by model/SNR.
 
 **Do not change the live SSB Speech Lab application based solely on this small experiment.**
+
+## Reproducibility of the independent-seed check
+
+`run_compare.py --variant confirm --snrs 0 --jobs 3` evaluates a newly generated Gaussian noise waveform for each of the same three speakers. The independent-seed results are stored in `results/confirmation_0db.csv`, with separate pooled summary. `decoder_diagnostic.py` evaluates raw speech across five SNRs using beam sizes 1 and 5 while holding every other recognizer parameter constant. It creates `decoder_diagnostic.json`.
