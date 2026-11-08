@@ -42,3 +42,6 @@ Check the license terms for each third-party model, library, dataset, and bundle
 ## Current evaluation standard (effective 8 November 2026)
 
 See [`docs/ASR_EVALUATION_PROTOCOL.md`](docs/ASR_EVALUATION_PROTOCOL.md): use **Whisper beam=2** as the default, with **8 held-out clips per SNR/noise/QSB bucket** and a headline pooled WER after dropping the **one highest-WER clip** (7 retained). Preserve all-eight and common-exclusion paired comparisons alongside the trimmed headline; beam=3 is an optional separately labelled sensitivity check.
+
+
+- `experiments/rnnoise-full384-20261108/BPTT20_CORRECTION.md` — corrected full 20-second backpropagation of the 2.88M-parameter RNNoise-topology network, with matched 5-second comparison, gradient diagnostics and training/provenance constraints. Experimental 8 kHz feature representation; **not** native Xiph RNNoise.
