@@ -16,3 +16,40 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.button:hover{transform:none}}
 
 .screenshot-thumbs{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:25px}.screenshot-thumbs figure{margin:0;border:1px solid #cad9d1;border-radius:9px;background:#fff;overflow:hidden}.screenshot-thumbs img{width:100%;height:205px;object-fit:cover;object-position:top;display:block}.screenshot-thumbs figcaption{padding:11px 16px;color:#466267;font-size:.78rem}.screenshot-thumbs a{display:block}@media(max-width:760px){.screenshot-thumbs{grid-template-columns:1fr}}
+
+
+/* Scientific research narrative, November 2026 */
+.article-section{padding-top:88px;padding-bottom:90px}
+.article-section>h2,.article-section>.outer>h2{font-size:clamp(2.2rem,3.1vw,3.25rem);letter-spacing:-.04em;line-height:1.2;max-width:910px;margin-bottom:26px}
+.article-copy{max-width:850px}
+.article-copy p{font-size:1.055rem;line-height:1.85;letter-spacing:0;margin:0 0 20px}
+.article-copy h3{font-size:1.45rem;line-height:1.35;letter-spacing:-.02em;margin:34px 0 13px}
+.article-section .section-label{margin-bottom:17px}
+.research-figure{max-width:960px;margin:35px 0 43px;background:#fff;border:1px solid #d9e5de;border-radius:12px;padding:17px;box-shadow:0 3px 14px #112d2012}
+.research-figure svg{display:block;width:100%;height:auto}
+.research-figure figcaption{font-size:.9rem;color:#466167;line-height:1.58;padding:10px 7px 0}
+.research-figure figcaption strong{color:#234345}
+.source-note{font-size:.8rem!important;line-height:1.6!important;margin:12px 0!important;color:#6a8788}
+.source-note a{color:#1c8175}
+.dark-band .article-copy p,.media-band .article-copy p,.outlook-band .article-copy p{color:#d0e1dd}
+.dark-band .article-copy h3,.media-band .article-copy h3,.outlook-band .article-copy h3{color:#eef6f2}
+.dark-band .source-note a{color:#87dfc2}
+.science-hero{padding:83px 0 70px}
+.science-hero h1{max-width:1050px;font-size:clamp(3rem,4.6vw,5.4rem);margin-bottom:33px;line-height:1.13}
+.science-abstract{border-top:1px solid #3b6663;padding-top:23px;max-width:890px}
+.science-abstract>strong{font-family:var(--mono);text-transform:uppercase;letter-spacing:.1em;color:#8ddbc3;font-size:.83rem}
+.science-abstract p{font-size:1.1rem;line-height:1.82;color:#d2e1dd;margin:10px 0}
+.hero-caveat{color:#a4c0bb;font-size:.86rem;max-width:800px;margin-top:22px}
+.science-hero .hero-actions{margin-top:22px}
+.research-pipeline{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:32px 0 12px}
+.research-pipeline div{flex:1;min-width:126px;background:#173440;border:1px solid #42776c;border-radius:7px;padding:16px 9px;color:#e4f4ed;font-size:.85rem;font-weight:700;text-align:center}
+.research-pipeline .chosen{background:#235446;border-color:#70bca1}
+.research-pipeline small{display:block;color:#adc7c1;font-weight:400;font-size:.7rem;line-height:1.35;margin-top:5px}
+.research-pipeline span{font-size:1.2rem;color:#8accb7}
+.light-caption{color:#a6c4bf;font-size:.84rem;line-height:1.6;max-width:950px;margin:5px 0 35px}
+.light-caption a{color:#8edec6}
+.results-discussion{margin-top:37px}
+#findings .chart-shell{margin:26px 0 37px}
+#listen .article-copy,#interface .article-copy{margin-bottom:35px}
+#outlook .article-copy h3{margin-top:30px}
+@media(max-width:760px){.article-section{padding:64px 0}.article-copy p{font-size:1.01rem;line-height:1.78}.research-figure{padding:9px;margin:27px 0 35px}.science-hero{padding:59px 0}.science-hero h1{font-size:clamp(2.7rem,9vw,4.5rem)}.science-abstract p{font-size:1.01rem}.research-pipeline span{display:none}.research-pipeline div{flex:1 1 145px}}
