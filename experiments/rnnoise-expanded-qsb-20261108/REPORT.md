@@ -23,10 +23,25 @@
 | 0 dB | No | 58.21 | 63.28 | 62.99 | 62.69 | **54.33** |
 | 0 dB | Yes | 107.16 | 77.91 | 77.01 | 136.42 | **61.79** |
 
-**Interpretation:** More examples decreased no-QSB feature-validation loss (best 0.35508 → 0.32245) and improved several low-SNR WER comparisons but did not consistently improve at 0 dB or beat DPDFNet overall. The QSB-trained variant had no demonstrated systematic WER advantage. One 0 dB QSB-trained clip generated **199 ASR insertions**, inflating pooled WER. DPDF's −5 dB QSB score likewise included one 150-insertion event. These are ASR decoder instability diagnostics, not measurements of 150–199 audible errors. A speaker-cluster bootstrap (12 independent test speakers, 3,000 resamples) gave intervals spanning zero for each QSB-trained versus no-QSB-trained contrast.
+**Beam-1 interpretation:** More examples decreased no-QSB feature-validation loss (best 0.35508 → 0.32245) and improved several low-SNR WER comparisons but did not consistently improve at 0 dB or beat DPDFNet overall. The QSB-trained variant had no demonstrated systematic WER advantage. One 0 dB QSB-trained clip generated **199 ASR insertions**, inflating pooled WER. DPDF's −5 dB QSB score likewise included one 150-insertion event. These are ASR decoder instability diagnostics, not measurements of 150–199 audible errors. A speaker-cluster bootstrap (12 independent test speakers, 3,000 resamples) gave intervals spanning zero for each QSB-trained versus no-QSB-trained contrast.
 
 The full experimental package (source scripts, selected PyTorch weights, 72 test-mixture metadata rows, all 360 beam-1 transcripts, error decompositions, confidence intervals, and 22.6 s listening comparisons) was delivered in the corresponding ChatGPT project conversation, not stored in GitHub because the repository intentionally excludes model binaries and large audio data.
 
 **Operational decision:** Keep native DPDFNet-2 as the current leading research baseline. Do not replace its live model with these experimental RNNoise-topology weights. The result does **not** settle whether properly extending training of *native* 48 kHz Xiph RNNoise would help; the two use different feature front ends.
 
 Source: [Xiph RNNoise PyTorch topology](https://github.com/xiph/rnnoise/blob/main/torch/rnnoise/rnnoise.py); [RNNoise project](https://github.com/xiph/rnnoise).
+
+## ASR-decoding sensitivity: independent beam-5 evaluation
+
+The same 12 test speakers and acoustics were rescored with beam=5 at 0 and −5 dB (both fading states), without VAD or context carryover. The original 8 kHz waveforms were explicitly resampled to 16 kHz for ASR.
+
+| SNR | Test QSB | Raw | Small 1600 | No-QSB 5000 | QSB 5000 | DPDFNet |
+|---:|:---:|---:|---:|---:|---:|---:|
+| −5 dB | No | 129.25 | 134.03 | **91.94** | 126.57 | 107.76 |
+| −5 dB | Yes | 147.76 | 105.67 | 126.27 | **91.04** | 130.15 |
+| 0 dB | No | 59.40 | 77.31 | 82.39 | 59.10 | **57.01** |
+| 0 dB | Yes | 95.22 | 89.25 | 71.04 | 74.33 | **66.27** |
+
+**Key qualification:** The exact processor ranking is sensitive to ASR decoding. At −5 dB with fading, beam 5 favors the QSB-trained network whereas beam 1 tied the two expanded networks. That beam-5 QSB advantage over the unfaded-trained network is −35.22 percentage points but has a speaker-bootstrap 95% interval of [−112.47,+7.47] pp (12 clusters), including zero. The models' propensity for extreme repeated-word insertions makes it unsafe to infer human intelligibility from these pooled WER values. At 0 dB, the supplied DPDFNet-2 still wins both fading conditions under both tested decoders.
+
+**Conclusion unchanged:** Additional mixture exposure improves some low-SNR results in this particular custom-feature RNNoise-topology model; QSB-specific training has no consistent demonstrated advantage, and these weights are not suitable for replacing native RNNoise or DPDFNet in the live app. The full 8 kHz experimental code, per-condition transcripts, histories and trained checkpoint files are in the conversation's downloadable artifact archive.
