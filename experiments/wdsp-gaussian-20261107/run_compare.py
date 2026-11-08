@@ -20,7 +20,7 @@ def get_case(clipid, snr, variant='matched'):
         r,x=base.load_source(z,mani,clipid)
     # The legacy seed is exactly from the previous RN/RNN/DPDF paired experiments;
     # matched uses one seed per speaker for all SNRs to isolate noise amplitude.
-    seed=20261106+int(clipid.split('_')[1])*53 + (int(snr)*109 if variant=='legacy' else 0)
+    seed=(20261107+int(clipid.split('_')[1])*53+700001) if variant=='confirm' else (20261106+int(clipid.split('_')[1])*53 + (int(snr)*109 if variant=='legacy' else 0))
     mixed=base.prepare_input(x,'gaussian',snr,np.random.default_rng(seed),None)
     # On clean bandpass speech (without silence mask), audit scored-region nominal SNR.
     clean=base.prepare_input(x,'gaussian',None,None,None)
@@ -67,7 +67,7 @@ def persist(rows):
     return agg
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--clips',nargs='+',default=list(base.SAMPLE_IDS));p.add_argument('--snrs',nargs='+',type=float,default=[-10,-5,0,5]);p.add_argument('--variant',default='matched',choices=['matched','legacy']);p.add_argument('--engines',nargs='+',default=['unprocessed','dpdfnet2','wdsp_standard','wdsp_premium']);p.add_argument('--jobs',type=int,default=3);p.add_argument('--resume',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--clips',nargs='+',default=list(base.SAMPLE_IDS));p.add_argument('--snrs',nargs='+',type=float,default=[-10,-5,0,5]);p.add_argument('--variant',default='matched',choices=['matched','legacy','confirm']);p.add_argument('--engines',nargs='+',default=['unprocessed','dpdfnet2','wdsp_standard','wdsp_premium']);p.add_argument('--jobs',type=int,default=3);p.add_argument('--resume',action='store_true');a=p.parse_args()
     if a.variant=='legacy':assert all(int(k)==k for k in a.snrs)
     todo=[(c,k,a.variant,a.engines) for c in a.clips for k in a.snrs]
     rows=[]
