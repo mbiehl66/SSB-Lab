@@ -38,3 +38,7 @@ Small research tables and report outputs are versioned under `experiments/`. Ful
 ## Licensing and third-party components
 
 Check the license terms for each third-party model, library, dataset, and bundled checkpoint before redistribution. The upstream files supplied for this snapshot did not include a repository-wide license file.
+
+## Current evaluation standard (effective 8 November 2026)
+
+See [`docs/ASR_EVALUATION_PROTOCOL.md`](docs/ASR_EVALUATION_PROTOCOL.md): use **Whisper beam=2** as the default, with **8 held-out clips per SNR/noise/QSB bucket** and a headline pooled WER after dropping the **one highest-WER clip** (7 retained). Preserve all-eight and common-exclusion paired comparisons alongside the trimmed headline; beam=3 is an optional separately labelled sensitivity check.
