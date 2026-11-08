@@ -324,12 +324,12 @@ int main(int argc, char **argv) {
     char *end=NULL;
     double prob=strtod(qsb_env,&end);
     if (end==qsb_env || *end!='\0' || !isfinite(prob) || prob<0. || prob>1.) {
-      fprintf(stderr,"Invalid SSB_QSB_PROB: expected a number in [0,1]\\n");
+      fprintf(stderr,"Invalid SSB_QSB_PROB: expected a number in [0,1]\n");
       return 2;
     }
     qsb_probability=(float)prob;
   }
-  fprintf(stderr,"QSB training fraction: %.3f (0 preserves historical data)\\n",qsb_probability);
+  fprintf(stderr,"QSB training fraction: %.3f (0 preserves historical data)\n",qsb_probability);
   st = rnnoise_create(NULL);
   noisy = rnnoise_create(NULL);
   argv0 = argv[0];
@@ -522,7 +522,7 @@ int main(int argc, char **argv) {
     }
   }
 
-  fprintf(stderr,"QSB augmented sequences: %d / %d\\n",faded_sequences,maxCount);
+  fprintf(stderr,"QSB augmented sequences: %d / %d\n",faded_sequences,maxCount);
   fclose(f1);
   fclose(f2);
   fclose(f3);
