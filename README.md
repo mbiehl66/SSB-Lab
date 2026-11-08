@@ -45,3 +45,4 @@ See [`docs/ASR_EVALUATION_PROTOCOL.md`](docs/ASR_EVALUATION_PROTOCOL.md): use **
 
 
 - `experiments/rnnoise-full384-20261108/BPTT20_CORRECTION.md` — corrected full 20-second backpropagation of the 2.88M-parameter RNNoise-topology network, with matched 5-second comparison, gradient diagnostics and training/provenance constraints. Experimental 8 kHz feature representation; **not** native Xiph RNNoise.
+- `experiments/rnnoise-full384-20261108/MATCHED_BEAM2_WER_8CLIPS.md` — **completed** eight-speaker × six acoustic buckets, beam-2 evaluation of raw audio, DPDFNet-2, and the full RNNoise-topology 5s/245, 20s/245, and 20s/320 checkpoints. Includes 7/8 trimmed, all-eight and common-exclusion WER. The true stock pretrained RNNoise model was **not available** for a matched rerun.
