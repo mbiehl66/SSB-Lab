@@ -30,3 +30,15 @@ Primary **WRR** = `100*(N−S−D)/N`; mandatory **WER** = `100*(S+D+I)/N`. Repo
 - **No WER/WRR gain is established until the newly trained checkpoint is scored.** Follow-up reports should distinguish development-set trajectories from fresh-speaker confirmation.
 
 Linked earlier data: [512-update no-QSB protocol](NOQSB_4SNR_PROTOCOL.md); [512-update WRR](NOQSB_4SNR_RESULTS_8CLIPS.md); [speech-loss pilot](ASYMMETRIC_LOSS_PILOT_8CLIPS.md); [current evaluation protocol](../../docs/ASR_EVALUATION_PROTOCOL.md).
+
+## Updated checkpoint-selection priority (user decision, 2026-11-08)
+
+The primary scientific/operational priority is **WRR at −5 dB**, not a uniform average across all SNRs. A −5 dB benefit may justify a smaller −10 dB disadvantage, but only after checking its **practical magnitude and uncertainty** on strictly paired speakers. The ranking rules for subsequent analyses are:
+
+1. **Primary:** maximize **all-eight, paired, word-weighted WRR at −5 dB**, compared with the matched legacy-loss checkpoint, DPDFNet and raw. Report speaker-cluster bootstrap uncertainty and the common-seven robustness analysis; do not rank solely on engine-specific seven-clip trimming.
+2. **−10 dB safeguard:** report the paired WRR difference and its 95% bootstrap interval. Do not equate a nonsignificant result with proof that a regression is acceptably small. A loss of several percentage points or reliable decline is a warning; a formal noninferiority claim requires a **prespecified practical margin** and enough independent speakers. No margin has yet been approved or estimated; do not silently assume one.
+3. **0 dB and +5 dB:** monitor WRR against the current control and raw signal to avoid sacrificing already intelligible speech; consider these constraints and secondary ranking information, not equal-weight optimization terms.
+4. **All SNRs:** WER and insertions remain mandatory diagnostics. A WRR improvement accompanied by severe insertion bursts is **not** a validated intelligibility improvement.
+5. This ordering applies **prospectively** to new validation / checkpoint selection; previous 8-speaker development scores and comparison results remain unchanged, and should not be portrayed as fresh confirmatory evidence.
+
+The target of 1,120 updates is a training milestone, **not a convergence criterion**. Continue training when held-out −5 dB WRR has not plateaued and no important regression is detected elsewhere; use independent validation cohorts rather than repeatedly selecting on the reserved confirmation speakers.
