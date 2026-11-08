@@ -55,3 +55,22 @@ To verify that changing BPTT was a real gradient intervention rather than merely
 These measurements establish that gradient truncation **materially changed the optimization signal in recurrent layers**, despite nearly identical immediate validation loss. They do not imply better word recognition or human intelligibility.
 
 **Verification:** five dedicated BPTT unit tests passed, including finite 20-second gradient update, exactly one 2,004-frame network call, full-vs-overlapped forward equivalence and model width. Paired-validation records and per-parameter gradients are in the conversation research package. The untrimmed and per-processor trimmed WER evaluation remains outstanding; future experiments must use the established beam-2, eight-clips-per-bucket reporting standard.
+
+## Further 20-second training to 320 total updates
+
+The corrected model continued from its 245-update checkpoint to **320 total updates**. This represents **124 full-context BPTT updates since the explicit transition from the common 196-update 5-second checkpoint**. Its full model+optimizer+RNG checkpoint is preserved in the downloadable experiment package.
+
+The same **16 fixed held-out 20-second validation passages per arm** were scored for every checkpoint (feature-target loss, not WER):
+
+| Checkpoint | Total updates | BPTT used in subsequent training | No-QSB validation loss | QSB validation loss |
+|---|---:|---|---:|---:|
+| Common original | 196 | 5 s | 0.355146 | 0.358161 |
+| Matched five-second continuation | 245 | 5 s | 0.345844 | 0.348844 |
+| Matched 20-second continuation | 245 | 20 s | 0.346296 | 0.349267 |
+| Further 20-second continuation | **320** | 20 s | **0.344981** | **0.349928** |
+
+Compared with its own 245-update checkpoint, the 320-update network improved non-fading validation loss by about **0.00132**, while fading validation loss **increased by about 0.00066**. The continuation is therefore **not evidence of a consistent QSB or intelligibility benefit**.
+
+**Training artifact status:** The complete download contains 4 checkpoints (common original, matched 5 s at 245, matched 20 s at 245, 20 s at 320), scripts, manifests, five passing unit tests, gradient diagnostics and paired validation records, but not the ~1.4 GB training feature arrays or licensed user audio source archives. Exact file SHA-256 hashes are in its bundle manifest.
+
+**No corrected beam=2, eight-independent-clip-per-SNR/QSB-bucket WER evaluation has been run on these 320-update weights.** Training is still incomplete relative to upstream scale; do not deploy on the basis of feature-validation loss.
