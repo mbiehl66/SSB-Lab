@@ -28,3 +28,30 @@ The corrected training step processes **2,000 consecutive output frames in a sin
 - This file documents the correction and status, not a completed WER comparison.
 
 Upstream training architecture: https://github.com/xiph/rnnoise/blob/main/torch/rnnoise/rnnoise.py .
+
+## Controlled 49-update continuation comparison (2026-11-08)
+
+Both variants were initialized from **exactly the same saved model and AdamW optimizer at 196 updates**. The batch/seed, shuffled data order, 800-example corpus, network topology, loss, learning rate and continuation length were held constant; the sole intervention was **500 versus 2,000 backpropagation frames** (5 versus 20 seconds). Both reached **245 total updates**.
+
+**Held-out 20-second spectral-gain/VAD validation loss** (the same first 16 pre-existing validation examples per arm, lower better):
+
+| Validation condition | 5-second BPTT | 20-second BPTT | 20 s minus 5 s |
+|---|---:|---:|---:|
+| Without QSB | 0.345844 | 0.346296 | +0.000452 |
+| With QSB | 0.348844 | 0.349267 | +0.000423 |
+
+The first 49 full-context updates **did not produce a validation-loss advantage**; both differences are very small, and this is **not a WER comparison**. The model is still early in training relative to upstream RNNoise training guidance.
+
+To verify that changing BPTT was a real gradient intervention rather than merely an equivalent forward pass, one deterministic held-fixed 20-second batch was evaluated using both gradient horizons at the identical **196-update checkpoint**. Forward losses agreed to within ~5×10⁻⁸, whereas selected gradient vectors changed:
+
+| Parameter tensor | Relative L2 gradient difference (20 s vs 5 s) | Cosine similarity |
+|---|---:|---:|
+| First convolution weights | 30.33% | 0.9575 |
+| First GRU input weights | 25.14% | 0.9691 |
+| Second GRU input weights | 28.36% | 0.9618 |
+| Third GRU input weights | 16.32% | 0.9873 |
+| Output gain-head weights | <0.001% | ≈1.0000 |
+
+These measurements establish that gradient truncation **materially changed the optimization signal in recurrent layers**, despite nearly identical immediate validation loss. They do not imply better word recognition or human intelligibility.
+
+**Verification:** five dedicated BPTT unit tests passed, including finite 20-second gradient update, exactly one 2,004-frame network call, full-vs-overlapped forward equivalence and model width. Paired-validation records and per-parameter gradients are in the conversation research package. The untrimmed and per-processor trimmed WER evaluation remains outstanding; future experiments must use the established beam-2, eight-clips-per-bucket reporting standard.
