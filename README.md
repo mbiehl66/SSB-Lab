@@ -2,6 +2,14 @@
 
 Code repository for the SSB Speech Lab project: a browser-based SSB audio processing application and project-local ASR evaluation tools.
 
+## Download and open the research website on macOS
+
+1. Choose **Code → Download ZIP** on this repository page, and extract the ZIP.
+2. Open the extracted folder and double-click **`Start_SSB_Website.command`**. The launcher automatically reconstructs the audio/video/screenshot assets from `site/assets-parts/`, starts a loopback-only local HTTP server, and opens the site in your browser.
+3. Leave the Terminal window open while using the interactive listening examples; press **Control-C** to stop the server.
+
+Requires Python 3 and the macOS `unzip` utility. If macOS refuses to execute the launcher, open Terminal and run `bash ` followed by dragging `Start_SSB_Website.command` into the Terminal window, then press Return. If you prefer manual commands, first `cd` into the extracted repository root; `cat site/assets-parts/part-*.bin > /tmp/ssb-site-assets.zip; unzip -oq /tmp/ssb-site-assets.zip -d site; python3 -m http.server 8000 --directory site`.
+
 ## Repository contents
 
 - `app/SSB_Speech_Lab_v4_2_0/` — complete clean v4.2.0 application snapshot, including the worklets, modules, launch scripts, and requirements. The trained VAD checkpoint is not stored in this repository; provide it separately in the documented `models/` location when needed.
