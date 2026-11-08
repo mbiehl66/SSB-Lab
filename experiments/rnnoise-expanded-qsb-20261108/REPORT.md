@@ -1,3 +1,5 @@
+> **RETRACTED — METHOD INVALID FOR THE RESEARCH QUESTION (2026-11-08).** This experiment trained on ~2-second independent sequences and reset all GRU states at sequence boundaries, despite the previously identified requirement to study several seconds of continuous settling and multi-second QSB. Its WER tables are historical diagnostics only and **must not be used to infer whether extended RNNoise training or QSB augmentation is effective**. The beam=1 and beam=5 rankings and earlier conclusions are withdrawn. A corrected 20-second-stateful training and beam=2 evaluation must supersede it.
+
 # Expanded SSB RNNoise-topology training with QSB — 2026-11-08
 
 **Status:** Experiment and speaker-disjoint WER study completed. This is a **custom 8 kHz RNNoise-topology prototype, not a native Xiph RNNoise checkpoint**. The original 48 kHz native Xiph feature generator and exporter were not available in this execution environment. Do not put these 8 kHz PyTorch checkpoints in the live SSB app as if they were native RNNoise weights.
