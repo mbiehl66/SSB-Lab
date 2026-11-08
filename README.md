@@ -27,6 +27,7 @@ Additional archived results:
 - `experiments/rnnoise-real-noise-20261107/REPORT.md` — stock/trained RNNoise and onset variants tested against Gaussian-free uploaded solar/furnace noise, with and without soft receiver band-pass; full report, but the original private run workspace is not bundled.
 - `experiments/rnnoise-fresh-gaussian-20261107/RESULTS.md` — a separate two-clip Gaussian holdout summary; full per-clip outputs not available at synchronization.
 - `experiments/rnnoise-expanded-qsb-20261108/REPORT.md` — **RETRACTED:** two-second-reset training did not satisfy the required 20-second settling/QSB context. Historical tables must not be used for model selection or training-effect claims.
+- `experiments/rnnoise-stateful20-beam2-20261108/REPORT.md` — completed corrected 20-second continuous-state **non-native 8 kHz RNNoise-topology** training, 200-vs-800 passage scaling and QSB ablation. Includes six-speaker beam-2 WER, all-six, per-engine top-error trimmed and strictly paired common-exclusion comparisons. Three trained PyTorch checkpoints and runnable code were delivered as conversation artifacts, not committed binary weights.
 - `docs/SSB_Speech_Lab_Handoff_2026-11-07.json` — historical research handoff snapshot; embedded local paths and artifact links are session-specific and not guaranteed to remain accessible.
 - `tools/offline-setup/setup_ssb_audio_env.sh` — offline Python 3.12 environment bootstrap; pass an explicit wheel ZIP path if files are stored elsewhere.
 
