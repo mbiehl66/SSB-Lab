@@ -1,0 +1,5 @@
+variant,snr_db,engine,n_clips,n_speakers,n_ref,S,D,I,WER_pct
+confirm,0.0,dpdfnet2,3,3,536,190,15,29,43.656716417910445
+confirm,0.0,unprocessed,3,3,536,219,29,38,53.35820895522388
+confirm,0.0,wdsp_premium,3,3,536,200,14,27,44.96268656716418
+confirm,0.0,wdsp_standard,3,3,536,180,22,25,42.35074626865672
