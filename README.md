@@ -10,9 +10,20 @@ Code repository for the SSB Speech Lab project: a browser-based SSB audio proces
 
 The source archives for this snapshot were supplied on 2 November 2026. The application’s own `README.md` and `PIPELINE.md` document its installation and processing chain. The ASR evaluation directory has its own usage guide.
 
+## Research and experimental results
+
+The `experiments/` directories contain versioned DSP/neural evaluation scripts, tests, documented ASR WER results, and small audit tables for DPDFNet-2, RNNoise, Radio RNN and WDSP. **These are exploratory studies, not changes to the live v4.2.0 processor.** Start with each experiment's `REPORT.md` and `README.md`.
+
+Additional archived results:
+
+- `experiments/rnnoise-real-noise-20261107/REPORT.md` — stock/trained RNNoise and onset variants tested against Gaussian-free uploaded solar/furnace noise, with and without soft receiver band-pass; full report, but the original private run workspace is not bundled.
+- `experiments/rnnoise-fresh-gaussian-20261107/RESULTS.md` — a separate two-clip Gaussian holdout summary; full per-clip outputs not available at synchronization.
+- `docs/SSB_Speech_Lab_Handoff_2026-11-07.json` — historical research handoff snapshot; embedded local paths and artifact links are session-specific and not guaranteed to remain accessible.
+- `tools/offline-setup/setup_ssb_audio_env.sh` — offline Python 3.12 environment bootstrap; pass an explicit wheel ZIP path if files are stored elsewhere.
+
 ## Data and generated files
 
-Audio corpora, personal radio recordings, transcripts, model checkpoints and downloads, virtual environments, wheel bundles, and experiment outputs are not stored in this repository. Keep them outside the Git working tree and pass local paths through the tools’ manifests. This keeps the repository focused on maintainable source and avoids publishing recordings or large datasets.
+Small research tables and report outputs are versioned under `experiments/`. Full audio corpora, personal radio recordings, model binaries/checkpoints, large downloads, virtual environments, and wheel archives are deliberately not committed. Maintain those separately and provide local paths where the experiment scripts require them.
 
 ## Licensing and third-party components
 
