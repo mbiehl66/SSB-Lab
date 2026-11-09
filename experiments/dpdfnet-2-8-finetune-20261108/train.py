@@ -98,6 +98,7 @@ def train(args):
     completed = 0
     best = float('inf')
     best_wrr_record = None
+    stock_baseline_record = None
     wr_manifest_hash = sha256(args.wrr_manifest) if select_wrr else None
     if args.resume:
         prior = torch.load(args.resume, map_location='cpu', weights_only=False)
@@ -112,6 +113,16 @@ def train(args):
         completed = int(prior['epoch'])
         best = float(prior['best_loss'])
         best_wrr_record = prior.get('best_wrr_record')
+        stock_baseline_record = prior.get('stock_baseline_record')
+        if select_wrr and stock_baseline_record is None:
+            raise ValueError('WRR resume checkpoint is missing pretrained-stock WRR baseline')
+    if select_wrr and stock_baseline_record is None:
+        # Train/validation speakers are disjoint; no test-clean data is used.
+        stock = score_model_wrr(model, device, args.wrr_manifest, whisper)
+        stock_baseline_record = {'weighted_wrr_pct': stock['weighted_wrr_pct'],
+                                 'weighted_wer_pct': stock['weighted_wer_pct']}
+        (out / 'pretrained_validation_wrr.json').write_text(json.dumps(stock, indent=2))
+        print('PRETRAINED_STOCK_WRR', json.dumps(stock_baseline_record),flush=True)
     start = time.monotonic()
     for epoch in range(completed + 1, args.epochs + 1):
         trainset.set_epoch(epoch)
@@ -156,7 +167,9 @@ def train(args):
                                'weighted_wer_pct': wrr['weighted_wer_pct'], 'epoch': epoch}
         if wrr is not None:
             record['val_weighted_WRR_pct'] = wrr['weighted_wrr_pct']
+            record['val_WRR_delta_vs_stock_pp'] = wrr['weighted_wrr_pct'] - stock_baseline_record['weighted_wrr_pct']
             record['val_weighted_WER_pct'] = wrr['weighted_wer_pct']
+            record['val_WER_delta_vs_stock_pp'] = wrr['weighted_wer_pct'] - stock_baseline_record['weighted_wer_pct']
             record['val_WRR_by_SNR_pct'] = {s: x['WRR_pct'] for s,x in wrr['by_snr'].items()}
             record['val_WER_by_SNR_pct'] = {s: x['WER_pct'] for s,x in wrr['by_snr'].items()}
             with (out / 'validation_wrr.jsonl').open('a') as handle:
@@ -169,7 +182,7 @@ def train(args):
                  'pretrained_sha256': parent_hash, 'manifest_sha256': manifest_hash,
                  'chunk_seconds': args.chunk_seconds, 'seed': args.seed,
                  'wrr_selection': select_wrr, 'wrr_manifest_sha256': wr_manifest_hash,
-                 'best_wrr_record': best_wrr_record,
+                 'best_wrr_record': best_wrr_record, 'stock_baseline_record': stock_baseline_record,
                  'training_config': {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}}
         torch.save(state, out / 'last.pt')
         if is_best_loss:
