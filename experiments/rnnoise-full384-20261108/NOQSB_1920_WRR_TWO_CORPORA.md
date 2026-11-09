@@ -50,3 +50,16 @@ The analysis was audited against **384 per-processor acoustic transcription reco
 **Do not promote any new checkpoint into the live DPDFNet chain.** A further scientifically justified extension would add independent original *training* speakers/noise types and use a predeclared WRR/WER selection rule, rather than continue selecting on repeatedly inspected eight-speaker sets.
 
 Source/protocol context: [1,520 learning curve](INDEPENDENT_1520_WRR_AND_FOURTH_PASS.md), [fresh 1,520 dev-clean set](FRESH_DEV_CLEAN_1520_WRR.md), [four-SNR no-QSB protocol](NOQSB_4SNR_PROTOCOL.md), [general WRR/ASR protocol](../../docs/ASR_EVALUATION_PROTOCOL.md). Full Python scripts, optimizer weights, ASR texts and bootstrap scores are delivered in the project download, not GitHub binaries.
+
+## Held-out spectral/gain target validation after 1,920 updates
+
+All **96 fixed speaker-disjoint no-QSB feature-validation passages** were rescored, with identical inputs across checkpoints. Values are *feature target losses, not WRR*; lower is better:
+
+| Checkpoint | Original spectral/VAD loss | Asymmetric combined loss |
+|---|---:|---:|
+| Legacy 1,520 | 0.28952 | 0.38947 |
+| Legacy 1,920 | **0.27960** | 0.38110 |
+| Asymmetric 1,520 | 0.29501 | 0.36958 |
+| Asymmetric 1,920 | 0.27860 | **0.35723** |
+
+The improved loss does **not** imply improved recognition: asymmetrically trained 1,920 weights lose WRR at 0 and +5 dB on new dev-clean speakers. No WRR convergence criterion is satisfied.
