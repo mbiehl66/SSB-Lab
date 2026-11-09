@@ -1,0 +1,44 @@
+# SSB Speech Lab: DPDFNet-2 versus DPDFNet-8 fine-tuning
+
+**Status: training workflow prepared and data/pipeline tests run; pretrained checkpoints have not been fine-tuned in this environment.** Do not label the resulting untrained package or the current stock ONNX weights as a newly trained model.
+
+This project fine-tunes **CEVA's actual 8-kHz PyTorch DPDFNet-2 and DPDFNet-8 architectures** (2 and 8 DPRNN blocks). It does **not** create an unrelated spectrogram model and call it DPDFNet. Both runs use the same speaker/noise splits and the same data-generation seeds. Starting checkpoints must be downloaded from the publisher: https://huggingface.co/Ceva-IP/DPDFNet/tree/main/checkpoints. Official PyTorch architecture: https://github.com/ceva-ip/DPDFNet .
+
+## Quick start (Mac/Linux laptop)
+
+```bash
+# Python 3.11+ and ffmpeg must be installed; on macOS, brew install ffmpeg
+python3 -m venv .venv
+source .venv/bin/activate
+pip install torch numpy scipy pytest soundfile einops huggingface_hub onnx onnxruntime
+# Clone upstream to preserve the correct architecture and exporter.
+git clone https://github.com/ceva-ip/DPDFNet.git vendor/DPDFNet
+# Preferred: pin the exact upstream Git SHA in an archival copy for reproducibility.
+# Download real PyTorch checkpoints, NOT just the ONNX inference models.
+hf download Ceva-IP/DPDFNet --include 'checkpoints/dpdfnet2_8khz.pth' 'checkpoints/dpdfnet8_8khz.pth' --local-dir vendor/DPDFNet/model_zoo
+# Place the 2 Opus ZIPs and the 4 environmental MP4 noise recordings in INPUT_ROOT.
+python prepare.py --source-root INPUT_ROOT --output data
+pytest -q tests
+# Optional very short CPU smoke test before both full runs:
+python train.py --blocks 2 --official-repo vendor/DPDFNet --pretrained vendor/DPDFNet/model_zoo/checkpoints/dpdfnet2_8khz.pth --epochs 1 --train-passages 2 --val-passages 2 --chunk-seconds 1
+# Real fine-tuning: both models, matched seeds/data, separate checkpoints.
+python train.py --blocks 2 --official-repo vendor/DPDFNet --pretrained vendor/DPDFNet/model_zoo/checkpoints/dpdfnet2_8khz.pth --epochs 10
+python train.py --blocks 8 --official-repo vendor/DPDFNet --pretrained vendor/DPDFNet/model_zoo/checkpoints/dpdfnet8_8khz.pth --epochs 10
+```
+
+For CUDA specify `--device cuda`; `--device mps` on Apple Silicon is *experimental* (native complex STFT and model operations may lack MPS support). CPU is the compatible fallback. `--resume results/dpdfnet2_8khz/last.pt` restarts a matching interrupted run. **Pre-trained model loading uses strict shape/key validation**: do not silently fine-tune randomly initialized weights if the checkpoint is missing or incompatible.
+
+## Protocol and limitations
+
+* Dataset: 32 train and 8 validation speakers from the supplied two Opus archives (using the exact 20261107 seed-based split from RNNoise), dev/test-clean completely withheld. The transcript archive is not needed for enhancement fine-tuning but required for external ASR assessment.
+* The four supplied ambient recordings: solar 1a / furnace 1 for training, solar 2a / furnace 2a for validation. Gaussian and colored bandlimited noise augmentation is produced with deterministic random seeds. **The validation noise recordings are much too short for a conclusive generalization claim.** More genuinely independent receive noise is strongly desirable.
+* 8 kHz, bandpass 280–3100 Hz. SNR mixture range −15 through +6 dB; no synthesized QSB in the primary run (the project changed the RNNoise primary protocol on 8 Nov 2026). Noise is *not* subtracted from the clean target. No dry-signal mixing.
+* For each nominal 20.03 s generated passage, the default laptop training window is a **random 2.0 s crop**, because full backpropagation through 20 s of DPDFNet-8 is much more memory intensive than RNNoise. Use `--chunk-seconds 20.03` to request full-passage backpropagation on a machine with enough memory. This is a justified computational deviation from the RNNoise regimen and must not be described as identical BPTT.
+* Same training steps, initial seed, learning rate (AdamW 0.0003), loss weighting, 800 train and 96 validation examples per epoch. Validation mixtures remain fixed across epochs. The model checkpoint is selected on held-out *acoustic validation loss*, not test-set WER.
+* Loss: waveform L1 with an explicit speech-onset preservation weight and 600–3100 Hz spectrogram emphasis. **This is a new DPDFNet fine-tuning objective**, not a claim to reproduce the original model's undisclosed training loss. Test for improvement over the stock checkpoint before deployment.
+* **Still required after training:** strict paired 8+ unseen test-clean speakers × −10, −5, 0, +5 dB, raw/stock DPDF-2/stock DPDF-8/fine-tuned-2/fine-tuned-8/reference model 05, Whisper base.en beam 2 VAD disabled, WRR and WER (including S/D/I) independently by SNR, plus 1-minute real-radio listening tests and CPU real-time-factor measurements. Do not designate a winner from training loss alone. Existing optimized continuity-trained DPDF-2 model 05 is not overwritten.
+* Official upstream **PyTorch** model and its **ONNX streaming** exporter are different modules. Before importing an exported fine-tuned ONNX model into the live application, run the official converter (`onnx_model/export_dpdfnet_8khz_to_onnx.py`) and perform runtime numerical parity and streaming state-reset tests. The trainer saves `{'state_dict': ...}` so that the converter may require extraction of its `state_dict` to a plain `.pth` file.
+
+## Current environment
+
+This ChatGPT runtime exposes CPU-only PyTorch but not the official trainable DPDFNet code or two publisher `.pth` checkpoints locally; it has only the supplied **stock DPDFNet-2 8-kHz ONNX**. Consequently, **neither full network has been fine-tuned here**. The preparation and script testing are meaningful prerequisites, not trained models. Full training must be executed on a machine with the official dependencies and checkpoints.
