@@ -28,6 +28,24 @@ python train.py --blocks 8 --official-repo vendor/DPDFNet --pretrained vendor/DP
 
 For CUDA specify `--device cuda`; `--device mps` on Apple Silicon is *experimental* (native complex STFT and model operations may lack MPS support). CPU is the compatible fallback. `--resume results/dpdfnet2_8khz/last.pt` restarts a matching interrupted run. **Pre-trained model loading uses strict shape/key validation**: do not silently fine-tune randomly initialized weights if the checkpoint is missing or incompatible.
 
+## Held-out ASR test preparation
+
+```bash
+# Generate 32 genuinely new, matched acoustic test files: 8 held-out speakers × 4 SNRs.
+python make_evaluation.py --test-tar INPUT_ROOT/test-clean.tar.gz --output evaluation
+# After applying the *same* enhancement chain to each file, preserving every WAV stem:
+#   evaluation/                     = raw baseline (the input as saved)
+#   evaluation/enhanced_dpdf2/      = model-2 result WAVs (identical basenames)
+#   evaluation/enhanced_dpdf8/      = model-8 result WAVs (identical basenames)
+# The enhancement step is deliberately NOT guessed: use official DPDFNet model
+# inference after validating your fine-tuned checkpoint and ONNX conversion.
+python score_asr.py --manifest evaluation/evaluation_manifest.json --audio-dir evaluation --output results/asr_raw --model-path path/to/faster-whisper-base.en
+python score_asr.py --manifest evaluation/evaluation_manifest.json --audio-dir evaluation/enhanced_dpdf2 --output results/asr_dpdf2 --model-path path/to/faster-whisper-base.en
+python score_asr.py --manifest evaluation/evaluation_manifest.json --audio-dir evaluation/enhanced_dpdf8 --output results/asr_dpdf8 --model-path path/to/faster-whisper-base.en
+```
+
+The scorer refuses to silently skip missing prediction WAVs. It reports substitutions, deletions and insertions and both WER and WRR per SNR. **An independent confirmation set is never used for hyperparameter selection**; first verify generated clean clips, checkpoint loading and converted ONNX parity on development data.
+
 ## Protocol and limitations
 
 * Dataset: 32 train and 8 validation speakers from the supplied two Opus archives (using the exact 20261107 seed-based split from RNNoise), dev/test-clean completely withheld. The transcript archive is not needed for enhancement fine-tuning but required for external ASR assessment.
