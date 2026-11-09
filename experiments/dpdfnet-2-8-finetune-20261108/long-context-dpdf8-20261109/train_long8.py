@@ -55,10 +55,12 @@ def loss_for_spectra(pred,ref,previous_strength=None):
     return ((complex_err + .5*(magnitudes-target).abs())*w).mean()
 
 
-def train_one_long_passage(model,optimizer,noisy,clean,tbptt_frames,grad_tail_frames=None):
+def train_one_long_passage(model,optimizer,noisy,clean,tbptt_frames,grad_tail_frames=None,loss_function=None):
     """Streaming state persists across *entire* clip; one step per clip."""
     if len(noisy)!=len(clean) or len(noisy)%HOP:raise ValueError('Invalid clip length')
     if tbptt_frames<8:raise ValueError('BPTT must exceed 4-frame model delay')
+    if loss_function is None:
+        loss_function = loss_for_spectra
     model.eval() # CEVA export has fused convolution and batch norm.
     with torch.no_grad():
         ns=spectra(torch.as_tensor(noisy,dtype=torch.float32).reshape(1,-1))
@@ -94,7 +96,7 @@ def train_one_long_passage(model,optimizer,noisy,clean,tbptt_frames,grad_tail_fr
             if first-DELAY>0:
                 preceding=cs[:,first-DELAY-1:first-DELAY]*float(model.wnorm)
                 previous=torch.linalg.vector_norm(preceding,dim=-1).mean()
-            loss=loss_for_spectra(output,reference,previous)
+            loss=loss_function(output,reference,previous)
             count=stop-first
             # A single full-passage update: weight each TBPTT component by its
             # actual number of scored frames, NOT by the number of chunks.
