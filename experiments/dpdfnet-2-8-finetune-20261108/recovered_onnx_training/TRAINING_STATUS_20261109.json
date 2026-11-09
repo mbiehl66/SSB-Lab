@@ -1,1 +1,50 @@
-The requested file read failed. See warnings for details.
+{
+  "created_utc": "2026-11-09T14:24:29.092014+00:00",
+  "status": "Recovered and parity-validated; both real fine-tuning experiments started, 1000-update milestone NOT reached",
+  "stock_models": {
+    "dpdf2_onnx_sha256": "6218f1dbd6e4bac5768c63b7d899fe7b84b3788f2a35c4e246d4ab0946165c5d",
+    "dpdf8_onnx_sha256": "c061bcc56b803fa2fa97d448a45db6d966f7d17aff1304e464455d748745ea62"
+  },
+  "validation_policy": {
+    "snr_weights": {
+      "-10": 0.05,
+      "-5": 0.35,
+      "0": 0.35,
+      "5": 0.2,
+      "10": 0.05
+    },
+    "max_suppression_db": {
+      "-10": 15,
+      "-5": 15,
+      "0": 20,
+      "5": 30,
+      "10": 30
+    }
+  },
+  "models": {
+    "dpdf2": {
+      "steps_completed": 20,
+      "training_window_ms": 320,
+      "initial_checkpoint_sha256": "dd698fa4fef08a1e7fdf0bbe1df3f821040b5cf98889090315c5cefede6e476d",
+      "manifest_sha256": "5f0399f9f3eab14ec243d99e8f3c6a383788b506265aa4d3f43d1f1d0ed4ffa7",
+      "optimizer_state_saved": true,
+      "checkpoint_sha256": "e060cf9b0d0688b85bacbf99fe3e6c9c95dbb854a4a9c886c5b9da3a2b420d7f",
+      "latest_loss": 0.0005409895675256848,
+      "validation_WRR_status": "not yet evaluated on full 40-case set",
+      "recovered_model_verified": "yes: numerical ONNX parity over 180 real-audio frames",
+      "checkpoint_selection": "NOT selected by WRR; experimental checkpoint only"
+    },
+    "dpdf8": {
+      "steps_completed": 15,
+      "training_window_ms": 240,
+      "initial_checkpoint_sha256": "9ee9d3963c12c2848ae4860fefd138998ff73ddf741c83590fc3dcc6ba2f78cd",
+      "manifest_sha256": "5f0399f9f3eab14ec243d99e8f3c6a383788b506265aa4d3f43d1f1d0ed4ffa7",
+      "optimizer_state_saved": true,
+      "checkpoint_sha256": "2a530752222dc4eddaeab4cfe3b74bf8f9b2fc5f035afc75f6ff3aeabf72e5b0",
+      "latest_loss": 0.0021699448116123676,
+      "validation_WRR_status": "not yet evaluated on full 40-case set",
+      "recovered_model_verified": "yes: numerical ONNX parity over 180 real-audio frames",
+      "checkpoint_selection": "NOT selected by WRR; experimental checkpoint only"
+    }
+  }
+}
