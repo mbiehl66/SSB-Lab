@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-09",
+  "full_corpus": {
+    "train_utterances": 1333,
+    "validation_utterances": 331,
+    "distinct_training_speakers": 32,
+    "distinct_validation_speakers": 8
+  },
+  "training_steps": {
+    "DPDFNet-2": 20,
+    "DPDFNet-8": 10
+  },
+  "total_optimizer_updates": 30,
+  "metric": "Five SNR WRR weights 0.05/0.35/0.35/0.20/0.05; 78 reference words per SNR on 1 validation speaker only",
+  "not_completed": "1000 updates per model; eight-speaker full WRR validation; independent final-test confirmation; model05 comparison",
+  "files_sha256": {
+    "models/stock2.onnx": "6218f1dbd6e4bac5768c63b7d899fe7b84b3788f2a35c4e246d4ab0946165c5d",
+    "models/stock8.onnx": "c061bcc56b803fa2fa97d448a45db6d966f7d17aff1304e464455d748745ea62",
+    "models/recovered2.pt": "dd698fa4fef08a1e7fdf0bbe1df3f821040b5cf98889090315c5cefede6e476d",
+    "models/recovered8.pt": "9ee9d3963c12c2848ae4860fefd138998ff73ddf741c83590fc3dcc6ba2f78cd",
+    "runs/dpdf2/last.pt": "0b0a1ec2cea169bc4958c6afc3dc71e685e46af016d432f19c7650477bb39b78",
+    "runs/dpdf2/step20.onnx": "70643e6ecd6912a8a26bbdbe1f1c313b56cbcd5f532054d70973b2d0450fbff7",
+    "runs/dpdf8/last.pt": "cb73ee5701f378d39a673cec6e80080faee516a7428470e66881e84c678a7b16",
+    "runs/dpdf8/step10.onnx": "00b9c6e4e5dca75a4537ced5c1bf4204e88bfccb7e54ac0b45276a804a4cc600"
+  },
+  "source": "Official user-supplied CEVA ONNX and source ZIP; local deterministic recovery; 180-frame numerical output parity verified.",
+  "optimizer_resume_note": "DPDFNet-2 audio weights numerically recovered from step20.onnx; original optimizer state lost and replaced with fresh AdamW for step21. DPDFNet-8 optimizer state intact."
+}
