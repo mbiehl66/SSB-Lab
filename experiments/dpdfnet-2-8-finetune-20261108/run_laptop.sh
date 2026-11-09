@@ -42,6 +42,7 @@ python -m pytest -q tests
 if [[ ! -f data/manifest.json ]] || [[ "${REBUILD_DATA:-0}" == 1 ]]; then
   python prepare.py --source-root "$SOURCE_ROOT" --output data
 fi
+python make_validation_wrr.py --data-manifest data/manifest.json --transcripts "$SOURCE_ROOT/SSB_transcripts.zip" --output wrr_validation
 python - <<'PY'
 import json
 from pathlib import Path
@@ -56,10 +57,12 @@ for blocks in 2 8; do
   result="results/$model"
   mkdir -p "$result"
   cp official_upstream_revision.txt "$result/official_upstream_revision.txt"
-  args=(--blocks "$blocks" --official-repo vendor/DPDFNet --pretrained "$weight" --manifest data/manifest.json --epochs "$EPOCHS" --batch "$BATCH" --chunk-seconds "$CHUNK_SECONDS" --train-passages "$TRAIN_PASSAGES" --val-passages "$VAL_PASSAGES" --threads "$THREADS" --device "$DEVICE")
+  args=(--blocks "$blocks" --official-repo vendor/DPDFNet --pretrained "$weight" --manifest data/manifest.json --epochs "$EPOCHS" --batch "$BATCH" --chunk-seconds "$CHUNK_SECONDS" --train-passages "$TRAIN_PASSAGES" --val-passages "$VAL_PASSAGES" --threads "$THREADS" --device "$DEVICE" --wrr-manifest wrr_validation/evaluation_manifest.json --asr-model "${ASR_MODEL:-base.en}")
   if [[ -f "$result/last.pt" ]]; then args+=(--resume "$result/last.pt"); fi
   python train.py "${args[@]}" | tee -a "$result/train_stdout.log"
-  python export_checkpoints.py --checkpoint "$result/best.pt" --blocks "$blocks" --output "$result/weights_only.pth"
+  # best_wrr.pt is WRR-selected, not merely lowest acoustic loss.
+  test -s "$result/best_wrr.pt" || { echo 'Missing WRR-selected checkpoint' >&2; exit 2; }
+  python export_checkpoints.py --checkpoint "$result/best_wrr.pt" --blocks "$blocks" --output "$result/weights_only.pth"
   PYTHONPATH=vendor/DPDFNet python -m onnx_model.export_dpdfnet_8khz_to_onnx \
     --checkpoint "$PWD/$result/weights_only.pth" --output "$PWD/$result/$model.onnx" \
     --dprnn-num-blocks "$blocks"

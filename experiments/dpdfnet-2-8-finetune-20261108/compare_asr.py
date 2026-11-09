@@ -9,6 +9,7 @@ import csv
 import json
 from pathlib import Path
 import numpy as np
+from suppression_policy import SNR_WEIGHTS, ceiling_db
 
 METRICS = ('N', 'S', 'D', 'I')
 
@@ -56,7 +57,7 @@ def compare(name_to_path, seed=20261108, draws=5000):
         snrkeys = sorted(k for k in keys if k[2] == snr)
         speakers = sorted({k[1] for k in snrkeys})
         for name,data in records.items():
-            summary.append({'snr_db': snr,'method': name,'speakers': len(speakers), **pooled(data,snrkeys)})
+            summary.append({'snr_db': snr,'method': name,'speakers': len(speakers), 'ceiling_db': None if name=='raw' else ceiling_db(snr), **pooled(data,snrkeys)})
         for model,stock in (('enhanced_dpdf2','stock_dpdf2'),('enhanced_dpdf8','stock_dpdf8')):
             trained, original = records[model], records[stock]
             d = pooled(trained,snrkeys)['WER_pct']-pooled(original,snrkeys)['WER_pct']
@@ -94,6 +95,20 @@ def main():
     summary,deltas=compare(manifest,draws=a.draws)
     save_csv(a.output/'pooled_by_snr.csv',summary)
     save_csv(a.output/'paired_delta_bootstrap.csv',deltas)
+    weighted=[]
+    for method in labels:
+        bucket={int(r['snr_db']):r for r in summary if r['method']==method}
+        if set(bucket)!=set(SNR_WEIGHTS):
+            raise ValueError(f'Incomplete SNR coverage for {method}')
+        weighted.append({'method':method,
+                         'weighted_WRR_pct':sum(SNR_WEIGHTS[s]*bucket[s]['WRR_pct'] for s in SNR_WEIGHTS),
+                         'weighted_WER_pct':sum(SNR_WEIGHTS[s]*bucket[s]['WER_pct'] for s in SNR_WEIGHTS),
+                         'N_total':sum(bucket[s]['N'] for s in SNR_WEIGHTS),
+                         'S_total':sum(bucket[s]['S'] for s in SNR_WEIGHTS),
+                         'D_total':sum(bucket[s]['D'] for s in SNR_WEIGHTS),
+                         'I_total':sum(bucket[s]['I'] for s in SNR_WEIGHTS),
+                         'policy':'post-model floor frozen by known test SNR; not adaptive SNR estimation'})
+    save_csv(a.output/'weighted_WRR_summary.csv',weighted)
     print(json.dumps({'methods':len(labels),'SNRs':sorted({x['snr_db'] for x in summary}),
                       'speaker_clusters_per_snr':sorted({x['speakers'] for x in summary}),
                       'note':'All 8 speakers included; exploratory bootstrap intervals; original transcripts retained.'},indent=2))

@@ -10,6 +10,9 @@ import csv
 import json
 import re
 from pathlib import Path
+import numpy as np
+import soundfile as sf
+from scipy.signal import resample_poly
 
 
 def normalize(s):
@@ -50,7 +53,12 @@ def score(manifest, directory, output, model_path=None):
         audio_file = Path(directory) / item['input']
         if not audio_file.exists():
             raise FileNotFoundError(f'Missing processed paired clip {audio_file}')
-        segments, _ = model.transcribe(str(audio_file), language='en', beam_size=2, vad_filter=False,
+        samples, sample_rate = sf.read(audio_file, dtype='float32')
+        if sample_rate != 8000 or samples.ndim != 1:
+            raise ValueError(f'Expected mono 8 kHz: {audio_file}')
+        pre = int(round(float(item.get('preroll_s', 0)) * sample_rate))
+        asr_audio = resample_poly(samples[pre:], 2, 1).astype(np.float32)
+        segments, _ = model.transcribe(asr_audio, language='en', beam_size=2, vad_filter=False,
                                         condition_on_previous_text=False, temperature=0)
         transcription = ' '.join(s.text for s in segments)
         record = {'name': item['name'], 'speaker': item['speaker'], 'snr_db': item['snr_db'],

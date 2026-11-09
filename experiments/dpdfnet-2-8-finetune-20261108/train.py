@@ -18,6 +18,7 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
 from mixtures import MixtureDataset
+from validate_wrr import score_model_wrr, better_candidate
 
 
 def initialize_official_model(official_repo, blocks, checkpoint):
@@ -86,18 +87,31 @@ def train(args):
     out.mkdir(parents=True, exist_ok=True)
     manifest_hash = sha256(args.manifest)
     parent_hash = sha256(args.pretrained)
+    # WRR on speaker-disjoint validation is the checkpoint-selection goal.
+    # Training loss remains differentiable; WRR itself is a non-differentiable
+    # ASR metric and cannot be passed directly to backpropagation.
+    select_wrr = args.wrr_manifest is not None
+    whisper = None
+    if select_wrr:
+        from faster_whisper import WhisperModel
+        whisper = WhisperModel(args.asr_model, device='cpu', compute_type='int8', cpu_threads=args.threads)
     completed = 0
     best = float('inf')
+    best_wrr_record = None
+    wr_manifest_hash = sha256(args.wrr_manifest) if select_wrr else None
     if args.resume:
         prior = torch.load(args.resume, map_location='cpu', weights_only=False)
         expected = (args.blocks, manifest_hash, parent_hash, args.chunk_seconds)
         observed = (prior['blocks'], prior['manifest_sha256'], prior['pretrained_sha256'], prior['chunk_seconds'])
+        if bool(prior.get('wrr_selection', False)) != select_wrr or prior.get('wrr_manifest_sha256') != wr_manifest_hash:
+            raise ValueError('WRR selection mode or manifest changed during resume')
         if expected != observed:
             raise ValueError('Incompatible training resume checkpoint')
         model.load_state_dict(prior['state_dict'], strict=True)
         optimizer.load_state_dict(prior['optimizer'])
         completed = int(prior['epoch'])
         best = float(prior['best_loss'])
+        best_wrr_record = prior.get('best_wrr_record')
     start = time.monotonic()
     for epoch in range(completed + 1, args.epochs + 1):
         trainset.set_epoch(epoch)
@@ -131,16 +145,41 @@ def train(args):
         record = {'epoch': epoch, 'train_loss': float(np.mean(t_losses)), 'val_loss': val_loss,
                   'blocks': args.blocks, 'elapsed_seconds': round(time.monotonic()-start, 1)}
         print(json.dumps(record), flush=True)
-        is_best = val_loss < best
+        is_best_loss = val_loss < best
         best = min(best, val_loss)
+        # Score every epoch on the fixed 8-speaker validation corpus. All
+        # SNR-specific ceilings were frozen before this fit, not tuned per test.
+        wrr = score_model_wrr(model, device, args.wrr_manifest, whisper) if select_wrr else None
+        is_best_wrr = better_candidate(wrr, best_wrr_record) if select_wrr else False
+        if is_best_wrr:
+            best_wrr_record = {'weighted_wrr_pct': wrr['weighted_wrr_pct'],
+                               'weighted_wer_pct': wrr['weighted_wer_pct'], 'epoch': epoch}
+        if wrr is not None:
+            record['val_weighted_WRR_pct'] = wrr['weighted_wrr_pct']
+            record['val_weighted_WER_pct'] = wrr['weighted_wer_pct']
+            record['val_WRR_by_SNR_pct'] = {s: x['WRR_pct'] for s,x in wrr['by_snr'].items()}
+            record['val_WER_by_SNR_pct'] = {s: x['WER_pct'] for s,x in wrr['by_snr'].items()}
+            with (out / 'validation_wrr.jsonl').open('a') as handle:
+                handle.write(json.dumps({'epoch':epoch, **wrr})+'\n')
+        print('SELECTION', json.dumps({'epoch':epoch, 'best_wrr':is_best_wrr,
+                        'best_loss':is_best_loss, **({} if wrr is None else {
+                        'weighted_WRR':wrr['weighted_wrr_pct'], 'weighted_WER':wrr['weighted_wer_pct']})}), flush=True)
         state = {'state_dict': model.state_dict(), 'optimizer': optimizer.state_dict(),
                  'epoch': epoch, 'best_loss': best, 'blocks': args.blocks,
                  'pretrained_sha256': parent_hash, 'manifest_sha256': manifest_hash,
                  'chunk_seconds': args.chunk_seconds, 'seed': args.seed,
+                 'wrr_selection': select_wrr, 'wrr_manifest_sha256': wr_manifest_hash,
+                 'best_wrr_record': best_wrr_record,
                  'training_config': {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}}
         torch.save(state, out / 'last.pt')
-        if is_best:
+        if is_best_loss:
+            torch.save(state, out / 'best_loss.pt')
+        if select_wrr and is_best_wrr:
+            torch.save(state, out / 'best_wrr.pt')
+        if not select_wrr and is_best_loss:
             torch.save(state, out / 'best.pt')
+        if select_wrr and is_best_wrr:
+            torch.save(state, out / 'best.pt')  # WRR-selected convenience name
         with (out / 'history.jsonl').open('a') as f:
             f.write(json.dumps(record) + '\n')
     return out
@@ -163,6 +202,8 @@ def cli():
     p.add_argument('--batch', type=int, default=2)
     p.add_argument('--lr', type=float, default=3e-4)
     p.add_argument('--seed', type=int, default=20261108)
+    p.add_argument('--wrr-manifest', type=Path, help='Fixed training-validation WAV/ground-truth manifest; best.pt chosen by WRR')
+    p.add_argument('--asr-model', default='base.en', help='Offline model path or name (faster-whisper base.en)')
     p.add_argument('--resume', type=Path)
     return p.parse_args()
 
