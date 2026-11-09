@@ -1,0 +1,169 @@
+{
+  "selection_metric": "WRR only, 5/35/35/20/5 weights at -10/-5/0/+5/+10 dB",
+  "trim": "Worst STOCK case at each SNR excluded from ALL models, untrimmed results preserved",
+  "fixed_trim_cases": {
+    "-10": {
+      "speaker": "2159",
+      "snr_db": -10,
+      "stock_Wrr_pct": 0.0,
+      "reference_words": 60
+    },
+    "-5": {
+      "speaker": "60",
+      "snr_db": -5,
+      "stock_Wrr_pct": 5.970149253731344,
+      "reference_words": 67
+    },
+    "0": {
+      "speaker": "8312",
+      "snr_db": 0,
+      "stock_Wrr_pct": 30.0,
+      "reference_words": 80
+    },
+    "5": {
+      "speaker": "3374",
+      "snr_db": 5,
+      "stock_Wrr_pct": 44.642857142857146,
+      "reference_words": 56
+    },
+    "10": {
+      "speaker": "3374",
+      "snr_db": 10,
+      "stock_Wrr_pct": 66.07142857142857,
+      "reference_words": 56
+    }
+  },
+  "n_full": 40,
+  "n_trimmed": 35,
+  "n_validation_speakers": 8,
+  "models": {
+    "stock": {
+      "full_weighted_wrr": 46.602914389799636,
+      "trimmed_weighted_wrr": 49.71821252761991,
+      "full_weighted_wer": 62.26775956284153,
+      "trimmed_weighted_wer": 58.411824265639794,
+      "trimmed_by_snr_wrr": {
+        "-10": 4.4989775051124745,
+        "-5": 24.896265560165975,
+        "0": 58.84861407249467,
+        "5": 78.70182555780933,
+        "10": 88.84381338742394
+      },
+      "full_by_snr_wrr": {
+        "-10": 4.007285974499089,
+        "-5": 22.586520947176684,
+        "0": 54.6448087431694,
+        "5": 75.22768670309654,
+        "10": 86.52094717668488
+      }
+    },
+    "step1": {
+      "full_weighted_wrr": 47.71402550091075,
+      "trimmed_weighted_wrr": 50.33303517027176,
+      "full_weighted_wer": 65.61020036429872,
+      "trimmed_weighted_wer": 59.29703926784045,
+      "trimmed_by_snr_wrr": {
+        "-10": 7.157464212678937,
+        "-5": 25.933609958506224,
+        "0": 59.27505330490405,
+        "5": 79.10750507099391,
+        "10": 86.61257606490872
+      },
+      "full_by_snr_wrr": {
+        "-10": 6.375227686703097,
+        "-5": 23.13296903460838,
+        "0": 56.64845173041894,
+        "5": 76.1384335154827,
+        "10": 84.8816029143898
+      },
+      "change_vs_stock_trimmed_wrr_pp": 0.6148226426518519,
+      "speaker_bootstrap_95pct_CI": [
+        -0.57,
+        1.784
+      ],
+      "gate": "eligible_for_further_independent_confirmation"
+    },
+    "step2_original_2s": {
+      "full_weighted_wrr": 45.76502732240437,
+      "trimmed_weighted_wrr": 48.53180016244782,
+      "full_weighted_wer": 65.96539162112931,
+      "trimmed_weighted_wer": 59.31055820360625,
+      "trimmed_by_snr_wrr": {
+        "-10": 3.885480572597137,
+        "-5": 22.821576763485478,
+        "0": 58.63539445628998,
+        "5": 77.28194726166329,
+        "10": 87.4239350912779
+      },
+      "full_by_snr_wrr": {
+        "-10": 3.4608378870673953,
+        "-5": 20.40072859744991,
+        "0": 55.373406193078324,
+        "5": 73.95264116575592,
+        "10": 85.61020036429872
+      },
+      "change_vs_stock_trimmed_wrr_pp": -1.1864123651720888,
+      "speaker_bootstrap_95pct_CI": [
+        -2.671,
+        0.176
+      ],
+      "gate": "do_not_advance_on_wrr",
+      "change_vs_step1_trimmed_wrr_pp": -1.8012350078239407
+    },
+    "step2_horizon_4s": {
+      "full_weighted_wrr": 46.26593806921676,
+      "trimmed_weighted_wrr": 49.10196261665487,
+      "full_weighted_wer": 78.2422586520947,
+      "trimmed_weighted_wer": 73.39611360624963,
+      "trimmed_by_snr_wrr": {
+        "-10": 3.476482617586912,
+        "-5": 23.029045643153527,
+        "0": 59.27505330490405,
+        "5": 78.70182555780933,
+        "10": 87.62677484787018
+      },
+      "full_by_snr_wrr": {
+        "-10": 3.096539162112933,
+        "-5": 20.58287795992714,
+        "0": 55.919854280510016,
+        "5": 75.22768670309654,
+        "10": 85.79234972677595
+      },
+      "change_vs_stock_trimmed_wrr_pp": -0.6162499109650383,
+      "speaker_bootstrap_95pct_CI": [
+        -1.574,
+        0.4
+      ],
+      "gate": "do_not_advance_on_wrr",
+      "change_vs_step1_trimmed_wrr_pp": -1.2310725536168903
+    },
+    "step2_magnitude_loss": {
+      "full_weighted_wrr": 46.21129326047358,
+      "trimmed_weighted_wrr": 49.18482391393084,
+      "full_weighted_wer": 66.0382513661202,
+      "trimmed_weighted_wer": 63.570689814047924,
+      "trimmed_by_snr_wrr": {
+        "-10": 4.703476482617587,
+        "-5": 23.651452282157678,
+        "0": 59.06183368869936,
+        "5": 78.09330628803245,
+        "10": 87.62677484787018
+      },
+      "full_by_snr_wrr": {
+        "-10": 4.18943533697632,
+        "-5": 21.129326047358834,
+        "0": 55.373406193078324,
+        "5": 74.68123861566484,
+        "10": 85.79234972677595
+      },
+      "change_vs_stock_trimmed_wrr_pp": -0.5333886136890698,
+      "speaker_bootstrap_95pct_CI": [
+        -1.59,
+        0.513
+      ],
+      "gate": "do_not_advance_on_wrr",
+      "change_vs_step1_trimmed_wrr_pp": -1.1482112563409217
+    }
+  },
+  "methodological_limitation": "Repeated validation on same 8 speakers is exploratory; preserve untouched independent test for final confirmation"
+}
