@@ -5,7 +5,7 @@ import pytest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from suppression_policy import ceiling_db,suppression_floor,weighted_wrr
 
-@pytest.mark.parametrize('snr, expected',[(-15,15),(-10,15),(-5,15),(-2.5,20),(0,20),(2.5,30),(5,30),(15,30)])
+@pytest.mark.parametrize('snr, expected',[(-15,15),(-10,15),(-5,15),(-2.5,20),(0,20),(2.5,30),(5,30),(10,30),(15,30)])
 def test_frozen_ceiling(snr,expected):
     assert ceiling_db(snr)==expected
 
@@ -22,5 +22,5 @@ def test_no_arbitrary_cap_or_shape():
     with pytest.raises(ValueError):suppression_floor(np.ones(8),np.ones(8),-1)
 
 def test_weighted_wrr():
-    assert weighted_wrr({-10:10,-5:20,0:30,5:40})==pytest.approx(22.5)
+    assert weighted_wrr({-10:10,-5:20,0:30,5:40,10:50})==pytest.approx(28.5)
     with pytest.raises(ValueError):weighted_wrr({-10:100})

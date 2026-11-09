@@ -16,8 +16,8 @@ from suppression_policy import ceiling_db, suppression_floor, weighted_wrr, SNR_
 
 def score_model_wrr(model, device, manifest_path, whisper_model):
     data=json.loads(Path(manifest_path).read_text()); rows=data['rows']
-    if len(rows)!=32 or len(set(r['speaker'] for r in rows))!=8:
-        raise ValueError('Expected a complete 8-speaker × 4-SNR validation manifest')
+    if len(rows)!=8*len(SNR_WEIGHTS) or len(set(r['speaker'] for r in rows))!=8 or {int(r['snr_db']) for r in rows} != set(SNR_WEIGHTS):
+        raise ValueError('Expected a complete 8-speaker × 5-SNR validation manifest')
     records=[]
     model.eval()
     for row in rows:
@@ -43,7 +43,7 @@ def score_model_wrr(model, device, manifest_path, whisper_model):
         records.append({'name':row['name'],'speaker':row['speaker'],'snr_db':int(row['snr_db']),
                         'cap_db':cap,'reference':row['reference'],'hypothesis':hypothesis,**d})
     buckets={}
-    for snr in (-10,-5,0,5):
+    for snr in SNR_WEIGHTS:
         cases=[r for r in records if r['snr_db']==snr]
         n=sum(r['N'] for r in cases);s=sum(r['S'] for r in cases);d=sum(r['D'] for r in cases);i=sum(r['I'] for r in cases)
         buckets[snr]={'N':n,'S':s,'D':d,'I':i,'WRR_pct':100*(n-s-d)/n,'WER_pct':100*(s+d+i)/n,

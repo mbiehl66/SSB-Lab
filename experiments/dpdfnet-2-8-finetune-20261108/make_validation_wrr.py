@@ -3,7 +3,7 @@
 
 Source: the supplied SSB_transcripts.zip (LibriSpeech train-clean-100 texts),
 using ONLY validation speakers from `data/manifest.json`, NEVER test-clean.
-Generated held-out 8 speakers * 4 SNRs, 2 utterances each, with noise pre-roll.
+Generated held-out 8 speakers * 5 SNRs, 2 utterances each, with noise pre-roll.
 All mixtures are deterministic and identical for DPDFNet-2 and DPDFNet-8.
 """
 import argparse
@@ -69,7 +69,7 @@ def build(data_manifest, transcripts_zip, out_dir, seed=20261108):
     result={'corpus':'validation-only train-clean subset', 'source_transcripts':Path(transcripts_zip).name,
             'seed':seed,'train_speakers':sorted(tsp),'val_speakers':sorted(vsp),
             'snrs_db':list(SNRS),'role':'WRR checkpoint selection only; NOT independent test',
-            'ceilings':'prespecified post-model STFT magnitude floors; -10 provisional',
+            'ceilings':'prespecified post-model STFT magnitude floors; -10 and +10 provisional',
             'rows':rows}
     (out_dir/'evaluation_manifest.json').write_text(json.dumps(result,indent=2))
     return result

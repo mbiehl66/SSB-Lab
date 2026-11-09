@@ -1,6 +1,7 @@
 """Frozen, WER/WRR-aware experimental DPDFNet post-model suppression ceilings.
 
 Research evidence: SSB-Lab experiments/dpdf-ceiling-tradeoff-20261106/FINAL_REPORT.md.
+The +10 dB ceiling is extrapolated from +5 dB (NOT independently validated).
 Ceilings are post-model STFT magnitude floors, NOT DPDFNet native controls and
 NOT a license for more aggressive neural suppression during training.
 SNRs in paired simulated data are known by construction (oracle); never treat
@@ -14,8 +15,8 @@ from scipy.signal import stft, istft, resample_poly
 # Maximum allowed nominal post-model attenuation, dB. A cap15 is a 15dB
 # attenuation ceiling (15dB lower bound on the STFT magnitude vs. input).
 # -10 is a cautious extrapolation: no independent cap study exists there.
-MAX_ATTENUATION_DB = {-10: 15., -5: 15., 0: 20., 5: 30.}
-SNR_WEIGHTS = {-10: .30, -5: .30, 0: .25, 5: .15}
+MAX_ATTENUATION_DB = {-10: 15., -5: 15., 0: 20., 5: 30., 10: 30.}
+SNR_WEIGHTS = {-10: .05, -5: .35, 0: .35, 5: .20, 10: .05}
 SNRS = tuple(sorted(MAX_ATTENUATION_DB))
 assert abs(sum(SNR_WEIGHTS.values()) - 1) < 1e-10
 
@@ -31,7 +32,7 @@ def ceiling_db(snr_db):
         return 15.
     if snr <= 0:
         return 20.
-    return 30.
+    return 30.  # 5 and 10 dB: +10 cap remains provisional.
 
 
 def suppression_floor(raw, enhanced, cap_db, sample_rate=8000):

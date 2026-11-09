@@ -16,7 +16,7 @@ from scipy.signal import resample_poly
 from prepare import ssb_bandpass, SR
 from mixtures import mix_at_snr, rms
 
-SNRS = (-10, -5, 0, 5)
+SNRS = (-10, -5, 0, 5, 10)
 # Previously evaluated test-clean speakers (don't reuse as 'new' confirmation).
 PRIOR = {"1089", "1188", "121", "1221", "1284", "1320", "1580", "1995",
          "908", "7176", "7729", "8224", "8230", "8455", "8463", "8555"}

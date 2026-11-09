@@ -14,5 +14,5 @@ def test_edit_breakdown():
 
 
 def test_eval_snr_grid():
-    assert SNRS == (-10, -5, 0, 5)
+    assert SNRS == (-10, -5, 0, 5, 10)
     assert len(PRIOR) == 16
