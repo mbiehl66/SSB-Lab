@@ -1,8 +1,22 @@
 # SSB Speech Lab: DPDFNet-2 versus DPDFNet-8 fine-tuning
 
-**Status: training workflow prepared and data/pipeline tests run; pretrained checkpoints have not been fine-tuned in this environment.** Do not label the resulting untrained package or the current stock ONNX weights as a newly trained model.
+**Status: the complete 1,664-utterance corpus and 32 new held-out test clips were prepared and audited; 23 component tests pass. Pretrained checkpoints have not been fine-tuned in this environment.** Do not label the resulting untrained package or the current stock ONNX weights as a newly trained model.
 
 This project fine-tunes **CEVA's actual 8-kHz PyTorch DPDFNet-2 and DPDFNet-8 architectures** (2 and 8 DPRNN blocks). It does **not** create an unrelated spectrogram model and call it DPDFNet. Both runs use the same speaker/noise splits and the same data-generation seeds. Starting checkpoints must be downloaded from the publisher: https://huggingface.co/Ceva-IP/DPDFNet/tree/main/checkpoints. Official PyTorch architecture: https://github.com/ceva-ip/DPDFNet .
+
+## Automated execution on a Mac/Linux laptop
+
+Place the two `SSB_train_opus_part_*.zip` archives and four solar/furnace MP4 recordings in a single folder, e.g. `/path/to/SSB_inputs`. Optionally place `test-clean.tar.gz` in the same folder for evaluation, or extract the supplied separate 32-clip evaluation archive into `evaluation/` next to the scripts. Then run from the kit folder:
+
+```bash
+SOURCE_ROOT="/path/to/SSB_inputs" bash run_laptop.sh
+```
+
+This executes both trainings, validates and exports both best checkpoints to ONNX, and (when `test-clean.tar.gz` or the prepared 32-clip evaluation archive is present) uses the 32 held-out clips, raw/stock/fine-tuned matched enhanced audio, S/D/I + WER/WRR reports, paired descriptive speaker bootstraps, and measured ONNX inference RTF. Running twice resumes from `last.pt` where compatible. This script requires Internet on the laptop and enough local disk/RAM/CPU. Full-laptop execution was not possible in the present ChatGPT runtime. Do not compare checkpoints until official exporter parity validation succeeds.
+
+Optional control environment variables: `EPOCHS` (default 10), `CHUNK_SECONDS` (default 2.0 s), `BATCH` (default 2), `THREADS` (default 4), `DEVICE` (default cpu, or cuda/mps), `ASR_MODEL` (default base.en), `REBUILD_DATA=1` to regenerate source audio. For memory-constrained machines reduce `BATCH` to 1. The official streaming ONNX exporter is configured for validation (no `--skip-validation`).
+
+The full data-preparation audit is in [`AUDIT_20261108.md`](AUDIT_20261108.md). See also `compare_asr.py`, `predict_onnx.py`, and `export_checkpoints.py`.
 
 ## Quick start (Mac/Linux laptop)
 
@@ -59,4 +73,4 @@ The scorer refuses to silently skip missing prediction WAVs. It reports substitu
 
 ## Current environment
 
-This ChatGPT runtime exposes CPU-only PyTorch but not the official trainable DPDFNet code or two publisher `.pth` checkpoints locally; it has only the supplied **stock DPDFNet-2 8-kHz ONNX**. Consequently, **neither full network has been fine-tuned here**. The preparation and script testing are meaningful prerequisites, not trained models. Full training must be executed on a machine with the official dependencies and checkpoints.
+This ChatGPT runtime exposes CPU-only PyTorch but not the official trainable DPDFNet code or two publisher `.pth` checkpoints locally; it has only the supplied **stock DPDFNet-2 8-kHz ONNX**. All 1,664 utterances and 32 held-out clips were prepared; 23 automated tests pass. Consequently, **neither full network has been fine-tuned here**. Full training must be executed on a machine with the official dependencies and checkpoints.

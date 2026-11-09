@@ -117,9 +117,9 @@ def train(args):
             torch.nn.utils.clip_grad_norm_(model.parameters(), 5)
             optimizer.step()
             t_losses.append(float(loss.detach()))
-        # Model computes its training/eval ISTFT differently: validation loss is
-        # measured with model.train() under no_grad to preserve comparable gain.
-        model.train()
+        # Holdout loss uses deployed inference behavior (including the model's
+        # eval-mode ISTFT); do not leave train-mode normalization active.
+        model.eval()
         v_losses = []
         with torch.no_grad():
             for noisy, clean, _snr in vl:
