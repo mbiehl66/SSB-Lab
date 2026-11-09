@@ -1,0 +1,327 @@
+{
+  "primary_metric": "five-SNR weighted word recognition rate (WRR), 1-of-8 stock-baseline-trimmed per SNR",
+  "trim_rule": "For each SNR remove the lowest-WRR stock-model clip (ties: speaker ID) from BOTH stock and candidate; frozen across all checkpoints.",
+  "n_speakers": 8,
+  "n_conditions_full": 40,
+  "n_conditions_primary": 35,
+  "conditions_per_snr_primary": 7,
+  "dropped_stock_worst": {
+    "-10": {
+      "speaker": "2159",
+      "snr_db": -10,
+      "stock_Wrr_pct": 0.0,
+      "reference_words": 60
+    },
+    "-5": {
+      "speaker": "60",
+      "snr_db": -5,
+      "stock_Wrr_pct": 5.970149253731344,
+      "reference_words": 67
+    },
+    "0": {
+      "speaker": "8312",
+      "snr_db": 0,
+      "stock_Wrr_pct": 30.0,
+      "reference_words": 80
+    },
+    "5": {
+      "speaker": "3374",
+      "snr_db": 5,
+      "stock_Wrr_pct": 44.642857142857146,
+      "reference_words": 56
+    },
+    "10": {
+      "speaker": "3374",
+      "snr_db": 10,
+      "stock_Wrr_pct": 66.07142857142857,
+      "reference_words": 56
+    }
+  },
+  "primary_trimmed": {
+    "baseline": {
+      "by_snr": {
+        "-10": {
+          "N": 489,
+          "S": 275,
+          "D": 192,
+          "I": 158,
+          "clips": 7,
+          "wrr": 4.4989775051124745,
+          "wer": 127.8118609406953,
+          "insertion_per_100": 32.31083844580777
+        },
+        "-5": {
+          "N": 482,
+          "S": 312,
+          "D": 50,
+          "I": 47,
+          "clips": 7,
+          "wrr": 24.896265560165975,
+          "wer": 84.85477178423237,
+          "insertion_per_100": 9.751037344398341
+        },
+        "0": {
+          "N": 469,
+          "S": 170,
+          "D": 23,
+          "I": 33,
+          "clips": 7,
+          "wrr": 58.84861407249467,
+          "wer": 48.18763326226013,
+          "insertion_per_100": 7.036247334754798
+        },
+        "5": {
+          "N": 493,
+          "S": 94,
+          "D": 11,
+          "I": 14,
+          "clips": 7,
+          "wrr": 78.70182555780933,
+          "wer": 24.137931034482758,
+          "insertion_per_100": 2.839756592292089
+        },
+        "10": {
+          "N": 493,
+          "S": 46,
+          "D": 9,
+          "I": 7,
+          "clips": 7,
+          "wrr": 88.84381338742394,
+          "wer": 12.57606490872211,
+          "insertion_per_100": 1.4198782961460445
+        }
+      },
+      "weighted_wrr": 49.71821252761991,
+      "weighted_wer": 58.411824265639794,
+      "weighted_insertions_per_100": 8.130036793259706
+    },
+    "candidate": {
+      "by_snr": {
+        "-10": {
+          "N": 489,
+          "S": 304,
+          "D": 150,
+          "I": 277,
+          "clips": 7,
+          "wrr": 7.157464212678937,
+          "wer": 149.48875255623722,
+          "insertion_per_100": 56.646216768916155
+        },
+        "-5": {
+          "N": 482,
+          "S": 314,
+          "D": 43,
+          "I": 56,
+          "clips": 7,
+          "wrr": 25.933609958506224,
+          "wer": 85.68464730290457,
+          "insertion_per_100": 11.618257261410788
+        },
+        "0": {
+          "N": 469,
+          "S": 167,
+          "D": 24,
+          "I": 26,
+          "clips": 7,
+          "wrr": 59.27505330490405,
+          "wer": 46.26865671641791,
+          "insertion_per_100": 5.543710021321962
+        },
+        "5": {
+          "N": 493,
+          "S": 89,
+          "D": 14,
+          "I": 17,
+          "clips": 7,
+          "wrr": 79.10750507099391,
+          "wer": 24.34077079107505,
+          "insertion_per_100": 3.4482758620689653
+        },
+        "10": {
+          "N": 493,
+          "S": 58,
+          "D": 8,
+          "I": 10,
+          "clips": 7,
+          "wrr": 86.61257606490872,
+          "wer": 15.415821501014198,
+          "insertion_per_100": 2.028397565922921
+        }
+      },
+      "weighted_wrr": 50.33303517027176,
+      "weighted_wer": 59.29703926784045,
+      "weighted_insertions_per_100": 9.630074438112212
+    },
+    "paired_deltas": {
+      "weighted_wrr": 0.6148226426518519,
+      "weighted_wer": 0.8852150022006526,
+      "weighted_insertions_per_100": 1.5000376448525063
+    },
+    "by_snr_delta": {
+      "-10": {
+        "wrr": 2.658,
+        "wer": 21.677,
+        "insertion_per_100": 24.335
+      },
+      "-5": {
+        "wrr": 1.037,
+        "wer": 0.83,
+        "insertion_per_100": 1.867
+      },
+      "0": {
+        "wrr": 0.426,
+        "wer": -1.919,
+        "insertion_per_100": -1.493
+      },
+      "5": {
+        "wrr": 0.406,
+        "wer": 0.203,
+        "insertion_per_100": 0.609
+      },
+      "10": {
+        "wrr": -2.231,
+        "wer": 2.84,
+        "insertion_per_100": 0.609
+      }
+    },
+    "speaker_bootstrap_95pct_CIs": {
+      "weighted_wrr": [
+        -0.561,
+        1.78
+      ],
+      "weighted_wer": [
+        -1.912,
+        3.801
+      ],
+      "weighted_insertions_per_100": [
+        -1.138,
+        4.448
+      ]
+    },
+    "bootstrap_draws_valid": 3000
+  },
+  "full_untrimmed": {
+    "baseline": {
+      "by_snr": {
+        "-10": {
+          "N": 549,
+          "S": 325,
+          "D": 202,
+          "I": 158,
+          "clips": 8,
+          "wrr": 4.007285974499089,
+          "wer": 124.77231329690346,
+          "insertion_per_100": 28.77959927140255
+        },
+        "-5": {
+          "N": 549,
+          "S": 375,
+          "D": 50,
+          "I": 66,
+          "clips": 8,
+          "wrr": 22.586520947176684,
+          "wer": 89.43533697632058,
+          "insertion_per_100": 12.021857923497267
+        },
+        "0": {
+          "N": 549,
+          "S": 226,
+          "D": 23,
+          "I": 40,
+          "clips": 8,
+          "wrr": 54.6448087431694,
+          "wer": 52.64116575591986,
+          "insertion_per_100": 7.285974499089253
+        },
+        "5": {
+          "N": 549,
+          "S": 125,
+          "D": 11,
+          "I": 16,
+          "clips": 8,
+          "wrr": 75.22768670309654,
+          "wer": 27.686703096539162,
+          "insertion_per_100": 2.914389799635701
+        },
+        "10": {
+          "N": 549,
+          "S": 65,
+          "D": 9,
+          "I": 10,
+          "clips": 8,
+          "wrr": 86.52094717668488,
+          "wer": 15.300546448087431,
+          "insertion_per_100": 1.8214936247723132
+        }
+      },
+      "weighted_wrr": 46.602914389799636,
+      "weighted_wer": 62.26775956284153,
+      "weighted_insertions_per_100": 8.870673952641166
+    },
+    "candidate": {
+      "by_snr": {
+        "-10": {
+          "N": 549,
+          "S": 332,
+          "D": 182,
+          "I": 277,
+          "clips": 8,
+          "wrr": 6.375227686703097,
+          "wer": 144.08014571949,
+          "insertion_per_100": 50.455373406193075
+        },
+        "-5": {
+          "N": 549,
+          "S": 379,
+          "D": 43,
+          "I": 124,
+          "clips": 8,
+          "wrr": 23.13296903460838,
+          "wer": 99.4535519125683,
+          "insertion_per_100": 22.586520947176684
+        },
+        "0": {
+          "N": 549,
+          "S": 212,
+          "D": 26,
+          "I": 32,
+          "clips": 8,
+          "wrr": 56.64845173041894,
+          "wer": 49.18032786885246,
+          "insertion_per_100": 5.828779599271402
+        },
+        "5": {
+          "N": 549,
+          "S": 113,
+          "D": 18,
+          "I": 21,
+          "clips": 8,
+          "wrr": 76.1384335154827,
+          "wer": 27.686703096539162,
+          "insertion_per_100": 3.8251366120218577
+        },
+        "10": {
+          "N": 549,
+          "S": 73,
+          "D": 10,
+          "I": 10,
+          "clips": 8,
+          "wrr": 84.8816029143898,
+          "wer": 16.939890710382514,
+          "insertion_per_100": 1.8214936247723132
+        }
+      },
+      "weighted_wrr": 47.71402550091075,
+      "weighted_wer": 65.61020036429872,
+      "weighted_insertions_per_100": 13.324225865209472
+    },
+    "paired_deltas": {
+      "weighted_wrr": 1.1111111111111143,
+      "weighted_wer": 3.3424408014571867,
+      "weighted_insertions_per_100": 4.453551912568306
+    }
+  },
+  "gate": "eligible_for_further_independent_confirmation",
+  "gate_basis": "Trimmed weighted WRR positive, with neither -5 nor 0 dB trimmed WRR lower by >5 points; no WER/insertion veto.",
+  "limitations": "WRR excludes insertion penalties, but ASR alignment can still be affected by insertions. Removing one of eight clips raises observed mean WRR and reduces validation size; report all eight alongside the trimmed seven. Repeated checkpoint selection on the same validation speakers can itself overfit. The untouched test corpus and paired listening tests remain necessary before deployment."
+}
