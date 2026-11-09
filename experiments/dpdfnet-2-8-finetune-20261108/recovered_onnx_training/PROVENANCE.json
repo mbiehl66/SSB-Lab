@@ -1,0 +1,48 @@
+{
+  "source_zip": "DPDFNet-main(1).zip",
+  "source_repo_commit": "9bd9844a227bb6aa57e55588d8d0e961fcff1c46",
+  "source_license": "Apache-2.0",
+  "dataset_sha256": "5f0399f9f3eab14ec243d99e8f3c6a383788b506265aa4d3f43d1f1d0ed4ffa7",
+  "stock_onnx_sha256": {
+    "2": "6218f1dbd6e4bac5768c63b7d899fe7b84b3788f2a35c4e246d4ab0946165c5d",
+    "8": "c061bcc56b803fa2fa97d448a45db6d966f7d17aff1304e464455d748745ea62"
+  },
+  "recover_checkpoint_sha256": {
+    "2": "dd698fa4fef08a1e7fdf0bbe1df3f821040b5cf98889090315c5cefede6e476d",
+    "8": "9ee9d3963c12c2848ae4860fefd138998ff73ddf741c83590fc3dcc6ba2f78cd"
+  },
+  "steps_completed": {
+    "2": 20,
+    "8": 15
+  },
+  "frames_per_step": {
+    "2": 32,
+    "8": 24
+  },
+  "validation_policy": {
+    "SNR_dB": [
+      -10,
+      -5,
+      0,
+      5,
+      10
+    ],
+    "weights": [
+      0.05,
+      0.35,
+      0.35,
+      0.2,
+      0.05
+    ],
+    "max_attenuation_dB": [
+      15,
+      15,
+      20,
+      30,
+      30
+    ]
+  },
+  "trained_model_selection": "Not established until all 40 validation samples scored with WRR",
+  "missing_pretrained_weights": "unexported auxiliary lsnr head, not in speech enhancement graph",
+  "model8_onnx_metadata_note": "Provided dpdfnet8_8khz.onnx incorrectly declares profile dpdfnet2_8khz but graph state size and tensor count and parity correspond to 8 blocks."
+}
