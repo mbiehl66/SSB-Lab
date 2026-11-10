@@ -1,0 +1,778 @@
+{
+  "role": "NEW model-selection validation cohort (not previous 8 speakers; not final test)",
+  "source": "LibriSpeech dev-clean, unrelated speakers",
+  "speaker_sampling_seed": 20261110,
+  "speaker_ids_frozen_before_scoring": [
+    "251",
+    "422",
+    "1272",
+    "2428",
+    "5338",
+    "5895",
+    "7976",
+    "8842"
+  ],
+  "old_validation_speakers": [
+    "1098",
+    "1841",
+    "2159",
+    "2436",
+    "3374",
+    "4406",
+    "60",
+    "8312"
+  ],
+  "excluded_prior_dev_clean_speakers": [
+    "2412",
+    "2803",
+    "3000",
+    "3081",
+    "3170",
+    "3536",
+    "3752",
+    "3853"
+  ],
+  "train_manifest_sha256": "5f0399f9f3eab14ec243d99e8f3c6a383788b506265aa4d3f43d1f1d0ed4ffa7",
+  "dev_clean_tar_sha256": null,
+  "source_flac_sha256": {
+    "251-118436-0000": "8a8a2f34930ea37432f1cc1082061cd889eceed949b3c13a79cbdc10a96f99e0",
+    "251-118436-0002": "d5e4ce91236c75b32b0f3e5ccc1d6ce2792ff2b20aedd95e172f329de8b164d5",
+    "422-122949-0001": "832ed50ad65ec7b1e1f2e15f22dcfc35db98841a19f823fb84ea8bebd8183ea4",
+    "422-122949-0002": "6369b88474b4560c960d7e462660301420cefd6b897b2ff744adbefe29db43be",
+    "1272-128104-0000": "4e25e22555cd16e90edb0a3b49fdcf1fe652b2a1250ab643634db33895c75b41",
+    "1272-128104-0001": "46a9d58622b4675b29564da2d9ba73e702241c5fa969f12c387cad4aa984276a",
+    "2428-83699-0000": "dbdfe7afcc75aa9229e7f888a060a909931215062aa7a87a3c2adccb6af35d2a",
+    "2428-83699-0002": "1cc0becc0a0b0bf091d41b3c6d7b2852338d96b0afa127808a9b17c61acf369b",
+    "5338-24615-0000": "41dc401cd9486c46eb5effed42ef228c5f7ad409f7d8a4b83c4f3ebcc633a808",
+    "5338-24615-0001": "f32da77a011ca932b75fedf3fb66bf6a38fda57fa4779647ac7ff83f5f6a2ee8",
+    "5895-34615-0002": "e43d1d937fdd92eab21d27e8680028d48bbb1a414ce3fb5a4527056688d3f388",
+    "5895-34615-0003": "38a3186cac3f9663d7ef1421f826d54fa612fb30d7f167dce12d39bde5b00114",
+    "7976-105575-0000": "9f2e5c25ec4a4116abf793c2416a3a86a40ee6100f35ec72b393290630ebcb19",
+    "7976-105575-0003": "5dd9197d34434111aa79465ffef1b8f0793db7be79223b7496ad1c490c9e0e76",
+    "8842-302196-0000": "db92dd6e58bb14e3e776f7a3e8a666812bb23aca3690428c81cdbb4d37442e43",
+    "8842-302196-0001": "2cd03509d9dd0acaa969fc0df956e62e078c1cf6cc6e6383f52cb3438ab0185f"
+  },
+  "snrs_db": [
+    -10,
+    -5,
+    0,
+    5,
+    10
+  ],
+  "weights": {
+    "-10": 0.05,
+    "-5": 0.35,
+    "0": 0.35,
+    "5": 0.2,
+    "10": 0.05
+  },
+  "noise_families": [
+    "white",
+    "colored",
+    "solar",
+    "furnace"
+  ],
+  "family_balance": "2 samples/family/SNR",
+  "noise_recordings": "same separate validation-only solar/furnace sources; synthetic noise draws regenerated",
+  "caveat": "Speech is new, but environmental noise recordings are reused: this does not prove unseen-noise generalization.",
+  "reference_speech": {
+    "251": {
+      "utterances": [
+        "251-118436-0000",
+        "251-118436-0002"
+      ],
+      "reference": "HE WAS YOUNG NO SPEAR HAD TOUCHED HIM NO POISON LURKED IN HIS WINE SINCE HIS BIRTH HE HAS BEEN GUARDED SO CLOSELY THAT THE CLEVEREST POISONERS OF THE EAST COULD NOT REACH HIM"
+    },
+    "422": {
+      "utterances": [
+        "422-122949-0001",
+        "422-122949-0002"
+      ],
+      "reference": "THE DISTINCTIONS OF MORAL VALUES HAVE EITHER ORIGINATED IN A RULING CASTE PLEASANTLY CONSCIOUS OF BEING DIFFERENT FROM THE RULED OR AMONG THE RULED CLASS THE SLAVES AND DEPENDENTS OF ALL SORTS WE TRUTHFUL ONES THE NOBILITY IN ANCIENT GREECE CALLED THEMSELVES"
+    },
+    "1272": {
+      "utterances": [
+        "1272-128104-0000",
+        "1272-128104-0001"
+      ],
+      "reference": "MISTER QUILTER IS THE APOSTLE OF THE MIDDLE CLASSES AND WE ARE GLAD TO WELCOME HIS GOSPEL NOR IS MISTER QUILTER'S MANNER LESS INTERESTING THAN HIS MATTER"
+    },
+    "2428": {
+      "utterances": [
+        "2428-83699-0000",
+        "2428-83699-0002"
+      ],
+      "reference": "I IMAGINE THERE WERE SEVERAL KINDS OF OLD FASHIONED CHRISTMASES BUT IT COULD HARDLY BE WORSE THAN A CHOP IN MY CHAMBERS OR HORROR OF HORRORS AT THE CLUB OR MY COUSIN LUCY'S NOTION OF WHAT SHE CALLS THE FESTIVE SEASON THE REPLY WAS WRITTEN IN A SPRAWLING FEMININE HAND IT WAS A LITTLE VAGUE"
+    },
+    "5338": {
+      "utterances": [
+        "5338-24615-0000",
+        "5338-24615-0001"
+      ],
+      "reference": "IT WAS ABOUT NOON WHEN CAPTAIN WAVERLEY ENTERED THE STRAGGLING VILLAGE OR RATHER HAMLET OF TULLY VEOLAN CLOSE TO WHICH WAS SITUATED THE MANSION OF THE PROPRIETOR THE HOUSES SEEMED MISERABLE IN THE EXTREME ESPECIALLY TO AN EYE ACCUSTOMED TO THE SMILING NEATNESS OF ENGLISH COTTAGES"
+    },
+    "5895": {
+      "utterances": [
+        "5895-34615-0002",
+        "5895-34615-0003"
+      ],
+      "reference": "HAD GWYNPLAINE WHEN A CHILD BEEN SO WORTHY OF ATTENTION THAT HIS FACE HAD BEEN SUBJECTED TO TRANSMUTATION WHY NOT ACCORDING TO ALL APPEARANCE INDUSTRIOUS MANIPULATORS OF CHILDREN HAD WORKED UPON HIS FACE"
+    },
+    "7976": {
+      "utterances": [
+        "7976-105575-0000",
+        "7976-105575-0003"
+      ],
+      "reference": "GRANT WAS ONLY A FEW MILES AWAY BUT ALTHOUGH COMMANDER IN CHIEF HE KNEW NOTHING OF THE HARDEST FOUGHT BATTLE OF THE CIVIL WAR UNTIL IT WAS OVER THERE WERE NO BREASTWORKS YET THAT ONE LITTLE BRIGADE OF HAMILTON'S DIVISION STOOD THERE IN THE OPEN AND REPULSED ASSAULT AFTER ASSAULT"
+    },
+    "8842": {
+      "utterances": [
+        "8842-302196-0000",
+        "8842-302196-0001"
+      ],
+      "reference": "HE TRANSLATED AT AN EARLY AGE CHIEFLY BETWEEN EIGHTEEN FORTY FIVE AND EIGHTEEN FORTY NINE A GREAT NUMBER OF POEMS BY THE ITALIANS CONTEMPORARY WITH DANTE OR PRECEDING HIM AND AMONG OTHER THINGS HE MADE A VERSION OF THE WHOLE VITA NUOVA PROSE AND VERSE THIS BOOK IN ITS ORIGINAL FORM WAS RECEIVED WITH FAVOUR AND SETTLED THE CLAIM OF ROSSETTI TO RANK AS A POETIC TRANSLATOR OR INDEED AS A POET IN HIS OWN RIGHT"
+    }
+  },
+  "rows": [
+    {
+      "name": "fresh_spk251_snr-10_white",
+      "input": "fresh_spk251_snr-10_white.wav",
+      "speaker": "251",
+      "snr_db": -10,
+      "noise_family": "white",
+      "max_attn_db": 15.0,
+      "reference": "HE WAS YOUNG NO SPEAR HAD TOUCHED HIM NO POISON LURKED IN HIS WINE SINCE HIS BIRTH HE HAS BEEN GUARDED SO CLOSELY THAT THE CLEVEREST POISONERS OF THE EAST COULD NOT REACH HIM",
+      "utterances": [
+        "251-118436-0000",
+        "251-118436-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 13.925,
+      "wav_sha256": "5b1b7c24336fe4ef7411806bff26ee44da178602d90f9b34aeebd1fd163e31a4"
+    },
+    {
+      "name": "fresh_spk251_snr-5_colored",
+      "input": "fresh_spk251_snr-5_colored.wav",
+      "speaker": "251",
+      "snr_db": -5,
+      "noise_family": "colored",
+      "max_attn_db": 15.0,
+      "reference": "HE WAS YOUNG NO SPEAR HAD TOUCHED HIM NO POISON LURKED IN HIS WINE SINCE HIS BIRTH HE HAS BEEN GUARDED SO CLOSELY THAT THE CLEVEREST POISONERS OF THE EAST COULD NOT REACH HIM",
+      "utterances": [
+        "251-118436-0000",
+        "251-118436-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 13.925,
+      "wav_sha256": "fca318d6ec7da01bbabd7374da49a322323ae6e12eacdc1b08ab1b341c12f23a"
+    },
+    {
+      "name": "fresh_spk251_snr+0_solar",
+      "input": "fresh_spk251_snr+0_solar.wav",
+      "speaker": "251",
+      "snr_db": 0,
+      "noise_family": "solar",
+      "max_attn_db": 20.0,
+      "reference": "HE WAS YOUNG NO SPEAR HAD TOUCHED HIM NO POISON LURKED IN HIS WINE SINCE HIS BIRTH HE HAS BEEN GUARDED SO CLOSELY THAT THE CLEVEREST POISONERS OF THE EAST COULD NOT REACH HIM",
+      "utterances": [
+        "251-118436-0000",
+        "251-118436-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 13.925,
+      "wav_sha256": "11e6fd4904eed4b28c24f001abda89f97861e0fd8a34caa39d3071b371cb78dd"
+    },
+    {
+      "name": "fresh_spk251_snr+5_furnace",
+      "input": "fresh_spk251_snr+5_furnace.wav",
+      "speaker": "251",
+      "snr_db": 5,
+      "noise_family": "furnace",
+      "max_attn_db": 30.0,
+      "reference": "HE WAS YOUNG NO SPEAR HAD TOUCHED HIM NO POISON LURKED IN HIS WINE SINCE HIS BIRTH HE HAS BEEN GUARDED SO CLOSELY THAT THE CLEVEREST POISONERS OF THE EAST COULD NOT REACH HIM",
+      "utterances": [
+        "251-118436-0000",
+        "251-118436-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 13.925,
+      "wav_sha256": "3663b3db5a6c34f761b1b7e05af77f61ee4dd20207f2ab2ddc1073454b25a185"
+    },
+    {
+      "name": "fresh_spk251_snr+10_white",
+      "input": "fresh_spk251_snr+10_white.wav",
+      "speaker": "251",
+      "snr_db": 10,
+      "noise_family": "white",
+      "max_attn_db": 30.0,
+      "reference": "HE WAS YOUNG NO SPEAR HAD TOUCHED HIM NO POISON LURKED IN HIS WINE SINCE HIS BIRTH HE HAS BEEN GUARDED SO CLOSELY THAT THE CLEVEREST POISONERS OF THE EAST COULD NOT REACH HIM",
+      "utterances": [
+        "251-118436-0000",
+        "251-118436-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 13.925,
+      "wav_sha256": "1712e25f0af25c7cf84b941cd6b35596dcef60d721508331134b6ae6c57ef8cf"
+    },
+    {
+      "name": "fresh_spk422_snr-10_white",
+      "input": "fresh_spk422_snr-10_white.wav",
+      "speaker": "422",
+      "snr_db": -10,
+      "noise_family": "white",
+      "max_attn_db": 15.0,
+      "reference": "THE DISTINCTIONS OF MORAL VALUES HAVE EITHER ORIGINATED IN A RULING CASTE PLEASANTLY CONSCIOUS OF BEING DIFFERENT FROM THE RULED OR AMONG THE RULED CLASS THE SLAVES AND DEPENDENTS OF ALL SORTS WE TRUTHFUL ONES THE NOBILITY IN ANCIENT GREECE CALLED THEMSELVES",
+      "utterances": [
+        "422-122949-0001",
+        "422-122949-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 17.63,
+      "wav_sha256": "3485d5135afe481f0768a04776e0a9955ec945887fac41ffb6f21b1118ad5541"
+    },
+    {
+      "name": "fresh_spk422_snr-5_colored",
+      "input": "fresh_spk422_snr-5_colored.wav",
+      "speaker": "422",
+      "snr_db": -5,
+      "noise_family": "colored",
+      "max_attn_db": 15.0,
+      "reference": "THE DISTINCTIONS OF MORAL VALUES HAVE EITHER ORIGINATED IN A RULING CASTE PLEASANTLY CONSCIOUS OF BEING DIFFERENT FROM THE RULED OR AMONG THE RULED CLASS THE SLAVES AND DEPENDENTS OF ALL SORTS WE TRUTHFUL ONES THE NOBILITY IN ANCIENT GREECE CALLED THEMSELVES",
+      "utterances": [
+        "422-122949-0001",
+        "422-122949-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 17.63,
+      "wav_sha256": "d73669386a7dd9937e3558bec4f84097a10cc99540e7d1f2bd2e09a97d3a6ab4"
+    },
+    {
+      "name": "fresh_spk422_snr+0_solar",
+      "input": "fresh_spk422_snr+0_solar.wav",
+      "speaker": "422",
+      "snr_db": 0,
+      "noise_family": "solar",
+      "max_attn_db": 20.0,
+      "reference": "THE DISTINCTIONS OF MORAL VALUES HAVE EITHER ORIGINATED IN A RULING CASTE PLEASANTLY CONSCIOUS OF BEING DIFFERENT FROM THE RULED OR AMONG THE RULED CLASS THE SLAVES AND DEPENDENTS OF ALL SORTS WE TRUTHFUL ONES THE NOBILITY IN ANCIENT GREECE CALLED THEMSELVES",
+      "utterances": [
+        "422-122949-0001",
+        "422-122949-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 17.63,
+      "wav_sha256": "d2171444f9e0a2af62ba70a80feb340123acd1597bcae49ea59a84c70f150f39"
+    },
+    {
+      "name": "fresh_spk422_snr+5_furnace",
+      "input": "fresh_spk422_snr+5_furnace.wav",
+      "speaker": "422",
+      "snr_db": 5,
+      "noise_family": "furnace",
+      "max_attn_db": 30.0,
+      "reference": "THE DISTINCTIONS OF MORAL VALUES HAVE EITHER ORIGINATED IN A RULING CASTE PLEASANTLY CONSCIOUS OF BEING DIFFERENT FROM THE RULED OR AMONG THE RULED CLASS THE SLAVES AND DEPENDENTS OF ALL SORTS WE TRUTHFUL ONES THE NOBILITY IN ANCIENT GREECE CALLED THEMSELVES",
+      "utterances": [
+        "422-122949-0001",
+        "422-122949-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 17.63,
+      "wav_sha256": "b0cab83a3a293aa64a2b103b63dfa9c0beff02e825aab46d381b2579f9c5e9b7"
+    },
+    {
+      "name": "fresh_spk422_snr+10_white",
+      "input": "fresh_spk422_snr+10_white.wav",
+      "speaker": "422",
+      "snr_db": 10,
+      "noise_family": "white",
+      "max_attn_db": 30.0,
+      "reference": "THE DISTINCTIONS OF MORAL VALUES HAVE EITHER ORIGINATED IN A RULING CASTE PLEASANTLY CONSCIOUS OF BEING DIFFERENT FROM THE RULED OR AMONG THE RULED CLASS THE SLAVES AND DEPENDENTS OF ALL SORTS WE TRUTHFUL ONES THE NOBILITY IN ANCIENT GREECE CALLED THEMSELVES",
+      "utterances": [
+        "422-122949-0001",
+        "422-122949-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 17.63,
+      "wav_sha256": "e9d55c8bd1f0f90d5e7b9cdd5ce4fbb49f7e1c5c34d1ebf591e0834d81906407"
+    },
+    {
+      "name": "fresh_spk1272_snr-10_colored",
+      "input": "fresh_spk1272_snr-10_colored.wav",
+      "speaker": "1272",
+      "snr_db": -10,
+      "noise_family": "colored",
+      "max_attn_db": 15.0,
+      "reference": "MISTER QUILTER IS THE APOSTLE OF THE MIDDLE CLASSES AND WE ARE GLAD TO WELCOME HIS GOSPEL NOR IS MISTER QUILTER'S MANNER LESS INTERESTING THAN HIS MATTER",
+      "utterances": [
+        "1272-128104-0000",
+        "1272-128104-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 11.37,
+      "wav_sha256": "4ce5f5eae7fe9f1f666d297c83ab535bde8193863d9161e7fdf8d0dbbdf835ec"
+    },
+    {
+      "name": "fresh_spk1272_snr-5_solar",
+      "input": "fresh_spk1272_snr-5_solar.wav",
+      "speaker": "1272",
+      "snr_db": -5,
+      "noise_family": "solar",
+      "max_attn_db": 15.0,
+      "reference": "MISTER QUILTER IS THE APOSTLE OF THE MIDDLE CLASSES AND WE ARE GLAD TO WELCOME HIS GOSPEL NOR IS MISTER QUILTER'S MANNER LESS INTERESTING THAN HIS MATTER",
+      "utterances": [
+        "1272-128104-0000",
+        "1272-128104-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 11.37,
+      "wav_sha256": "d488b7d7d5274268b992d2aa2a5daa3f91a809ba817d1fe831562596d6e045cf"
+    },
+    {
+      "name": "fresh_spk1272_snr+0_furnace",
+      "input": "fresh_spk1272_snr+0_furnace.wav",
+      "speaker": "1272",
+      "snr_db": 0,
+      "noise_family": "furnace",
+      "max_attn_db": 20.0,
+      "reference": "MISTER QUILTER IS THE APOSTLE OF THE MIDDLE CLASSES AND WE ARE GLAD TO WELCOME HIS GOSPEL NOR IS MISTER QUILTER'S MANNER LESS INTERESTING THAN HIS MATTER",
+      "utterances": [
+        "1272-128104-0000",
+        "1272-128104-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 11.37,
+      "wav_sha256": "f55da9d7a68c7f9fa1d0b11e8ceb5d9c45a7f2a52e05f25e023b49bc9f515e74"
+    },
+    {
+      "name": "fresh_spk1272_snr+5_white",
+      "input": "fresh_spk1272_snr+5_white.wav",
+      "speaker": "1272",
+      "snr_db": 5,
+      "noise_family": "white",
+      "max_attn_db": 30.0,
+      "reference": "MISTER QUILTER IS THE APOSTLE OF THE MIDDLE CLASSES AND WE ARE GLAD TO WELCOME HIS GOSPEL NOR IS MISTER QUILTER'S MANNER LESS INTERESTING THAN HIS MATTER",
+      "utterances": [
+        "1272-128104-0000",
+        "1272-128104-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 11.37,
+      "wav_sha256": "118357d15d0d7757976021f3906c0439e3f2f0bbb882f19f08022e34557a8bc7"
+    },
+    {
+      "name": "fresh_spk1272_snr+10_colored",
+      "input": "fresh_spk1272_snr+10_colored.wav",
+      "speaker": "1272",
+      "snr_db": 10,
+      "noise_family": "colored",
+      "max_attn_db": 30.0,
+      "reference": "MISTER QUILTER IS THE APOSTLE OF THE MIDDLE CLASSES AND WE ARE GLAD TO WELCOME HIS GOSPEL NOR IS MISTER QUILTER'S MANNER LESS INTERESTING THAN HIS MATTER",
+      "utterances": [
+        "1272-128104-0000",
+        "1272-128104-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 11.37,
+      "wav_sha256": "a67cec18b3f90fafaec3ef27fb3348b7faed1705628075a04b3bde00b918389a"
+    },
+    {
+      "name": "fresh_spk2428_snr-10_colored",
+      "input": "fresh_spk2428_snr-10_colored.wav",
+      "speaker": "2428",
+      "snr_db": -10,
+      "noise_family": "colored",
+      "max_attn_db": 15.0,
+      "reference": "I IMAGINE THERE WERE SEVERAL KINDS OF OLD FASHIONED CHRISTMASES BUT IT COULD HARDLY BE WORSE THAN A CHOP IN MY CHAMBERS OR HORROR OF HORRORS AT THE CLUB OR MY COUSIN LUCY'S NOTION OF WHAT SHE CALLS THE FESTIVE SEASON THE REPLY WAS WRITTEN IN A SPRAWLING FEMININE HAND IT WAS A LITTLE VAGUE",
+      "utterances": [
+        "2428-83699-0000",
+        "2428-83699-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 18.265,
+      "wav_sha256": "ac91fd453e0f0477afddd2a2962992bdbd460770b892b777d07787b5d181f5cb"
+    },
+    {
+      "name": "fresh_spk2428_snr-5_solar",
+      "input": "fresh_spk2428_snr-5_solar.wav",
+      "speaker": "2428",
+      "snr_db": -5,
+      "noise_family": "solar",
+      "max_attn_db": 15.0,
+      "reference": "I IMAGINE THERE WERE SEVERAL KINDS OF OLD FASHIONED CHRISTMASES BUT IT COULD HARDLY BE WORSE THAN A CHOP IN MY CHAMBERS OR HORROR OF HORRORS AT THE CLUB OR MY COUSIN LUCY'S NOTION OF WHAT SHE CALLS THE FESTIVE SEASON THE REPLY WAS WRITTEN IN A SPRAWLING FEMININE HAND IT WAS A LITTLE VAGUE",
+      "utterances": [
+        "2428-83699-0000",
+        "2428-83699-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 18.265,
+      "wav_sha256": "f9ea5ee3b4de37ad295350c6e712a2ad80319752c60f48aa37b5e9a8b2ae7b1d"
+    },
+    {
+      "name": "fresh_spk2428_snr+0_furnace",
+      "input": "fresh_spk2428_snr+0_furnace.wav",
+      "speaker": "2428",
+      "snr_db": 0,
+      "noise_family": "furnace",
+      "max_attn_db": 20.0,
+      "reference": "I IMAGINE THERE WERE SEVERAL KINDS OF OLD FASHIONED CHRISTMASES BUT IT COULD HARDLY BE WORSE THAN A CHOP IN MY CHAMBERS OR HORROR OF HORRORS AT THE CLUB OR MY COUSIN LUCY'S NOTION OF WHAT SHE CALLS THE FESTIVE SEASON THE REPLY WAS WRITTEN IN A SPRAWLING FEMININE HAND IT WAS A LITTLE VAGUE",
+      "utterances": [
+        "2428-83699-0000",
+        "2428-83699-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 18.265,
+      "wav_sha256": "8a7cae43b9274ab177163beb359a6cc80d09663268e70bb85dd5306d1f76940c"
+    },
+    {
+      "name": "fresh_spk2428_snr+5_white",
+      "input": "fresh_spk2428_snr+5_white.wav",
+      "speaker": "2428",
+      "snr_db": 5,
+      "noise_family": "white",
+      "max_attn_db": 30.0,
+      "reference": "I IMAGINE THERE WERE SEVERAL KINDS OF OLD FASHIONED CHRISTMASES BUT IT COULD HARDLY BE WORSE THAN A CHOP IN MY CHAMBERS OR HORROR OF HORRORS AT THE CLUB OR MY COUSIN LUCY'S NOTION OF WHAT SHE CALLS THE FESTIVE SEASON THE REPLY WAS WRITTEN IN A SPRAWLING FEMININE HAND IT WAS A LITTLE VAGUE",
+      "utterances": [
+        "2428-83699-0000",
+        "2428-83699-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 18.265,
+      "wav_sha256": "eae32665c0f2ce355a8030aaa0e563d24c88b662f3a4b470c6b63d04cde0d10b"
+    },
+    {
+      "name": "fresh_spk2428_snr+10_colored",
+      "input": "fresh_spk2428_snr+10_colored.wav",
+      "speaker": "2428",
+      "snr_db": 10,
+      "noise_family": "colored",
+      "max_attn_db": 30.0,
+      "reference": "I IMAGINE THERE WERE SEVERAL KINDS OF OLD FASHIONED CHRISTMASES BUT IT COULD HARDLY BE WORSE THAN A CHOP IN MY CHAMBERS OR HORROR OF HORRORS AT THE CLUB OR MY COUSIN LUCY'S NOTION OF WHAT SHE CALLS THE FESTIVE SEASON THE REPLY WAS WRITTEN IN A SPRAWLING FEMININE HAND IT WAS A LITTLE VAGUE",
+      "utterances": [
+        "2428-83699-0000",
+        "2428-83699-0002"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 18.265,
+      "wav_sha256": "b44bf60e74f0699a181a810406ec739fddce85ba1568518d37cccd2aea4f82df"
+    },
+    {
+      "name": "fresh_spk5338_snr-10_solar",
+      "input": "fresh_spk5338_snr-10_solar.wav",
+      "speaker": "5338",
+      "snr_db": -10,
+      "noise_family": "solar",
+      "max_attn_db": 15.0,
+      "reference": "IT WAS ABOUT NOON WHEN CAPTAIN WAVERLEY ENTERED THE STRAGGLING VILLAGE OR RATHER HAMLET OF TULLY VEOLAN CLOSE TO WHICH WAS SITUATED THE MANSION OF THE PROPRIETOR THE HOUSES SEEMED MISERABLE IN THE EXTREME ESPECIALLY TO AN EYE ACCUSTOMED TO THE SMILING NEATNESS OF ENGLISH COTTAGES",
+      "utterances": [
+        "5338-24615-0000",
+        "5338-24615-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 18.33,
+      "wav_sha256": "574ba160605e5a0dd42440761df4724b42bb0833af4c78d7b06286d2aa63db03"
+    },
+    {
+      "name": "fresh_spk5338_snr-5_furnace",
+      "input": "fresh_spk5338_snr-5_furnace.wav",
+      "speaker": "5338",
+      "snr_db": -5,
+      "noise_family": "furnace",
+      "max_attn_db": 15.0,
+      "reference": "IT WAS ABOUT NOON WHEN CAPTAIN WAVERLEY ENTERED THE STRAGGLING VILLAGE OR RATHER HAMLET OF TULLY VEOLAN CLOSE TO WHICH WAS SITUATED THE MANSION OF THE PROPRIETOR THE HOUSES SEEMED MISERABLE IN THE EXTREME ESPECIALLY TO AN EYE ACCUSTOMED TO THE SMILING NEATNESS OF ENGLISH COTTAGES",
+      "utterances": [
+        "5338-24615-0000",
+        "5338-24615-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 18.33,
+      "wav_sha256": "74db15c84838844100a0b0a285d86e6202244a0dcee7af2aaea85319ee4486c6"
+    },
+    {
+      "name": "fresh_spk5338_snr+0_white",
+      "input": "fresh_spk5338_snr+0_white.wav",
+      "speaker": "5338",
+      "snr_db": 0,
+      "noise_family": "white",
+      "max_attn_db": 20.0,
+      "reference": "IT WAS ABOUT NOON WHEN CAPTAIN WAVERLEY ENTERED THE STRAGGLING VILLAGE OR RATHER HAMLET OF TULLY VEOLAN CLOSE TO WHICH WAS SITUATED THE MANSION OF THE PROPRIETOR THE HOUSES SEEMED MISERABLE IN THE EXTREME ESPECIALLY TO AN EYE ACCUSTOMED TO THE SMILING NEATNESS OF ENGLISH COTTAGES",
+      "utterances": [
+        "5338-24615-0000",
+        "5338-24615-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 18.33,
+      "wav_sha256": "2602c46f558af1841c82e3fbe8b42d857bc5dffc16e7c7316ebb486f30dd6967"
+    },
+    {
+      "name": "fresh_spk5338_snr+5_colored",
+      "input": "fresh_spk5338_snr+5_colored.wav",
+      "speaker": "5338",
+      "snr_db": 5,
+      "noise_family": "colored",
+      "max_attn_db": 30.0,
+      "reference": "IT WAS ABOUT NOON WHEN CAPTAIN WAVERLEY ENTERED THE STRAGGLING VILLAGE OR RATHER HAMLET OF TULLY VEOLAN CLOSE TO WHICH WAS SITUATED THE MANSION OF THE PROPRIETOR THE HOUSES SEEMED MISERABLE IN THE EXTREME ESPECIALLY TO AN EYE ACCUSTOMED TO THE SMILING NEATNESS OF ENGLISH COTTAGES",
+      "utterances": [
+        "5338-24615-0000",
+        "5338-24615-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 18.33,
+      "wav_sha256": "58a199f3cd5b864e32d8ab6f5354d9d9bfcdbd720d55d49b427ac5f9ed32aa75"
+    },
+    {
+      "name": "fresh_spk5338_snr+10_solar",
+      "input": "fresh_spk5338_snr+10_solar.wav",
+      "speaker": "5338",
+      "snr_db": 10,
+      "noise_family": "solar",
+      "max_attn_db": 30.0,
+      "reference": "IT WAS ABOUT NOON WHEN CAPTAIN WAVERLEY ENTERED THE STRAGGLING VILLAGE OR RATHER HAMLET OF TULLY VEOLAN CLOSE TO WHICH WAS SITUATED THE MANSION OF THE PROPRIETOR THE HOUSES SEEMED MISERABLE IN THE EXTREME ESPECIALLY TO AN EYE ACCUSTOMED TO THE SMILING NEATNESS OF ENGLISH COTTAGES",
+      "utterances": [
+        "5338-24615-0000",
+        "5338-24615-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 18.33,
+      "wav_sha256": "a223cde58442105ca9ffdbe3c4fda164f352e05b069ac03d614cec6fd14a187b"
+    },
+    {
+      "name": "fresh_spk5895_snr-10_solar",
+      "input": "fresh_spk5895_snr-10_solar.wav",
+      "speaker": "5895",
+      "snr_db": -10,
+      "noise_family": "solar",
+      "max_attn_db": 15.0,
+      "reference": "HAD GWYNPLAINE WHEN A CHILD BEEN SO WORTHY OF ATTENTION THAT HIS FACE HAD BEEN SUBJECTED TO TRANSMUTATION WHY NOT ACCORDING TO ALL APPEARANCE INDUSTRIOUS MANIPULATORS OF CHILDREN HAD WORKED UPON HIS FACE",
+      "utterances": [
+        "5895-34615-0002",
+        "5895-34615-0003"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 16.035,
+      "wav_sha256": "0cb1a0999440cef6732d015dc8467b4bcad3e3dda73258121b21c6321818467e"
+    },
+    {
+      "name": "fresh_spk5895_snr-5_furnace",
+      "input": "fresh_spk5895_snr-5_furnace.wav",
+      "speaker": "5895",
+      "snr_db": -5,
+      "noise_family": "furnace",
+      "max_attn_db": 15.0,
+      "reference": "HAD GWYNPLAINE WHEN A CHILD BEEN SO WORTHY OF ATTENTION THAT HIS FACE HAD BEEN SUBJECTED TO TRANSMUTATION WHY NOT ACCORDING TO ALL APPEARANCE INDUSTRIOUS MANIPULATORS OF CHILDREN HAD WORKED UPON HIS FACE",
+      "utterances": [
+        "5895-34615-0002",
+        "5895-34615-0003"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 16.035,
+      "wav_sha256": "18eb599754966aedb3b79a025dab49aa48851fff5aa28e6ca700020e47cf97e1"
+    },
+    {
+      "name": "fresh_spk5895_snr+0_white",
+      "input": "fresh_spk5895_snr+0_white.wav",
+      "speaker": "5895",
+      "snr_db": 0,
+      "noise_family": "white",
+      "max_attn_db": 20.0,
+      "reference": "HAD GWYNPLAINE WHEN A CHILD BEEN SO WORTHY OF ATTENTION THAT HIS FACE HAD BEEN SUBJECTED TO TRANSMUTATION WHY NOT ACCORDING TO ALL APPEARANCE INDUSTRIOUS MANIPULATORS OF CHILDREN HAD WORKED UPON HIS FACE",
+      "utterances": [
+        "5895-34615-0002",
+        "5895-34615-0003"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 16.035,
+      "wav_sha256": "764ba97fa474eafb4de1892d70d90f950c7386c1e62245d27d5e695209500578"
+    },
+    {
+      "name": "fresh_spk5895_snr+5_colored",
+      "input": "fresh_spk5895_snr+5_colored.wav",
+      "speaker": "5895",
+      "snr_db": 5,
+      "noise_family": "colored",
+      "max_attn_db": 30.0,
+      "reference": "HAD GWYNPLAINE WHEN A CHILD BEEN SO WORTHY OF ATTENTION THAT HIS FACE HAD BEEN SUBJECTED TO TRANSMUTATION WHY NOT ACCORDING TO ALL APPEARANCE INDUSTRIOUS MANIPULATORS OF CHILDREN HAD WORKED UPON HIS FACE",
+      "utterances": [
+        "5895-34615-0002",
+        "5895-34615-0003"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 16.035,
+      "wav_sha256": "d971e02d57108c0ab13c03303f1bb10d855f5c5cb773159764f71852b65afe92"
+    },
+    {
+      "name": "fresh_spk5895_snr+10_solar",
+      "input": "fresh_spk5895_snr+10_solar.wav",
+      "speaker": "5895",
+      "snr_db": 10,
+      "noise_family": "solar",
+      "max_attn_db": 30.0,
+      "reference": "HAD GWYNPLAINE WHEN A CHILD BEEN SO WORTHY OF ATTENTION THAT HIS FACE HAD BEEN SUBJECTED TO TRANSMUTATION WHY NOT ACCORDING TO ALL APPEARANCE INDUSTRIOUS MANIPULATORS OF CHILDREN HAD WORKED UPON HIS FACE",
+      "utterances": [
+        "5895-34615-0002",
+        "5895-34615-0003"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 16.035,
+      "wav_sha256": "c949653b186b06c4fbf760b8ed64adff19934ac4ab0d94dead94518ff888bb65"
+    },
+    {
+      "name": "fresh_spk7976_snr-10_furnace",
+      "input": "fresh_spk7976_snr-10_furnace.wav",
+      "speaker": "7976",
+      "snr_db": -10,
+      "noise_family": "furnace",
+      "max_attn_db": 15.0,
+      "reference": "GRANT WAS ONLY A FEW MILES AWAY BUT ALTHOUGH COMMANDER IN CHIEF HE KNEW NOTHING OF THE HARDEST FOUGHT BATTLE OF THE CIVIL WAR UNTIL IT WAS OVER THERE WERE NO BREASTWORKS YET THAT ONE LITTLE BRIGADE OF HAMILTON'S DIVISION STOOD THERE IN THE OPEN AND REPULSED ASSAULT AFTER ASSAULT",
+      "utterances": [
+        "7976-105575-0000",
+        "7976-105575-0003"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 19.035,
+      "wav_sha256": "09dae2e750e308463afd0a37c7a84f018b6a1ef74aa61d190e8686b0177b7cbf"
+    },
+    {
+      "name": "fresh_spk7976_snr-5_white",
+      "input": "fresh_spk7976_snr-5_white.wav",
+      "speaker": "7976",
+      "snr_db": -5,
+      "noise_family": "white",
+      "max_attn_db": 15.0,
+      "reference": "GRANT WAS ONLY A FEW MILES AWAY BUT ALTHOUGH COMMANDER IN CHIEF HE KNEW NOTHING OF THE HARDEST FOUGHT BATTLE OF THE CIVIL WAR UNTIL IT WAS OVER THERE WERE NO BREASTWORKS YET THAT ONE LITTLE BRIGADE OF HAMILTON'S DIVISION STOOD THERE IN THE OPEN AND REPULSED ASSAULT AFTER ASSAULT",
+      "utterances": [
+        "7976-105575-0000",
+        "7976-105575-0003"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 19.035,
+      "wav_sha256": "61cd19cc98bc9aafae73ddf27c1ebc1b34e72ffdf784cf3702cbf508a08609c2"
+    },
+    {
+      "name": "fresh_spk7976_snr+0_colored",
+      "input": "fresh_spk7976_snr+0_colored.wav",
+      "speaker": "7976",
+      "snr_db": 0,
+      "noise_family": "colored",
+      "max_attn_db": 20.0,
+      "reference": "GRANT WAS ONLY A FEW MILES AWAY BUT ALTHOUGH COMMANDER IN CHIEF HE KNEW NOTHING OF THE HARDEST FOUGHT BATTLE OF THE CIVIL WAR UNTIL IT WAS OVER THERE WERE NO BREASTWORKS YET THAT ONE LITTLE BRIGADE OF HAMILTON'S DIVISION STOOD THERE IN THE OPEN AND REPULSED ASSAULT AFTER ASSAULT",
+      "utterances": [
+        "7976-105575-0000",
+        "7976-105575-0003"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 19.035,
+      "wav_sha256": "67248c07bf43471bb57f89d2fc98045b17886fd35fd979378144f537c34ed277"
+    },
+    {
+      "name": "fresh_spk7976_snr+5_solar",
+      "input": "fresh_spk7976_snr+5_solar.wav",
+      "speaker": "7976",
+      "snr_db": 5,
+      "noise_family": "solar",
+      "max_attn_db": 30.0,
+      "reference": "GRANT WAS ONLY A FEW MILES AWAY BUT ALTHOUGH COMMANDER IN CHIEF HE KNEW NOTHING OF THE HARDEST FOUGHT BATTLE OF THE CIVIL WAR UNTIL IT WAS OVER THERE WERE NO BREASTWORKS YET THAT ONE LITTLE BRIGADE OF HAMILTON'S DIVISION STOOD THERE IN THE OPEN AND REPULSED ASSAULT AFTER ASSAULT",
+      "utterances": [
+        "7976-105575-0000",
+        "7976-105575-0003"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 19.035,
+      "wav_sha256": "41cb17e714bef4598e8bca51e3f098258fc037048d6073424b612c0707af0a3a"
+    },
+    {
+      "name": "fresh_spk7976_snr+10_furnace",
+      "input": "fresh_spk7976_snr+10_furnace.wav",
+      "speaker": "7976",
+      "snr_db": 10,
+      "noise_family": "furnace",
+      "max_attn_db": 30.0,
+      "reference": "GRANT WAS ONLY A FEW MILES AWAY BUT ALTHOUGH COMMANDER IN CHIEF HE KNEW NOTHING OF THE HARDEST FOUGHT BATTLE OF THE CIVIL WAR UNTIL IT WAS OVER THERE WERE NO BREASTWORKS YET THAT ONE LITTLE BRIGADE OF HAMILTON'S DIVISION STOOD THERE IN THE OPEN AND REPULSED ASSAULT AFTER ASSAULT",
+      "utterances": [
+        "7976-105575-0000",
+        "7976-105575-0003"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 19.035,
+      "wav_sha256": "1314527bf5da3dbd29e770c36499ba0cb55bd2c43e652e948f3802f87f7de32c"
+    },
+    {
+      "name": "fresh_spk8842_snr-10_furnace",
+      "input": "fresh_spk8842_snr-10_furnace.wav",
+      "speaker": "8842",
+      "snr_db": -10,
+      "noise_family": "furnace",
+      "max_attn_db": 15.0,
+      "reference": "HE TRANSLATED AT AN EARLY AGE CHIEFLY BETWEEN EIGHTEEN FORTY FIVE AND EIGHTEEN FORTY NINE A GREAT NUMBER OF POEMS BY THE ITALIANS CONTEMPORARY WITH DANTE OR PRECEDING HIM AND AMONG OTHER THINGS HE MADE A VERSION OF THE WHOLE VITA NUOVA PROSE AND VERSE THIS BOOK IN ITS ORIGINAL FORM WAS RECEIVED WITH FAVOUR AND SETTLED THE CLAIM OF ROSSETTI TO RANK AS A POETIC TRANSLATOR OR INDEED AS A POET IN HIS OWN RIGHT",
+      "utterances": [
+        "8842-302196-0000",
+        "8842-302196-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 24.7,
+      "wav_sha256": "7dbacd58a67cdef0079d6fb28e34c6349238efb23a910673adb6525fddddec25"
+    },
+    {
+      "name": "fresh_spk8842_snr-5_white",
+      "input": "fresh_spk8842_snr-5_white.wav",
+      "speaker": "8842",
+      "snr_db": -5,
+      "noise_family": "white",
+      "max_attn_db": 15.0,
+      "reference": "HE TRANSLATED AT AN EARLY AGE CHIEFLY BETWEEN EIGHTEEN FORTY FIVE AND EIGHTEEN FORTY NINE A GREAT NUMBER OF POEMS BY THE ITALIANS CONTEMPORARY WITH DANTE OR PRECEDING HIM AND AMONG OTHER THINGS HE MADE A VERSION OF THE WHOLE VITA NUOVA PROSE AND VERSE THIS BOOK IN ITS ORIGINAL FORM WAS RECEIVED WITH FAVOUR AND SETTLED THE CLAIM OF ROSSETTI TO RANK AS A POETIC TRANSLATOR OR INDEED AS A POET IN HIS OWN RIGHT",
+      "utterances": [
+        "8842-302196-0000",
+        "8842-302196-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 24.7,
+      "wav_sha256": "7c0db052b8071bfbee4f7d0fae9af9f9ade66fa89bcf5454dda5064b097228ce"
+    },
+    {
+      "name": "fresh_spk8842_snr+0_colored",
+      "input": "fresh_spk8842_snr+0_colored.wav",
+      "speaker": "8842",
+      "snr_db": 0,
+      "noise_family": "colored",
+      "max_attn_db": 20.0,
+      "reference": "HE TRANSLATED AT AN EARLY AGE CHIEFLY BETWEEN EIGHTEEN FORTY FIVE AND EIGHTEEN FORTY NINE A GREAT NUMBER OF POEMS BY THE ITALIANS CONTEMPORARY WITH DANTE OR PRECEDING HIM AND AMONG OTHER THINGS HE MADE A VERSION OF THE WHOLE VITA NUOVA PROSE AND VERSE THIS BOOK IN ITS ORIGINAL FORM WAS RECEIVED WITH FAVOUR AND SETTLED THE CLAIM OF ROSSETTI TO RANK AS A POETIC TRANSLATOR OR INDEED AS A POET IN HIS OWN RIGHT",
+      "utterances": [
+        "8842-302196-0000",
+        "8842-302196-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 24.7,
+      "wav_sha256": "997d72335aeae6f379a59599437b011ff7240a0072f0717c971d4b6753974026"
+    },
+    {
+      "name": "fresh_spk8842_snr+5_solar",
+      "input": "fresh_spk8842_snr+5_solar.wav",
+      "speaker": "8842",
+      "snr_db": 5,
+      "noise_family": "solar",
+      "max_attn_db": 30.0,
+      "reference": "HE TRANSLATED AT AN EARLY AGE CHIEFLY BETWEEN EIGHTEEN FORTY FIVE AND EIGHTEEN FORTY NINE A GREAT NUMBER OF POEMS BY THE ITALIANS CONTEMPORARY WITH DANTE OR PRECEDING HIM AND AMONG OTHER THINGS HE MADE A VERSION OF THE WHOLE VITA NUOVA PROSE AND VERSE THIS BOOK IN ITS ORIGINAL FORM WAS RECEIVED WITH FAVOUR AND SETTLED THE CLAIM OF ROSSETTI TO RANK AS A POETIC TRANSLATOR OR INDEED AS A POET IN HIS OWN RIGHT",
+      "utterances": [
+        "8842-302196-0000",
+        "8842-302196-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 24.7,
+      "wav_sha256": "f85bd7444af9dfa22a9e6b56f9f0ad5e54456372711b96b0efa66540b923ccae"
+    },
+    {
+      "name": "fresh_spk8842_snr+10_furnace",
+      "input": "fresh_spk8842_snr+10_furnace.wav",
+      "speaker": "8842",
+      "snr_db": 10,
+      "noise_family": "furnace",
+      "max_attn_db": 30.0,
+      "reference": "HE TRANSLATED AT AN EARLY AGE CHIEFLY BETWEEN EIGHTEEN FORTY FIVE AND EIGHTEEN FORTY NINE A GREAT NUMBER OF POEMS BY THE ITALIANS CONTEMPORARY WITH DANTE OR PRECEDING HIM AND AMONG OTHER THINGS HE MADE A VERSION OF THE WHOLE VITA NUOVA PROSE AND VERSE THIS BOOK IN ITS ORIGINAL FORM WAS RECEIVED WITH FAVOUR AND SETTLED THE CLAIM OF ROSSETTI TO RANK AS A POETIC TRANSLATOR OR INDEED AS A POET IN HIS OWN RIGHT",
+      "utterances": [
+        "8842-302196-0000",
+        "8842-302196-0001"
+      ],
+      "preroll_s": 4.0,
+      "speech_s": 24.7,
+      "wav_sha256": "8c419312d521486eec100a4cca40001cd2185c346139ebec5abbbad02b4a44c0"
+    }
+  ]
+}
