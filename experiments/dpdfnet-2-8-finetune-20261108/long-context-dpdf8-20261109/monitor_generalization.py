@@ -111,6 +111,22 @@ def evaluate(base, candidate, draws=3000, seed=20261109, dropped=None):
         if dropped != expected:
             raise ValueError('Frozen exclusions do not match stock-only selection')
     baseline_all, candidate_all = scored(base), scored(candidate)
+    # Optional second dimension for the new balanced validation cohort.
+    # Use UNTRIMMED paired cases to avoid unequal family weights after exclusion.
+    family_effects={}
+    if all(base[k].get('noise_family') is not None for k in base):
+        if any(base[k].get('noise_family')!=candidate[k].get('noise_family') for k in base):
+            raise ValueError('Noise-family mismatch across paired checkpoint observations')
+        for z in SNRS:
+            for family in sorted({base[k]['noise_family'] for k in base if k[1]==z}):
+                keys=[k for k in sorted(base) if k[1]==z and base[k]['noise_family']==family]
+                bb={k:base[k] for k in keys};cc={k:candidate[k] for k in keys}
+                n=sum(int(bb[k]['N']) for k in keys)
+                if not n:raise ValueError('Empty noise-family reference')
+                bw=100*sum(int(bb[k]['N'])-int(bb[k]['S'])-int(bb[k]['D']) for k in keys)/n
+                cw=100*sum(int(cc[k]['N'])-int(cc[k]['S'])-int(cc[k]['D']) for k in keys)/n
+                family_effects[f'{z}:{family}']={'clips':len(keys),'reference_words':n,
+                    'stock_WRR_pct':bw,'candidate_WRR_pct':cw,'delta_WRR_pp':cw-bw}
     b0 = remove_fixed_worst(base, dropped)
     c0 = remove_fixed_worst(candidate, dropped)
     b, c = scored(b0), scored(c0)
@@ -154,6 +170,7 @@ def evaluate(base, candidate, draws=3000, seed=20261109, dropped=None):
         'primary_trimmed': {'baseline': b, 'candidate': c, 'paired_deltas': delta,
                             'by_snr_delta': by_snr, 'speaker_bootstrap_95pct_CIs': ci,
                             'bootstrap_draws_valid': len(metric)},
+        'by_noise_family_snr_untrimmed':family_effects,
         'full_untrimmed': {'baseline': baseline_all, 'candidate': candidate_all,
                            'paired_deltas': _differences(baseline_all, candidate_all)},
         'gate': 'eligible_for_further_independent_confirmation' if eligible else 'do_not_advance_on_wrr',

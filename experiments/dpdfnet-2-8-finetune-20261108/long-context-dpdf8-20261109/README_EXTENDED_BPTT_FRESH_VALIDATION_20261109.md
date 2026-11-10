@@ -8,15 +8,25 @@ The earlier 30-second passages carried a recurrent state but detached its *gradi
 
 The model operates causally over the full passage without state resets. Frames 0–2800 run with no-gradient to establish 28 seconds of context, and frames 2801–3000 form **one connected 200-frame computation graph**. Activation checkpointing reduces memory consumption by recomputing activations; **it never calls `.detach()` inside that graph**. The computational cost is greater than the old method, especially on CPU. A two-second gradient horizon is still **not** equivalent to full 30-second BPTT; an appropriately equipped GPU is required to explore longer histories.
 
-Commands from `/mnt/data/dpdf8_longseq`:
+Prerequisites: Python 3.11+, `torch`, `numpy`, `scipy`, `soundfile`, `einops`, `librosa`, `onnxruntime`, `faster-whisper` and `ffmpeg` for data reconstruction. The packaged archived 30-second experiment requires the frozen `data/manifest.json` with the same hash as the step-1 checkpoint. If the full `data/clean/*.npy` data is absent, regenerate the 1,664 utterances using the ORIGINAL two Opus ZIP archives and four noise MP4s, all placed under `SSB_INPUT_ROOT`:
 
 ```sh
+SSB_INPUT_ROOT=/path/to/original_inputs SSB_DATA_ROOT=./data python prepare_parallel.py
+```
+
+The frozen source and training manifest hashes are strictly validated; do not work around hash mismatches, because that would break the matched ablation. No original audio archive is duplicated in the delivery ZIP.
+
+Commands from the kit root:
+
+```sh
+# CUDA if available (recommended for the 2-second connected gradient);
+# the 4-GiB ChatGPT CPU container failed to complete this step.
 python train_true2s_bptt.py \
   --fork runs/long8_monitor_20261109/snapshots/step0001.pt \
   --initial models/recovered8.pt \
   --manifest data/manifest.json \
   --output runs/true2s_from_step1_20261109 \
-  --threads 1
+  --threads 1 --device cuda
 ```
 
 The trainer refuses an output directory containing prior artifacts. Successful runs atomically save a PyTorch state dictionary, AdamW state, optimizer step number, source hashes, loss, SNR, gradient norm, memory, and BPTT settings. A **failed or timed-out execution is not a completed optimizer update**.
@@ -44,6 +54,8 @@ The generated `evaluation_manifest.json` contains the full transcript, speaker I
 
 The **primary metric remains WRR** = (N − S − D)/N, with weights **5%, 35%, 35%, 20%, 5%**. WER and insertion errors remain diagnostics only. Apply post-DPDF attenuation ceilings 15 / 15 / 20 / 30 / 30 dB respectively (−10 and +10 provisional), with no dry mix. Use Faster-Whisper `base.en`, beam size 2, VAD disabled, and four-second noise-only pre-roll excluded from transcription. The primary *trimmed* score drops the **single worst unchanged-stock result per SNR** for all models, identically; all **40 full-case results must also be reported**.
 
+The offline Faster-Whisper model (`model_whisper/model.bin` and associated configuration) must be supplied separately from the previously provided `wisper.zip`; it is not included in this ZIP.
+
 For each compared model, run this command **with the same manifest**, changing only `--onnx` and `--output`:
 
 ```sh
@@ -63,4 +75,8 @@ The new optimizer checkpoint must first be patched to ONNX and pass numerical pa
 
 `python -m pytest -q tests` includes a numerical test that checkpointed and uninterrupted recurrent forward/backward passes yield the same parameter gradients across checkpoint segments. It also verifies that explicit recurrent-state detach *does* alter the gradient. Corpus tests verify speaker separation, SNR coverage, fixed transcripts and four-family balance.
 
-**Acceptance:** positive trimmed weighted WRR gain on fresh cohort over step 1, accompanied by untrimmed and per-SNR results, then independent confirmation on untouched test speakers and real SSB radio noise. Retain full trace of all experiments to avoid optimistic model selection from repeated validation.
+**Acceptance:** positive trimmed weighted WRR gain on the fresh cohort over BOTH stock and the preserved step-1 checkpoint, accompanied by untrimmed and per-SNR results, then independent confirmation on untouched test speakers and real SSB radio noise. Retain full trace of all experiments to avoid optimistic model selection from repeated validation.
+
+## Completed fresh-cohort finding (November 9, 2026)
+
+The complete matched stock-versus-step-1 run returned **43.13% vs 42.45% full weighted WRR**, and **46.35% vs 45.47% fixed-trimmed weighted WRR**. Step 1 therefore **did not replicate its original-cohort WRR improvement** on these new speakers. The exploratory eight-speaker 95% bootstrap interval for the trimmed difference was **[−3.15,+1.34] pp**, spanning zero. This is not proof that stock is superior but it is a clear failure of the advancement criterion. Full details: `reports/FRESH_V2_FULL_COMPARISON_20261109.md`; all 80 per-clip recognition records are archived. No model has been deployed.

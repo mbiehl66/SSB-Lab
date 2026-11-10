@@ -81,3 +81,20 @@ def test_selective_activation_checkpoint_matches_full_bptt():
     assert torch.allclose(a,b,atol=1e-7)
     a[:,-1].mean().backward();b[:,-1].mean().backward()
     assert torch.allclose(m.alpha.grad,n.alpha.grad,rtol=1e-6,atol=1e-6)
+
+def test_noise_family_deltas_use_full_paired_samples():
+    from monitor_generalization import evaluate
+    rows={}
+    families=['white','colored','solar','furnace']
+    for i in range(8):
+        for z,snr in enumerate((-10,-5,0,5,10)):
+            family=families[(i//2+z)%4]
+            rows[(str(i),snr)]={'speaker':str(i),'snr_db':snr,'noise_family':family,
+                'N':20,'S':6 if i else 20,'D':0,'I':0,'reference':'TEST'*3}
+    candidate={k:dict(v) for k,v in rows.items()}
+    candidate[('1',0)]['S']=2
+    report=evaluate(rows,candidate,draws=10)
+    effects=report['by_noise_family_snr_untrimmed']
+    assert len(effects)==20
+    assert all(item['clips']==2 for item in effects.values())
+    assert sum(item['delta_WRR_pp'] for item in effects.values())>0
