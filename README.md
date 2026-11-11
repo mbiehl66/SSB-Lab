@@ -2,6 +2,12 @@
 
 Code repository for the SSB Speech Lab project: a browser-based SSB audio processing application and project-local ASR evaluation tools.
 
+## Download the app only
+
+The application is published as its own release asset. Open **Releases** and download the latest `v*` ZIP: it contains only `app/SSB_Speech_Lab_v4_2_0/` — the browser app, worklets, modules, launcher, and requirements — with no experiments, data, tools, or research site. Extract it and run `Update_or_Run_v4_2.command` as described in the app's own `README.md`.
+
+The bundle is built by `.github/workflows/release-app.yml` on every `v*` tag, or manually from the Actions tab. Cloning the repository or using **Code → Download ZIP** still fetches the whole project.
+
 ## Download and open the research website on macOS
 
 1. Choose **Code → Download ZIP** on this repository page, and extract the ZIP.
