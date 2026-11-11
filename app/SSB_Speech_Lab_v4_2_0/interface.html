@@ -197,7 +197,7 @@ header{margin-bottom:9px}
 <header><div class="logo"><div class="glyph">≋</div><div><h1>SSB Speech Lab</h1><small>HF voice enhancement · v4.2.2 · shared receiver filters → selectable enhancement → output</small></div></div><div class="tag" id="health">● Ready</div></header>
 <div id="version-status" class="selected" style="margin:12px 0">Checking running app version…</div>
 <div class="layout"><div class="stack">
-<section class="panel hero source-compact"><div class="rowjust input-title-row"><h2>1 · Audio source</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated algorithm/buffer plus browser audio latency. Not a measured analogue-to-ear latency; input device and hardware delay may be unknown."><span>Estimated delay</span><strong id="input-delay">— ms</strong></div></div></div>
+<section class="panel hero source-compact"><div class="rowjust input-title-row"><h2>1 · Audio source</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
 <fieldset class="source-options"><legend>Select source</legend>
 <label class="source-choice"><input type="radio" name="input-source" id="tabfile" value="file" checked onchange="tab('file')"><span>Audio file</span></label>
 <label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio input</span></label></fieldset>
@@ -1447,25 +1447,33 @@ async function usbStart(){
 }
 function usbStop(){if(live.sourceMode==='usb'){liveStop();liveSay('Live input stopped.');}}
 function liveElapsed(){if(live.sourceMode==='usb')return live.ctx?live.ctx.currentTime-live.started:0;return live.playing&&live.ctx&&live.buffer?Math.min(live.buffer.duration,live.position+live.ctx.currentTime-live.started):live.position;}
-function estimateAudioDelayMs(){
+function audioDelayBreakdown(){
  if(!live.playing||!live.ctx)return null;
- let dsp=live.activeEngine==='conventional'?live.dspDelayMs:live.neuralDelayMs;
- if(dsp==null || !Number.isFinite(dsp))return null;
- // Browser-reported output latency, plus known algorithm buffering. Media input
- // latency is included only if reported by the selected MediaStreamTrack.
- const c=live.ctx,output=(Number(c.baseLatency)||0)+(Number(c.outputLatency)||0);
+ const dsp=live.activeEngine==='conventional'?live.dspDelayMs:live.neuralDelayMs;
+ if(dsp==null||!Number.isFinite(dsp))return null;
+ const c=live.ctx;
+ const output=1000*((Number(c.baseLatency)||0)+(Number(c.outputLatency)||0));
  const settings=live.sourceMode==='usb'?live.inputTrack?.getSettings?.():null;
- const source=Number(settings?.latency)||0;
- const blankerDelay= $('enable_blanker').checked && listeningMode!=='contest' && $('blanker-mode').value==='v3' ? 12 : 0;
- return Math.max(0,dsp+blankerDelay+1000*(output+source));
+ const rawCapture=settings?Number(settings.latency):0;
+ const captureKnown=Number.isFinite(rawCapture);
+ const capture=captureKnown?1000*rawCapture:0;
+ const blankerDelay=$('enable_blanker').checked&&listeningMode!=='contest'&&$('blanker-mode').value==='v3'?12:0;
+ return {dsp,blankerDelay,output,capture,captureKnown,
+   total:Math.max(0,dsp+blankerDelay+output+capture),
+   live:live.sourceMode==='usb'};
 }
 function showAudioDelay(){
- const target=estimateAudioDelayMs(),el=$('input-delay');
- if(target==null){el.textContent='— ms';return;}
- const t=performance.now();const prev=live.delayTick;
+ const b=audioDelayBreakdown(),el=$('input-delay');
+ if(!b){el.textContent='— ms';el.title='';return;}
+ const t=performance.now(),prev=live.delayTick;
  const a=prev==null?1:1-Math.exp(-Math.max(0,t-prev)/2000);
- live.delaySmoothedMs=live.delaySmoothedMs==null?target:live.delaySmoothedMs+a*(target-live.delaySmoothedMs);
- live.delayTick=t;el.textContent='≈ '+Math.round(live.delaySmoothedMs)+' ms';
+ live.delaySmoothedMs=live.delaySmoothedMs==null?b.total:live.delaySmoothedMs+a*(b.total-live.delaySmoothedMs);
+ live.delayTick=t;
+ el.textContent=(b.live&&!b.captureKnown?'≥ ':'≈ ')+Math.round(live.delaySmoothedMs)+' ms';
+ el.title='Total '+(b.live?'capture':'source')+' → speaker: processing/buffer '+Math.round(b.dsp)+' ms'+
+   (b.blankerDelay?' + blanker '+b.blankerDelay+' ms':'')+' + browser output '+Math.round(b.output)+' ms'+
+   (b.live?(b.captureKnown?' + capture '+Math.round(b.capture)+' ms':' + capture latency not reported by the browser'):'')+
+   '. Neural playback delay includes the model and HTTP arrival time; OS/DAC/headphone delay is not included.';
 }
 function liveUpdateClock(){showAudioDelay();if(live.sourceMode==='usb')return;
  if(!live.buffer)return;
