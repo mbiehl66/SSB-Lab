@@ -1,8 +1,8 @@
-# SSB Speech Lab v4.2.0 — modular audio pipeline
+# SSB Speech Lab v4.2.3 — modular audio pipeline
 
 ## Design goal
 
-v4.2.0 derives from v4.1.4, preserving its worklet modularity, Contest/Casual graph and CNN-GRU v7 VAD while updating blanker order, conventional listening profile and supported neural engines. All real-time worklet names, graph ports, and UI control messages remain unchanged. The primary purpose is to let future work target one subsystem without editing all worklets.
+v4.2.3 retains the v4.2.0 signal processing pipeline, which derives from v4.1.4, preserving its worklet modularity, Contest/Casual graph and CNN-GRU v7 VAD while updating blanker order, conventional listening profile and supported neural engines. All real-time worklet names, graph ports, and UI control messages remain unchanged. The primary purpose is to let future work target one subsystem without editing all worklets.
 
 ## Runtime signal graph (maintained by interface.html)
 
