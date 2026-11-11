@@ -29,6 +29,11 @@
 - Automatic notching also handles a single persistent narrow tone when no comb lattice is present.
 - MP4/M4V audio files are accepted.
 - Sections are numbered 1-5 with badges; the neural diagnostics panel was removed and the advanced neural settings use one column with a buffer selector.
+- The three meters sit in a collapsible **Signal meters** section, closed by default. The spectrum legend no longer states the 0-4 kHz range.
+- The Interference suppression box carries a one-line summary (blanking mode, interference, solar state). Solar comb switches the notch stage on when enabled; switching the notch stage off disables solar.
+- Conventional and output panels use a single heading; the output controls are arranged in two columns.
+- The file position clock sits on the same line as its label, right-aligned.
+- The stage buttons are titled **Signal chain · advanced settings**.
 
 ## Features retained
 

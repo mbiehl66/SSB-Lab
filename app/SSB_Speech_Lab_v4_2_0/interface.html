@@ -186,7 +186,7 @@ header{margin-bottom:9px}
 .delay-chip{border:1px solid #375266;background:#152b37;border-radius:9px;padding:7px 10px;text-align:right;min-width:106px}
 .delay-chip span{display:block;font-size:10px;color:#a4becd}
 .delay-chip strong{display:block;font:600 16px ui-monospace,monospace;color:#e5f7ff;font-variant-numeric:tabular-nums}
-.file-position{margin:10px 0 1px}.file-position label{font-size:11px}.file-position small{color:#a4becd}.file-position input{display:block;margin:3px 0 1px}
+.file-position{margin:10px 0 1px}.file-position label{font-size:11px}.file-position-head{align-items:baseline;gap:10px}.file-position-head small{white-space:nowrap;font-variant-numeric:tabular-nums}.file-position small{color:#a4becd}.file-position input{display:block;margin:3px 0 1px}
 .neural-more{margin:10px 0;border:1px solid #395165;border-radius:9px;padding:8px 11px}
 .neural-more>summary{cursor:pointer;font-weight:600;font-size:13px}
 @media(max-width:520px){.source-meta{max-width:100%}.input-title-row{flex-wrap:wrap}.source-current{max-width:170px}}
@@ -204,6 +204,8 @@ header{margin-bottom:9px}
 .switch{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid #375266;background:#152b37;border-radius:9px;color:var(--text)}
 .switch[aria-pressed="true"]{border-color:#94d8ea;background:#17414f}
 .switch-state{font-weight:700;font-size:12px;min-width:26px;text-align:right}
+#suppression-summary{margin-top:9px;font-size:12px;line-height:1.45}
+#output-group{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
 button.glyph{display:inline-flex;align-items:center;justify-content:center;width:auto;height:auto;min-width:52px;padding:9px 11px;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#e6f6fb;border:1px solid #4d7183;background:#1b3342;border-radius:10px}
 button.glyph:hover{border-color:#84d3e8;background:#204353}
 .switch-row{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -220,7 +222,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 <div class="source-row"><fieldset class="source-options"><legend>Select source</legend>
 <label class="source-choice"><input type="radio" name="input-source" id="tabfile" value="file" checked onchange="tab('file')"><span>Audio file</span></label>
 <label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio input</span></label></fieldset><button class="primary" id="live-play" onclick="livePlay()">▶ Play</button><button id="live-record" class="warn" onclick="toggleRecord()" hidden>● Record</button></div>
-<div id="pane-file"><label for="source">Audio file (IF automatically demodulated)</label><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"><div class="file-position" id="file-position-row" hidden><label for="live-seek">Position in recording</label><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled><small id="live-clock">00:00 / 00:00</small></div></div>
+<div id="pane-file"><label for="source">Audio file (IF automatically demodulated)</label><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled></div></div>
 <div id="pane-usb" class="hidden"><div class="selected" id="usb-auto-label">Select an audio input device</div>
 <details class="advanced" id="usb-device-details"><summary>Choose a different audio input</summary><label for="usb-monitor-device">Live audio device</label><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select></details>
 <div hidden><div class="buttonrow compact"><button id="usb-monitor-start" class="primary" onclick="usbStart()">▶ Monitor live input</button><button id="usb-monitor-stop" class="warn" onclick="usbStop()" disabled>■ Stop</button></div>
@@ -275,7 +277,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 <div class="rms-row"><span>Input · AF/IF</span><strong id="rms-demod">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-demod-bar"></div></div></div>
 <div class="rms-row"><span>Speaker output</span><strong id="rms-speaker">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-speaker-bar"></div></div></div>
 </div><div class="selected" id="rms-activity">RMS: waiting · active speech: — · compensation: —</div>
-<div class="selected" id="live-track">—</div><div class="selected" id="live-impulses">Blanked transients: — · Spectral attenuation: — · Multi-frame: — · Gate attenuation: —</div>
+<div class="selected" id="live-impulses">Blanked transients: — · Spectral attenuation: — · Multi-frame: — · Gate attenuation: —</div>
 
 
 </section>
@@ -294,7 +296,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 <select id="band_order" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="4" selected>Standard</option><option value="8">Sharp</option></select></div>
 <div class="spectrum-wrap"><div class="rowjust"><strong>Receiver input vs actual audible output</strong><small id="spectrum-kind">Waiting for audio</small></div>
 <canvas id="spectrum" width="760" height="235" role="img" aria-label="Audio frequency spectrum with bandpass edges and automatic or manual notch markers"></canvas>
-<div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Sent to speakers (after final filter)</span><span class="legend-band">Shared input/output band</span><span class="legend-notch">Notch</span><span>0–4 kHz</span></div>
+<div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Sent to speakers (after final filter)</span><span class="legend-band">Shared input/output band</span><span class="legend-notch">Notch</span></div>
 <div class="meters-row" role="group" aria-label="Receiver signal-to-noise meter">
  <div class="meter-cell">
   <div class="rowjust"><span>In-band S/N (est., 2 s, 0 dB centre)</span><strong id="snr-text" aria-live="off">— dB</strong></div>
@@ -302,7 +304,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
  </div>
 </div></div>
 
-</section><section class="controlgroup" aria-labelledby="group-01"><div class="grouphead"><span class="groupnum">01</span><div class="grouptext"><h3 id="group-01">Impulse blanking</h3></div><label class="stage-toggle"><input type="checkbox" id="enable_blanker" checked onchange="toggleStage(this)"><span>On</span></label></div><div class="control"><div class="control-top"><label for="blank_threshold"><strong>Detection threshold</strong></label><output id="blank_threshold_out" for="blank_threshold"></output></div><input type="range" id="blank_threshold" min="0" max="25" step="1" value="11" oninput="updateControl(this)"></div><div class="control"><div class="control-top"><label for="blank_max_ms"><strong>Maximum impulse duration</strong></label><output id="blank_max_ms_out" for="blank_max_ms"></output></div><input type="range" id="blank_max_ms" min="0.5" max="5" step="0.5" value="2" oninput="updateControl(this)"></div><div class="control"><label for="blanker-mode"><strong>Impulse blanker algorithm</strong></label><select id="blanker-mode" onchange="blankerAlgorithmChanged()"><option value="classic">Classic (zero lookahead; Contest default)</option><option value="v3" selected>Adaptive v3 (evaluated; 12 ms lookahead)</option></select></div></section><section class="controlgroup" aria-labelledby="group-02"><div class="grouphead"><span class="groupnum">02</span><div class="grouptext"><h3 id="group-02">Notch and comb filtering</h3><p>Automatic tracking of persistent interference.</p></div><label class="stage-toggle"><input type="checkbox" id="enable_notch" checked onchange="toggleStage(this)"><span>On</span></label></div>
+</section><section class="controlgroup" aria-labelledby="group-01"><div class="grouphead"><span class="groupnum">01</span><div class="grouptext"><h3 id="group-01">Impulse blanking</h3></div></div><input type="checkbox" id="enable_blanker" checked hidden><div class="control"><div class="control-top"><label for="blank_threshold"><strong>Detection threshold</strong></label><output id="blank_threshold_out" for="blank_threshold"></output></div><input type="range" id="blank_threshold" min="0" max="25" step="1" value="11" oninput="updateControl(this)"></div><div class="control"><div class="control-top"><label for="blank_max_ms"><strong>Maximum impulse duration</strong></label><output id="blank_max_ms_out" for="blank_max_ms"></output></div><input type="range" id="blank_max_ms" min="0.5" max="5" step="0.5" value="2" oninput="updateControl(this)"></div><div class="control"><label for="blanker-mode"><strong>Impulse blanker algorithm</strong></label><select id="blanker-mode" onchange="blankerAlgorithmChanged()"><option value="classic">Classic (zero lookahead; Contest default)</option><option value="v3" selected>Adaptive v3 (evaluated; 12 ms lookahead)</option></select></div></section><section class="controlgroup" aria-labelledby="group-02"><div class="grouphead"><span class="groupnum">02</span><div class="grouptext"><h3 id="group-02">Notch and comb filtering</h3><p>Automatic tracking of persistent interference.</p></div></div><input type="checkbox" id="enable_notch" checked hidden>
 <div class="control"><div class="control-top"><label for="notch"><strong>Interference suppression strength</strong></label><output id="notch_out"></output></div><input type="range" id="notch" min="0" max="1" step="0.05" value="0.95" oninput="updateControl(this)"></div>
 <div class="control"><label class="check"><input type="checkbox" id="solar_comb" checked onchange="solarCombChanged()"> <strong>Solar comb: persistent-tone tracking (experimental)</strong></label>
 <small>Tracks stable comb frequencies automatically.</small></div>
@@ -320,8 +322,8 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 </div>
 <div id="notch-status" class="selected">Automatic tracking enabled</div>
 </section></div></section>
-<section class="panel" id="conventional-control"><div class="rowjust"><h2><span class="sectionnum">3</span>Conventional enhancement</h2><div class="buttonrow"><button onclick="loadP05ListeningPreset()" title="Listener-approved p05: Wiener 5%, mask 30%, spectral 65%">+5 dB listening W5/T30/S65</button><button onclick="loadWeakPreset()" title="10% Wiener → 25% mask → 50% spectral">Weak SSB preset</button><button onclick="saveUserPreset()">Save settings</button><button onclick="loadUserPreset()">Restore saved</button><button onclick="preset()">Reset</button></div></div>
-<div class="control-area"><section class="controlgroup" aria-labelledby="group-03"><div class="grouphead"><span class="groupnum">03</span><div class="grouptext"><h3 id="group-03">Broadband speech enhancement</h3></div><label class="stage-toggle hidden"><input type="checkbox" id="enable_nr" checked onchange="toggleStage(this)"><span>On</span></label></div>
+<section class="panel" id="conventional-control"><div class="rowjust"><h2><span class="sectionnum">3</span>Conventional enhancement</h2><div class="buttonrow"><button onclick="saveUserPreset()">Save settings</button><button onclick="loadUserPreset()">Restore saved</button><button onclick="preset()">Reset</button></div></div>
+<div class="control-area"><section class="controlgroup" aria-labelledby="group-03"><input type="checkbox" id="enable_nr" checked hidden>
 
 <div id="chain-list" class="chain-list">
 <div class="chain-item" data-chain="spectral"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_spectral" checked onchange="chainChanged()"> Spectral suppressor</label><div><button type="button" aria-label="Move spectral earlier" onclick="moveChain('spectral',-1)">↑</button> <button type="button" aria-label="Move spectral later" onclick="moveChain('spectral',1)">↓</button></div></div><div class="control"><div class="control-top"><label for="nr">Strength</label><output id="nr_out"></output></div><input type="range" id="nr" min="0" max="1" step="0.005" value="0.3" oninput="updateControl(this)"></div></div>
@@ -344,7 +346,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 <div class="panel" id="neural-control"><h2><span class="sectionnum">4</span>Neural enhancement</h2>
 <div id="neural-perf" hidden></div><div id="neural-continuity" hidden></div>
 <p class="fine" id="neural-health">Checking installed models…</p>
-<details class="advanced neural-more"><summary>Advanced neural settings</summary>
+<div class="neural-always">
 <div class="neural-settings-grid">
 <div class="control"><label class="check"><input type="checkbox" id="dpdf-input-guard" onchange="neuralSettings()"> DPDFNet input peak conditioner (experimental, default OFF)</label><div class="fine" id="dpdf-guard-status">Input peak conditioner: off</div></div>
 <div class="control"><label id="neural-artifact-label"><strong>Neural frequency softening</strong></label>
@@ -362,10 +364,11 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 <div class="control"><label for="neural-buffer"><strong>Neural A/B stream buffer</strong></label>
  <select id="neural-buffer" onchange="chooseNeuralSetting('neural-buffer',this.value)">
  <option value="40">40 ms · lowest</option><option value="60">60 ms</option><option value="80">80 ms</option><option value="120" selected>120 ms</option><option value="240">240 ms</option><option value="500">500 ms</option><option value="1200">1200 ms</option></select></div>
-</div></details>
+</div>
+</div>
 </div>
 <section class="panel" id="final-output-control"><h2><span class="sectionnum">5</span>Shared final output</h2>
-<section class="controlgroup" aria-labelledby="group-04"><div class="grouphead"><span class="groupnum">05</span><div class="grouptext"><h3 id="group-04">Final output · RMS restoration and audio gain</h3></div></div>
+<section class="controlgroup" id="output-group" aria-labelledby="group-05">
 
 <div class="control"><label class="check"><input type="checkbox" id="level_match" checked onchange="sendLiveSettings()"> RMS restoration · on/off (both engines)</label></div>
 <div class="control"><label for="output-rms-mode"><strong>Shared RMS algorithm</strong></label><select id="output-rms-mode" onchange="sendLiveSettings()"><option value="speech" selected>Speech-aware</option><option value="classic">Classic</option></select></div>
@@ -518,15 +521,24 @@ function manualNotchChanged(){
 const stages=['enable_blanker','enable_notch','enable_nr'];
 function toggleStage(el){
   if(el.id==='enable_bandpass'){const g=$('bandpass-group');if(g)g.classList.toggle('stage-off',!el.checked);drawSpectrum();}
-  else {let group=el.closest('.controlgroup');group.classList.toggle('stage-off',!el.checked);el.parentElement.querySelector('span').textContent=el.checked?'On':'Off';}
+  else {let group=el.closest('.controlgroup');if(group)group.classList.toggle('stage-off',!el.checked);const sp=el.parentElement?.querySelector('span');if(sp)sp.textContent=el.checked?'On':'Off';}
   if(typeof sendLiveSettings==='function')sendLiveSettings();
   if(typeof syncQuickSwitches==='function')syncQuickSwitches();
 }
 function quickToggle(id){
   const el=$(id);if(!el)return;
   el.checked=!el.checked;
+  // Solar notches are applied through the interference stage, so keep them in step.
+  if(id==='solar_comb'&&el.checked&&!$('enable_notch').checked){$('enable_notch').checked=true;toggleStage($('enable_notch'));}
+  if(id==='enable_notch'&&!el.checked&&$('solar_comb').checked){$('solar_comb').checked=false;solarCombChanged();}
   if(id==='solar_comb')solarCombChanged();else toggleStage(el);
   syncQuickSwitches();
+}
+function updateSuppressionSummary(solarText){
+  const b=$('enable_blanker')?.checked,n=$('enable_notch')?.checked,sc=$('solar_comb')?.checked;
+  const mode=$('blanker-mode')?.value==='v3'?'adaptive v3':'classic';
+  const parts=[b?'Blanking '+mode:'Blanking off',n?'Interference on':'Interference off',!sc?'Solar off':(solarText||'Solar learning')];
+  const el=$('suppression-summary');if(el)el.textContent=parts.join(' · ');
 }
 function syncQuickSwitches(){
   for(const [btn,id] of [['quick-blanker','enable_blanker'],['quick-notch','enable_notch'],['quick-solar','solar_comb']]){
@@ -534,6 +546,7 @@ function syncQuickSwitches(){
     b.setAttribute('aria-pressed',String(el.checked));
     const s=b.querySelector('.switch-state');if(s)s.textContent=el.checked?'On':'Off';
   }
+  updateSuppressionSummary();
 }
 function preset(){for(const [k,v] of Object.entries(defs)){$(k).value=v;updateControl($(k));}
   for(const id of [...stages,'enable_bandpass']){$(id).checked=true;toggleStage($(id));}
@@ -938,6 +951,9 @@ function setupWorkspace(){
  const bandSpectrum=bandpass.querySelector('.spectrum-wrap');
  display.append(bandSpectrum);
  const metersRow=bandSpectrum.querySelector('.meters-row');
+ const metersWrap=document.createElement('details');metersWrap.className='advanced';metersWrap.id='meters-details';
+ const metersSum=document.createElement('summary');metersSum.textContent='Signal meters';metersWrap.append(metersSum);
+ metersRow.parentNode.insertBefore(metersWrap,metersRow);metersWrap.append(metersRow);
  for(const row of Array.from(liveSection.querySelectorAll('.rms-meters .rms-row'))){row.classList.add('meter-cell');metersRow.append(row);}
  const rmsWrap=liveSection.querySelector('.rms-meters');if(rmsWrap)rmsWrap.remove();
  const activity=liveSection.querySelector('#rms-activity');if(activity)display.append(activity);
@@ -954,12 +970,12 @@ function setupWorkspace(){
   <button type="button" class="switch" id="quick-blanker" aria-pressed="true" onclick="quickToggle('enable_blanker')"><span>Impulse blanking</span><span class="switch-state">On</span></button>
   <button type="button" class="switch" id="quick-notch" aria-pressed="true" onclick="quickToggle('enable_notch')"><span>Interference suppression</span><span class="switch-state">On</span></button>
   <button type="button" class="switch" id="quick-solar" aria-pressed="true" onclick="quickToggle('solar_comb')"><span>Solar comb tracking</span><span class="switch-state">On</span></button>
- </div>`;
+ </div><div class="selected" id="suppression-summary">All off</div>`;
  left.append(source,bandPanel,switches);
  right.append(display,liveSection);
  top.append(left,right);
  const flow=document.createElement('section');flow.id='signal-path';flow.className='signal-path';
- const name='Signal chain';flow.innerHTML=`<h2>${name}</h2>
+ const name='Signal chain · advanced settings';flow.innerHTML=`<h2>${name}</h2>
  <nav class="stage-buttons" aria-label="Signal chain stages">
   <button type="button" id="stage-button-interference" onclick="toggleControlPanel('interference')" aria-expanded="false" aria-controls="stage-panel-interference"><span>Interference suppression</span><small>Blanker · tracking · adjacent reject</small></button>
   <span class="stage-arrow" aria-hidden="true">→</span>
@@ -1208,7 +1224,7 @@ function liveStop(){
 function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e){};if(live.outputNode)try{live.outputNode.disconnect();live.outputNode.port.close();}catch(e){};if(live.frontNode)try{live.frontNode.disconnect();live.frontNode.port.close();}catch(e){};if(live.analyser)try{live.analyser.disconnect();}catch(e){};if(live.combAnalyser)try{live.combAnalyser.disconnect();}catch(e){};if(live.procAnalyser)try{live.procAnalyser.disconnect();}catch(e){};
  if(live.silent)try{live.silent.disconnect();}catch(e){};
  if(live.ctx){let c=live.ctx;live.ctx=null;c.close().catch(()=>{});}live.buffer=null;live.loaded=false;live.node=null;live.frontNode=null;live.frontMeter=null;live.outputNode=null;live.outputMeter=null;live.neuralModuleLoaded=false;live.tracks=[];live.solarTracker.reset();live.preserveSolarRestart=false;live.restartIfMode=null;live.position=0;live.fileDuration=0;live.pendingSeekRatio=null;
- $('live-play').disabled=false;$('live-seek').value=0;$('live-seek').disabled=true;$('live-clock').textContent='00:00 / 00:00';$('live-track').textContent='—';liveSpectrum=null;liveProcessedSpectrum=null;autoNotches=[];drawSpectrum();
+ $('live-play').disabled=false;$('live-seek').value=0;$('live-seek').disabled=true;$('live-clock').textContent='00:00 / 00:00';liveSpectrum=null;liveProcessedSpectrum=null;autoNotches=[];drawSpectrum();
 }
 async function livePrepareAudio(){
  if(live.ctx)return;
@@ -1678,7 +1694,7 @@ function liveScan(){
   const result=live.solarTracker.update(hd,live.ctx.sampleRate/ca.fftSize,Number($('band_low').value),processingHighHz(),Number($('notch_threshold').value));
   autoNotches=result.notches;
   setReceiverNotches(autoNotches,true);
-  $('live-track').textContent=($('enable_notch').checked?'':'Notch OFF · ')+result.status;
+  updateSuppressionSummary(result.status);
   $('solar-comb-status').textContent=result.status;
   $('solar-summary').textContent=`${result.mode}: ${result.lines} verified tones, ${result.held||0} held · acquired ${result.events?.locks||0} / reacquired ${result.events?.reacquired||0} / expired ${result.events?.expired||0}`;
   logSolarDiagnostics(result, autoNotches);
@@ -1688,7 +1704,7 @@ function liveScan(){
  }
  if($('notch_manual').checked){
   autoNotches=[];drawSpectrum();
-  $('live-track').textContent='Manual notch: '+(Number($('notch_frequency').value)/1000).toFixed(2)+' kHz';return;
+  updateSuppressionSummary('Manual notch '+(Number($('notch_frequency').value)/1000).toFixed(2)+' kHz');return;
  }
  const threshold=Number($('notch_threshold').value);
  const low=Math.max(120,Number($('band_low').value)),high=processingHighHz();
@@ -1727,7 +1743,7 @@ function liveScan(){
  const ready=live.tracks.filter(x=>x.count>=5&&x.missed<=2).sort((a,b)=>b.count-a.count).slice(0,8);
  autoNotches=ready.map(x=>({freq:x.freq,width:x.width,depth:x.depth}));
  setReceiverNotches(autoNotches,false);
- $('live-track').textContent=($('enable_notch').checked?'':'Notch OFF · ')+(ready.length?'Auto tracking '+ready.length+' tone(s): '+ready.slice(0,4).map(t=>(t.freq/1000).toFixed(2)+' kHz').join(', '):'No stable tone detected');
+ updateSuppressionSummary(ready.length?'Auto tracking '+ready.length+' tone(s)':'No stable tone detected');
  $('notch-status').textContent=ready.length?'Automatic: '+ready.length+' notches, each with tracked frequency / width / depth':'Automatic tracking active · no persistent tone identified';
  drawSpectrum();
 }
