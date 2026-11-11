@@ -671,6 +671,7 @@ function sourceLabel(text){const el=$('source-label');el.textContent=text;el.tit
 function inputDeviceLabel(name){const n=name||'System default';const kind=/\busb\b|codec|pnp/i.test(n)?'USB':/\bline[ -]?in\b|line input/i.test(n)?'Line in':/microphone|mic\b/i.test(n)?'Microphone':'Live input';return kind+' · '+n;}
 function tab(which){
  $('pane-file').classList.toggle('hidden',which!=='file');$('pane-usb').classList.toggle('hidden',which!=='usb');$('tabfile').checked=which==='file';$('tabusb').checked=which==='usb';
+ if(live.playing)liveStop(); // A single Play / Stop control follows the selected source.
  if(which==='usb'){sourceLabel(currentLiveLabel||inputDeviceLabel($('usb-monitor-device').selectedOptions?.[0]?.text));usbDevices();}
  else sourceLabel(currentFileName||'No audio file');
 }
@@ -697,7 +698,7 @@ async function upload(){
  try{
    let r=await api('/api/upload?name='+encodeURIComponent(f.name),'POST',f);
    currentFileName=r.source_name||f.name;sourceLabel(currentFileName);
-   live.fileDuration=Number(r.duration)||0;live.pendingSeekRatio=0;$('live-seek').disabled=!live.fileDuration;$('live-seek').value=0;$('live-clock').textContent='00:00 / '+fmtTime(live.fileDuration);
+   live.fileDuration=Number(r.duration)||0;live.pendingSeekRatio=0;$('live-seek').disabled=!live.fileDuration;$('live-seek').value=0;$('live-clock').textContent='00:00 / '+fmtTime(live.fileDuration);$('file-position').classList.toggle('hidden',!live.fileDuration);
    $('message').classList.add('hidden'); // Source name is already displayed above.
    updateSpectrum();
  }catch(e){msg('Import failed: '+e.message,true);}
@@ -917,6 +918,7 @@ function compactHelp(){
  });
 }
 function toggleRecordOptions(){
+ if(!$('tabusb').checked)tab('usb');
  const d=$('usb-capture-options');d.open=!d.open;syncRecordToggle();
 }
 function syncRecordToggle(){
@@ -1231,17 +1233,17 @@ function liveStop(){
  if(!live.preserveSolarRestart){live.solarTracker.reset();autoNotches=[];live.tracks=[];}
  liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';setInputAudioLevel(null);setReceiverNotches([],$('solar_comb').checked);
  live.playing=false;live.sourceMode=null;live.activeEngine=null;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;$('input-delay').textContent='— ms';
- if($('usb-monitor-start')){$('usb-monitor-start').disabled=false;$('usb-monitor-stop').disabled=true;}
+
  if($('usb-monitor-status'))$('usb-monitor-status').textContent='Monitor stopped.';
  if($('usb-if-status'))$('usb-if-status').textContent='Input format: waiting for live audio · automatic AF/12 kHz IF detection';
- $('live-play').textContent='▶ Play live preview';
+ $('live-play').textContent='▶ Play';
  if(live.timer){clearInterval(live.timer);live.timer=null;}
  if(live.scanTimer){clearInterval(live.scanTimer);live.scanTimer=null;}
 }
 function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e){};if(live.outputNode)try{live.outputNode.disconnect();live.outputNode.port.close();}catch(e){};if(live.frontNode)try{live.frontNode.disconnect();live.frontNode.port.close();}catch(e){};if(live.analyser)try{live.analyser.disconnect();}catch(e){};if(live.combAnalyser)try{live.combAnalyser.disconnect();}catch(e){};if(live.procAnalyser)try{live.procAnalyser.disconnect();}catch(e){};
  if(live.silent)try{live.silent.disconnect();}catch(e){};
  if(live.ctx){let c=live.ctx;live.ctx=null;c.close().catch(()=>{});}live.buffer=null;live.loaded=false;live.node=null;live.frontNode=null;live.frontMeter=null;live.outputNode=null;live.outputMeter=null;live.neuralModuleLoaded=false;live.tracks=[];live.solarTracker.reset();live.preserveSolarRestart=false;live.restartIfMode=null;live.position=0;live.fileDuration=0;live.pendingSeekRatio=null;
- $('live-play').disabled=false;$('live-seek').value=0;$('live-seek').disabled=true;$('live-clock').textContent='00:00 / 00:00';$('live-track').textContent='—';liveSpectrum=null;liveProcessedSpectrum=null;autoNotches=[];drawSpectrum();
+ $('live-play').disabled=false;$('live-seek').value=0;$('live-seek').disabled=true;$('file-position').classList.add('hidden');$('live-clock').textContent='00:00 / 00:00';$('live-track').textContent='—';liveSpectrum=null;liveProcessedSpectrum=null;autoNotches=[];drawSpectrum();
 }
 async function livePrepareAudio(){
  if(live.ctx)return;
@@ -1286,7 +1288,7 @@ async function liveEnsure(){
  if(ab.byteLength>80_000_000)throw Error('Live preview is limited to about 40 minutes of 16 kHz mono WAV. Use a shorter excerpt.');
  await livePrepareAudio();
  live.buffer=await live.ctx.decodeAudioData(ab);
- live.loaded=true;$('live-seek').disabled=false;live.position=live.buffer.duration*(live.pendingSeekRatio||0);live.pendingSeekRatio=null;liveUpdateClock();
+ live.loaded=true;$('live-seek').disabled=false;$('file-position').classList.remove('hidden');live.position=live.buffer.duration*(live.pendingSeekRatio||0);live.pendingSeekRatio=null;liveUpdateClock();
  liveSay('Ready. Common receiver filters feed conventional or neural enhancement.');
 }
 async function neuralStart(){
@@ -1436,7 +1438,7 @@ async function usbDevices(){
 }
 async function usbStart(){
  if(live.playing)liveStop();
- const btn=$('usb-monitor-start');btn.disabled=true;
+ const btn=$('live-play');btn.disabled=true;
  let stream=null;
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw Error('Browser does not support audio input. Use current Safari or Chrome via http://localhost.');
@@ -1484,13 +1486,13 @@ async function usbStart(){
   if(live.neuralNode)live.neuralNode.port.postMessage({type:'activate'});
   live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;
   live.timer=setInterval(liveUpdateClock,100);live.scanTimer=setInterval(liveScan,100);
-  $('usb-monitor-stop').disabled=false;stream=null;
+  stream=null;
   sendLiveSettings();
   if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,$('solar_comb').checked);
   live.preserveSolarRestart=false;live.restartIfMode=null;
   const label=live.inputTrack?.label||$('usb-monitor-device').selectedOptions[0]?.text||'Default input';currentLiveLabel=inputDeviceLabel(label);sourceLabel(currentLiveLabel);
   $('usb-monitor-status').textContent='Monitoring '+label+' · AF/IF detection active. Use wired headphones.';
-  $('live-play').textContent='▶ Play loaded recording';
+  $('live-play').textContent='■ Stop';
   fadeLiveOutput(1,85);
   liveSay('Monitoring '+$('live-engine').selectedOptions[0].text+'.');
  }catch(e){
@@ -1498,7 +1500,7 @@ async function usbStart(){
   liveStop();
   liveSay('USB monitor failed: '+e.message,true);
   $('usb-monitor-status').textContent='Live input failed: '+e.message;
- }finally{btn.disabled=live.playing&&live.sourceMode==='usb';}
+ }finally{btn.disabled=false;}
 }
 function usbStop(){if(live.sourceMode==='usb'){liveStop();liveSay('Live input stopped.');}}
 function liveElapsed(){if(live.sourceMode==='usb')return live.ctx?live.ctx.currentTime-live.started:0;return live.playing&&live.ctx&&live.buffer?Math.min(live.buffer.duration,live.position+live.ctx.currentTime-live.started):live.position;}
@@ -1528,7 +1530,8 @@ function liveUpdateClock(){showAudioDelay();if(live.sourceMode==='usb')return;
  $('live-clock').textContent=fmtTime(now)+' / '+fmtTime(live.buffer.duration);
 }
 async function livePlay(){
- if(live.playing){if(live.sourceMode==='file')live.position=liveElapsed();liveStop();liveSay('Preview stopped.');return;}
+ if(live.playing){const wasFile=live.sourceMode==='file';liveStop();if(wasFile){live.position=0;liveUpdateClock();}liveSay('Playback stopped.');return;}
+ if($('tabusb').checked){await usbStart();return;}
  try{
   $('live-play').disabled=true;
   await liveEnsure();await live.ctx.resume();
@@ -1543,7 +1546,7 @@ async function livePlay(){
   let source=live.source;
   source.onended=()=>{if(live.source!==source)return;
    const manual=live.requestedStop;
-   if(!manual){const wait=live.neuralNode?Number($('neural-buffer').value)+150:0;setTimeout(()=>{if(live.source===source){live.position=live.buffer.duration;liveStop();liveUpdateClock();$('live-play').textContent='▶ Play live preview';}},wait);}
+   if(!manual){const wait=live.neuralNode?Number($('neural-buffer').value)+150:0;setTimeout(()=>{if(live.source===source){live.position=live.buffer.duration;liveStop();liveUpdateClock();$('live-play').textContent='▶ Play';}},wait);}
   };
   sendLiveSettings();
   if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,$('solar_comb').checked);
@@ -1555,7 +1558,7 @@ async function livePlay(){
   fadeLiveOutput(1,85);
   liveSay('Streaming recording via '+$('live-engine').selectedOptions[0].text+'. Toggle Original / Processed for A/B.');
  }catch(e){liveSay('Live preview error: '+e.message,true);liveStop();}
- finally{$('live-play').disabled=false;$('live-play').textContent=live.playing?'Ⅱ Pause live preview':'▶ Play live preview';}
+ finally{$('live-play').disabled=false;$('live-play').textContent=live.playing?'■ Stop':'▶ Play';}
 }
 function liveSeek(v){if(!live.buffer){if(live.fileDuration){live.pendingSeekRatio=Number(v)/1000;$('live-clock').textContent=fmtTime(live.fileDuration*live.pendingSeekRatio)+' / '+fmtTime(live.fileDuration);}return;}
  let was=live.playing;
