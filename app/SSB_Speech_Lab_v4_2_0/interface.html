@@ -354,8 +354,11 @@ header{margin-bottom:9px}
  <button type="button" data-setting="neural-block" data-value="30" onclick="chooseNeuralSetting('neural-block','30')">30 ms</button>
  <button type="button" data-setting="neural-block" data-value="40" onclick="chooseNeuralSetting('neural-block','40')">40 ms</button></div></div>
 <div class="control"><label id="neural-buffer-label"><strong>Neural A/B stream buffer</strong></label>
- <select id="neural-buffer" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="120" selected>120 ms</option><option value="240">240 ms</option><option value="500">500 ms</option><option value="1200">1200 ms</option></select>
+ <select id="neural-buffer" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="40">40 ms · lowest</option><option value="60">60 ms</option><option value="80">80 ms</option><option value="120" selected>120 ms</option><option value="240">240 ms</option><option value="500">500 ms</option><option value="1200">1200 ms</option></select>
  <div class="neural-option-buttons" role="group" aria-labelledby="neural-buffer-label">
+ <button type="button" data-setting="neural-buffer" data-value="40" onclick="chooseNeuralSetting('neural-buffer','40')">40 ms</button>
+ <button type="button" data-setting="neural-buffer" data-value="60" onclick="chooseNeuralSetting('neural-buffer','60')">60 ms</button>
+ <button type="button" data-setting="neural-buffer" data-value="80" onclick="chooseNeuralSetting('neural-buffer','80')">80 ms</button>
  <button type="button" data-setting="neural-buffer" data-value="120" onclick="chooseNeuralSetting('neural-buffer','120')">120 ms</button>
  <button type="button" data-setting="neural-buffer" data-value="240" onclick="chooseNeuralSetting('neural-buffer','240')">240 ms</button>
  <button type="button" data-setting="neural-buffer" data-value="500" onclick="chooseNeuralSetting('neural-buffer','500')">500 ms</button>
@@ -984,14 +987,14 @@ function fmtTime(t){const n=Math.max(0,Math.floor(t));return String(Math.floor(n
 // Contest path is a processing-route selection, NOT a clickless noise-reduction preset.
 // The fastest mode uses the already shared receiver front end; it does not enable
 // adaptive v3, because it adds 12 ms of lookahead.
-let listeningMode='casual',savedCasualEngine='conventional',listeningModeBusy=false;
+let listeningMode='casual',savedCasualEngine='conventional',savedCasualBuffer='120',savedCasualPacket='20',listeningModeBusy=false;
 function updateListeningModeButtons(){
  for(const mode of ['contest','casual']){
   const b=$('mode-'+mode);if(!b)continue;
   const active=mode===listeningMode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
  }
  const d=$('mode-description');if(d)d.textContent=listeningMode==='contest'
-  ?'Contest: no FFT or neural buffering; uses enabled receiver bandpass, classic zero-lookahead impulse blanker, interference and solar-comb stages. VAD is suspended; audio I/O delay still applies.'
+  ?'Contest: lowest latency. Conventional uses the zero-latency blanker; DPDFNet-8 uses a 40 ms playback buffer (20 ms packets). V3 lookahead and VAD are off; if dropouts appear, use Casual with a larger buffer. Audio I/O delay still applies.'
   :'Casual: selected conventional (42.7 ms FFT) or neural processing. Optional adaptive blanker v3 adds 12 ms; previous engine and controls restored.';
 }
 async function selectListeningMode(mode){
@@ -1000,22 +1003,35 @@ async function selectListeningMode(mode){
  try{
   if(mode==='contest'){
    savedCasualEngine=$('live-engine').value;
+   savedCasualBuffer=$('neural-buffer').value;
+   savedCasualPacket=$('neural-block').value;
+   const neural=savedCasualEngine==='dpdfnet';
    listeningMode='contest';
-   $('live-engine').value='conventional';
+   if(neural){
+    // The neural path's model latency is fixed; the playback buffer is the
+    // controllable part. 60 ms keeps HTTP/jitter headroom under 100 ms total.
+    $('neural-buffer').value='40';$('neural-block').value='20';
+   }else{
+    $('live-engine').value='conventional';
+   }
    updateListeningModeButtons();refreshProcessingPanels();
-   if(live.playing && live.activeEngine!=='conventional'){
-    await neuralEngineChanged(); // existing safe fade + rewire, then fast settings
-   } else if(live.playing){
-    fadeLiveOutput(0,35);
-    await new Promise(resolve=>setTimeout(resolve,47));
-    sendLiveSettings();
-    fadeLiveOutput(1,45);
+   if(live.playing){
+    if(live.activeEngine!==$('live-engine').value || (neural && (savedCasualBuffer!=='40' || savedCasualPacket!=='20'))){
+     await neuralEngineChanged();
+    }else{
+     fadeLiveOutput(0,35);
+     await new Promise(resolve=>setTimeout(resolve,47));
+     sendLiveSettings();
+     fadeLiveOutput(1,45);
+    }
    }
   }else{
    listeningMode='casual';updateListeningModeButtons();
    const restore=Array.from($('live-engine').options).some(o=>o.value===savedCasualEngine&&!o.disabled)?savedCasualEngine:'conventional';
-   $('live-engine').value=restore;refreshProcessingPanels();
-   if(live.playing && live.activeEngine!==restore)await neuralEngineChanged();
+   const bufferChanged=$('neural-buffer').value!==savedCasualBuffer || $('neural-block').value!==savedCasualPacket;
+   $('live-engine').value=restore;$('neural-buffer').value=savedCasualBuffer;$('neural-block').value=savedCasualPacket;
+   refreshProcessingPanels();
+   if(live.playing && (live.activeEngine!==restore || (restore!=='conventional' && bufferChanged)))await neuralEngineChanged();
    else if(live.playing){
     fadeLiveOutput(0,35);
     await new Promise(resolve=>setTimeout(resolve,47));
@@ -1433,7 +1449,7 @@ function usbStop(){if(live.sourceMode==='usb'){liveStop();liveSay('Live input st
 function liveElapsed(){if(live.sourceMode==='usb')return live.ctx?live.ctx.currentTime-live.started:0;return live.playing&&live.ctx&&live.buffer?Math.min(live.buffer.duration,live.position+live.ctx.currentTime-live.started):live.position;}
 function estimateAudioDelayMs(){
  if(!live.playing||!live.ctx)return null;
- let dsp=live.activeEngine==='conventional'||listeningMode==='contest'?live.dspDelayMs:live.neuralDelayMs;
+ let dsp=live.activeEngine==='conventional'?live.dspDelayMs:live.neuralDelayMs;
  if(dsp==null || !Number.isFinite(dsp))return null;
  // Browser-reported output latency, plus known algorithm buffering. Media input
  // latency is included only if reported by the selected MediaStreamTrack.

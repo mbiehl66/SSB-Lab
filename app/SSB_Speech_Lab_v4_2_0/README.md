@@ -55,6 +55,17 @@ the default neural streaming block is **20 ms** (measured best level and
 waveform match against the native model path; 30/40 ms trade a little accuracy
 for fewer HTTP round trips).
 
+## Contest mode and neural latency (v4.2.2)
+
+Contest is no longer conventional-only. When DPDFNet-8 is the selected engine,
+Contest keeps it and switches the playback/jitter buffer from the casual 120 ms
+to **40 ms**, with 20 ms packets. On this Mac that measured **~55 ms** estimated
+end-to-end and 0 late packets / 0 dropout intervals over a 30 s recording; casual
+reported ~135 ms. The model's algorithmic lookahead is fixed, so the buffer is
+the controllable part. 60/80 ms buffers are selectable as more conservative
+fallbacks if a machine or input device shows dropouts. Returning to Casual
+restores the previous engine, buffer, and packet size.
+
 ## Files and maintenance
 
 `app.py` serves the interface and orchestrates processing. `engine.py`, `dsp.py`, and `broadband_chain.py` handle Python DSP. `modules/*.js` contains standalone algorithms; `processors/*.js` contains worklet controllers. The four generated `*_worklet.js` files must be retained because browsers load them directly. They can be verified or regenerated with `.venv/bin/python build_worklets.py --check` or `.venv/bin/python build_worklets.py`. See `PIPELINE.md` for the processing design.
