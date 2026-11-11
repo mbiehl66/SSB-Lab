@@ -66,6 +66,13 @@ main{max-width:1130px;margin:0 auto;padding:28px 22px 70px}h1{font-size:30px;let
 .rms-meters>div{padding:10px;background:#152b37;border:1px solid #375266;border-radius:9px;min-width:0}
 .rms-meters span{display:block;font-size:11px;color:#a4becd;min-height:32px}
 .rms-meters strong{display:block;margin-top:3px;color:#e5f7ff;font:600 17px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.level-track{height:8px;border-radius:9px;overflow:hidden;background:#293e51;margin-top:6px;position:relative}
+.level-bar{height:100%;width:0;transition:width .12s linear,background-color .15s;background:#69c6b0}
+.level-bar[data-level=weak]{background:#6f93a8}
+.level-bar[data-level=normal]{background:#69c6b0}
+.level-bar[data-level=hot]{background:#f1ba68}
+.level-bar[data-level=clip]{background:#ed7580}
+.level-bar[data-level=idle]{background:#3d5a6d}
 @media(max-width:510px){.rms-meters{grid-template-columns:1fr}.rms-meters span{min-height:0}}
 
 .mode-options{display:flex;gap:9px;margin:14px 0 6px;padding:0;border:0;flex-wrap:wrap}
@@ -184,7 +191,7 @@ header{margin-bottom:9px}
 .neural-more{margin:10px 0;border:1px solid #395165;border-radius:9px;padding:8px 11px}
 .neural-more>summary{cursor:pointer;font-weight:600;font-size:13px}
 @media(max-width:520px){.source-meta{max-width:100%}.input-title-row{flex-wrap:wrap}.source-current{max-width:170px}}
-.suppression-switch{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0}.suppression-switch label{margin:0;display:flex;align-items:center;gap:6px}.suppression-switch input[type=radio]{accent-color:#59b5d0;width:16px;height:16px}
+.suppression-switch{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0 0}.suppression-switch .switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-weight:600}.suppression-switch input{position:absolute;opacity:0;width:0;height:0}.switch-track{width:42px;height:22px;border-radius:999px;background:#2a4358;border:1px solid #4b6b80;position:relative;transition:background .15s,border-color .15s;flex:none}.switch-track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#9fb6c4;transition:transform .15s,background .15s}.suppression-switch input:checked + .switch-track{background:#2f8f7b;border-color:#57c3a6}.suppression-switch input:checked + .switch-track::after{transform:translateX(19px);background:#eafff8}.suppression-switch .switch-label{font-size:12px;color:#a4becd;font-weight:600}
 </style></head><body>
 <main>
 <header><div class="logo"><div class="glyph">≋</div><div><h1>SSB Speech Lab</h1><small>HF voice enhancement · v4.2.2 · shared receiver filters → selectable enhancement → output</small></div></div><div class="tag" id="health">● Ready</div></header>
@@ -194,7 +201,7 @@ header{margin-bottom:9px}
 <fieldset class="source-options"><legend>Select source</legend>
 <label class="source-choice"><input type="radio" name="input-source" id="tabfile" value="file" checked onchange="tab('file')"><span>Audio file</span></label>
 <label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio input</span></label></fieldset>
-<div id="pane-file"><label for="source">Audio file (IF automatically demodulated)</label><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.aac,.opus,.wma,audio/*" onchange="upload()"><div class="file-position"><label for="live-seek">Position in recording</label><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled><small id="live-clock">00:00 / 00:00</small></div></div>
+<div id="pane-file"><label for="source">Audio file (IF automatically demodulated)</label><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.aac,.opus,.wma,audio/*" onchange="upload()"><div class="buttonrow" style="margin-top:8px"><button class="primary" id="live-play" onclick="livePlay()">▶ Play live preview</button></div><div class="file-position"><label for="live-seek">Position in recording</label><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled><small id="live-clock">00:00 / 00:00</small></div></div>
 <div id="pane-usb" class="hidden"><div class="selected" id="usb-auto-label">Select an audio input device</div>
 <details class="advanced" id="usb-device-details"><summary>Choose a different audio input</summary><label for="usb-monitor-device">Live audio device</label><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select><div class="buttonrow compact"><button type="button" onclick="usbAutomaticChoice()">Use automatic selection</button><button type="button" onclick="usbDevices()">Refresh inputs</button></div></details>
 <div class="buttonrow compact"><button id="usb-monitor-start" class="primary" onclick="usbStart()">▶ Monitor live input</button><button id="usb-monitor-stop" class="warn" onclick="usbStop()" disabled>■ Stop</button><button type="button" id="usb-record-toggle" aria-controls="usb-capture-options" aria-expanded="false" onclick="toggleRecordOptions()">● Record audio ▾</button></div>
@@ -220,13 +227,12 @@ header{margin-bottom:9px}
 <div class="engine-buttons" role="group" aria-labelledby="engine-label">
 <button type="button" data-engine="conventional" onclick="selectEnhancementEngine('conventional')">Conventional</button>
 <button type="button" data-engine="dpdfnet" onclick="selectEnhancementEngine('dpdfnet')">DPDFNet-8</button>
-<button type="button" data-engine="rnnoise" onclick="selectEnhancementEngine('rnnoise')">RNNoise</button></div>
-<select id="live-engine" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="conventional" selected>Conventional DSP</option><option value="dpdfnet">DPDFNet-8 · 8 kHz</option><option value="rnnoise">RNNoise</option></select></div>
-<div class="buttonrow"><button class="primary" id="live-play" onclick="livePlay()">▶ Play live preview</button>
+<button type="button" data-engine="rnnoise" disabled title="Retired for SSB: pretrained RNNoise doubled WER on real-noise speech and deleted most words on a validated German QSO. Use DPDFNet-8.">RNNoise</button></div>
+<select id="live-engine" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="conventional" selected>Conventional DSP</option><option value="dpdfnet">DPDFNet-8 · 8 kHz</option><option value="rnnoise" data-retired="1" disabled>RNNoise (retired for SSB)</option></select></div>
 <div id="suppression-switch" class="suppression-switch" role="radiogroup" aria-label="Suppression">
-<label class="check" style="margin:0"><input type="radio" name="live-suppression" id="live-sup-on" value="on" checked onchange="liveSuppressionChanged()"><span>Suppression on</span></label>
-<label class="check" style="margin:0"><input type="radio" name="live-suppression" id="live-sup-off" value="off" onchange="liveSuppressionChanged()"><span>Suppression off</span></label>
-<span id="live-ab-label" class="fine">Enhanced (selected engine)</span></div></div>
+<label class="switch"><input type="radio" name="live-suppression" id="live-sup-on" value="on" checked onchange="liveSuppressionChanged()"><span class="switch-track"></span><span class="switch-label">Suppression on</span></label>
+<label class="switch"><input type="radio" name="live-suppression" id="live-sup-off" value="off" onchange="liveSuppressionChanged()"><span class="switch-track"></span><span class="switch-label">Suppression off</span></label>
+<span id="live-ab-label" class="fine">Enhanced (selected engine)</span></div>
 <div id="conventional-quick" class="suppression-step" role="group" aria-label="Ten-step broadband suppression">
   <div><strong>Suppression level</strong><div class="fine">Adjust during playback. Wiener → time-frequency → spectral.</div></div>
   <div class="suppression-nav" role="group" aria-label="Suppression level controls">
@@ -251,9 +257,9 @@ header{margin-bottom:9px}
 
 </div>
 <div class="rms-meters" role="status" aria-label="Live level measurements">
-<div><span>RMS after AF/IF demodulation</span><strong id="rms-demod">— dBFS</strong></div>
-<div><span>RMS after stage 1 + 2 (blanker / notch)</span><strong id="rms-stage12">— dBFS</strong></div>
-<div><span>RMS to speaker (final mix / limiter)</span><strong id="rms-speaker">— dBFS</strong></div>
+<div><span>RMS after AF/IF demodulation</span><strong id="rms-demod">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-demod-bar"></div></div></div>
+<div><span>RMS after stage 1 + 2 (blanker / notch)</span><strong id="rms-stage12">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-stage12-bar"></div></div></div>
+<div><span>RMS to speaker (final mix / limiter)</span><strong id="rms-speaker">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-speaker-bar"></div></div></div>
 </div><div class="selected" id="rms-activity">RMS: waiting · active speech: — · compensation: —</div>
 <div class="selected" id="live-track">—</div><div class="selected" id="live-impulses">Blanked transients: — · Spectral attenuation: — · Multi-frame: — · Gate attenuation: —</div>
 <div class="status" id="live-status">Load a recording, then click Play live preview.</div>
@@ -281,11 +287,11 @@ header{margin-bottom:9px}
   <div class="input-level-track" role="progressbar" id="input-strength-track" aria-label="Input audio level" aria-valuemin="-80" aria-valuemax="0" aria-valuenow="-80"><div id="input-strength-bar"></div></div>
  </div>
  <div class="meter-cell">
-  <div class="rowjust"><span>In-band S/N (est., 3 s, 0 dB centre)</span><strong id="snr-text" aria-live="off">— dB</strong></div>
+  <div class="rowjust"><span>In-band S/N (est., 2 s, 0 dB centre)</span><strong id="snr-text" aria-live="off">— dB</strong></div>
   <div class="snr-track" role="progressbar" id="snr-track" aria-label="Estimated in-band signal-to-noise ratio" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="-30"><div id="snr-bar"></div></div>
  </div>
 </div></div>
-<small>Live cyan: received AF before any bandpass, blanking, suppression, or output gain (12 kHz IF is shown <em>after demodulation</em>). Live green: identical waveform sent from the final output worklet to the speaker device, after VAD-controlled gain, limiting, and listening bandpass—even in A/B bypass. Both use the same fixed dBFS scale; external OS/headphone volume is not measured. Offline recording input shows only cyan. The S-meter shows received AF level in dBFS, which is not an RF S-unit reading; the S/N bar is an in-band estimate over about three seconds, spans −30 to +30 dB with 0 dB at the centre, updates in 3 dB steps, and reads — when no speech is present.</small>
+<small>Live cyan: received AF before any bandpass, blanking, suppression, or output gain (12 kHz IF is shown <em>after demodulation</em>). Live green: identical waveform sent from the final output worklet to the speaker device, after VAD-controlled gain, limiting, and listening bandpass—even in A/B bypass. Both use the same fixed dBFS scale; external OS/headphone volume is not measured. Offline recording input shows only cyan. The S-meter shows received AF level in dBFS, which is not an RF S-unit reading; the S/N bar is an in-band estimate over about two seconds, spans −30 to +30 dB with 0 dB at the centre, updates in 1 dB steps, and reads — when no speech is present.</small>
 </section><section class="controlgroup" aria-labelledby="group-01"><div class="grouphead"><span class="groupnum">01</span><div class="grouptext"><h3 id="group-01">Impulse blanking</h3><p>Short transients, such as electrical spikes from passing vehicles.</p></div><label class="stage-toggle"><input type="checkbox" id="enable_blanker" checked onchange="toggleStage(this)"><span>On</span></label></div><div class="control"><div class="control-top"><label for="blank_threshold"><strong>Detection threshold</strong></label><output id="blank_threshold_out" for="blank_threshold"></output></div><input type="range" id="blank_threshold" min="0" max="25" step="1" value="11" oninput="updateControl(this)"><small>Classic mode: lower values detect more impulses; 0 bypasses blanking. V3 uses its evaluated fixed thresholds. Blanking precedes bandpass.</small></div><div class="control"><div class="control-top"><label for="blank_max_ms"><strong>Maximum impulse duration</strong></label><output id="blank_max_ms_out" for="blank_max_ms"></output></div><input type="range" id="blank_max_ms" min="0.5" max="5" step="0.5" value="2" oninput="updateControl(this)"><small>Classic mode only. V3 uses its own tested short/long burst repair limits.</small></div><div class="control"><label for="blanker-mode"><strong>Impulse blanker algorithm</strong></label><select id="blanker-mode" onchange="blankerAlgorithmChanged()"><option value="classic" selected>Classic (zero lookahead; Contest default)</option><option value="v3">Adaptive v3 (evaluated; 12 ms lookahead)</option></select><small>Original evaluated v3: dual-lane burst repair and learned ringing subtraction at 48 kHz. Adds 12 ms of audio delay; Contest always uses zero-lookahead Classic. V3 uses its own validated, fixed detection settings.</small></div></section><section class="controlgroup" aria-labelledby="group-02"><div class="grouphead"><span class="groupnum">02</span><div class="grouptext"><h3 id="group-02">Adaptive narrowband interference</h3><p>Automatic tracking of persistent interference.</p></div><label class="stage-toggle"><input type="checkbox" id="enable_notch" checked onchange="toggleStage(this)"><span>On</span></label></div>
 <div class="control"><div class="control-top"><label for="notch"><strong>Interference suppression strength</strong></label><output id="notch_out"></output></div><input type="range" id="notch" min="0" max="1" step="0.05" value="0.95" oninput="updateControl(this)"><small>Higher values produce deeper notches. Avoid distorting weak speech.</small></div>
 <div class="control"><label class="check"><input type="checkbox" id="solar_comb" checked onchange="solarCombChanged()"> <strong>Solar comb: persistent-tone tracking (experimental)</strong></label>
@@ -654,7 +660,7 @@ async function checkNeural(){
   $('rn-model-status').textContent=radio?.installed?'Radio-trained weights and library detected.':'Radio-trained unavailable: '+(radio?.detail||'provide compatible model and RNNoise library');
   if(!radio?.installed && $('rn-model').value==='radio')$('rn-model').value='pretrained';
   for(const option of $('live-engine').options){
-   if(option.value!=='conventional')option.disabled=!engines[option.value]?.installed;
+   if(option.value!=='conventional')option.disabled=option.dataset.retired==='1'||!engines[option.value]?.installed;
   }
   refreshProcessingPanels();
  }catch(e){$('neural-health').textContent='Model check failed: '+e.message;}
@@ -672,12 +678,22 @@ function setInputAudioLevel(db){
  track.setAttribute('aria-valuenow',String(Math.round(level)));
  track.setAttribute('aria-valuetext',valid?value.toFixed(1)+' decibels relative to full scale':'No live input');
 }
+function setLevelBar(id,db){
+ const bar=$(id);if(!bar)return;
+ if(!Number.isFinite(db)){bar.style.width='0%';bar.dataset.level='idle';return;}
+ const pct=Math.max(0,Math.min(100,(Number(db)+60)/60*100));
+ bar.style.width=pct.toFixed(1)+'%';
+ bar.dataset.level=db>=-3?'clip':(db>=-18?'hot':(db>=-45?'normal':'weak'));
+}
 function showLiveMeters(m,neural=false){
  const display=v=>Number.isFinite(v)?Number(v).toFixed(1)+' dBFS':'—';
  const inputDb=neural?m.rms_demod_db:(live.frontMeter?.rms_demod_db??m.rms_demod_db);
+ const stageDb=neural?m.rms_stage12_db:(live.frontMeter?.rms_stage12_db??m.rms_stage12_db);
+ const speakerDb=live.outputMeter?.rms_speaker_db;
  $('rms-demod').textContent=display(inputDb);setInputAudioLevel(inputDb);
- $('rms-stage12').textContent=display(neural?m.rms_stage12_db:(live.frontMeter?.rms_stage12_db??m.rms_stage12_db));
- $('rms-speaker').textContent=display(live.outputMeter?.rms_speaker_db);
+ $('rms-stage12').textContent=display(stageDb);
+ $('rms-speaker').textContent=display(speakerDb);
+ setLevelBar('rms-demod-bar',inputDb);setLevelBar('rms-stage12-bar',stageDb);setLevelBar('rms-speaker-bar',speakerDb);
  const speech=live.outputMeter?.rms_mode==='classic'?'classic matching':(live.outputMeter?.speech_active?'probable speech':'no confident speech / gain held');
  const vadMeter=live.outputMeter?.vad_enabled && live.outputMeter.vad_fraction!=null && live.outputMeter.vad_age_ms<500?' · VAD speech state '+Math.round(live.outputMeter.vad_fraction*100)+'%':'';
  const gainGuard=live.outputMeter?.vad_gain_inhibit?' · VAD: noise-gain hold':'';
@@ -1537,14 +1553,14 @@ function updateSnrMeter(d,bins,fftHz){
  for(let k=k0;k<=k1;k++){P+=Math.pow(10,sp[k]/10);N+=Math.pow(10,nf[k]/10);}
  if(!(P>0)||!(N>0))return;
  const snr=10*Math.log10(P/N);
- if(live.snrValue==null)live.snrValue=snr;else live.snrValue+=(snr-live.snrValue)*0.0328;
+ if(live.snrValue==null)live.snrValue=snr;else live.snrValue+=(snr-live.snrValue)*0.05;
  const fresh=(now-live.snrSeenAt)<5000;
  if(!fresh){
   if(live.snrShown!==null){live.snrShown=null;txt.textContent='— dB';bar.style.width='0%';bar.dataset.level='low';track.setAttribute('aria-valuenow','-30');}
   return;
  }
  const clamped=Math.max(-30,Math.min(30,live.snrValue));
- if(live.snrShown!=null&&Math.abs(clamped-live.snrShown)<3)return;
+ if(live.snrShown!=null&&Math.abs(clamped-live.snrShown)<1)return;
  live.snrShown=clamped;
  const shown=Math.abs(clamped)<0.05?0:clamped;
  txt.textContent=(shown>0?'+':'')+shown.toFixed(1)+' dB';

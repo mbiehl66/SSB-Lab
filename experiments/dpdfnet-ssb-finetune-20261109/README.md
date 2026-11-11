@@ -339,6 +339,30 @@ for those sources vs 4.8 pp for Gaussian, because the real beds are stationary.
 
 Reproduce any row by pointing `--noise-file` at the corresponding file.
 
+### Validated German QSO (real speech, ground-truth transcript)
+
+The German 80 m recording now has a human-validated transcript (626 words).
+Decoded with Faster-Whisper `small`, language `de`, beam 5, VAD on:
+
+| processing | WER % | WRR % | notes |
+|---|---|---|---|
+| unprocessed | 40.9 | 63.6 | baseline |
+| DPDFNet-8, 100 % | 56.1 | 47.9 | deletes 415 words |
+| DPDFNet-8, 100 %, level-matched | 49.7 | 54.3 | level is not the cause |
+| DPDFNet-8, 95 % wet (app default) | 35.6 | 71.3 | +7.7 pp over unprocessed |
+| DPDFNet-8, 90 % wet | 35.0 | 71.4 | |
+| DPDFNet-8, 85 % wet | 35.1 | 73.6 | within one-clip noise of 95 % |
+
+The wet blend is not cosmetic: 100 % neural over-suppresses and loses words on
+real German SSB, while the app's 95 % default improves WRR by 7.7 pp over
+unprocessed. The 85-95 % range is statistically flat on this clip; keep 95 %
+because it was selected on the speaker-disjoint English set and one clip is not
+enough to retune.
+
+RNNoise on the same clip: 100 % mix WER 86.1 / WRR 14.4 (415 deletions), 90 %
+mix WER 43.9 / WRR 62.8 (no better than unprocessed). It is disabled in the
+engine selector for this reason.
+
 ### 8 kHz fine-tune verdict (2026-11-10)
 
 - 50-step screens A/B/C are statistically indistinguishable from the base on
@@ -350,9 +374,9 @@ Reproduce any row by pointing `--noise-file` at the corresponding file.
   survives measurement noise. Keep the shipped `dpdfnet8_8khz`; do not promote a
   screen or spend more compute on this objective without a different data/loss
   design.
-- The real-noise runs validate the harness, not the model's domain coverage: the
-  three sources are idle-channel/ambient recordings, not speech captured through
-  a live QSO with ground-truth transcripts. A domain verdict still needs that.
+- The German QSO is the first real speech recording with a verified transcript:
+  it supports the 95 % blend (+7.7 pp WRR over unprocessed) and rejects 100 %
+  neural, but one clip is not a domain verdict.
 
 ## Deployment path, if it holds up
 

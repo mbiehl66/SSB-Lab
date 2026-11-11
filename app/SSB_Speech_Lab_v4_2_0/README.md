@@ -16,10 +16,10 @@
 
 - Modular receiver chain with conventional noise reduction, live audio/file input, browser real-time audio, and Contest/Casual modes.
 - Exact evaluated adaptive blanker v3 (12 ms lookahead) in Casual, plus classic zero-lookahead blanker in Contest; blanking precedes bandpass filtering.
-- Two stacked meters under the spectrum: S-meter (input AF level, dBFS) and an in-band S/N estimate (~3 s, 300-3100 Hz, -30 to +30 dB with 0 dB at centre, 3 dB steps, — when no speech is present). Measurement only; they never change processing.
+- Two stacked meters under the spectrum: S-meter (input AF level, dBFS) and an in-band S/N estimate (~2 s, 300-3100 Hz, -30 to +30 dB with 0 dB at centre, 1 dB steps, — when no speech is present). Measurement only; they never change processing.
 - Conventional chain default order is **time-frequency mask → spectral → two-frame Wiener** with strengths mask 25 %, spectral 50 %, Wiener 10 % (suppression level 4); the W5/T30/S65 listening profile and the other presets are unchanged.
 - CNN-GRU v7 VAD supported; the checkpoint is distributed separately and is not included in this code repository.
-- RNNoise (standard pretrained model), and DPDFNet-8 8 kHz. Radio-trained RNNoise selection requires **external compatible weights and native model library**; none are bundled.
+- DPDFNet-8 8 kHz in the live engine selector. The RNNoise backend remains for diagnostics but the pretrained model is **disabled as an engine**: on real-noise speech it doubled WER, and on the validated German QSO it deleted 66 % of words at 100 % mix (WER 86 % vs 41 % unprocessed). Radio-trained RNNoise still requires **external compatible weights and native model library**; none are bundled.
 
 ## Conventional chain and meters (v4.2.2)
 
@@ -29,7 +29,7 @@ The conventional chain default is **time-frequency mask → spectral → two-fra
 - Strengths: sweeping each axis at ±0.05 and ±0.10, and a noise-floor study from -10 to +5 dB, found nothing that beat 50/25/10 reliably; every apparent gain failed on a second split or fresh noise seeds.
 - The previous experimental SNR-calibrated profile has been **removed**. Its anchors (mask 0.60 at -10 dB, 0.80 at -5 dB) measured 126.9 vs 91.3 WER and far worse word recovery than level 4. The receiver does not estimate SNR for the purpose of changing the chain.
 
-Two meters now sit under the spectrum: an **S-meter** (input AF level, dBFS, explicitly not RF S-units) and an **in-band S/N estimate** (-30…+30 dB, 0 dB centred, 3 s time constant, 3 dB display steps, blanking to — without speech). Both are display-only and never change processing.
+Two meters now sit under the spectrum: an **S-meter** (input AF level, dBFS, explicitly not RF S-units) and an **in-band S/N estimate** (-30…+30 dB, 0 dB centred, 2 s time constant, 1 dB display steps, blanking to — without speech). Both are display-only and never change processing. The three RMS readouts below carry the same bar treatment on a -60…0 dBFS scale.
 
 ## Suppression switch (v4.2.1)
 
@@ -50,7 +50,7 @@ provides a true unprocessed reference.
 
 Neural engines run in the **live preview** path. The offline `/api/process`
 helper is conventional-only, so a recorded file must be played through live
-preview to hear DPDFNet-8 or RNNoise. DPDF packets are fed to the model whole;
+preview to hear DPDFNet-8. DPDF packets are fed to the model whole;
 the default neural streaming block is **20 ms** (measured best level and
 waveform match against the native model path; 30/40 ms trade a little accuracy
 for fewer HTTP round trips).
