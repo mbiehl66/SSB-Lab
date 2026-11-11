@@ -7,7 +7,7 @@
 'use strict';
 class SolarCombTracker {
   constructor(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.marginHz=0;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.scanMs=100;}
-  reset(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;}
+  reset(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.energyHist=[];}
   update(db,hz,low,high,threshold=14){
     this.scans++;
     const peaks=[];
@@ -15,6 +15,13 @@ class SolarCombTracker {
     const right=Math.min(db.length-33,Math.floor(Math.min(high,3500)/hz));
     const minProm=Math.max(4.8,Number(threshold)-9);
     const radius=Math.max(14,Math.round(80/hz));
+    // A real comb is present between words; speech harmonics are not.
+    let energy=0;
+    for(let k=left;k<right;k++){const v=db[k];if(Number.isFinite(v))energy+=Math.pow(10,v/10);}
+    this.energyHist=this.energyHist||[];
+    this.energyHist.push(energy);if(this.energyHist.length>40)this.energyHist.shift();
+    const sortedE=this.energyHist.slice().sort((a,b)=>a-b);
+    const quiet=this.energyHist.length<8?false:energy<=sortedE[Math.floor(sortedE.length*0.3)];
     for(let k=left;k<right;k++){
       const value=db[k];
       if(!Number.isFinite(value)||value < -110||value<=db[k-1]||value<db[k+1])continue;
@@ -39,7 +46,7 @@ class SolarCombTracker {
       while(b<db.length-2&&b<=k+9&&db[b+1]>=half)b++;
       const width=(b-a+1)*hz;
       if(width>25)continue;
-      peaks.push({freq,score:prominence,width});
+      peaks.push({freq,score:prominence,width,quiet});
     }
     peaks.sort((a,b)=>b.score-a.score);
     const candidates=[];
@@ -61,19 +68,20 @@ class SolarCombTracker {
         closest.width=.8*closest.width+.2*p.width;
         closest.score=.8*closest.score+.2*p.score;
         closest.hits++;closest.age++;closest.missed=0;closest.seen=true;closest.lastSeen=this.scans;
-      }else this.tracks.push({...p,id:++this.serial,jitter:0,hits:1,age:1,missed:0,seen:true,lastSeen:this.scans,verified:false});
+        closest.quietHits=(closest.quietHits||0)+(p.quiet?1:0);
+      }else this.tracks.push({...p,id:++this.serial,jitter:0,hits:1,age:1,missed:0,seen:true,lastSeen:this.scans,verified:false,quietHits:p.quiet?1:0});
     }
     for(const t of this.tracks)if(!t.seen){t.missed++;t.age++;}
     // A verified line survives brief fades. New, unverified speech-like peaks
     // still need multiple consistent observations before they are eligible.
     this.tracks=this.tracks.filter(t=>t.missed<=(t.verified?28:10))
       .sort((a,b)=>b.hits-a.hits).slice(0,125);
-    const ready=this.tracks.filter(t=>t.hits>=18 && t.missed<=3 &&
+    const ready=this.tracks.filter(t=>t.hits>=18 && t.missed<=3 && (t.quietHits||0)>=4 &&
       t.jitter<3.5 && (t.verified || t.hits/Math.max(1,t.age)>=.60))
       .sort((a,b)=>a.freq-b.freq);
     const strong=ready.filter(t=>t.missed===0 && t.score>=Math.max(8.5,Number(threshold)-5));
     let best=null;
-    if(ready.length>=5 && strong.length>=4){
+    if(ready.length>=6 && strong.length>=6){
       const delta=[];
       for(let i=1;i<ready.length;i++){
         const d=ready[i].freq-ready[i-1].freq;
@@ -82,16 +90,19 @@ class SolarCombTracker {
       // Re-evaluate the lattice, but prefer an established fundamental when
       // two legitimate choices (60 and 120 Hz) fit nearly as well.
       if(this.lastSpacing!==null)delta.push(this.lastSpacing);
-      for(const sp of delta)for(const anchor of ready){
-        const selected=ready.filter(t=>Math.abs((t.freq-anchor.freq)-Math.round((t.freq-anchor.freq)/sp)*sp)<=4.5);
-        const nStrong=selected.filter(t=>t.missed===0&&t.score>=Math.max(8.5,Number(threshold)-5)).length;
-        if(nStrong<4)continue;
-        const score=selected.length + selected.reduce((acc,t)=>acc+Math.min(2,t.score/20),0)*.01;
-        const hysteresis=this.lastSpacing!==null && Math.abs(sp-this.lastSpacing)<2 ? .30:0;
-        if(!best||score+hysteresis>best.score){best={score:score+hysteresis,spacing:sp,anchor:anchor.freq,selected};}
+      for(const sp of delta){
+        if(!(sp>=48&&sp<=220))continue;
+        for(let off=0;off<sp;off+=2){
+          const selected=ready.filter(t=>{const r=((t.freq-off)%sp+sp)%sp;return Math.min(r,sp-r)<=4.5;});
+          const nStrong=selected.filter(t=>t.missed===0&&t.score>=Math.max(8.5,Number(threshold)-5)).length;
+          if(nStrong<6)continue;
+          const score=selected.length + selected.reduce((acc,t)=>acc+Math.min(2,t.score/20),0)*.01;
+          const hysteresis=this.lastSpacing!==null && Math.abs(sp-this.lastSpacing)<2 ? .30:0;
+          if(!best||score+hysteresis>best.score){best={score:score+hysteresis,spacing:sp,anchor:off,selected};}
+        }
       }
     }
-    if(best&&best.selected.length>=5){
+    if(best&&best.selected.length>=6){
       const previouslyHeld=this.lastLock && this.scans-this.lastLock.seen>3;
       if(!this.lastLock)this.events.locks++;
       else if(previouslyHeld)this.events.reacquired++;
@@ -121,8 +132,11 @@ class SolarCombTracker {
     }
     // Retain only frequencies previously measured and verified. Never create
     // a notch merely because the lattice predicts another harmonic.
-    const qualifying=this.tracks.filter(t=>t.verified && t.missed<=28 &&
-      Math.abs((t.freq-lock.anchor)-Math.round((t.freq-lock.anchor)/lock.spacing)*lock.spacing)<=5);
+    const qualifying=this.tracks.filter(t=>{
+      if(!(t.verified && t.missed<=28))return false;
+      const r=((t.freq-lock.anchor)%lock.spacing+lock.spacing)%lock.spacing;
+      return Math.min(r,lock.spacing-r)<=5;
+    });
     const active=qualifying.filter(t=>t.missed<=3).length;
     const notches=qualifying.sort((a,b)=>a.freq-b.freq).slice(0,48).map(t=>({
       freq:Math.round(t.freq*100)/100,
