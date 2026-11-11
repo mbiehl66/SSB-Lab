@@ -6,8 +6,8 @@
  */
 'use strict';
 class SolarCombTracker {
-  constructor(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.marginHz=0;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.scanMs=100;}
-  reset(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.energyHist=[];}
+  constructor(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.marginHz=0;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.scanMs=100;this.offset=null;this.spacing=null;this.energyHist=[];this.pending=null;}
+  reset(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.energyHist=[];this.offset=null;this.spacing=null;this.pending=null;}
   update(db,hz,low,high,threshold=14){
     this.scans++;
     const peaks=[];
@@ -98,17 +98,40 @@ class SolarCombTracker {
           if(nStrong<6)continue;
           const score=selected.length + selected.reduce((acc,t)=>acc+Math.min(2,t.score/20),0)*.01;
           const hysteresis=this.lastSpacing!==null && Math.abs(sp-this.lastSpacing)<2 ? .30:0;
-          if(!best||score+hysteresis>best.score){best={score:score+hysteresis,spacing:sp,anchor:off,selected};}
+          let priorBonus=0;
+          if(this.offset!=null){
+            let d=((off-this.offset)%sp+sp)%sp;if(d>sp/2)d-=sp;d=Math.abs(d);
+            if(d<6)priorBonus=(1-d/6)*.35;
+          }
+          if(!best||score+hysteresis+priorBonus>best.score){best={score:score+hysteresis+priorBonus,spacing:sp,anchor:off,selected};}
         }
       }
     }
     if(best&&best.selected.length>=6){
+      const sp=best.spacing;
+      let confirmed=!!this.lastLock;
+      if(!confirmed){
+        if(!this.pending||Math.abs(this.pending.spacing-sp)>3)this.pending={spacing:sp,count:1};
+        else this.pending.count++;
+        confirmed=this.pending.count>=2;
+      }
+      if(confirmed){
       const previouslyHeld=this.lastLock && this.scans-this.lastLock.seen>3;
       if(!this.lastLock)this.events.locks++;
       else if(previouslyHeld)this.events.reacquired++;
-      this.lastSpacing=best.spacing;
-      this.lastLock={spacing:best.spacing,anchor:best.anchor,seen:this.scans};
+      const res=best.selected.map(t=>{let r=((t.freq-best.anchor)%sp+sp)%sp;if(r>sp/2)r-=sp;return r;}).sort((a,b)=>a-b);
+      let off=best.anchor+res[Math.floor(res.length/2)];
+      if(this.offset!=null){
+        let d=((off-this.offset+sp/2)%sp+sp)%sp-sp/2;
+        off=this.offset+0.35*d;
+      }
+      this.offset=((off%sp)+sp)%sp;
+      this.spacing=this.spacing==null?sp:this.spacing+0.25*(sp-this.spacing);
+      if(!(this.spacing>=48&&this.spacing<=220))this.spacing=sp;
+      this.lastSpacing=this.spacing;
+      this.lastLock={spacing:this.spacing,anchor:this.offset,seen:this.scans};
       for(const t of best.selected)t.verified=true;
+      }
     }
     const lock=this.lastLock;
     if(!lock){
@@ -118,7 +141,7 @@ class SolarCombTracker {
         const notches=solo.slice(0,8).map(t=>({
           freq:Math.round(t.freq*100)/100,
           width:Math.max(3.5,Math.min(22,t.width+2.5+2*t.jitter+this.marginHz)),
-          depth:Math.max(.15,Math.min(1,t.score/12))
+          depth:Math.max(.2,Math.min(1,t.score/10))
         }));
         return {notches,status:`Tracking ${solo.length} persistent tone${solo.length>1?'s':''}`,spacing:null,lines:ready.length,mode:'solo',held:0,events:{...this.events}};
       }
@@ -141,7 +164,7 @@ class SolarCombTracker {
     const notches=qualifying.sort((a,b)=>a.freq-b.freq).slice(0,48).map(t=>({
       freq:Math.round(t.freq*100)/100,
       width:Math.max(3.5,Math.min(22,t.width+2.5+2*t.jitter+this.marginHz)),
-      depth:Math.max(.15,Math.min(1,t.score/12))*Math.max(.35,1-.024*t.missed)
+      depth:Math.max(.2,Math.min(1,t.score/10))*Math.max(.35,1-.024*t.missed)
     }));
     const held=qualifying.length-active;
     const mode=elapsed>0?'hold':'locked';

@@ -34,6 +34,7 @@
 - Conventional and output panels use a single heading; the output controls are arranged in two columns.
 - The file position clock sits on the same line as its label, right-aligned.
 - The stage buttons are titled **Signal chain · advanced settings**.
+- Solar comb tracking fits the lattice phase as well as its spacing, smooths both so it follows drift, requires two agreeing scans before locking, and only accepts lines seen in low-energy frames. Notch depth follows each line's measured prominence.
 
 ## Features retained
 
