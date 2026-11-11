@@ -14,13 +14,16 @@
 
 ## Interface changes in 4.2.3
 
-Layout only; the DSP chain, worklet names, graph ports and control messages are unchanged.
-
 - Display and Bandpass filters are separate boxes. The spectrum, in-band S/N and the two level meters sit in **Display**; presets, cutoffs and selectivity sit in **Bandpass filters**.
-- A new **Receiver switches** box below them toggles impulse blanking, interference suppression and solar comb tracking without opening their panels.
-- The two level meters moved under the S/N bar and share its styling; "after restore/limiter" was dropped from the speaker label.
-- The optional time-gate selector sits beside its label.
-- Removed the source hint line under the file picker, the neural-engine placeholder status, and the Input-to-speaker delta readout.
+- A new **Noise blanking** box below them toggles impulse blanking, interference suppression and solar comb tracking without opening their panels.
+- Inputs, Bandpass filters and Noise blanking form the left column; Display and Noise filters form the right column.
+- The two level meters sit side by side under the S/N bar and share its styling; "after restore/limiter" was dropped from the speaker label.
+- The optional time-gate selector sits beside its label, and the bandpass On/Off switch sits in its heading.
+- Live audio input starts automatically when selected. **Play / Pause** mutes and unmutes the live stream; **Record / Stop record** sits beside it. The redundant monitor, stop, selection and refresh buttons and the "Load a recording…" status box were removed.
+- The default upper cutoff is **3.0 kHz**.
+- The IF decoder now estimates the IF carrier from the raw USB spectrum (occupied-band lower edge, 8.5-15.5 kHz) and mixes at that frequency instead of assuming 12 kHz. USB one-sided IF is assumed; double-sideband IF uses the band centre.
+- The backend version line moved to the bottom, with the copyright notice.
+- Removed the listening-mode description, the neural-engine placeholder status and the Input-to-speaker delta readout.
 
 ## Features retained
 

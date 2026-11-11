@@ -65,20 +65,28 @@ class SsbIfAuto extends AudioWorkletProcessor {
     this.baseLP=qs6.map(q=>new IfAutoBiquad(this.fs,'lp',3400,q));
     this.baseHP=qs4.map(q=>new IfAutoBiquad(this.fs,'hp',165,q));
     this.clock=0;this.state='detecting';this.mix=0;this.outputPeak=0;
-    this.port.onmessage=e=>{if(e.data?.type==='reset'){this.detect=new IfAutoClassifier(this.fs);this.state='detecting';this.mix=0;}};
+    // Carrier is estimated by the host from the raw USB spectrum (300-2700 Hz
+    // audio window search); 12 kHz is only the initial guess.
+    this.carrier=12000;this.phase=0;
+    this.port.onmessage=e=>{
+      const d=e.data;
+      if(d?.type==='reset'){this.detect=new IfAutoClassifier(this.fs);this.state='detecting';this.mix=0;}
+      else if(d?.type==='carrier'&&Number.isFinite(d.hz)){this.carrier=Math.max(8000,Math.min(16000,d.hz));}
+    };
   }
   process(inputs,outputs){
     const input=inputs[0]?.[0],output=outputs[0]?.[0];
     if(!output)return true;
-    // Four-sample oscillator exactly at 12 kHz when the context is 48 kHz.
-    const osc=[2,0,-2,0];
+    // Numerically controlled oscillator at the tracked IF carrier.
     for(let n=0;n<output.length;n++){
       const x=input?input[n]:0;
       const state=this.detect.step(x);
       if(state && (state.changed || this.detect.samples%24000<128)){
-        this.port.postMessage({type:'input-mode',mode:state.mode,confidenceDb:+state.db.toFixed(1),present:state.signalPresent});
+        this.port.postMessage({type:'input-mode',mode:state.mode,confidenceDb:+state.db.toFixed(1),present:state.signalPresent,carrierHz:+this.carrier.toFixed(0)});
       }
-      let bb=x*osc[this.clock&3];this.clock++;
+      this.phase+=2*Math.PI*this.carrier/this.fs;
+      if(this.phase>2*Math.PI)this.phase-=2*Math.PI;
+      let bb=x*(2*Math.cos(this.phase));
       for(const f of this.baseLP)bb=f.tick(bb);
       for(const f of this.baseHP)bb=f.tick(bb);
       // For AF, preserve original samples exactly; for IF, output decoded AF.
