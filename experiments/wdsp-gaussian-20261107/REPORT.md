@@ -81,6 +81,58 @@ One speaker's **unprocessed** audio, fixed waveform and exact ASR model, was res
 
 Beam=1 mostly restores an approximately monotone response from −10 to −2.5 dB on this clip, but has worse WER at 0 dB. This does **not** prove beam=1 is generally better. For future work, use at least two prespecified decoding configurations (or two ASR models) and report per-noise/SNR WER, S/D/I, and insertion-instability diagnostics without silently selecting the best ASR setting after examining a recording.
 
+## Speaker-disjoint replication at 0 dB (8 speakers, beam 5)
+
+The 0 dB advantage above was measured on three speakers from the previous paired
+benchmark — the set the current protocol excludes (`PREV_SPEAKERS`). It was
+therefore re-tested on the speaker-disjoint protocol: 6 development + 2
+confirmation speakers, 2 clips each, 3 noise seeds, 0 dB, beam 5, `base.en`,
+identical 300-3100 Hz mixtures (SHA-256 verified identical across engines),
+8,931 reference-word instances per processor.
+
+| processor | WER % | WRR % | DR % | S / D / I |
+|---|---:|---:|---:|---|
+| unprocessed | 64.43 | 45.57 | 4.21 | 4485 / 376 / 893 |
+| DPDFNet-8, 100 % | 42.41 | 62.09 | 3.57 | 3067 / 319 / 402 |
+| DPDFNet-8, 95 % wet (app default) | **40.75** | **63.76** | 2.65 | 3000 / 237 / 402 |
+| WDSP Standard (native −20 floor) | 55.01 | 52.08 | 2.77 | 4033 / 247 / 633 |
+| WDSP Standard, −16 floor | 55.60 | 51.91 | 2.91 | 4035 / 260 / 671 |
+
+Per-speaker WRR (%):
+
+| speaker | unproc | DPDF-8 | DPDF-8 95 % | WDSP Std | WDSP −16 |
+|---|---:|---:|---:|---:|---:|
+| 121 | 57.2 | 67.8 | 68.6 | 58.6 | 56.6 |
+| 1221 | 70.3 | 84.2 | 81.3 | 69.3 | 70.8 |
+| 1284 | 48.3 | 59.3 | 63.6 | 52.0 | 51.8 |
+| 1995 | 35.2 | 66.5 | 67.7 | 49.3 | 50.5 |
+| 2830 | 53.4 | 62.4 | 64.9 | 53.4 | 53.8 |
+| 2961 | 29.0 | 52.4 | 52.9 | 44.2 | 41.6 |
+| 3570 | 47.0 | 56.4 | 63.3 | 54.4 | 54.0 |
+| 4077 | 36.8 | 54.3 | 54.0 | 42.6 | 43.2 |
+
+Paired per clip, DPDFNet-8 minus WDSP Standard: **+10.1 pp mean WRR (sd 5.7),
+15/16 clips**; the single loss is `test_3570_5695_0001` (−1.4 pp). WDSP Standard
+beats unprocessed on 7/8 speakers.
+
+**The earlier 0 dB advantage does not replicate.** On the disjoint set WDSP
+Standard is 12.6 pp behind DPDFNet-8 in WER and 10.0 pp behind in WRR, and 11.7 pp
+behind the deployed 95 % blend. The −16 floor is not better than the native −20
+floor (0.2 pp, inside noise). WDSP's error profile is substitutions (4033 vs 3067)
+and insertions (633 vs 402), not deletions (247 vs 319): it is not
+over-suppressing, it is failing to separate speech from noise.
+
+Reproduce:
+
+```
+.venv/bin/python experiments/ssb-speaker-disjoint/run_eval.py --eval develop \
+  --snrs 0 --seeds 3 --beam 5 --jobs 4 \
+  --engines unprocessed dpdfnet8 dpdfnet8_blend:wet=0.95 wdsp_standard \
+            wdsp_standard:mask_floor_db=-16.0 \
+  --out-name stagec_wdsp_dpdf_develop
+# then the same with --eval confirm --out-name stagec_wdsp_dpdf_confirm
+```
+
 ## Updated research recommendation
 
-For weak Gaussian speech (−10 to −5 dB), DPDF remains the more credible neural model, although at −10 dB all processors suffer very high and unstable ASR WER. At 0 dB, WDSP Standard is the strongest **research candidate**, having reproduced its small pooled advantage on a second Gaussian seed. For +5 dB, WDSP Premium has a nominal advantage of just four edits in the initial seed and should not be promoted on that evidence. Across the overall four-anchor grid, DPDF still has the lowest WER. Future parameter work on WDSP attack, release, and mask-floor must avoid tuning to the same three speakers used here; use a fresh development split and speaker-disjoint confirmation. Preserve DPDF as the live default pending such evidence.
+For weak Gaussian speech (−10 to −5 dB), DPDF remains the more credible neural model, although at −10 dB all processors suffer very high and unstable ASR WER. At 0 dB the earlier three-speaker advantage did **not** survive the speaker-disjoint replication: on 8 speakers WDSP Standard is 10.0 pp behind DPDFNet-8 in WRR (15/16 clips) and 11.7 pp behind the deployed 95 % blend. WDSP Standard still beats unprocessed at 0 dB (+6.5 pp WRR), but it is not a candidate to replace DPDF. For +5 dB, WDSP Premium has a nominal advantage of just four edits in the initial seed and should not be promoted on that evidence. Across the overall four-anchor grid, DPDF has the lowest WER. Future parameter work on WDSP attack, release, and mask-floor must avoid tuning to the same speakers used for evaluation; the 0 dB reversal is a direct example of a three-speaker result that did not generalise. Preserve DPDF as the live default.
