@@ -200,30 +200,35 @@ header{margin-bottom:9px}
 .receiver-switch-copy strong{display:block;font-size:14px;color:#e8eff6}
 .receiver-switch-copy small{display:block;font-size:13px;margin-top:3px}
 #receiver-switches .stage-toggle{flex:0 0 auto}
-@media(max-width:540px){.gate-row{align-items:stretch;flex-direction:column}.gate-row select{width:100%;max-width:none}}
+/* v4.2.3 follow-up: hide the seek bar until an actual file is ready, and move Record alongside source choice. */
+.source-switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.source-switch-row .source-options{flex:1 1 265px;min-width:0;margin:5px 0 12px}
+.source-switch-row #usb-record-toggle{flex:0 0 auto;white-space:nowrap;margin:0 0 7px}
+.file-position.hidden{display:none!important}
+@media(max-width:540px){.gate-row{align-items:stretch;flex-direction:column}.gate-row select{width:100%;max-width:none}.source-switch-row{align-items:flex-end}.source-switch-row .source-options{flex-basis:100%;margin-bottom:0}.source-switch-row #usb-record-toggle{margin:0 0 8px}}
 </style></head><body>
 <main>
 <header><div class="logo"><div class="glyph">≋</div><div><h1>SSB Speech Lab</h1><small>HF voice enhancement · v4.2.3 · shared receiver filters → selectable enhancement → output</small></div></div><div class="tag" id="health">● Ready</div></header>
 <div id="version-status" class="selected" style="margin:12px 0">Checking running app version…</div>
 <div class="layout"><div class="stack">
 <section class="panel hero source-compact"><div class="rowjust input-title-row"><h2>1 · Audio source</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated algorithm/buffer plus browser audio latency. Not a measured analogue-to-ear latency; input device and hardware delay may be unknown."><span>Estimated delay</span><strong id="input-delay">— ms</strong></div></div></div>
-<fieldset class="source-options"><legend>Select source</legend>
+<div class="source-switch-row"><fieldset class="source-options"><legend>Select source</legend>
 <label class="source-choice"><input type="radio" name="input-source" id="tabfile" value="file" checked onchange="tab('file')"><span>Audio file</span></label>
-<label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio input</span></label></fieldset>
-<div id="pane-file"><label for="source">Audio file (IF automatically demodulated)</label><div class="file-picker-row"><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.aac,.opus,.wma,audio/*" onchange="syncFilePickerHint();upload()"><span class="file-picker-hint" id="file-picker-hint" aria-live="polite">Choose an audio file or a live audio input</span></div><div class="file-position"><label for="live-seek">Position in recording</label><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled><small id="live-clock">00:00 / 00:00</small></div></div>
+<label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio input</span></label></fieldset><button type="button" id="usb-record-toggle" aria-controls="usb-capture-options" aria-expanded="false" onclick="toggleRecordOptions()">● Record audio ▾</button></div>
+<div id="pane-file"><div class="file-picker-row"><input type="file" aria-label="Choose audio file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.aac,.opus,.wma,audio/*" onchange="syncFilePickerHint();upload()"><span class="file-picker-hint" id="file-picker-hint" aria-live="polite">Choose an audio file or a live audio input</span></div><div class="file-position hidden" id="file-position"><label for="live-seek">Position in recording</label><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled><small id="live-clock">00:00 / 00:00</small></div></div>
 <div id="pane-usb" class="hidden"><div class="selected" id="usb-auto-label">Select an audio input device</div>
 <details class="advanced" id="usb-device-details"><summary>Choose a different audio input</summary><label for="usb-monitor-device">Live audio device</label><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select><div class="buttonrow compact"><button type="button" onclick="usbAutomaticChoice()">Use automatic selection</button><button type="button" onclick="usbDevices()">Refresh inputs</button></div></details>
-<div class="buttonrow compact"><button id="usb-monitor-start" class="primary" onclick="usbStart()">▶ Monitor live input</button><button id="usb-monitor-stop" class="warn" onclick="usbStop()" disabled>■ Stop</button><button type="button" id="usb-record-toggle" aria-controls="usb-capture-options" aria-expanded="false" onclick="toggleRecordOptions()">● Record audio ▾</button></div>
+
 <details class="advanced" id="usb-capture-options" ontoggle="syncRecordToggle()"><summary>Recording options</summary>
 <div class="control"><label for="device">Capture device</label><select id="device"><option>Refresh to scan devices</option></select></div>
 <div class="buttonrow compact"><button onclick="devices()">Refresh</button><button class="primary" onclick="recordStart()" id="startrec">● Record</button><button class="warn" onclick="recordStop()" id="stoprec" disabled>■ Stop</button></div>
 <div class="meter"><div id="meterfill"></div></div><div class="metric"><span id="duration">00:00</span><span id="peak">Input peak: —</span></div>
 </details>
-<div class="fine" id="usb-monitor-status">Stopped; use wired headphones.</div><div class="selected" id="usb-if-status" role="status">Input: automatic AF / 12 kHz IF detection</div></div>
+<div class="fine hidden" id="usb-monitor-status" role="status"></div><div class="selected hidden" id="usb-if-status" role="status"></div></div>
 <div class="status hidden" id="message" aria-live="polite"></div></section>
 <section class="panel" id="live-section">
 <div class="rowjust"><h2>3 · Live preview</h2><span class="tag">Immediate slider response</span></div>
-<p class="fine">Monitor a recording or live audio. Original / Processed uses the same receiver filters.</p>
+
 <div class="contest-toolbar" role="group" aria-label="Listening latency mode">
   <strong>Listening mode</strong>
   <div class="contest-buttons">
@@ -238,7 +243,7 @@ header{margin-bottom:9px}
 <button type="button" data-engine="dpdfnet" onclick="selectEnhancementEngine('dpdfnet')">DPDFNet-2</button>
 <button type="button" data-engine="rnnoise" onclick="selectEnhancementEngine('rnnoise')">RNNoise</button></div>
 <select id="live-engine" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="conventional" selected>Conventional DSP</option><option value="dpdfnet">DPDFNet-2 · 8 kHz</option><option value="rnnoise">RNNoise</option></select></div>
-<div class="buttonrow"><button class="primary" id="live-play" onclick="livePlay()">▶ Play live preview</button>
+<div class="buttonrow"><button class="primary" id="live-play" onclick="livePlay()">▶ Play</button>
 <label class="check" style="margin:0"><input id="live-bypass" type="checkbox" onchange="liveToggleBypass()"><span id="live-ab-label">Processed (DSP active)</span></label></div>
 <div id="conventional-quick" class="suppression-step" role="group" aria-label="Ten-step broadband suppression">
   <div><strong>Suppression level</strong><div class="fine">Adjust during playback. Wiener → time-frequency → spectral.</div></div>
@@ -275,7 +280,7 @@ header{margin-bottom:9px}
 
 </div>
 <div class="rms-meters" role="status" aria-label="Live input and speaker levels">
-<div><span>Input · AF/IF</span><strong id="rms-demod">— dBFS</strong><div class="level-meter-track" aria-hidden="true"><div id="rms-input-bar"></div></div></div>
+<div><span>Input</span><strong id="rms-demod">— dBFS</strong><div class="level-meter-track" aria-hidden="true"><div id="rms-input-bar"></div></div></div>
 <div><span>Speaker output</span><strong id="rms-speaker">— dBFS</strong><div class="level-meter-track" aria-hidden="true"><div id="rms-output-bar"></div></div></div>
 <strong id="rms-stage12" class="hidden">— dBFS</strong>
 </div><div class="selected" id="rms-activity">RMS: waiting · active speech: — · compensation: —</div>
@@ -1022,7 +1027,7 @@ function setupWorkspace(){
  compactHelp();
  // Dense text from earlier versions is replaced with actionable one-line guidance.
  const brief=(parent,selector,content)=>{const el=parent.querySelector(selector);if(el)el.textContent=content;};
- brief(liveSection,':scope > p.fine:first-of-type','Play a file or monitor live audio. Receiver filters remain active during Original / Processed A/B.');
+
 
 
  brief(bandpass,'.grouphead p','Same band before noise suppression and at final audio output.');
