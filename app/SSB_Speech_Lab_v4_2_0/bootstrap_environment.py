@@ -114,7 +114,7 @@ def install_neural() -> list[str]:
         rn_pkg = 'pyrnnoise==0.4.5' if major >= 26 else 'pyrnnoise==0.4.2'
     else:
         rn_pkg = 'pyrnnoise>=0.4.2,<0.5'
-    for label, package, module in [('DPDFNet-2', 'dpdfnet', 'dpdfnet'),
+    for label, package, module in [('DPDFNet-8', 'dpdfnet>=0.6.0', 'dpdfnet'),
                                    ('RNNoise pretrained', rn_pkg, 'pyrnnoise'),
                                    ('Optional WebRTC VAD', 'webrtcvad-wheels>=2.0,<3', 'webrtcvad')]:
         if verify((module,)):
@@ -131,9 +131,9 @@ def install_neural() -> list[str]:
     if verify(('dpdfnet',)):
         try:
             run(VENV_PYTHON, '-c',
-                'import dpdfnet; dpdfnet.download("dpdfnet2_8khz")')
+                'import dpdfnet; dpdfnet.download("dpdfnet8_8khz")')
         except subprocess.CalledProcessError as exc:
-            errors.append(f'DPDFNet-2 8 kHz weights: {exc}')
+            errors.append(f'DPDFNet-8 8 kHz weights: {exc}')
     return errors
 
 
@@ -173,7 +173,7 @@ def setup(mode: str) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description='Setup isolated SSB Speech Lab v4.2.0 environment')
+    parser = argparse.ArgumentParser(description='Setup isolated SSB Speech Lab v4.2.2 environment')
     parser.add_argument('--mode', choices=['launch', 'neural'], default='launch')
     args = parser.parse_args()
     if not (MIN_VERSION <= sys.version_info[:2] < MAX_VERSION_EXCLUSIVE):

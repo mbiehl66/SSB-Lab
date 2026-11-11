@@ -65,7 +65,7 @@ class Settings:
             'max_notches': int(numeric('max_notches', 0, 16)),
             'nr': numeric('nr', 0, 1),
             'nr_method': obj.get('nr_method', 'spectral'),
-            'chain_order': obj.get('chain_order', ['spectral','mask','multi']),
+            'chain_order': obj.get('chain_order', ['spectral','multi','mask']),
             'chain_enabled': obj.get('chain_enabled', {'spectral':True,'mask':False,'multi':False}),
             'chain_strength': obj.get('chain_strength', {'spectral':0.3,'mask':0.3,'multi':0.3}),
             'enable_gate': obj.get('enable_gate', False),
@@ -105,7 +105,7 @@ class Settings:
         if type(vals['level_match']) is not bool:
             raise ValueError('level_match must be true or false')
         if obj.get('ai', False):
-            raise ValueError('Legacy offline DeepFilterNet mode is removed; use RNNoise or DPDFNet-2 in live preview')
+            raise ValueError('Legacy offline DeepFilterNet mode is removed; use RNNoise or DPDFNet-8 in live preview')
         for name in ('enable_blanker','enable_notch','enable_nr','enable_bandpass','enable_gate'):
             if type(vals[name]) is not bool:
                 raise ValueError(f'{name} must be true or false')
@@ -180,7 +180,7 @@ def run(input_file: Path, target_dir: Path, cfg: Settings, progress=lambda s: No
         notched = (notched + cfg.notch * (adjacent - notched)).astype(np.float32)
     add('Blanker + notches', '02_notches.wav', matched(notched))
     progress('Applying reorderable broadband speech-enhancement chain')
-    sequence = cfg.chain_order or ['spectral','mask','multi']
+    sequence = cfg.chain_order or ['spectral','multi','mask']
     flags = cfg.chain_enabled or {'spectral': True, 'mask': False, 'multi': False}
     strengths = cfg.chain_strength or {'spectral': cfg.nr, 'mask': .3, 'multi': .3}
     enabled = {k: bool(cfg.enable_nr and flags[k]) for k in STAGE_IDS}

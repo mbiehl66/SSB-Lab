@@ -63,7 +63,7 @@ function conventionalProcessFrame(){
     const N=this.N,re=this.re,im=this.im,start=this.samples-N;
     for(let i=0;i<N;i++){re[i]=this.ring[(start+i)&this.mask]*this.win[i];im[i]=0;}
     RealFFT.transform(re,im);
-    const order=this.params.chain_order||['spectral','mask','multi'];
+    const order=this.params.chain_order||['mask','spectral','multi'];
     const enabled=this.params.chain_enabled||{spectral:true,mask:false,multi:false};
     const strengths=this.params.chain_strength||{spectral:.3,mask:.3,multi:.3};
     let spectralDb=0,multiDb=0;

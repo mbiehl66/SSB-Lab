@@ -534,7 +534,7 @@ function conventionalProcessFrame(){
     const N=this.N,re=this.re,im=this.im,start=this.samples-N;
     for(let i=0;i<N;i++){re[i]=this.ring[(start+i)&this.mask]*this.win[i];im[i]=0;}
     RealFFT.transform(re,im);
-    const order=this.params.chain_order||['spectral','mask','multi'];
+    const order=this.params.chain_order||['mask','spectral','multi'];
     const enabled=this.params.chain_enabled||{spectral:true,mask:false,multi:false};
     const strengths=this.params.chain_strength||{spectral:.3,mask:.3,multi:.3};
     let spectralDb=0,multiDb=0;
@@ -676,7 +676,7 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
     this.dryWet=1;this.dryWetTarget=1;
     this.params={blank_threshold:11,blank_max_ms:2,notch:0.7,notch_width:8,notch_threshold:14,nr:.3,gain:1,
       enable_blanker:true,blanker_mode:'classic',enable_notch:true,enable_nr:true,fast_path:false,enable_bandpass:true, band_low:250,band_high:2950,notch_manual:false,notch_frequency:1200, nr_method:'spectral',
-      chain_order:['spectral','mask','multi'],chain_enabled:{spectral:true,mask:false,multi:false},
+      chain_order:['spectral','multi','mask'],chain_enabled:{spectral:true,mask:false,multi:false},
       chain_strength:{spectral:.3,mask:.3,multi:.3},adaptive_wide_noise:false,level_match:true,enable_gate:false, gate_threshold:-34,gate_depth:16,gate_hold:80,gate_release:140};
     initializeConventionalControls(this);
     // A short-time downward expander with hysteresis and hold. The envelope

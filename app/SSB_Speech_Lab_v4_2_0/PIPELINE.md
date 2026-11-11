@@ -1,8 +1,8 @@
-# SSB Speech Lab v4.2.0 — modular audio pipeline
+# SSB Speech Lab v4.2.2 — modular audio pipeline
 
 ## Design goal
 
-v4.2.0 derives from v4.1.4, preserving its worklet modularity, Contest/Casual graph and CNN-GRU v7 VAD while updating blanker order, conventional listening profile and supported neural engines. All real-time worklet names, graph ports, and UI control messages remain unchanged. The primary purpose is to let future work target one subsystem without editing all worklets.
+v4.2.2 derives from v4.2.1, 4.2.0 and 4.1.4, preserving worklet modularity, the Contest/Casual graph and CNN-GRU v7 VAD. v4.2.2 sets the measured conventional chain order (mask -> spectral -> multi-frame at 50/25/10), adds the stacked S-meter and in-band S/N meters under the spectrum, and removes the SNR-calibrated strength table, which measured worse than the fixed level-4 setting at -10 dB. All real-time worklet names, graph ports, and UI control messages remain unchanged. The primary purpose is to let future work target one subsystem without editing all worklets.
 
 ## Runtime signal graph (maintained by interface.html)
 
@@ -20,7 +20,7 @@ Radio/file capture → optional IF demodulation → impulse blanker → input ba
 | `modules/noise_blanking.js`, `modules/burst_blanker_v2.js`, `modules/adaptive_ring_blanker_v3.js` | Classic zero-delay blanker and evaluated v3 12-ms dual-lane burst repair + ringing-template tracking in shared front end | blanker threshold logic / impulse handling |
 | `modules/interference_suppression.js` | Audio bandpass, biquad/notch definitions, neural and shared receiver front-end | narrow interference removal, filter roll-offs |
 | `modules/conventional_suppression.js` | FFT, Wiener/mask/spectral frame processing, noise PSD and VAD guidance | conventional NR and speech preservation |
-| `modules/neural_suppression.js` | Neural packet queue, A/B alignment, input peak guard, blending, fallback and metrics | DPDFNet-2/RNNoise real-time delivery issues |
+| `modules/neural_suppression.js` | Neural packet queue, A/B alignment, input peak guard, blending, fallback and metrics | DPDFNet-8/RNNoise real-time delivery issues |
 | `modules/rms.js` | Speech-aware/classic output RMS, level target, peak safety and matching final bandpass | audible gain and limiting |
 | `processors/live_controller.js` | Conventional audio-port orchestration, message forwarding, stage ordering and gate | conventional sequence and routing |
 | `processors/front_controller.js` | Registers receiver front-end AudioWorklet | public front-end name only |

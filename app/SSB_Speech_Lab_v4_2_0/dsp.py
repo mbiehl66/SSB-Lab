@@ -2,7 +2,7 @@
 """Mac SSB Speech Lab: offline, local comparison of radio speech denoisers.
 
 Input: WAV recorded from IC-7300 USB AF or audio output (not 12 kHz IF).
-Conventional DSP only; RNNoise and DPDFNet-2 are provided through the live streaming interface.
+Conventional DSP only; RNNoise and DPDFNet-8 are provided through the live streaming interface.
 
 Algorithms are experimental. Persistence-based spectral notches are NOT a
 full comb-pattern tracker and should be checked for speech-harmonic damage.
