@@ -1,4 +1,4 @@
-# SSB Speech Lab 4.2.0 — distribution
+# SSB Speech Lab 4.2.3 — distribution
 
 **Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
 
@@ -11,6 +11,10 @@
 5. If a neural engine failed to install and internet access has been restored, run in Terminal from this directory: `./Update_or_Run_v4_2.command --retry-neural`. This retries the optional packages before opening the application. A failing optional package does not prevent the normal launcher from starting conventional DSP.
 
 **What “update” means:** the launcher verifies and installs this release's *Python dependencies*, not updates of SSB Speech Lab's application source. It does not reuse other releases' `.venv` and does not require any earlier SSB Speech Lab folder. It does not bundle the Python interpreter, third-party packages, or neural weights: this is an **independently installable, online-first-setup distribution**, not an offline app bundle.
+
+## Interface updates in 4.2.3
+
+The display, bandpass controls, and receiver switches now appear in three separate panels. Impulse blanking, interference rejection, and solar-comb tracking use their existing audio controls and processing paths. Input and speaker output dBFS meters appear together below the input-level bar. These changes do not alter DSP algorithms or training weights.
 
 ## Features retained
 
