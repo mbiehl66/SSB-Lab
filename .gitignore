@@ -20,3 +20,18 @@
 *.zip
 **/results/
 **/outputs/
+
+# macOS and local run artifacts
+**/.DS_Store
+**/checkpoints/
+**/build/
+**/tmp/
+experiments/work/
+.data/
+data/
+local/
+mnt_work/
+work/
+*.dylib
+*.so
+**/logs/
