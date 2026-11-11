@@ -386,9 +386,9 @@ class Handler(BaseHTTPRequestHandler):
                 # Accept common compressed formats; decode with FFmpeg to a stable
                 # 16 kHz, 16-bit mono WAV for the signal-processing engine.
                 allowed=('.wav','.flac','.ogg','.aiff','.aif','.mp3',
-                         '.m4a','.aac','.opus','.wma')
+                         '.m4a','.aac','.opus','.wma','.mp4','.m4v')
                 if not name.lower().endswith(allowed):
-                    raise ValueError('Unsupported file type. Choose MP3, WAV, FLAC, OGG, AIFF, M4A, AAC, Opus or WMA.')
+                    raise ValueError('Unsupported file type. Choose MP3, WAV, FLAC, OGG, AIFF, M4A, MP4, AAC, Opus or WMA.')
                 length=int(self.headers.get('Content-Length','0'))
                 if not 0 < length <= 350_000_000:
                     raise ValueError('File must be smaller than 350 MB.')

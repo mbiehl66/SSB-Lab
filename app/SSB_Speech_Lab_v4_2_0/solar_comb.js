@@ -100,7 +100,19 @@ class SolarCombTracker {
       for(const t of best.selected)t.verified=true;
     }
     const lock=this.lastLock;
-    if(!lock)return {notches:[],status:`Learning persistent tones (${strong.length}/4 strong, ${ready.length} stable)`,spacing:null,lines:ready.length,mode:'learning',held:0,events:{...this.events}};
+    if(!lock){
+      // No comb lattice: still notch individual persistent narrow tones.
+      const solo=ready.filter(t=>t.missed===0&&t.score>=Math.max(8.5,Number(threshold)-5));
+      if(solo.length){
+        const notches=solo.slice(0,8).map(t=>({
+          freq:Math.round(t.freq*100)/100,
+          width:Math.max(3.5,Math.min(22,t.width+2.5+2*t.jitter+this.marginHz)),
+          depth:Math.max(.15,Math.min(1,t.score/12))
+        }));
+        return {notches,status:`Tracking ${solo.length} persistent tone${solo.length>1?'s':''}`,spacing:null,lines:ready.length,mode:'solo',held:0,events:{...this.events}};
+      }
+      return {notches:[],status:`Learning persistent tones (${strong.length}/4 strong, ${ready.length} stable)`,spacing:null,lines:ready.length,mode:'learning',held:0,events:{...this.events}};
+    }
     const elapsed=this.scans-lock.seen;
     if(elapsed>28){
       this.lastLock=null;

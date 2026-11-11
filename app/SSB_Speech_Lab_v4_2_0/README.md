@@ -24,6 +24,11 @@
 - The IF decoder now estimates the IF carrier from the raw USB spectrum (occupied-band lower edge, 8.5-15.5 kHz) and mixes at that frequency instead of assuming 12 kHz. USB one-sided IF is assumed; double-sideband IF uses the band centre.
 - The backend version line moved to the bottom, with the copyright notice.
 - Removed the listening-mode description, the neural-engine placeholder status and the Input-to-speaker delta readout.
+- Impulse blanking defaults to the adaptive v3 algorithm in Casual; Contest still forces the classic zero-lookahead blanker.
+- In-band S/N recalibrated: a 2 s 10th-percentile noise floor with ~0.3 s smoothing. Noise-only now reads strongly negative instead of a high positive value.
+- Automatic notching also handles a single persistent narrow tone when no comb lattice is present.
+- MP4/M4V audio files are accepted.
+- Sections are numbered 1-5 with badges; the neural diagnostics panel was removed and the advanced neural settings use one column with a buffer selector.
 
 ## Features retained
 

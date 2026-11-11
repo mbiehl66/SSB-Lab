@@ -15,6 +15,7 @@ main{max-width:1130px;margin:0 auto;padding:28px 22px 70px}h1{font-size:30px;let
 .controlgroup.stage-off .stage-toggle{background:#30252a;color:#d4abb0;border-color:#694d57}
 
 .groupnum{border:1px solid #426477;color:#90c9df;border-radius:7px;min-width:30px;height:30px;display:grid;place-items:center;font-size:12px;font-weight:700}
+.sectionnum{display:inline-grid;place-items:center;min-width:26px;height:26px;margin-right:9px;border:1px solid #426477;border-radius:7px;color:#90c9df;font-size:12px;font-weight:700;vertical-align:middle}
 .grouphead h3{font-size:15px;margin:1px 0 2px;font-weight:650;color:#ecf4f9}
 .grouphead p{margin:0;font-size:12px;color:var(--muted);line-height:1.45}
 .controlgroup .control{padding:12px 0}.controlgroup .control:last-child{padding-bottom:0}
@@ -161,7 +162,7 @@ header{margin-bottom:9px}
 .selectivity-buttons button{font-size:13px;padding:8px}
 .paired-sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .paired-sliders .control{min-width:0}
-.neural-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:8px}
+.neural-settings-grid{display:grid;grid-template-columns:1fr;gap:11px;margin-top:8px}
 .neural-settings-grid>.control{padding:10px 12px;border:1px solid #395165;background:#182838;border-radius:10px;min-width:0}
 /* Compact, keyboard-accessible button groups retain their original select values internally. */
 .neural-option-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -215,11 +216,11 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 <main>
 <header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.2.3<br>shared receiver filters → selectable enhancement → output</div><div class="tag" id="health">● Ready</div></header>
 <div class="layout"><div class="stack">
-<section class="panel hero source-compact"><div class="rowjust input-title-row"><h2>1 · Audio source</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
+<section class="panel hero source-compact"><div class="rowjust input-title-row"><h2><span class="sectionnum">1</span>Inputs</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
 <div class="source-row"><fieldset class="source-options"><legend>Select source</legend>
 <label class="source-choice"><input type="radio" name="input-source" id="tabfile" value="file" checked onchange="tab('file')"><span>Audio file</span></label>
 <label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio input</span></label></fieldset><button class="primary" id="live-play" onclick="livePlay()">▶ Play</button><button id="live-record" class="warn" onclick="toggleRecord()" hidden>● Record</button></div>
-<div id="pane-file"><label for="source">Audio file (IF automatically demodulated)</label><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.aac,.opus,.wma,audio/*" onchange="upload()"><div class="file-position" id="file-position-row" hidden><label for="live-seek">Position in recording</label><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled><small id="live-clock">00:00 / 00:00</small></div></div>
+<div id="pane-file"><label for="source">Audio file (IF automatically demodulated)</label><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"><div class="file-position" id="file-position-row" hidden><label for="live-seek">Position in recording</label><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled><small id="live-clock">00:00 / 00:00</small></div></div>
 <div id="pane-usb" class="hidden"><div class="selected" id="usb-auto-label">Select an audio input device</div>
 <details class="advanced" id="usb-device-details"><summary>Choose a different audio input</summary><label for="usb-monitor-device">Live audio device</label><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select></details>
 <div hidden><div class="buttonrow compact"><button id="usb-monitor-start" class="primary" onclick="usbStart()">▶ Monitor live input</button><button id="usb-monitor-stop" class="warn" onclick="usbStop()" disabled>■ Stop</button></div>
@@ -232,7 +233,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 <div class="selected" id="usb-if-status" role="status">Automatic IF / AF detection</div></div>
 <div class="status hidden" id="message"></div></section>
 <section class="panel" id="live-section">
-<div class="rowjust"><h2>3 · Live preview</h2><span class="tag">Immediate slider response</span></div>
+<div class="rowjust"><h2>Noise filters</h2><span class="tag">Immediate slider response</span></div>
 
 <div class="contest-toolbar" role="group" aria-label="Listening latency mode">
   <strong>Listening mode</strong>
@@ -254,7 +255,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
     <output id="suppression-label" class="suppression-readout" aria-live="polite" aria-label="Current suppression level">4 / 10</output>
     <button type="button" class="primary" id="suppression-more" onclick="stepSuppressionLevel(1)" aria-label="Increase suppression level">More +</button>
   </div>
-  <div class="fine" id="suppression-values">Wiener 10% · mask 25% · spectral 50%</div>
+  <div class="fine" id="suppression-values">Mask 25% · Spectral 50% · Wiener 10%</div>
   
 <div class="control control-inline" style="margin:10px 0 0"><label for="gate-profile"><strong>Optional time gate</strong></label>
 <select id="gate-profile" onchange="applyGateProfile(this.value)" aria-label="Time-gate operating profile">
@@ -279,7 +280,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 
 </section>
 </div>
-<div class="stack"><section class="panel" id="front-end-control"><div class="rowjust"><h2>2 · Shared receiver filters</h2><span class="tag">Always in signal path</span></div>
+<div class="stack"><section class="panel" id="front-end-control"><div class="rowjust"><h2><span class="sectionnum">2</span>Receiver filters</h2><span class="tag">Always in signal path</span></div>
 <div class="control-area"><section class="controlgroup" id="bandpass-group" aria-labelledby="group-00">
 <div class="grouphead"><span class="groupnum">00</span><div class="grouptext"><h3 id="group-00">Shared input/output speech bandpass</h3></div><label class="stage-toggle"><input type="checkbox" id="enable_bandpass" checked onchange="toggleStage(this)"><span>On</span></label></div>
 <div class="buttonrow compact band-presets" aria-label="Upper cutoff frequency presets"><button type="button" onclick="setBandPreset(2.0)">2.0 kHz</button><button type="button" onclick="setBandPreset(2.4)">2.4 kHz</button><button type="button" onclick="setBandPreset(2.7)">2.7 kHz</button><button type="button" onclick="setBandPreset(3.0)">3.0 kHz</button></div>
@@ -301,7 +302,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
  </div>
 </div></div>
 
-</section><section class="controlgroup" aria-labelledby="group-01"><div class="grouphead"><span class="groupnum">01</span><div class="grouptext"><h3 id="group-01">Impulse blanking</h3></div><label class="stage-toggle"><input type="checkbox" id="enable_blanker" checked onchange="toggleStage(this)"><span>On</span></label></div><div class="control"><div class="control-top"><label for="blank_threshold"><strong>Detection threshold</strong></label><output id="blank_threshold_out" for="blank_threshold"></output></div><input type="range" id="blank_threshold" min="0" max="25" step="1" value="11" oninput="updateControl(this)"></div><div class="control"><div class="control-top"><label for="blank_max_ms"><strong>Maximum impulse duration</strong></label><output id="blank_max_ms_out" for="blank_max_ms"></output></div><input type="range" id="blank_max_ms" min="0.5" max="5" step="0.5" value="2" oninput="updateControl(this)"></div><div class="control"><label for="blanker-mode"><strong>Impulse blanker algorithm</strong></label><select id="blanker-mode" onchange="blankerAlgorithmChanged()"><option value="classic" selected>Classic (zero lookahead; Contest default)</option><option value="v3">Adaptive v3 (evaluated; 12 ms lookahead)</option></select></div></section><section class="controlgroup" aria-labelledby="group-02"><div class="grouphead"><span class="groupnum">02</span><div class="grouptext"><h3 id="group-02">Adaptive narrowband interference</h3><p>Automatic tracking of persistent interference.</p></div><label class="stage-toggle"><input type="checkbox" id="enable_notch" checked onchange="toggleStage(this)"><span>On</span></label></div>
+</section><section class="controlgroup" aria-labelledby="group-01"><div class="grouphead"><span class="groupnum">01</span><div class="grouptext"><h3 id="group-01">Impulse blanking</h3></div><label class="stage-toggle"><input type="checkbox" id="enable_blanker" checked onchange="toggleStage(this)"><span>On</span></label></div><div class="control"><div class="control-top"><label for="blank_threshold"><strong>Detection threshold</strong></label><output id="blank_threshold_out" for="blank_threshold"></output></div><input type="range" id="blank_threshold" min="0" max="25" step="1" value="11" oninput="updateControl(this)"></div><div class="control"><div class="control-top"><label for="blank_max_ms"><strong>Maximum impulse duration</strong></label><output id="blank_max_ms_out" for="blank_max_ms"></output></div><input type="range" id="blank_max_ms" min="0.5" max="5" step="0.5" value="2" oninput="updateControl(this)"></div><div class="control"><label for="blanker-mode"><strong>Impulse blanker algorithm</strong></label><select id="blanker-mode" onchange="blankerAlgorithmChanged()"><option value="classic">Classic (zero lookahead; Contest default)</option><option value="v3" selected>Adaptive v3 (evaluated; 12 ms lookahead)</option></select></div></section><section class="controlgroup" aria-labelledby="group-02"><div class="grouphead"><span class="groupnum">02</span><div class="grouptext"><h3 id="group-02">Notch and comb filtering</h3><p>Automatic tracking of persistent interference.</p></div><label class="stage-toggle"><input type="checkbox" id="enable_notch" checked onchange="toggleStage(this)"><span>On</span></label></div>
 <div class="control"><div class="control-top"><label for="notch"><strong>Interference suppression strength</strong></label><output id="notch_out"></output></div><input type="range" id="notch" min="0" max="1" step="0.05" value="0.95" oninput="updateControl(this)"></div>
 <div class="control"><label class="check"><input type="checkbox" id="solar_comb" checked onchange="solarCombChanged()"> <strong>Solar comb: persistent-tone tracking (experimental)</strong></label>
 <small>Tracks stable comb frequencies automatically.</small></div>
@@ -319,7 +320,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 </div>
 <div id="notch-status" class="selected">Automatic tracking enabled</div>
 </section></div></section>
-<section class="panel" id="conventional-control"><div class="rowjust"><h2>3 · Conventional enhancement</h2><div class="buttonrow"><button onclick="loadP05ListeningPreset()" title="Listener-approved p05: Wiener 5%, mask 30%, spectral 65%">+5 dB listening W5/T30/S65</button><button onclick="loadWeakPreset()" title="10% Wiener → 25% mask → 50% spectral">Weak SSB preset</button><button onclick="saveUserPreset()">Save settings</button><button onclick="loadUserPreset()">Restore saved</button><button onclick="preset()">Reset</button></div></div>
+<section class="panel" id="conventional-control"><div class="rowjust"><h2><span class="sectionnum">3</span>Conventional enhancement</h2><div class="buttonrow"><button onclick="loadP05ListeningPreset()" title="Listener-approved p05: Wiener 5%, mask 30%, spectral 65%">+5 dB listening W5/T30/S65</button><button onclick="loadWeakPreset()" title="10% Wiener → 25% mask → 50% spectral">Weak SSB preset</button><button onclick="saveUserPreset()">Save settings</button><button onclick="loadUserPreset()">Restore saved</button><button onclick="preset()">Reset</button></div></div>
 <div class="control-area"><section class="controlgroup" aria-labelledby="group-03"><div class="grouphead"><span class="groupnum">03</span><div class="grouptext"><h3 id="group-03">Broadband speech enhancement</h3></div><label class="stage-toggle hidden"><input type="checkbox" id="enable_nr" checked onchange="toggleStage(this)"><span>On</span></label></div>
 
 <div id="chain-list" class="chain-list">
@@ -340,7 +341,8 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 <div class="control"><div class="control-top"><label for="gate_release"><strong>Gate release</strong></label><output id="gate_release_out"></output></div>
 <input type="range" id="gate_release" min="20" max="400" step="10" value="140" oninput="updateControl(this)"><small>Fade-out time for quiet intervals. Fast release may pump or clip syllable endings.</small></div>
 </div></section></div></section>
-<div class="panel" id="neural-control"><h2>Neural enhancement</h2>
+<div class="panel" id="neural-control"><h2><span class="sectionnum">4</span>Neural enhancement</h2>
+<div id="neural-perf" hidden></div><div id="neural-continuity" hidden></div>
 <p class="fine" id="neural-health">Checking installed models…</p>
 <details class="advanced neural-more"><summary>Advanced neural settings</summary>
 <div class="neural-settings-grid">
@@ -357,26 +359,13 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
  <button type="button" data-setting="neural-block" data-value="20" onclick="chooseNeuralSetting('neural-block','20')">20 ms</button>
  <button type="button" data-setting="neural-block" data-value="30" onclick="chooseNeuralSetting('neural-block','30')">30 ms</button>
  <button type="button" data-setting="neural-block" data-value="40" onclick="chooseNeuralSetting('neural-block','40')">40 ms</button></div></div>
-<div class="control"><label id="neural-buffer-label"><strong>Neural A/B stream buffer</strong></label>
- <select id="neural-buffer" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="40">40 ms · lowest</option><option value="60">60 ms</option><option value="80">80 ms</option><option value="120" selected>120 ms</option><option value="240">240 ms</option><option value="500">500 ms</option><option value="1200">1200 ms</option></select>
- <div class="neural-option-buttons" role="group" aria-labelledby="neural-buffer-label">
- <button type="button" data-setting="neural-buffer" data-value="40" onclick="chooseNeuralSetting('neural-buffer','40')">40 ms</button>
- <button type="button" data-setting="neural-buffer" data-value="60" onclick="chooseNeuralSetting('neural-buffer','60')">60 ms</button>
- <button type="button" data-setting="neural-buffer" data-value="80" onclick="chooseNeuralSetting('neural-buffer','80')">80 ms</button>
- <button type="button" data-setting="neural-buffer" data-value="120" onclick="chooseNeuralSetting('neural-buffer','120')">120 ms</button>
- <button type="button" data-setting="neural-buffer" data-value="240" onclick="chooseNeuralSetting('neural-buffer','240')">240 ms</button>
- <button type="button" data-setting="neural-buffer" data-value="500" onclick="chooseNeuralSetting('neural-buffer','500')">500 ms</button>
- <button type="button" data-setting="neural-buffer" data-value="1200" onclick="chooseNeuralSetting('neural-buffer','1200')">1200 ms</button></div></div>
+<div class="control"><label for="neural-buffer"><strong>Neural A/B stream buffer</strong></label>
+ <select id="neural-buffer" onchange="chooseNeuralSetting('neural-buffer',this.value)">
+ <option value="40">40 ms · lowest</option><option value="60">60 ms</option><option value="80">80 ms</option><option value="120" selected>120 ms</option><option value="240">240 ms</option><option value="500">500 ms</option><option value="1200">1200 ms</option></select></div>
 </div></details>
-<details class="advanced neural-more" id="neural-diagnostics"><summary>Diagnostics</summary>
- <div class="neural-diagnostics" role="status" aria-live="polite">
- <div id="neural-perf" class="selected">Performance: idle.</div>
- <div><button type="button" id="export-neural-log" onclick="exportNeuralDiagnostics()">Export neural packet diagnostics CSV</button> <small>Collect at least 20 seconds per A/B buffer setting.</small></div>
-<div id="neural-continuity" class="selected">Continuity: not yet measured. This distinguishes late neural packets from model reconstruction artifacts.</div>
- <div class="buttonrow compact"><button onclick="checkNeural()" type="button">Check neural engines</button></div>
-</div></details></div>
-<section class="panel" id="final-output-control"><h2>5 · Shared final output</h2>
-<section class="controlgroup" aria-labelledby="group-04"><div class="grouphead"><span class="groupnum">04</span><div class="grouptext"><h3 id="group-04">Final output · RMS restoration and audio gain</h3></div></div>
+</div>
+<section class="panel" id="final-output-control"><h2><span class="sectionnum">5</span>Shared final output</h2>
+<section class="controlgroup" aria-labelledby="group-04"><div class="grouphead"><span class="groupnum">05</span><div class="grouptext"><h3 id="group-04">Final output · RMS restoration and audio gain</h3></div></div>
 
 <div class="control"><label class="check"><input type="checkbox" id="level_match" checked onchange="sendLiveSettings()"> RMS restoration · on/off (both engines)</label></div>
 <div class="control"><label for="output-rms-mode"><strong>Shared RMS algorithm</strong></label><select id="output-rms-mode" onchange="sendLiveSettings()"><option value="speech" selected>Speech-aware</option><option value="classic">Classic</option></select></div>
@@ -391,7 +380,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 <div id="version-status" class="selected" style="margin:22px 0 4px">Checking running app version…</div>
 <div class="fine" style="margin:0 0 10px">(C) 2026 Markus Biehl, VA3MQS</div>
 </main>
-<script src="/solar_comb.js?v=3.29"></script>
+<script src="/solar_comb.js?v=3.30"></script>
 <script>
 let suppressionEnabled=true;
 let active=false, busy=false;
@@ -582,7 +571,7 @@ function applySuppressionLevel(level,quiet=false){
  lastPresetLevel=level;
  $('suppression-label').textContent=level+' / 10';
  updateSuppressionButtons();
- $('suppression-values').textContent='Wiener '+(multi>0?Math.round(multi*100)+'%':'OFF')+' · mask '+(mask>0?Math.round(mask*100)+'%':'OFF')+' · spectral '+Math.round(spec*100)+'%';
+ $('suppression-values').textContent='Mask '+(mask>0?Math.round(mask*100)+'%':'OFF')+' · Spectral '+Math.round(spec*100)+'% · Wiener '+(multi>0?Math.round(multi*100)+'%':'OFF');
  applyingSuppression=false;
  sendLiveSettings();
  if(!quiet)msg('Suppression level '+level+' applied immediately. Original noisy RMS restoration is ON; peak protection may limit gain.');
@@ -657,7 +646,7 @@ async function upload(){
  let f=$('source').files[0];
  if(!f){msg('Select a file first.',true);return;}
  if(f.size>350000000){msg('File must be smaller than 350 MB.',true);return;}
- if(!/\.(mp3|wav|flac|ogg|aiff|aif|m4a|aac|opus|wma)$/i.test(f.name)){
+ if(!/\.(mp3|wav|flac|ogg|aiff|aif|m4a|mp4|m4v|aac|opus|wma)$/i.test(f.name)){
    msg('Unsupported format. Use MP3, WAV, FLAC, OGG, AIFF, M4A, AAC, Opus, or WMA.',true);return;
  }
  if(typeof liveClose==='function')liveClose();
@@ -945,8 +934,6 @@ function setupWorkspace(){
  const right=document.createElement('div');right.className='workspace-column';right.id='display-column';
  const display=document.createElement('section');display.className='panel display-desk';display.id='display-desk';
  const title=document.createElement('h2');title.textContent='Display';display.append(title);
- source.querySelector('h2').textContent='Inputs';
- liveSection.querySelector('h2').textContent='Noise filters';
  // Display box: spectrum, SNR and the two level meters.
  const bandSpectrum=bandpass.querySelector('.spectrum-wrap');
  display.append(bandSpectrum);
@@ -963,7 +950,7 @@ function setupWorkspace(){
  const bandGroupHead=bandpass.querySelector('.grouphead');if(bandGroupHead)bandGroupHead.remove();
  // Noise blanking: quick on/off for the stages that used to live in their panels.
  const switches=document.createElement('section');switches.className='panel';switches.id='receiver-switches';
- switches.innerHTML=`<h2>Noise blanking</h2><div class="switch-row">
+ switches.innerHTML=`<h2>Interference suppression</h2><div class="switch-row">
   <button type="button" class="switch" id="quick-blanker" aria-pressed="true" onclick="quickToggle('enable_blanker')"><span>Impulse blanking</span><span class="switch-state">On</span></button>
   <button type="button" class="switch" id="quick-notch" aria-pressed="true" onclick="quickToggle('enable_notch')"><span>Interference suppression</span><span class="switch-state">On</span></button>
   <button type="button" class="switch" id="quick-solar" aria-pressed="true" onclick="quickToggle('solar_comb')"><span>Solar comb tracking</span><span class="switch-state">On</span></button>
@@ -1617,31 +1604,26 @@ function saveSolarDiagnostics(){
 function updateSnrMeter(d,bins,fftHz){
  const txt=$('snr-text'),bar=$('snr-bar'),track=$('snr-track');
  if(!txt||!bar||!track)return;
- if(!d){live.snrFloor=null;live.snrSpeech=null;live.snrValue=null;live.snrShown=null;txt.textContent='— dB';bar.style.width='0%';bar.dataset.level='low';track.setAttribute('aria-valuenow','-30');return;}
+ if(!d){live.snrFloorDb=null;live.snrP=null;live.snrHist=null;live.snrValue=null;live.snrShown=null;txt.textContent='— dB';bar.style.width='0%';bar.dataset.level='low';track.setAttribute('aria-valuenow','-30');return;}
  const low=Math.max(120,Number($('band_low').value)),high=processingHighHz();
  const k0=Math.max(1,Math.ceil(low/fftHz)),k1=Math.min(bins-2,Math.floor(high/fftHz));
- if(!live.snrFloor||live.snrFloor.length!==bins){
-  live.snrFloor=new Float32Array(bins).fill(-110);
-  live.snrSpeech=new Float32Array(bins).fill(-110);
-  live.snrValue=null;live.snrShown=null;live.snrSeenAt=0;
- }
- const nf=live.snrFloor,sp=live.snrSpeech,now=performance.now();
- for(let k=k0;k<=k1;k++){
-  const v=d[k];if(!Number.isFinite(v))continue;
-  if(v<nf[k])nf[k]=v;else nf[k]=Math.min(v,nf[k]+0.05);
-  if(v>nf[k]+6){sp[k]=Math.max(v,sp[k]-0.01);live.snrSeenAt=now;}
-  else sp[k]=Math.max(-140,sp[k]-0.01);
- }
- let P=0,N=0;
- for(let k=k0;k<=k1;k++){P+=Math.pow(10,sp[k]/10);N+=Math.pow(10,nf[k]/10);}
- if(!(P>0)||!(N>0))return;
- const snr=10*Math.log10(P/N);
- if(live.snrValue==null)live.snrValue=snr;else live.snrValue+=(snr-live.snrValue)*0.05;
- const fresh=(now-live.snrSeenAt)<5000;
- if(!fresh){
-  if(live.snrShown!==null){live.snrShown=null;txt.textContent='— dB';bar.style.width='0%';bar.dataset.level='low';track.setAttribute('aria-valuenow','-30');}
-  return;
- }
+ let P=0;
+ for(let k=k0;k<=k1;k++){const v=d[k];if(Number.isFinite(v))P+=Math.pow(10,v/10);}
+ if(!(P>0))return;
+ // Band power smoothed over ~0.3 s, and a noise floor that follows it quickly
+ // downward and very slowly upward. Noise-only therefore reads strongly negative.
+ live.snrP=live.snrP==null?P:live.snrP+(P-live.snrP)*0.3;
+ const pdb=10*Math.log10(live.snrP);
+ // 10th percentile of the last 2 s: the noise floor, robust to speech and to
+ // a stale start. Noise-only then sits well below 0 dB.
+ live.snrHist=live.snrHist||[];
+ live.snrHist.push(pdb);
+ if(live.snrHist.length>20)live.snrHist.shift();
+ const sorted=live.snrHist.slice().sort((a,b)=>a-b);
+ const floorDb=sorted[Math.max(0,Math.floor(sorted.length*0.1))];
+ const n=Math.pow(10,floorDb/10);
+ const snr=10*Math.log10(Math.max(live.snrP-n,1e-12)/n);
+ if(live.snrValue==null)live.snrValue=snr;else live.snrValue+=(snr-live.snrValue)*0.35;
  const clamped=Math.max(-30,Math.min(30,live.snrValue));
  if(live.snrShown!=null&&Math.abs(clamped-live.snrShown)<1)return;
  live.snrShown=clamped;
