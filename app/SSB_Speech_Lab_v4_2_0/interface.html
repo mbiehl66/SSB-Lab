@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SSB Speech Lab · v4.2.2</title>
+<title>SSB Speech Lab · v4.2.3</title>
 <style>
 :root {color-scheme:dark;--bg:#0d1119;--panel:#171e2a;--panel2:#1b2531;--line:#303d4f;--text:#e8eff6;--muted:#9daebf;--accent:#59b5d0;--warm:#f9be73}
 *{box-sizing:border-box}body{background:radial-gradient(circle at 10% 0%,#1a3040 0%,var(--bg) 45%);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;min-height:100vh}
@@ -205,7 +205,7 @@ header{margin-bottom:9px}
 .switch-state{font-weight:700;font-size:12px;min-width:26px;text-align:right}
 </style></head><body>
 <main>
-<header><div class="logo"><div class="glyph">≋</div><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.2.2<br>shared receiver filters → selectable enhancement → output</div><div class="tag" id="health">● Ready</div></header>
+<header><div class="logo"><div class="glyph">≋</div><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.2.3<br>shared receiver filters → selectable enhancement → output</div><div class="tag" id="health">● Ready</div></header>
 <div id="version-status" class="selected" style="margin:12px 0">Checking running app version…</div>
 <div class="layout"><div class="stack">
 <section class="panel hero source-compact"><div class="rowjust input-title-row"><h2>1 · Audio source</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
@@ -826,8 +826,8 @@ async function checkVersion(){
   const v=await api('/api/version');
   const verified=['app.py','engine.py','interface.html','live_worklet.js','dsp.py','broadband_chain.py','speech_alc.py'].every(k=>v.asset_hashes?.[k]);
   el.textContent='Running backend v'+v.version+' from '+v.app_directory+' · DSP files '+(verified?'present':'INCOMPLETE');
-  if(v.version!=='4.2.2'||!verified)el.classList.add('error');
- }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.2.2.';el.classList.add('error');}
+  if(v.version!=='4.2.3'||!verified)el.classList.add('error');
+ }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.2.3.';el.classList.add('error');}
 }
 /** A compact two-column receiver desk; reparenting preserves every existing control and handler. */
 let openStage=null;
@@ -1210,9 +1210,9 @@ async function livePrepareAudio(){
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
  if(live.ctx.sampleRate!==48000)throw Error('Neural preview requires a browser AudioContext at 48 kHz');
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
- await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.2.2-v3');
- await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.2.2-v3');
- await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.2.2');
+ await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.2.3-v3');
+ await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.2.3-v3');
+ await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.2.3');
  live.node=new AudioWorkletNode(live.ctx,'ssb-live-dsp',{outputChannelCount:[2]});
  live.outputNode=new AudioWorkletNode(live.ctx,'ssb-output-rms',{channelCountMode:'explicit',channelCount:2,outputChannelCount:[1]});
  live.outputNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.outputMeter=e.data;showLiveMeters(live.neuralNode?.lastMeter || live.node?.lastMeter || {},!!live.neuralNode);}else if(e.data?.type==='vad_audio'){processVadAudio(e.data.audio);}};
@@ -1256,7 +1256,7 @@ async function neuralStart(){
  if(engine==='conventional')return;
  live.neuralDiagnostics=[];
  $('neural-perf').textContent='Initializing '+engine+' (first use may download a model)…';
- if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.2.2-v3');live.neuralModuleLoaded=true;}
+ if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.2.3-v3');live.neuralModuleLoaded=true;}
  const packetMs=Number($('neural-block').value);
  const session=await api('/api/neural/open','POST',{engine,packet_ms:packetMs,model_variant:'pretrained'});
  const node=new AudioWorkletNode(live.ctx,'ssb-neural-monitor',{
