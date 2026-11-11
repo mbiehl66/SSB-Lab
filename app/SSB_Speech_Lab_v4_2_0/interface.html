@@ -189,6 +189,20 @@ header{margin-bottom:9px}
 .neural-more{margin:10px 0;border:1px solid #395165;border-radius:9px;padding:8px 11px}
 .neural-more>summary{cursor:pointer;font-weight:600;font-size:13px}
 @media(max-width:520px){.source-meta{max-width:100%}.input-title-row{flex-wrap:wrap}.source-current{max-width:170px}}
+/* v4.2.3 layout refinements */
+#engine-quick-select{border-bottom:0;border-top:1px solid #293547}
+.control-inline{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.control-inline label{flex:0 0 auto;margin:0}
+.control-inline select{flex:1;min-width:0}
+.meters-row .meter-cell,.meters-row .rms-row{background:#152b37;border:1px solid #375266;border-radius:9px;padding:8px 10px;min-width:0}
+.meters-row .rms-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline}
+.meters-row .rms-row .level-track{grid-column:1/-1;margin-top:2px}
+.meters-row .rms-row span{display:block;font-size:11px;color:#a4becd}
+.meters-row .rms-row strong{display:block;margin-top:3px;color:#e5f7ff;font:600 17px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.switch-row{display:grid;grid-template-columns:1fr;gap:8px}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid #375266;background:#152b37;border-radius:9px;color:var(--text)}
+.switch[aria-pressed="true"]{border-color:#94d8ea;background:#17414f}
+.switch-state{font-weight:700;font-size:12px;min-width:26px;text-align:right}
 </style></head><body>
 <main>
 <header><div class="logo"><div class="glyph">≋</div><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.2.2<br>shared receiver filters → selectable enhancement → output</div><div class="tag" id="health">● Ready</div></header>
@@ -208,7 +222,7 @@ header{margin-bottom:9px}
 <div class="meter"><div id="meterfill"></div></div><div class="metric"><span id="duration">00:00</span><span id="peak">Input peak: —</span></div>
 </details>
 <div class="fine" id="usb-monitor-status">Stopped; use wired headphones.</div><div class="selected" id="usb-if-status" role="status">Input: automatic AF / 12 kHz IF detection</div></div>
-<div class="status" id="message">Choose an audio file or a live audio input.</div></section>
+<div class="status hidden" id="message"></div></section>
 <section class="panel" id="live-section">
 <div class="rowjust"><h2>3 · Live preview</h2><span class="tag">Immediate slider response</span></div>
 
@@ -235,7 +249,7 @@ header{margin-bottom:9px}
   </div>
   <div class="fine" id="suppression-values">Wiener 10% · mask 25% · spectral 50%</div>
   
-<div class="control" style="margin:10px 0 0"><div class="control-top"><label for="gate-profile"><strong>Optional time gate</strong></label></div>
+<div class="control control-inline" style="margin:10px 0 0"><label for="gate-profile"><strong>Optional time gate</strong></label>
 <select id="gate-profile" onchange="applyGateProfile(this.value)" aria-label="Time-gate operating profile">
 <option value="off">Off — recommended for weak continuous speech</option>
 <option value="gentle">Gentle: −35 dBFS / 6 dB</option>
@@ -251,9 +265,8 @@ header{margin-bottom:9px}
 </div>
 <div class="rms-meters" role="status" aria-label="Live level measurements">
 <div class="rms-row"><span>Input · AF/IF</span><strong id="rms-demod">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-demod-bar"></div></div></div>
-<div class="rms-row"><span>Speaker output · after restore/limiter</span><strong id="rms-speaker">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-speaker-bar"></div></div></div>
-</div><div class="selected" id="rms-delta">Input → speaker: — dB</div>
-<div class="selected" id="rms-activity">RMS: waiting · active speech: — · compensation: —</div>
+<div class="rms-row"><span>Speaker output</span><strong id="rms-speaker">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-speaker-bar"></div></div></div>
+</div><div class="selected" id="rms-activity">RMS: waiting · active speech: — · compensation: —</div>
 <div class="selected" id="live-track">—</div><div class="selected" id="live-impulses">Blanked transients: — · Spectral attenuation: — · Multi-frame: — · Gate attenuation: —</div>
 <div class="status" id="live-status">Load a recording, then click Play live preview.</div>
 
@@ -497,6 +510,7 @@ function solarCombChanged(){
  setReceiverNotches([],$('solar_comb').checked);
  $('solar-comb-status').textContent=$('solar_comb').checked?'Learning stable interference lines (allow several seconds)':'Solar comb mode off';
  sendLiveSettings();drawSpectrum();
+ if(typeof syncQuickSwitches==='function')syncQuickSwitches();
 }
 function manualNotchChanged(){
  const manual=$('notch_manual').checked;
@@ -509,6 +523,20 @@ function toggleStage(el){
   if(el.id==='enable_bandpass'){el.closest('.controlgroup').classList.toggle('stage-off',!el.checked);drawSpectrum();}
   else {let group=el.closest('.controlgroup');group.classList.toggle('stage-off',!el.checked);el.parentElement.querySelector('span').textContent=el.checked?'On':'Off';}
   if(typeof sendLiveSettings==='function')sendLiveSettings();
+  if(typeof syncQuickSwitches==='function')syncQuickSwitches();
+}
+function quickToggle(id){
+  const el=$(id);if(!el)return;
+  el.checked=!el.checked;
+  if(id==='solar_comb')solarCombChanged();else toggleStage(el);
+  syncQuickSwitches();
+}
+function syncQuickSwitches(){
+  for(const [btn,id] of [['quick-blanker','enable_blanker'],['quick-notch','enable_notch'],['quick-solar','solar_comb']]){
+    const b=$(btn),el=$(id);if(!b||!el)continue;
+    b.setAttribute('aria-pressed',String(el.checked));
+    const s=b.querySelector('.switch-state');if(s)s.textContent=el.checked?'On':'Off';
+  }
 }
 function preset(){for(const [k,v] of Object.entries(defs)){$(k).value=v;updateControl($(k));}
   for(const id of [...stages,'enable_bandpass']){$(id).checked=true;toggleStage($(id));}
@@ -663,8 +691,6 @@ function showLiveMeters(m,neural=false){
  $('rms-demod').textContent=display(inputDb);
  $('rms-speaker').textContent=display(speakerDb);
  setLevelBar('rms-demod-bar',inputDb);setLevelBar('rms-speaker-bar',speakerDb);
- const delta=Number.isFinite(inputDb)&&Number.isFinite(speakerDb)?Number(speakerDb)-Number(inputDb):null;
- $('rms-delta').textContent=delta==null?'Input → speaker: — dB':'Input → speaker: '+(delta>=0?'+':'')+delta.toFixed(1)+' dB';
  const speech=live.outputMeter?.rms_mode==='classic'?'classic matching':(live.outputMeter?.speech_active?'probable speech':'no confident speech / gain held');
  const vadMeter=live.outputMeter?.vad_enabled && live.outputMeter.vad_fraction!=null && live.outputMeter.vad_age_ms<500?' · VAD speech state '+Math.round(live.outputMeter.vad_fraction*100)+'%':'';
  const gainGuard=live.outputMeter?.vad_gain_inhibit?' · VAD: noise-gain hold':'';
@@ -775,7 +801,7 @@ async function switchLiveEnhancement(){
 }
 async function neuralEngineChanged(){
  syncNeuralButtons();
- if(!live.playing){if($('live-engine').value!=='conventional')liveSay('Neural engine selected. Start monitoring to initialize.');return;}
+ if(!live.playing){return;}
  if(engineSwitching){engineSwitchPending=true;return;}
  engineSwitching=true;
  try{do{engineSwitchPending=false;await switchLiveEnhancement();}while(engineSwitchPending&&live.playing);}
@@ -902,18 +928,30 @@ function setupWorkspace(){
  const helpNotice=cols[1].querySelector('.notice');
  const top=document.createElement('div');top.id='workspace-top';top.className='workspace-top';
  const left=document.createElement('div');left.className='workspace-column';left.id='core-controls';
- const right=document.createElement('section');right.className='panel display-desk';right.id='display-desk';
- const title=document.createElement('h2');title.textContent='Display and bandpass filters';right.append(title);
+ const right=document.createElement('div');right.className='workspace-column';right.id='display-column';
+ const display=document.createElement('section');display.className='panel display-desk';display.id='display-desk';
+ const title=document.createElement('h2');title.textContent='Display';display.append(title);
  source.querySelector('h2').textContent='Inputs';
  liveSection.querySelector('h2').textContent='Main controls';
  left.append(source,liveSection);
- // Spectrum first, selectors immediately below it. The existing slider IDs stay unchanged.
+ // Display box: spectrum, SNR and the two level meters.
  const bandSpectrum=bandpass.querySelector('.spectrum-wrap');
- const grouphead=bandpass.querySelector('.grouphead');
- grouphead.after(bandSpectrum);
- right.append(bandpass);
- right.append(liveSection.querySelector('.rms-meters'));
- right.append(liveSection.querySelector('#rms-activity'));
+ display.append(bandSpectrum);
+ const metersRow=bandSpectrum.querySelector('.meters-row');
+ for(const row of Array.from(liveSection.querySelectorAll('.rms-meters .rms-row'))){row.classList.add('meter-cell');metersRow.append(row);}
+ const rmsWrap=liveSection.querySelector('.rms-meters');if(rmsWrap)rmsWrap.remove();
+ const activity=liveSection.querySelector('#rms-activity');if(activity)display.append(activity);
+ // Bandpass box: filters only.
+ const bandPanel=document.createElement('section');bandPanel.className='panel';bandPanel.id='bandpass-panel';
+ const bandTitle=document.createElement('h2');bandTitle.textContent='Bandpass filters';bandPanel.append(bandTitle,bandpass);
+ // Receiver switches: quick on/off for the stages that used to live in their panels.
+ const switches=document.createElement('section');switches.className='panel';switches.id='receiver-switches';
+ switches.innerHTML=`<h2>Receiver switches</h2><div class="switch-row">
+  <button type="button" class="switch" id="quick-blanker" aria-pressed="true" onclick="quickToggle('enable_blanker')"><span>Impulse blanking</span><span class="switch-state">On</span></button>
+  <button type="button" class="switch" id="quick-notch" aria-pressed="true" onclick="quickToggle('enable_notch')"><span>Interference suppression</span><span class="switch-state">On</span></button>
+  <button type="button" class="switch" id="quick-solar" aria-pressed="true" onclick="quickToggle('solar_comb')"><span>Solar comb tracking</span><span class="switch-state">On</span></button>
+ </div>`;
+ right.append(display,bandPanel,switches);
  top.append(left,right);
  const flow=document.createElement('section');flow.id='signal-path';flow.className='signal-path';
  const name='Signal chain';flow.innerHTML=`<h2>${name}</h2>
@@ -944,7 +982,7 @@ function setupWorkspace(){
 
 
 
- simplifyInterference();syncBandButtons();syncEngineButtons();syncNeuralButtons();
+ simplifyInterference();syncBandButtons();syncEngineButtons();syncNeuralButtons();syncQuickSwitches();
 
  brief(neural,'#neural-perf','Performance: idle.');
  drawSpectrum();
@@ -1153,7 +1191,7 @@ function liveStop(){
  if(live.frontNode)try{live.frontNode.disconnect();}catch(e){}
  if(live.node)try{live.node.disconnect();}catch(e){}
  if(!live.preserveSolarRestart){live.solarTracker.reset();autoNotches=[];live.tracks=[];}
- liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';$('rms-delta').textContent='Input → speaker: — dB';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],$('solar_comb').checked);
+ liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],$('solar_comb').checked);
  live.playing=false;live.sourceMode=null;live.activeEngine=null;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;$('input-delay').textContent='— ms';
  if($('usb-monitor-start')){$('usb-monitor-start').disabled=false;$('usb-monitor-stop').disabled=true;}
  if($('usb-monitor-status'))$('usb-monitor-status').textContent='Monitor stopped.';
