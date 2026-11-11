@@ -189,7 +189,7 @@ header{margin-bottom:9px}
 #display-desk .spectrum-wrap{margin:0;padding:10px}
 #display-desk .rms-meters{grid-template-columns:repeat(2,minmax(0,1fr));margin:11px 0 8px}
 #display-desk .rms-meters>div{padding:10px;background:#152b37;border:1px solid #375266;border-radius:9px}
-#display-desk .rms-meters span{font-size:12px;min-height:0}
+#display-desk .rms-meters span{font-size:14px;min-height:0}
 #display-desk .rms-meters strong{font-size:17px}
 .level-meter-track{height:7px;border-radius:8px;background:#2b4050;overflow:hidden;margin-top:7px}
 .level-meter-track>div{height:100%;width:0;background:#69b8c9;transition:width .14s linear}
@@ -198,7 +198,7 @@ header{margin-bottom:9px}
 .receiver-switch:last-child{border-bottom:0;padding-bottom:2px}
 .receiver-switch-copy{flex:1;min-width:0}
 .receiver-switch-copy strong{display:block;font-size:14px;color:#e8eff6}
-.receiver-switch-copy small{display:block;font-size:12px;margin-top:3px}
+.receiver-switch-copy small{display:block;font-size:13px;margin-top:3px}
 #receiver-switches .stage-toggle{flex:0 0 auto}
 @media(max-width:540px){.gate-row{align-items:stretch;flex-direction:column}.gate-row select{width:100%;max-width:none}}
 </style></head><body>
@@ -978,7 +978,7 @@ function setupWorkspace(){
  const spectrum=bandpass.querySelector('.spectrum-wrap');display.append(spectrum);
  const meters=liveSection.querySelector('.rms-meters');spectrum.querySelector('.input-level').after(meters);
  const activity=liveSection.querySelector('#rms-activity');activity.classList.add('hidden');display.append(activity);
- const displayNote=bandpass.querySelector(':scope > small');if(displayNote)display.append(displayNote);
+ const displayNote=bandpass.querySelector(':scope > small:last-of-type');if(displayNote)display.append(displayNote);
  bandPanel.append(bandpass);
  const switchRow=(label,description,toggle)=>{
   const row=document.createElement('div');row.className='receiver-switch';
