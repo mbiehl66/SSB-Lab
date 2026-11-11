@@ -363,6 +363,22 @@ RNNoise on the same clip: 100 % mix WER 86.1 / WRR 14.4 (415 deletions), 90 %
 mix WER 43.9 / WRR 62.8 (no better than unprocessed). It is disabled in the
 engine selector for this reason.
 
+### Longer-clip test: 8 s windows, 16 kHz (2026-11-11)
+
+Continued from the 4 s step-1000 checkpoint with 8 s windows, B=8, lr 1e-5,
+checkpoint saved at step 1050. Whole-clip evaluation on the 3-clip, 5-SNR,
+3-seed probe:
+
+| run | -10 | -5 | 0 | +5 | +10 | weighted WRR |
+|---|---|---|---|---|---|---|
+| step 1000 (2 s + 4 s) | 19.0 | 47.4 | 68.0 | 80.6 | 88.4 | **61.9** |
+| step 1050 (50 steps at 8 s) | 18.5 | 46.6 | 67.7 | 80.3 | 88.7 | **61.4** |
+
+8 s is **-0.5 pp**, inside seed noise and not an improvement. The run was stopped
+after the 50-step check rather than spending another 45 min on steps 51-100, and
+the 8 kHz 8 s run was not started. Loss fell from -4.27 to -3.39 over the 50
+steps but did not translate into WRR.
+
 ### 8 kHz fine-tune verdict (2026-11-10)
 
 - 50-step screens A/B/C are statistically indistinguishable from the base on
