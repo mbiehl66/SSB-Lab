@@ -1,5 +1,4 @@
-# Neural engines are attempted automatically on first launch and can be retried
-# independently. Platform-specific pyrnnoise pins are selected by the bootstrap.
+# Neural engine installed automatically on first launch and retryable with
+# --retry-neural. RNNoise support has been removed.
 dpdfnet>=0.6.0,<0.7
 webrtcvad-wheels>=2.0,<3
-# RNNoise: pyrnnoise==0.4.2 (macOS <=25), 0.4.5 (macOS >=26)

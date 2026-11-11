@@ -7,7 +7,7 @@
 1. Extract the **entire** ZIP into a new writable directory. Leave the files and `modules/`, `processors/`, `models/` together.
 2. Install Python 3.12 if your Mac does not already have a supported Python 3.10–3.13. Ensure internet access and sufficient disk space for PyTorch and neural model downloads.
 3. Double-click **`Update_or_Run_v4_2.command`**. If Gatekeeper blocks it, use Finder's context menu **Open**; if executable permission is missing, run `chmod +x Update_or_Run_v4_2.command` in Terminal.
-4. The launcher creates and maintains **only this folder's `.venv`**, installs core dependencies (including sounddevice for audio device capture), attempts RNNoise, DPDFNet-8, optional WebRTC VAD, and downloads DPDFNet-8 8 kHz weights. Subsequent launches reuse the local environment.
+4. The launcher creates and maintains **only this folder's `.venv`**, installs core dependencies (including sounddevice for audio device capture), installs DPDFNet-8, optional WebRTC VAD, and downloads DPDFNet-8 8 kHz weights. Subsequent launches reuse the local environment.
 5. If a neural engine failed to install and internet access has been restored, run in Terminal from this directory: `./Update_or_Run_v4_2.command --retry-neural`. This retries the optional packages before opening the application. A failing optional package does not prevent the normal launcher from starting conventional DSP.
 
 **What “update” means:** the launcher verifies and installs this release's *Python dependencies*, not updates of SSB Speech Lab's application source. It does not reuse other releases' `.venv` and does not require any earlier SSB Speech Lab folder. It does not bundle the Python interpreter, third-party packages, or neural weights: this is an **independently installable, online-first-setup distribution**, not an offline app bundle.
@@ -16,10 +16,10 @@
 
 - Modular receiver chain with conventional noise reduction, live audio/file input, browser real-time audio, and Contest/Casual modes.
 - Exact evaluated adaptive blanker v3 (12 ms lookahead) in Casual, plus classic zero-lookahead blanker in Contest; blanking precedes bandpass filtering.
-- Two stacked meters under the spectrum: S-meter (input AF level, dBFS) and an in-band S/N estimate (~2 s, 300-3100 Hz, -30 to +30 dB with 0 dB at centre, 1 dB steps, — when no speech is present). Measurement only; they never change processing.
+- In-band S/N estimate (~2 s, 300-3100 Hz, -30 to +30 dB with 0 dB at centre, 1 dB steps, — when no speech is present), plus two RMS bars (input and speaker output) with their difference. Measurement only; they never change processing.
 - Conventional chain default order is **time-frequency mask → spectral → two-frame Wiener** with strengths mask 25 %, spectral 50 %, Wiener 10 % (suppression level 4); the W5/T30/S65 listening profile and the other presets are unchanged.
 - CNN-GRU v7 VAD supported; the checkpoint is distributed separately and is not included in this code repository.
-- DPDFNet-8 8 kHz in the live engine selector. The RNNoise backend remains for diagnostics but the pretrained model is **disabled as an engine**: on real-noise speech it doubled WER, and on the validated German QSO it deleted 66 % of words at 100 % mix (WER 86 % vs 41 % unprocessed). Radio-trained RNNoise still requires **external compatible weights and native model library**; none are bundled.
+- DPDFNet-8 8 kHz in the live engine selector. RNNoise has been removed from the app: on real-noise speech it doubled WER, and on the validated German QSO it deleted 66 % of words at 100 % mix (WER 86 % vs 41 % unprocessed).
 
 ## Conventional chain and meters (v4.2.2)
 
@@ -29,14 +29,14 @@ The conventional chain default is **time-frequency mask → spectral → two-fra
 - Strengths: sweeping each axis at ±0.05 and ±0.10, and a noise-floor study from -10 to +5 dB, found nothing that beat 50/25/10 reliably; every apparent gain failed on a second split or fresh noise seeds.
 - The previous experimental SNR-calibrated profile has been **removed**. Its anchors (mask 0.60 at -10 dB, 0.80 at -5 dB) measured 126.9 vs 91.3 WER and far worse word recovery than level 4. The receiver does not estimate SNR for the purpose of changing the chain.
 
-Two meters now sit under the spectrum: an **S-meter** (input AF level, dBFS, explicitly not RF S-units) and an **in-band S/N estimate** (-30…+30 dB, 0 dB centred, 2 s time constant, 1 dB display steps, blanking to — without speech). Both are display-only and never change processing. The three RMS readouts below carry the same bar treatment on a -60…0 dBFS scale.
+An **in-band S/N estimate** (-30…+30 dB, 0 dB centred, 2 s time constant, 1 dB display steps, blanking to — without speech) sits under the spectrum. Below it are two RMS bars, input and speaker output, on a -60…0 dBFS scale, with their difference. All are display-only.
 
-## Suppression switch (v4.2.1)
+## Engine selector (v4.2.2)
 
-The former bypass checkbox is now a two-option radio group labelled
-**Suppression on / Suppression off**. "On" runs the selected engine; "off" leaves
-receiver filters only, for A/B listening. The status text beside it states which
-path is active ("Enhanced (selected engine)" / "Receiver filters only").
+The enhancement row is **Off / Conventional / DPDFNet-8**. Off leaves the
+receiver filters only, for A/B listening; Conventional runs the measured
+mask→spectral→Wiener chain; DPDFNet-8 runs the live neural stream. The 1–10
+suppression ladder applies to Conventional; DPDFNet uses the neural mix.
 
 ## Neural blend default (v4.2.1)
 
