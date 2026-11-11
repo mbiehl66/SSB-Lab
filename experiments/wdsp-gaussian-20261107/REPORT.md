@@ -133,6 +133,24 @@ Reproduce:
 # then the same with --eval confirm --out-name stagec_wdsp_dpdf_confirm
 ```
 
+### The floor axis is inert on real receiver static
+
+Speech-free 8 s window of `data/radio_real/noise_only/radio_static.wav`,
+RMS-matched, output measured after a 2 s warm-up:
+
+| processor | noise attenuation |
+|---|---:|
+| WDSP Standard, −20 floor | 3.96 dB |
+| WDSP Standard, −16 floor | 3.95 dB |
+| DPDFNet-8, 100 % | 59.58 dB |
+| DPDFNet-8, 95 % wet | 25.99 dB |
+
+The 1.86 dB floor difference seen on flat Gaussian noise (17.34 vs 15.48 dB) does
+not transfer to coloured receiver static: the mask never reaches the floor, so
+−20 and −16 are indistinguishable. The listening difference is the engine, not
+the floor — WDSP passes the static at −4 dB while the shipped 95 % blend removes
+26 dB of it.
+
 ## Updated research recommendation
 
 For weak Gaussian speech (−10 to −5 dB), DPDF remains the more credible neural model, although at −10 dB all processors suffer very high and unstable ASR WER. At 0 dB the earlier three-speaker advantage did **not** survive the speaker-disjoint replication: on 8 speakers WDSP Standard is 10.0 pp behind DPDFNet-8 in WRR (15/16 clips) and 11.7 pp behind the deployed 95 % blend. WDSP Standard still beats unprocessed at 0 dB (+6.5 pp WRR), but it is not a candidate to replace DPDF. For +5 dB, WDSP Premium has a nominal advantage of just four edits in the initial seed and should not be promoted on that evidence. Across the overall four-anchor grid, DPDF has the lowest WER. Future parameter work on WDSP attack, release, and mask-floor must avoid tuning to the same speakers used for evaluation; the 0 dB reversal is a direct example of a three-speaker result that did not generalise. Preserve DPDF as the live default.
