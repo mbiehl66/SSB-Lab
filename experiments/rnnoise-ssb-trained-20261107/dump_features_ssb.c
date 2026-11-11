@@ -41,6 +41,7 @@
 #include "arch.h"
 #include "kiss_fft.h"
 #include "src/_kiss_fft_guts.h"
+#include "qsb_fading.h"
 
 int lowpass = FREQ_SIZE;
 int band_lp = NB_BANDS;
@@ -308,6 +309,9 @@ int main(int argc, char **argv) {
   long speech_length, noise_length, fgnoise_length;
   int maxCount;
   unsigned seed;
+  float qsb_probability=0.f; /* default OFF: preserve the 2026-11-07 baseline */
+  int faded_sequences=0;
+  const char *qsb_env;
   DenoiseState *st;
   DenoiseState *noisy;
   char *argv0;
@@ -315,6 +319,17 @@ int main(int argc, char **argv) {
   struct rir_list rirs;
   seed = 20261107; /* reproducible corpus partitions */
   srand(seed);
+  qsb_env = getenv("SSB_QSB_PROB");
+  if (qsb_env && *qsb_env) {
+    char *end=NULL;
+    double prob=strtod(qsb_env,&end);
+    if (end==qsb_env || *end!='\0' || !isfinite(prob) || prob<0. || prob>1.) {
+      fprintf(stderr,"Invalid SSB_QSB_PROB: expected a number in [0,1]\n");
+      return 2;
+    }
+    qsb_probability=(float)prob;
+  }
+  fprintf(stderr,"QSB training fraction: %.3f (0 preserves historical data)\n",qsb_probability);
   st = rnnoise_create(NULL);
   noisy = rnnoise_create(NULL);
   argv0 = argv[0];
@@ -448,6 +463,14 @@ int main(int argc, char **argv) {
     /* 10% chance of mild additional impulse disturbance. */
     fgnoise_gain = (rand()%10==0) ? .20f*noise_gain : 0.f;
 
+    /* Fade the desired speech (also used as the clean gain target), never
+     * the receiver noise. Nominal SNR is chosen from the UNFADED speech;
+     * QSB then reduces instantaneous SNR. VAD labels remain pre-fade.
+     * Independent per-sequence RNG preserves paired-noise reproducibility. */
+    if (ssb_qsb_apply(x, SEQUENCE_SAMPLES, 48000,
+                      20261108u ^ ((unsigned)count*0x9e3779b9u),
+                      qsb_probability, NULL)>0) faded_sequences++;
+
     for (j=0;j<SEQUENCE_SAMPLES;j++) {
       x[j] *= speech_gain;
       n[j] *= noise_gain;
@@ -499,6 +522,7 @@ int main(int argc, char **argv) {
     }
   }
 
+  fprintf(stderr,"QSB augmented sequences: %d / %d\n",faded_sequences,maxCount);
   fclose(f1);
   fclose(f2);
   fclose(f3);

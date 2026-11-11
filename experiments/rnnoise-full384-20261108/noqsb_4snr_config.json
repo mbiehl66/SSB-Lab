@@ -1,0 +1,73 @@
+{
+  "experiment_id": "full384_noqsb_4snr_20261108",
+  "status": "completed_exploratory_development",
+  "primary_metric": "WRR",
+  "primary_metric_formula": "100*(N-S-D)/N",
+  "secondary_metric": "WER",
+  "secondary_metric_formula": "100*(S+D+I)/N",
+  "snr_db": [
+    -10,
+    -5,
+    0,
+    5
+  ],
+  "qsb_enabled": false,
+  "speaker_ids": [
+    "5639",
+    "5683",
+    "61",
+    "672",
+    "6829",
+    "6930",
+    "7021",
+    "7127"
+  ],
+  "test_noise_seed_base": 314159,
+  "test_notes": "Development speakers used previously for −10/−5/0 dB. New +5 shares the original speech/noise seed. Not independent confirmation.",
+  "asr": {
+    "model": "faster-whisper base.en",
+    "beam": 2,
+    "language": "en",
+    "vad": false,
+    "text_context": false
+  },
+  "scoring": {
+    "n_clips_per_bucket": 8,
+    "headline": "WRR pooled after excluding each processor's highest-WER clip",
+    "also": [
+      "all8",
+      "same_raw_worst_common7"
+    ],
+    "preserve_insertions": true
+  },
+  "training": {
+    "architecture": "custom 8kHz 2,884,769-parameter RNNoise-topology",
+    "native_stock_xiph": false,
+    "start_checkpoint_updates": 320,
+    "additional_optimizer_updates": 48,
+    "arms": [
+      "legacy_loss",
+      "asymmetric_loss"
+    ],
+    "training_arm": "train_nofade",
+    "feature_training_examples_available": 800,
+    "examples_used": 96,
+    "training_nominal_snr_range_db": [
+      -15,
+      6
+    ],
+    "full_context_bptt_seconds": 20,
+    "optimizer": "AdamW retained from start checkpoint",
+    "learning_rate": 0.0003,
+    "batch_size": 2,
+    "shuffle_seed": 20261109
+  },
+  "inference": {
+    "rnnoise_floor": "same frozen causal frequency-dependent adaptive floor for each RN variant",
+    "dpdf_model": "supplied dpdfnet2_8khz(1).onnx; continuity model05 not verified",
+    "stock_pretrained_rnnoise": "not included"
+  },
+  "results_doc": "NOQSB_4SNR_RESULTS_8CLIPS.md",
+  "protocol_doc": "NOQSB_4SNR_PROTOCOL.md",
+  "note": "Code, optimizer checkpoints and original ASR hypotheses packaged as downloadable conversation artifact; not checked in to source-only GitHub repository."
+}
