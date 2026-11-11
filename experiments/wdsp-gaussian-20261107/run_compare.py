@@ -8,11 +8,11 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import resample_poly
 import soundfile as sf
-ROOT=Path('/mnt/data/wdsp_eval');OUT=Path(os.environ.get('WDSP_OUT',str(ROOT/'results')));OUT.mkdir(exist_ok=True)
+ROOT=Path(__file__).resolve().parent.parent.parent/'work/gaussian_eval';OUT=Path(os.environ.get('WDSP_OUT',str(ROOT/'results')));OUT.mkdir(exist_ok=True)
 sys.path.insert(0,str(ROOT/'previous/baseline'));import benchmark as base
 sys.path.insert(0,str(ROOT));from run_wdsp import process
 from faster_whisper import WhisperModel
-base.ASR_MODEL=ROOT/'whisper'
+base.ASR_MODEL=ROOT/'whisper_local/models--Systran--faster-whisper-base.en/snapshots/3d3d5dee26484f91867d81cb899cfcf72b96be6c'
 
 def get_case(clipid, snr, variant='matched'):
     with ZipFile(base.ARCHIVE) as z:

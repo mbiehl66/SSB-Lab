@@ -21,9 +21,9 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import butter,sosfilt,resample_poly
 
-ARCHIVE=Path('/mnt/data/SSB_LibriSpeech_FLAC_part_04.zip')
-DPDF_MODEL=Path('/mnt/data/dpdfnet2_8khz(1).onnx')
-ASR_MODEL=Path('/mnt/data/whisper_local')
+ARCHIVE=Path(__file__).resolve().parent.parent/'work/gaussian_eval/audio/SSB_LibriSpeech_FLAC_part_04.zip'
+DPDF_MODEL=Path('/Users/mbiehl/Library/Caches/dpdfnet/models/dpdfnet2_8khz.onnx')
+ASR_MODEL=Path(__file__).resolve().parent.parent/'work/gaussian_eval/whisper_local'
 SAMPLE_IDS=('test_260_123286_0000','test_3729_6852_0000','test_7127_75946_0001')
 SNR_LEVELS=(-10,-5,0,5)
 SOX_RATE=8000
