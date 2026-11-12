@@ -249,7 +249,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div id="pane-file"><label for="source">Audio file (IF automatically demodulated)</label><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled></div></div>
 <div id="pane-usb" class="hidden"><div class="selected" id="usb-auto-label">Select an audio input device</div>
 <div class="rowjust" style="align-items:center;gap:12px;margin:8px 0 0">
-<details class="advanced" id="usb-device-details" style="margin:0"><summary>Choose a different audio input</summary><label for="usb-monitor-device">Live audio device</label><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select></details><button type="button" id="if-carrier-toggle" onclick="toggleIfCarrier()" title="Set the IF carrier">Set IF</button>
+<details class="advanced" id="usb-device-details" style="margin:0"><summary>Choose a different audio input</summary><label for="usb-monitor-device">Live audio device</label><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select><button type="button" onclick="applyUsbDevice()">OK</button></details><button type="button" id="if-carrier-toggle" onclick="toggleIfCarrier()" title="Set the IF carrier">Set IF</button>
 <div class="control control-inline" style="margin:0;display:flex;align-items:center;gap:6px"><button type="button" id="if-sideband-btn" onclick="cycleIfSideband()" title="Sideband (click to cycle)">Sideband</button><span class="hint" id="if-sideband-state">AUTO</span></div>
 </div>
 <select id="if-sideband" hidden><option value="auto" selected>Auto</option><option value="usb">USB</option><option value="lsb">LSB</option></select>
@@ -1560,6 +1560,13 @@ async function usbDevices(force=false){
   $('usb-auto-label').textContent=(usbManualDevice?'Manual input: ':'Auto input: ')+(el.selectedOptions[0]?.text||'system default');if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(el.selectedOptions[0]?.text));
   usbDevicesAt=Date.now();
  }catch(e){$('usb-monitor-status').textContent='Cannot enumerate audio inputs: '+e.message;}
+}
+async function applyUsbDevice(){
+ usbManualDevice=true;
+ const id=$('usb-monitor-device').value;
+ if(id)localStorage.setItem('ssbLastInputDevice',id);
+ if(live.playing){liveStop();await usbStart();}
+ else usbManualChoice();
 }
 async function usbStart(){
  if(live.playing)liveStop();
