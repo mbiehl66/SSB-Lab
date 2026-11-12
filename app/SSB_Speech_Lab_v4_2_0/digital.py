@@ -210,12 +210,6 @@ class CWDecoder:
         if cv > 0.45:
             return
         mid = float(np.sqrt(self._dot * self._dash))
-        if self._marks and dur < 0.55 * self._dot and self._letters:
-            # A brief carrier dip inside an element split one mark in two.
-            self._marks[-1] += dur
-            self._letters.pop()
-            self._letters.append('.' if self._marks[-1] < mid else '-')
-            return
         self._marks.append(dur)
         if len(self._marks) > 40:
             self._marks.pop(0)
