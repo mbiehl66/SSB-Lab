@@ -763,8 +763,12 @@ class DigitalSession:
             q = self._feed_q
         if q is None:
             raise RuntimeError('Digital stream feed is not running')
+        x = np.asarray(block, dtype=np.float32)
+        rms = float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) if x.size else 0.0
+        if rms > 1e-7:
+            x = np.clip(x * (0.1 / rms), -1.0, 1.0).astype(np.float32)
         try:
-            q.put_nowait(np.asarray(block, dtype=np.float32))
+            q.put_nowait(x)
         except queue.Full:
             pass
 
