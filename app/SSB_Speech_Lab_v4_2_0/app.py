@@ -543,6 +543,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not best:
                     raise ValueError('No keyed CW note found')
                 return self._respond_json(best)
+            if u.path=='/api/digital/wpm':
+                obj=self._read_json()
+                DIGITAL.set_wpm(obj.get('wpm'))
+                return self._respond_json({'ok':True})
             if u.path=='/api/digital/start':
                 obj=self._read_json()
                 DIGITAL.start(obj.get('device'), str(obj.get('mode','cw')),

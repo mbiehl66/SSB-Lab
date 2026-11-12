@@ -130,6 +130,19 @@ class CWDecoder:
             self._text.append(ch)
         return ch or ''
 
+    def set_hint(self, wpm):
+        """Manual speed seeds the estimator and bounds it for a few seconds."""
+        try:
+            w = float(wpm)
+        except (TypeError, ValueError):
+            return
+        if w <= 0:
+            self._hint_unit = None
+            return
+        self._hint_unit = float(np.clip(1200.0 / w, 20, 240))
+        self._hint_until = time.monotonic() + 6.0
+        self._unit = self._hint_unit
+
     def _finalize_mark(self):
         dur = self._last_mark
         self._last_mark = None
@@ -147,6 +160,8 @@ class CWDecoder:
         if len(recent) >= 3:
             cand = float(np.percentile(recent, 30))
             self._unit = float(np.clip(self._unit + 0.2 * (cand - self._unit), 20, 240))
+        if self._hint_unit is not None and time.monotonic() < self._hint_until:
+            self._unit = float(np.clip(self._unit, self._hint_unit * 0.7, self._hint_unit * 1.4))
 
     def process(self, block):
         out = []
@@ -544,6 +559,10 @@ class DigitalSession:
                 finally:
                     self.stream = None
             self.status = 'stopped'
+
+    def set_wpm(self, wpm):
+        if isinstance(self.decoder, CWDecoder):
+            self.decoder.set_hint(wpm)
 
     def text_since(self, since=0):
         with self.lock:

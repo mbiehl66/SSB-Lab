@@ -305,7 +305,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="grouphead"><span class="groupnum">00</span><div class="grouptext"><h3 id="group-00">Shared input/output speech bandpass</h3></div><label class="stage-toggle"><input type="checkbox" id="enable_bandpass" checked onchange="toggleStage(this)"><span>On</span></label></div>
 <div class="buttonrow compact band-presets" id="band-presets-ssb" aria-label="SSB bandwidth presets"><button type="button" onclick="setBandPreset(2.0)">2.0 kHz</button><button type="button" onclick="setBandPreset(2.4)">2.4 kHz</button><button type="button" onclick="setBandPreset(2.7)">2.7 kHz</button><button type="button" onclick="setBandPreset(3.0)">3.0 kHz</button></div>
 <div class="buttonrow compact band-presets hidden" id="band-presets-digital" aria-label="Digital bandwidth presets"><button type="button" onclick="setDigitalBand(100)">100 Hz</button><button type="button" onclick="setDigitalBand(500)">500 Hz</button><button type="button" onclick="setDigitalBand(1000)">1 kHz</button><button type="button" onclick="setDigitalBand(3000)">3 kHz</button></div>
-<div class="buttonrow compact band-presets" aria-label="Shift the bandpass"><button type="button" onclick="shiftBand(-100)">◀ 100 Hz</button><button type="button" onclick="shiftBand(-10)">◀ 10 Hz</button><button type="button" onclick="shiftBand(10)">10 Hz ▶</button><button type="button" onclick="shiftBand(100)">100 Hz ▶</button></div>
+<div class="control"><div class="control-top"><label for="band_shift"><strong>Band centre</strong></label><output id="band_shift_out">1625 Hz</output></div><input type="range" id="band_shift" min="130" max="3750" step="10" value="1625" oninput="bandCentreChanged(this.value)"></div>
 
 <div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><input type="range" id="band_low" min="80" max="3600" step="10" value="250" oninput="changeBand(this)"></div>
 <div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><input type="range" id="band_high" min="100" max="3800" step="10" value="3000" oninput="changeBand(this)"></div></div>
@@ -404,7 +404,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="rowjust"><h2><span class="sectionnum">D</span>Digital modes</h2><span class="tag">Receive unless PTT is available</span></div>
 <div class="control-inline"><label for="digital-mode"><strong>Mode</strong></label><select id="digital-mode"></select></div>
 <div class="paired-sliders">
-<div class="control control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="20" min="5" max="45" step="1" oninput="digitalWpmManual=true"><button type="button" id="digital-wpm-auto" onclick="digitalWpmAuto()" title="Follow the received CW speed">Auto</button></div>
+<div class="control control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="20" min="5" max="45" step="1" oninput="digitalWpmManual=true;digitalWpmHint(this.value)"><button type="button" id="digital-wpm-auto" onclick="digitalWpmAuto()" title="Follow the received CW speed">Auto</button></div>
 <div class="control control-inline"><label for="digital-tone"><strong>CW tone</strong></label><input type="number" id="digital-tone" value="700" min="150" max="1800" step="5"><button type="button" onclick="digitalTune()" title="Find the CW note and centre the band on it">Auto-tune</button></div>
 </div>
 <div class="rowjust" style="margin-top:10px">
@@ -499,7 +499,7 @@ function drawSpectrum(){
  for(let db=0;db>=-120;db-=20){c.strokeStyle='#294054';c.beginPath();c.moveTo(left,y(db));c.lineTo(right,y(db));c.stroke();c.fillStyle='#b2c5d0';c.font='12px sans-serif';c.textAlign='right';c.fillText(db+'',left-7,y(db)+4);}
  for(let f=0;f<=4000;f+=500){c.strokeStyle='#293d4f';c.beginPath();c.moveTo(x(f),top);c.lineTo(x(f),bottom);c.stroke();c.fillStyle='#a9c0cd';c.font='14px sans-serif';c.textAlign='center';c.fillText((f/1000).toFixed(1),x(f),h-8);}
  const low=Number($('band_low').value),high=Number($('band_high').value);
- c.fillStyle='#21303d';c.fillRect(left,top,x(low)-left,bottom-top);c.fillRect(x(high),top,right-x(high),bottom-top);
+ c.fillStyle='rgba(33,48,61,.55)';c.fillRect(left,top,x(low)-left,bottom-top);c.fillRect(x(high),top,right-x(high),bottom-top);
  c.fillStyle='rgba(67,165,203,.12)';c.fillRect(x(low),top,x(high)-x(low),bottom-top);
  let d=liveSpectrum||spectrumData;
  if(d&&d.length){
@@ -535,6 +535,22 @@ function drawSpectrum(){
  }}
  c.strokeStyle='#61768a';c.strokeRect(left,top,right-left,bottom-top);
 }
+function bandCentreChanged(v){
+ const lo=$('band_low'),hi=$('band_high');
+ const w=Math.max(50,Number(hi.value)-Number(lo.value));
+ let c=Number(v);
+ c=Math.max(80+w/2,Math.min(3800-w/2,c));
+ let a=c-w/2,b=c+w/2;
+ lo.value=Math.round(a);hi.value=Math.round(b);
+ $('band_shift').value=Math.round(c);
+ updateControl(lo);updateControl(hi);drawSpectrum();
+ if(appMode==='digital'&&$('digital-mode').value==='cw'&&w<=1000)$('digital-tone').value=Math.round((a+b)/2);
+}
+function syncBandCentre(){
+ const el=$('band_shift');if(!el)return;
+ const c=Math.round((Number($('band_low').value)+Number($('band_high').value))/2);
+ el.value=c;const o=$('band_shift_out');if(o)o.textContent=c+' Hz';
+}
 function changeBand(el){
  const lo=$('band_low'),hi=$('band_high');
  const minW=document.body.classList.contains('digital-mode')?50:400;
@@ -542,7 +558,7 @@ function changeBand(el){
   if(el===lo)hi.value=Math.min(3800,Number(lo.value)+minW);
   else lo.value=Math.max(80,Number(hi.value)-minW);
  }
- updateControl(lo);updateControl(hi);
+ updateControl(lo);updateControl(hi);syncBandCentre();
  document.querySelectorAll('.band-presets button').forEach(b=>b.classList.remove('primary'));
  drawSpectrum();
 }
@@ -551,6 +567,7 @@ function setBandPreset(widthKhz){
  updateControl($('band_low'));updateControl($('band_high'));
  const btn=[...document.querySelectorAll('.band-presets button')].find(b=>b.textContent.startsWith(widthKhz.toFixed(1)));
  document.querySelectorAll('.band-presets button').forEach(b=>b.classList.toggle('primary',b===btn));
+ syncBandCentre();
  drawSpectrum();
 }
 function solarMarginChanged(){const m=Number($('solar-margin').value);$('solar-margin-out').textContent=m+' Hz';live.solarTracker.marginHz=m;}
@@ -1813,14 +1830,16 @@ function liveScan(){
 
 refreshProcessingPanels();
 setBandPreset(3.0);
-let appMode='ssb',digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='';
+let appMode='ssb',savedNotch=false,savedSolar=false,digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='';
 const CALL_RE=/\b[A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:\/[A-Z0-9]{1,3})?\b/g;
 function renderDigitalText(){
  const safe=digitalTextRaw.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  const html=safe.replace(CALL_RE,m=>'<mark class="call">'+m+'</mark>');
  const el=$('digital-text');if(!el)return;el.innerHTML=html;el.scrollTop=el.scrollHeight;
 }
-function digitalWpmAuto(){digitalWpmManual=false;}
+let digitalWpmTimer=null;
+function digitalWpmHint(v){clearTimeout(digitalWpmTimer);digitalWpmTimer=setTimeout(()=>{api('/api/digital/wpm','POST',{wpm:Number(v)}).catch(()=>{});},350);}
+function digitalWpmAuto(){digitalWpmManual=false;api('/api/digital/wpm','POST',{wpm:0}).catch(()=>{});}
 async function digitalTune(){
  $('digital-status').textContent='Scanning 200-1800 Hz for a keyed note…';
  try{
@@ -1851,12 +1870,17 @@ async function setAppMode(mode){
  $('band-presets-ssb').classList.toggle('hidden',digital);
  $('band-presets-digital').classList.toggle('hidden',!digital);
  if(digital){
+  savedNotch=$('enable_notch').checked;savedSolar=$('solar_comb').checked;
+  if($('enable_notch').checked){$('enable_notch').checked=false;toggleStage($('enable_notch'));}
+  if($('solar_comb').checked){$('solar_comb').checked=false;solarCombChanged();}
   if(live.playing)liveStop();
   try{await digitalLoad();}catch(e){$('digital-status').textContent='Digital setup failed: '+e.message;}
   if(!digitalPoll)digitalPoll=setInterval(digitalPollText,400);
  }else{
   await digitalStop();
   if(digitalPoll){clearInterval(digitalPoll);digitalPoll=null;}
+  if(savedNotch&&!$('enable_notch').checked){$('enable_notch').checked=true;toggleStage($('enable_notch'));}
+  if(savedSolar&&!$('solar_comb').checked){$('solar_comb').checked=true;solarCombChanged();}
  }
 }
 function setDigitalBand(w){
@@ -1866,7 +1890,7 @@ function setDigitalBand(w){
  else {a=100;b=3100;}
  a=Math.max(80,Math.min(3600,a));b=Math.max(a+50,Math.min(3800,b));
  $('band_low').value=a;$('band_high').value=b;
- updateControl($('band_low'));updateControl($('band_high'));drawSpectrum();
+ updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();drawSpectrum();
 }
 async function digitalLoad(){
  const s=await api('/api/digital/status');
