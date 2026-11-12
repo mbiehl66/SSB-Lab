@@ -76,9 +76,14 @@ def cw_encode(text, wpm=20, tone_hz=700, sample_rate=16000):
 
 
 class CWDecoder:
-    """Streaming CW decoder using the same envelope and threshold that the
-    auto-tune scanner uses: 4th-order +/-40 Hz band-pass, rectify, 3 ms
-    smoothing, 20th/99th percentile floor and peak over a 10 s window."""
+    """Streaming CW decoder.
+
+    Envelope: 4th-order +/-40 Hz band-pass, rectify, 3 ms smoothing.
+    Threshold: 20th/99th percentile over the last 10 s, 45 % mid-point.
+    Timing: robust two-component mixture on log key-down durations gives the
+    dit and dah lengths; the three key-up populations (intra-character,
+    character, word) are learned separately instead of assuming 1:3:7.
+    """
 
     def __init__(self, sample_rate=48000, tone_hz=700.0, wpm=20):
         self.sr = int(sample_rate)
@@ -95,10 +100,16 @@ class CWDecoder:
         self._pend = 0
         self._marks = []
         self._spaces = []
-        self._recent_letters = []
         self._letters = []
         self._text = []
         self._unit = float(np.clip(1200.0 / max(5.0, float(wpm)), 20, 240))
+        self._dot = float(self._unit)
+        self._dash = float(3.0 * self._unit)
+        self._gaps_intra = []
+        self._gaps_letter = []
+        self._gaps_word = []
+        self._gap_letter_thr = float(2.0 * self._unit)
+        self._gap_word_thr = float(4.5 * self._unit)
         self._hint_unit = None
         self._hint_until = 0.0
         self._sum = 0.0
@@ -114,13 +125,14 @@ class CWDecoder:
             self._hint_unit = None
             return
         self._hint_unit = float(np.clip(1200.0 / w, 20, 240))
-        self._unit = self._hint_unit
+        self._dot = 0.8 * self._dot + 0.2 * self._hint_unit
+        self._dash = 0.8 * self._dash + 0.2 * 3.0 * self._hint_unit
+        self._unit = self._dot if abs(self._dot - self._unit) < 0.6 * self._unit else self._hint_unit
         self._hint_until = time.monotonic() + 8.0
-        self._unit = self._hint_unit
 
     @property
     def wpm(self):
-        return float(np.clip(1200.0 / max(1e-6, self._unit), 5, 60))
+        return float(np.clip(1200.0 / max(1e-6, self._dot), 5, 60))
 
     def _env1k(self, block):
         x = np.asarray(block, dtype=np.float64)
@@ -136,29 +148,54 @@ class CWDecoder:
             return np.zeros(0)
         return e[:m].reshape(-1, step).mean(axis=1)
 
+    def _fit_marks(self):
+        """Two-component mixture on log key-down durations -> dit, dah."""
+        marks = [m for m in self._marks[-40:] if m >= 8]
+        if self._dot >= 8:
+            marks = [m for m in marks if m <= 6.0 * self._dot]
+        if len(marks) < 10:
+            return
+        logs = np.log(np.asarray(marks, dtype=np.float64))
+        a = float(np.percentile(logs, 25))
+        b = float(np.percentile(logs, 75))
+        for _ in range(10):
+            da = np.abs(logs - a)
+            db = np.abs(logs - b)
+            sa = logs[da <= db]
+            sb = logs[da > db]
+            if not sa.size or not sb.size:
+                return
+            na, nb = float(np.mean(sa)), float(np.mean(sb))
+            if abs(na - a) < 1e-4 and abs(nb - b) < 1e-4:
+                a, b = na, nb
+                break
+            a, b = na, nb
+        if b - a < 0.25:
+            return
+        dot = float(np.exp(a))
+        dash = float(np.exp(b))
+        if not (8 <= dot <= 250 and 1.6 <= dash / dot <= 5.5):
+            return
+        # Outlier rejection: fold very long marks into the dah cluster only.
+        self._dot = 0.75 * self._dot + 0.25 * dot
+        self._dash = 0.75 * self._dash + 0.25 * dash
+        intra = [g for g in self._gaps_intra if 8 <= g <= 3.0 * dot]
+        base = float(np.median(intra)) if len(intra) >= 3 else dot
+        cand = float(np.clip(0.5 * self._dot + 0.5 * base, 20, 240))
+        self._unit = cand
+        self._gap_letter_thr = float(np.clip(2.0 * self._unit, 0.9 * self._gap_letter_thr + 0.1 * 2.0 * self._unit, 9.0 * self._unit))
+        self._gap_word_thr = float(np.clip(4.5 * self._unit, 0.9 * self._gap_word_thr + 0.1 * 4.5 * self._unit, 12.0 * self._unit))
+
     def _classify(self, keep=False):
         if not self._letters:
             return ''
         code = ''.join(self._letters)
         ch = REVERSE.get(code)
         if not ch and keep and len(code) < 8:
-            # The spacing looked like a word break but the symbols are not a
-            # character yet: keep accumulating instead of dropping them.
             return ''
         self._letters = []
         if ch:
             self._text.append(ch)
-            self._recent_letters.append(ch)
-            if len(self._recent_letters) > 30:
-                self._recent_letters.pop(0)
-            if len(self._recent_letters) >= 12:
-                n = len(self._recent_letters)
-                es = sum(1 for c in self._recent_letters if c in 'EIA') / n
-                ts = sum(1 for c in self._recent_letters if c == 'T') / n
-                if es >= 0.65:
-                    self._unit = float(np.clip(self._unit * 1.12, 40, 150))
-                elif ts >= 0.45:
-                    self._unit = float(np.clip(self._unit / 1.12, 40, 150))
         return ch or ''
 
     def _finalize_mark(self, dur):
@@ -170,23 +207,38 @@ class CWDecoder:
         if cv > 0.45:
             return
         self._marks.append(dur)
-        if len(self._marks) > 30:
+        if len(self._marks) > 40:
             self._marks.pop(0)
-        self._letters.append('.' if dur < 2.0 * self._unit else '-')
-        recent = [sp for sp in self._spaces[-30:] if 2.0 * self._unit <= sp <= 4.5 * self._unit]
-        if len(recent) >= 3:
-            cand = float(np.clip(float(np.median(recent)) / 3.0, 40, 150))
-            self._unit = float(np.clip(self._unit + 0.12 * (cand - self._unit), 40, 150))
-        words = [sp for sp in self._spaces[-30:] if 6.0 * self._unit <= sp <= 9.5 * self._unit]
-        if len(words) >= 2:
-            cand = float(np.clip(float(np.median(words)) / 7.0, 40, 150))
-            self._unit = float(np.clip(self._unit + 0.2 * (cand - self._unit), 40, 150))
-        marks = [m for m in self._marks[-40:] if m >= 10]
-        if len(marks) >= 8:
-            cand = float(np.clip(float(np.percentile(marks, 25)), 40, 150))
-            self._unit = float(np.clip(self._unit + 0.25 * (cand - self._unit), 40, 150))
+        mid = float(np.sqrt(self._dot * self._dash))
+        self._letters.append('.' if dur < mid else '-')
+        if len(self._marks) % 4 == 0:
+            self._fit_marks()
         if self._hint_unit is not None and time.monotonic() < self._hint_until:
             self._unit = float(np.clip(self._unit, self._hint_unit * 0.85, self._hint_unit * 1.15))
+
+    def _learn_gap(self, g):
+        if g < self._gap_letter_thr:
+            self._gaps_intra.append(g)
+            if len(self._gaps_intra) > 15:
+                self._gaps_intra.pop(0)
+        elif g < self._gap_word_thr:
+            self._gaps_letter.append(g)
+            if len(self._gaps_letter) > 15:
+                self._gaps_letter.pop(0)
+        else:
+            self._gaps_word.append(g)
+            if len(self._gaps_word) > 15:
+                self._gaps_word.pop(0)
+        if len(self._gaps_intra) >= 3 and len(self._gaps_letter) >= 3:
+            a = float(np.median(self._gaps_intra))
+            b = float(np.median(self._gaps_letter))
+            if a < b:
+                self._gap_letter_thr = float(np.clip(np.sqrt(a * b), 1.5 * self._unit, 6.0 * self._unit))
+        if len(self._gaps_letter) >= 3 and len(self._gaps_word) >= 2:
+            a = float(np.median(self._gaps_letter))
+            b = float(np.median(self._gaps_word))
+            if a < b:
+                self._gap_word_thr = float(np.clip(np.sqrt(a * b), 3.0 * self._unit, 12.0 * self._unit))
 
     def process(self, block):
         out = []
@@ -206,7 +258,7 @@ class CWDecoder:
                 self._letters = []
                 continue
             thr = self._floor + 0.45 * (self._peak - self._floor)
-            want = v > thr * 1.15 if not self._on else v > thr * 0.85
+            want = v > thr * 1.25 if not self._on else v > thr * 0.65
             self._run += 1
             if want != self._on:
                 self._pend += 1
@@ -218,14 +270,15 @@ class CWDecoder:
                 if self._on:
                     self._finalize_mark(dur)
                 else:
+                    self._learn_gap(dur)
                     self._spaces.append(dur)
-                    if len(self._spaces) > 30:
+                    if len(self._spaces) > 40:
                         self._spaces.pop(0)
-                    if dur >= 5 * self._unit:
+                    if dur >= self._gap_word_thr:
                         ch = self._classify()
                         if ch:
                             out.append(ch + ' ')
-                    elif dur >= 2.5 * self._unit:
+                    elif dur >= self._gap_letter_thr:
                         ch = self._classify(True)
                         if ch:
                             out.append(ch)
