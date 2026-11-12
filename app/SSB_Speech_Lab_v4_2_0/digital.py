@@ -114,7 +114,8 @@ class CWDecoder:
             self._hint_unit = None
             return
         self._hint_unit = float(np.clip(1200.0 / w, 20, 240))
-        self._hint_until = time.monotonic() + 6.0
+        self._unit = self._hint_unit
+        self._hint_until = time.monotonic() + 8.0
         self._unit = self._hint_unit
 
     @property
@@ -181,7 +182,7 @@ class CWDecoder:
             cand = float(np.clip(float(np.percentile(marks, 25)), 40, 150))
             self._unit = float(np.clip(self._unit + 0.25 * (cand - self._unit), 40, 150))
         if self._hint_unit is not None and time.monotonic() < self._hint_until:
-            self._unit = float(np.clip(self._unit, self._hint_unit * 0.7, self._hint_unit * 1.4))
+            self._unit = float(np.clip(self._unit, self._hint_unit * 0.85, self._hint_unit * 1.15))
 
     def process(self, block):
         out = []
