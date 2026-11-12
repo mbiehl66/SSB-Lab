@@ -795,10 +795,6 @@ function showLiveMeters(m,neural=false){
  const display=v=>Number.isFinite(v)?Number(v).toFixed(1)+' dBFS':'—';
  const inputDb=neural?m.rms_demod_db:(live.frontMeter?.rms_demod_db??m.rms_demod_db);
  const speakerDb=live.outputMeter?.rms_speaker_db;
- if(live.matchGain&&Number.isFinite(inputDb)&&Number.isFinite(speakerDb)){
-  const target=Math.max(0.5,Math.min(4,Math.pow(10,(inputDb-speakerDb)/20)));
-  live.matchGain.gain.value+=(target-live.matchGain.gain.value)*0.06;
- }
  $('rms-demod').textContent=display(inputDb);
  $('rms-speaker').textContent=display(speakerDb);
  setLevelBar('rms-demod-bar',inputDb);setLevelBar('rms-speaker-bar',speakerDb);
@@ -1336,7 +1332,7 @@ async function livePrepareAudio(){
  live.outputNode=new AudioWorkletNode(live.ctx,'ssb-output-rms',{channelCountMode:'explicit',channelCount:2,outputChannelCount:[1]});
  live.outputNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.outputMeter=e.data;showLiveMeters(live.neuralNode?.lastMeter || live.node?.lastMeter || {},!!live.neuralNode);}else if(e.data?.type==='vad_audio'){processVadAudio(e.data.audio);}};
  live.muteGain=live.ctx.createGain();live.muteGain.gain.value=1;live.muted=false;
- live.outputNode.connect(live.muteGain);live.matchGain=live.ctx.createGain();live.matchGain.gain.value=1;live.muteGain.connect(live.matchGain);live.matchGain.connect(live.ctx.destination);
+ live.outputNode.connect(live.muteGain);live.muteGain.connect(live.ctx.destination);
  live.frontNode=new AudioWorkletNode(live.ctx,'ssb-front-end',{outputChannelCount:[1]});
  live.frontNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.frontMeter=e.data;}};
  // Restore verified solar notches when a worklet is recreated by changing enhancement engine.
@@ -1349,28 +1345,13 @@ async function livePrepareAudio(){
  $('live-impulses').textContent='Blanked transients: '+(live.frontMeter?.impulses??0)+' · Spectral attenuation: '+(m.nr_attenuation_db||0).toFixed(1)+' dB · Gate attenuation: '+(m.gate_attenuation_db||0).toFixed(1)+' dB · VAD-protected bins: '+(m.vad_guided_bins||0);
  }};
  live.analyser=live.ctx.createAnalyser();live.analyser.fftSize=16384;live.analyser.smoothingTimeConstant=.78;
- live.feedNode=live.ctx.createScriptProcessor(8192,1,1);
- live.feedNode.onaudioprocess=e=>{
-  if(!digitalFeedStarted||appMode!=='digital')return;
-  const d=e.inputBuffer.getChannelData(0);
-  let sum=0;for(let i=0;i<d.length;i++){const v=d[i];sum+=v*v;}
-  const rms=Math.sqrt(sum/Math.max(1,d.length));
-  digitalFeedAgc=Math.max(rms,digitalFeedAgc*0.9995);
-  const g=digitalFeedAgc>1e-6?Math.min(0.1/digitalFeedAgc,300):1;
-  const out=new Float32Array(d.length);
-  for(let i=0;i<d.length;i++)out[i]=Math.max(-1,Math.min(1,d[i]*g));
-  api('/api/digital/feed','POST',new Blob([out.buffer])).catch(()=>{});
- };
- live.silent=live.ctx.createGain();live.silent.gain.value=0;
- live.analyser.connect(live.silent).connect(live.ctx.destination);
- live.feedNode.connect(live.silent);
+
  live.combAnalyser=live.ctx.createAnalyser();live.combAnalyser.fftSize=32768;live.combAnalyser.smoothingTimeConstant=.55;live.combAnalyser.connect(live.silent);
  live.procAnalyser=live.ctx.createAnalyser();
  live.procAnalyser.fftSize=16384;live.procAnalyser.smoothingTimeConstant=.78;
  live.outputNode.connect(live.procAnalyser);
  // Tap the worklet output without playing it twice. This does not buffer audio.
  live.procAnalyser.connect(live.silent);
- live.procAnalyser.connect(live.feedNode);
  sendLiveSettings();
 }
 async function liveEnsure(){
@@ -2005,9 +1986,12 @@ async function digitalLoad(){
 }
 async function digitalStart(){
  if(digitalFeedStreamWanted()){await digitalFeedStart();return;}
- digitalCursor=0;digitalTextRaw='';renderDigitalText();
- $('digital-status').textContent=currentFileName?'File ready. Press Play to decode it as a stream.':'Start Live audio (or play a file) to decode the filtered stream.';
- $('digital-input').textContent='Input: '+(currentFileName?currentFileName+' (file)':'filtered live audio');
+ try{
+  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+' via '+(r0.decoder||'built-in CW')+'…';
+  $('digital-input').textContent='Input: '+(currentFileName?currentFileName+' (file)':(($('usb-monitor-device').selectedOptions[0]?.text)||'system default'));
+  digitalCursor=0;digitalTextRaw='';renderDigitalText();
+ }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
 }
 async function digitalStop(){
  digitalFeedStop();
@@ -2022,7 +2006,7 @@ async function launchTool(name){
  }catch(e){$('digital-status').textContent='Launch failed: '+e.message;}
 }
 function digitalFeedStreamWanted(){
- return appMode==='digital'&&live.playing&&!!live.procAnalyser&&!!live.feedNode;
+ return false;
 }
 async function digitalFeedStart(){
  if(digitalFeedStarted)return;
