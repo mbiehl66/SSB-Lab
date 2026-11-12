@@ -1346,7 +1346,8 @@ async function livePrepareAudio(){
  $('live-impulses').textContent='Blanked transients: '+(live.frontMeter?.impulses??0)+' · Spectral attenuation: '+(m.nr_attenuation_db||0).toFixed(1)+' dB · Gate attenuation: '+(m.gate_attenuation_db||0).toFixed(1)+' dB · VAD-protected bins: '+(m.vad_guided_bins||0);
  }};
  live.analyser=live.ctx.createAnalyser();live.analyser.fftSize=16384;live.analyser.smoothingTimeConstant=.78;
-
+ live.silent=live.ctx.createGain();live.silent.gain.value=0;
+ live.analyser.connect(live.silent).connect(live.ctx.destination);
  live.combAnalyser=live.ctx.createAnalyser();live.combAnalyser.fftSize=32768;live.combAnalyser.smoothingTimeConstant=.55;live.combAnalyser.connect(live.silent);
  live.procAnalyser=live.ctx.createAnalyser();
  live.procAnalyser.fftSize=16384;live.procAnalyser.smoothingTimeConstant=.78;
