@@ -1541,9 +1541,11 @@ let usbManualDevice = false;
 function usbManualChoice(){usbManualDevice=!!$('usb-monitor-device').value;const el=$('usb-monitor-device');$('usb-auto-label').textContent=(usbManualDevice?'Manual input: ':'Auto input: ')+(el.selectedOptions[0]?.text||'system default');if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(el.selectedOptions[0]?.text));}
 async function usbAutomaticChoice(){usbManualDevice=false;$('usb-monitor-device').value='';await usbDevices();}
 function preferredRadio(items){return items.find(d=>/\bUSB Audio CODEC\b/i.test(d.label)) || items.find(d=>/IC[- ]?7300/i.test(d.label)) || items.find(d=>/USB PnP/i.test(d.label));}
-async function usbDevices(){
+let usbDevicesAt=0;
+async function usbDevices(force=false){
  const el=$('usb-monitor-device');
  if(!navigator.mediaDevices?.enumerateDevices){el.innerHTML='<option value="">Browser audio capture unavailable</option>';return;}
+ if(!force && Date.now()-usbDevicesAt<5000 && el.options.length>1)return;
  const previous=el.value;
  try{
   const items=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
@@ -1555,6 +1557,7 @@ async function usbDevices(){
    el.value=radio?.deviceId||'';
   }
   $('usb-auto-label').textContent=(usbManualDevice?'Manual input: ':'Auto input: ')+(el.selectedOptions[0]?.text||'system default');if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(el.selectedOptions[0]?.text));
+  usbDevicesAt=Date.now();
  }catch(e){$('usb-monitor-status').textContent='Cannot enumerate audio inputs: '+e.message;}
 }
 async function usbStart(){
@@ -1566,8 +1569,10 @@ async function usbStart(){
   if(!navigator.mediaDevices?.getUserMedia)throw Error('Browser does not support audio input. Use current Safari or Chrome via http://localhost.');
   const requested=$('usb-monitor-device').value;
   const options=(id)=>({audio:{...(id?{deviceId:{exact:id}}:{}),channelCount:{ideal:2},sampleRate:{ideal:48000},echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+  $('usb-monitor-status').textContent='Requesting audio input…';
   stream=await navigator.mediaDevices.getUserMedia(options(requested));
-  await usbDevices();
+  if($('usb-monitor-device').options.length<=1)await usbDevices(true);
+  else usbDevices(true).catch(()=>{});
   // After the first permission grant, labels are visible. Prefer the radio's
   // audio CODEC over the system microphone when no explicit ID was selected.
   if(!requested && !usbManualDevice){
