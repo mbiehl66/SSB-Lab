@@ -257,7 +257,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="fine" id="usb-monitor-status"></div></div>
 
 <div class="control control-inline" id="if-carrier-box" style="margin:8px 0 0" hidden><label for="if-carrier"><strong>IF carrier</strong></label><input type="number" id="if-carrier" value="12000" min="8000" max="15500" step="10"> Hz <button type="button" onclick="setIfCarrier()">Save</button></div>
-<div class="selected" id="usb-if-status" role="status">Automatic IF / AF detection</div></div>
+</div>
 <div class="status hidden" id="message"></div></section>
 <section class="panel" id="live-section">
 <div class="rowjust"><h2>Noise filters</h2><span class="tag">Immediate slider response</span></div>
@@ -1841,7 +1841,7 @@ function liveScan(){
     live.ifCarrier=live.ifCarrier==null?est.hz:live.ifCarrier+(est.hz-live.ifCarrier)*0.1;
     live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});
    }
-   $('usb-if-status').title='IF '+Math.round(live.ifCarrier||12000)+' Hz · '+est.side.toUpperCase();
+   if($('usb-if-status'))$('usb-if-status').title='IF '+Math.round(live.ifCarrier||12000)+' Hz · '+est.side.toUpperCase();
   }
  }
  if(live.procAnalyser){
