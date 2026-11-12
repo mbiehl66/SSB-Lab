@@ -95,6 +95,7 @@ class CWDecoder:
         self._pend = 0
         self._marks = []
         self._spaces = []
+        self._recent_letters = []
         self._letters = []
         self._text = []
         self._unit = float(np.clip(1200.0 / max(5.0, float(wpm)), 20, 240))
@@ -142,6 +143,17 @@ class CWDecoder:
         ch = REVERSE.get(code)
         if ch:
             self._text.append(ch)
+            self._recent_letters.append(ch)
+            if len(self._recent_letters) > 30:
+                self._recent_letters.pop(0)
+            if len(self._recent_letters) >= 12:
+                n = len(self._recent_letters)
+                es = sum(1 for c in self._recent_letters if c in 'EIA') / n
+                ts = sum(1 for c in self._recent_letters if c == 'T') / n
+                if es >= 0.65:
+                    self._unit = float(np.clip(self._unit * 1.12, 40, 150))
+                elif ts >= 0.45:
+                    self._unit = float(np.clip(self._unit / 1.12, 40, 150))
         return ch or ''
 
     def _finalize_mark(self, dur):
@@ -158,12 +170,16 @@ class CWDecoder:
         self._letters.append('.' if dur < 2.0 * self._unit else '-')
         recent = [sp for sp in self._spaces[-30:] if 2.0 * self._unit <= sp <= 4.5 * self._unit]
         if len(recent) >= 3:
-            cand = float(np.median(recent)) / 3.0
-            self._unit = float(np.clip(self._unit + 0.3 * (cand - self._unit), 20, 240))
-        words = [sp for sp in self._spaces[-30:] if 6.0 * self._unit <= sp <= 9.0 * self._unit]
+            cand = float(np.clip(float(np.median(recent)) / 3.0, 40, 150))
+            self._unit = float(np.clip(self._unit + 0.25 * (cand - self._unit), 40, 150))
+        words = [sp for sp in self._spaces[-30:] if 6.0 * self._unit <= sp <= 9.5 * self._unit]
         if len(words) >= 2:
-            cand = float(np.median(words)) / 7.0
-            self._unit = float(np.clip(self._unit + 0.2 * (cand - self._unit), 20, 240))
+            cand = float(np.clip(float(np.median(words)) / 7.0, 40, 150))
+            self._unit = float(np.clip(self._unit + 0.2 * (cand - self._unit), 40, 150))
+        marks = [m for m in self._marks[-40:] if m >= 10]
+        if len(marks) >= 8:
+            cand = float(np.clip(float(np.percentile(marks, 25)), 40, 150))
+            self._unit = float(np.clip(self._unit + 0.25 * (cand - self._unit), 40, 150))
         if self._hint_unit is not None and time.monotonic() < self._hint_until:
             self._unit = float(np.clip(self._unit, self._hint_unit * 0.7, self._hint_unit * 1.4))
 
