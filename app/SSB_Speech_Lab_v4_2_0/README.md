@@ -1,4 +1,4 @@
-# SSB Speech Lab 4.2.4 — distribution
+# SSB Speech Lab 4.3.01 — distribution
 
 **Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
 
