@@ -177,6 +177,9 @@ class CWDecoder:
         if not (8 <= dot <= 250 and 1.6 <= dash / dot <= 5.5):
             return
         # Outlier rejection: fold very long marks into the dah cluster only.
+        if self._hint_unit is not None and time.monotonic() < self._hint_until:
+            dot = float(np.clip(dot, self._hint_unit * 0.85, self._hint_unit * 1.15))
+            dash = float(np.clip(dash, self._hint_unit * 2.55, self._hint_unit * 3.45))
         self._dot = 0.75 * self._dot + 0.25 * dot
         self._dash = 0.75 * self._dash + 0.25 * dash
         intra = [g for g in self._gaps_intra if 8 <= g <= 3.0 * dot]
@@ -206,10 +209,16 @@ class CWDecoder:
         cv = (var ** 0.5) / mean if mean > 1e-9 else 9.0
         if cv > 0.45:
             return
+        mid = float(np.sqrt(self._dot * self._dash))
+        if self._marks and dur < 0.55 * self._dot and self._letters:
+            # A brief carrier dip inside an element split one mark in two.
+            self._marks[-1] += dur
+            self._letters.pop()
+            self._letters.append('.' if self._marks[-1] < mid else '-')
+            return
         self._marks.append(dur)
         if len(self._marks) > 40:
             self._marks.pop(0)
-        mid = float(np.sqrt(self._dot * self._dash))
         self._letters.append('.' if dur < mid else '-')
         if len(self._marks) % 4 == 0:
             self._fit_marks()
@@ -320,7 +329,8 @@ def _scan_cw_note(x, sr=48000, lo=None, hi=None):
         return None
     frames_per_s = sr / 512.0
     best = None
-    for tone in range(200, 3201, 10):
+    narrow = hint_lo is not None and hint_lo <= hint_hi and hint_hi - hint_lo <= 400
+    for tone in range(hint_lo if narrow else 200, hint_hi + 1 if narrow else 3201, 10):
         bins = (freqs >= tone - 40) & (freqs <= tone + 40)
         if not bins.any():
             continue
@@ -360,6 +370,8 @@ def _scan_cw_note(x, sr=48000, lo=None, hi=None):
             best = {'tone_hz': tone, 'score': float(score),
                     'transitions_per_s': round(rate, 2),
                     'median_mark_ms': med, 'contrast': round(contrast, 1)}
+    if best is None and narrow:
+        return _scan_cw_note(x, sr, None, None)
     return best
 
 
