@@ -21,14 +21,21 @@ class Recorder:
         self._dropped = 0
         self._status = ''
 
+    _devices_cache = {'at': 0.0, 'list': None}
+
     @staticmethod
-    def devices():
+    def devices(force=False):
+        now = time.monotonic()
+        if not force and Recorder._devices_cache['list'] is not None and now - Recorder._devices_cache['at'] < 20.0:
+            return Recorder._devices_cache['list']
         import sounddevice as sd
         result=[]
         for i, d in enumerate(sd.query_devices()):
             if d['max_input_channels'] > 0:
                 result.append({'id':i, 'name':d['name'], 'inputs':d['max_input_channels'],
                                'rate':int(round(d['default_samplerate']))})
+        Recorder._devices_cache['at'] = now
+        Recorder._devices_cache['list'] = result
         return result
 
     def start(self, device_id: int, dest: Path):

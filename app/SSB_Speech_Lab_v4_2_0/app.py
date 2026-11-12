@@ -244,7 +244,8 @@ class Handler(BaseHTTPRequestHandler):
                     _save_settings({'if_carrier':hz})
                 return self._respond_json({'hz':state.if_carrier})
             if u.path=='/api/devices':
-                return self._respond_json({'devices':state.rec.devices()})
+                force='refresh=1' in (u.query or '')
+                return self._respond_json({'devices':state.rec.devices(force)})
             if u.path=='/api/audio':
                 name=parse_qs(u.query).get('file',[''])[0]
                 with state.lock:
@@ -691,6 +692,7 @@ def main():
                     pass
             webbrowser.open(url)
         Thread(target=launch_browser, daemon=True).start()
+    Thread(target=state.rec.devices, daemon=True).start()
     try:
         server.serve_forever(poll_interval=0.3)
     except KeyboardInterrupt:
