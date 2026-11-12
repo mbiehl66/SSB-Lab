@@ -570,8 +570,17 @@ function changeBand(el){
  document.querySelectorAll('.band-presets button').forEach(b=>b.classList.remove('primary'));
  drawSpectrum();
 }
+function bandAround(c,w){
+ let a=Math.round(c-w/2),b=a+w;
+ if(a<80){b+=80-a;a=80;}
+ if(b>3800){a-=b-3800;b=3800;}
+ a=Math.max(80,a);b=Math.min(3800,b);
+ return [a,b];
+}
 function setBandPreset(widthKhz){
- $('band_low').value=250;$('band_high').value=Math.round(widthKhz*1000);
+ const c=(Number($('band_low').value)+Number($('band_high').value))/2||1625;
+ const [a,b]=bandAround(c,widthKhz*1000);
+ $('band_low').value=a;$('band_high').value=b;
  updateControl($('band_low'));updateControl($('band_high'));
  const btn=[...document.querySelectorAll('.band-presets button')].find(b=>b.textContent.startsWith(widthKhz.toFixed(1)));
  document.querySelectorAll('.band-presets button').forEach(b=>b.classList.toggle('primary',b===btn));
@@ -1973,10 +1982,9 @@ async function setAppMode(mode){
 }
 function setDigitalBand(w){
  const tone=Number($('digital-tone')?.value)||700;
- let a,b;
- if(w<=1000){a=Math.round(tone-w/2);b=Math.round(tone+w/2);}
- else {a=100;b=3100;}
- a=Math.max(80,Math.min(3600,a));b=Math.max(a+10,Math.min(3800,b));
+ const cur=(Number($('band_low').value)+Number($('band_high').value))/2;
+ const c=Number.isFinite(cur)&&cur>0?cur:tone;
+ const [a,b]=bandAround(c,w);
  $('band_low').value=a;$('band_high').value=b;
  updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();drawSpectrum();
 }
