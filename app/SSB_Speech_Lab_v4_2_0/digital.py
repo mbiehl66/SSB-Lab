@@ -97,6 +97,8 @@ class CWDecoder:
         self._last_mark = None
         self._merge = False
         self._spaces = []
+        self._hint_unit = None
+        self._hint_until = 0.0
         self._sum = 0.0
         self._sumsq = 0.0
         self._cnt = 0
@@ -262,7 +264,7 @@ def find_cw_note(device=None, seconds=3.0, file_path=None):
     if x.size < sr:
         return None
     best = None
-    for tone in range(200, 1801, 10):
+    for tone in range(200, 3201, 10):
         sos = butter(4, [tone - 40, tone + 40], btype='bandpass', fs=sr, output='sos')
         e = np.abs(sosfilt(sos, x))
         k = max(1, int(0.003 * sr))
