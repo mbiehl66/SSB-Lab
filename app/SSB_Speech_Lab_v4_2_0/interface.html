@@ -1799,9 +1799,9 @@ async function setIfCarrier(){
   live.ifCarrier=Number(r.hz);live.ifManual=true;
   $('if-carrier').value=Math.round(r.hz);
   try{if(live.ifNode&&live.ctx&&live.ctx.state!=='closed')live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});}catch(e){}
-  box.hidden=true;
+  box.classList.add('gone');
  }catch(e){
-  box.hidden=false;
+  box.classList.remove('gone');
   let err=box.querySelector('.if-error');
   if(!err){err=document.createElement('span');err.className='if-error';err.style.color='#ff9c9c';box.appendChild(err);}
   err.textContent=' '+e.message;
