@@ -550,7 +550,8 @@ class Handler(BaseHTTPRequestHandler):
                     with state.lock:
                         src=state.selected if state.selected and state.selected.exists() else None
                 best=digital.find_cw_note(obj.get('device'), float(obj.get('seconds',3)),
-                                           file_path=src if src is not None else None)
+                                           file_path=src if src is not None else None,
+                                           lo=obj.get('lo'), hi=obj.get('hi'))
                 if not best:
                     raise ValueError('No keyed CW note found')
                 return self._respond_json(best)
@@ -574,7 +575,8 @@ class Handler(BaseHTTPRequestHandler):
                     if src is None:
                         raise ValueError('Load a file before decoding it')
                     DIGITAL.start_file(src, str(obj.get('mode','cw_builtin')),
-                                       float(obj.get('tone_hz',700)), float(obj.get('wpm',20)))
+                                       float(obj.get('tone_hz',700)), float(obj.get('wpm',20)),
+                                       obj.get('lo'), obj.get('hi'))
                     return self._respond_json({'started':True,'mode':DIGITAL.mode,'file':str(src)})
                 DIGITAL.start(obj.get('device'), str(obj.get('mode','cw')),
                               float(obj.get('tone_hz',700)), float(obj.get('wpm',20)))

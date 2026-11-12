@@ -1853,7 +1853,7 @@ function digitalWpmAuto(){digitalWpmManual=false;api('/api/digital/wpm','POST',{
 async function digitalTune(){
  $('digital-status').textContent='Scanning 200-3200 Hz for a keyed note…';
  try{
-  const r=await api('/api/digital/tune','POST',{seconds:10,file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null)});
+  const r=await api('/api/digital/tune','POST',{seconds:10,file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-tone').value=r.tone_hz;
   $('band_low').value=Math.max(80,r.tone_hz-50);
   $('band_high').value=Math.min(3800,r.tone_hz+50);
@@ -1914,7 +1914,7 @@ async function digitalStart(){
  if(digitalFeedStreamWanted()){await digitalFeedStart();return;}
  if(currentFileName&&!digitalToneManual)await digitalTune();
  try{
-  await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
+  await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+'…';
   $('digital-input').textContent='Input: '+(currentFileName?currentFileName+' (file)':(($('usb-monitor-device').selectedOptions[0]?.text)||'system default'));
   digitalCursor=0;digitalTextRaw='';renderDigitalText();

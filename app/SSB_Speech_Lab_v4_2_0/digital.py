@@ -248,7 +248,7 @@ class CWDecoder:
         return ''.join(self._text)
 
 
-def _scan_cw_note(x, sr=48000):
+def _scan_cw_note(x, sr=48000, lo=None, hi=None):
     """Best keyed-note tone in a 48 kHz float array, or None.
 
     Uses one STFT pass: per-tone band energy over time, then the same
@@ -257,6 +257,9 @@ def _scan_cw_note(x, sr=48000):
     x = np.asarray(x, dtype=np.float64)
     if x.size < sr:
         return None
+    hint_lo, hint_hi = lo, hi
+    if lo is None or hi is None or hi - lo < 100:
+        hint_lo = hint_hi = None
     freqs, _, Z = stft(x, fs=sr, nperseg=2048, noverlap=1536,
                        boundary=None, padded=False)
     power = np.abs(Z) ** 2
@@ -298,6 +301,8 @@ def _scan_cw_note(x, sr=48000):
             continue
         contrast = peak / max(floor, 1e-12)
         score = contrast * min(rate, 5)
+        if hint_lo is not None and hint_lo <= tone <= hint_hi:
+            score *= 2.0
         if best is None or score > best['score']:
             best = {'tone_hz': tone, 'score': float(score),
                     'transitions_per_s': round(rate, 2),
@@ -305,7 +310,7 @@ def _scan_cw_note(x, sr=48000):
     return best
 
 
-def find_cw_note(device=None, seconds=3.0, file_path=None):
+def find_cw_note(device=None, seconds=3.0, file_path=None, lo=None, hi=None):
     """Scan 200-3200 Hz for a narrowband keyed note. Returns a dict or None."""
     import sounddevice as sd
     sr = 48000
@@ -322,7 +327,7 @@ def find_cw_note(device=None, seconds=3.0, file_path=None):
         rec = sd.rec(int(seconds * sr), samplerate=sr, channels=1, dtype='float32', device=device)
         sd.wait()
         x = rec[:, 0]
-    return _scan_cw_note(np.asarray(x, dtype=np.float64)[: int(seconds * sr)], sr)
+    return _scan_cw_note(np.asarray(x, dtype=np.float64)[: int(seconds * sr)], sr, lo, hi)
 
 
 class PTT:
@@ -571,7 +576,7 @@ class DigitalSession:
                                          blocksize=2048, callback=cb)
             self.stream.start()
 
-    def start_file(self, path, mode='cw_builtin', tone_hz=700.0, wpm=20.0):
+    def start_file(self, path, mode='cw_builtin', tone_hz=700.0, wpm=20.0, lo=None, hi=None):
         import soundfile as sf
         from scipy.signal import resample_poly
         if mode not in ('cw', 'cw_builtin'):
@@ -607,7 +612,7 @@ class DigitalSession:
                     if self.stop_evt.is_set():
                         break
                     part = x[i:i + seg]
-                    note = _scan_cw_note(part) if part.size >= 48000 else None
+                    note = _scan_cw_note(part, lo=lo, hi=hi) if part.size >= 48000 else None
                     sim = (min([last_tone, float(tone_hz)]) /
                            (max([last_tone, float(tone_hz)]) + 1e-9))
                     tone = last_tone
