@@ -216,7 +216,7 @@ class Handler(BaseHTTPRequestHandler):
                     p=state.output_dir/name
                 return self._send_audio(p)
             if u.path=='/api/digital/status':
-                return self._respond_json({'tools':digital.tools(),
+                return self._respond_json({'tools':digital.tools(),'fldigi':digital.FLDIGI.status(),
                     'ptt':DIGITAL_PTT.status(),'tx':DIGITAL_TX.status(),
                     'session':{'status':DIGITAL.status,'mode':DIGITAL.mode,'device':DIGITAL.device,'error':DIGITAL.error},
                     'modes':[{'id':m,'label':digital.MODE_LABELS[m],'decoder':digital.decoder_for(m)} for m in digital.DIGITAL_MODES]})
@@ -539,7 +539,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._respond_json({'started':True})
             if u.path=='/api/digital/start':
                 obj=self._read_json()
-                DIGITAL.start(int(obj.get('device',0)), str(obj.get('mode','cw')),
+                DIGITAL.start(obj.get('device'), str(obj.get('mode','cw')),
                               float(obj.get('tone_hz',700)), float(obj.get('wpm',20)))
                 return self._respond_json({'started':True,'mode':DIGITAL.mode,'decoder':digital.decoder_for(DIGITAL.mode)})
             if u.path=='/api/digital/stop':

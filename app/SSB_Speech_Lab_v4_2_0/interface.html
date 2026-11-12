@@ -221,11 +221,16 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 .tx-indicator.active{border-color:#ff4d4d;background:#3a0f12;color:#fff;box-shadow:0 0 18px #ff2d2d99, inset 0 0 12px #ff2d2d55;animation:txpulse 1s ease-in-out infinite}
 .tx-indicator.active::before{background:#ff2d2d;box-shadow:0 0 10px #ff2d2d, 0 0 22px #ff2d2d}
 @keyframes txpulse{0%,100%{box-shadow:0 0 12px #ff2d2d66, inset 0 0 8px #ff2d2d44}50%{box-shadow:0 0 26px #ff2d2dcc, inset 0 0 16px #ff2d2d88}}
-body.digital-mode #workspace-top,body.digital-mode #signal-path,body.digital-mode #stage-panels{display:none}
+body.digital-mode #signal-path,body.digital-mode #stage-panels{display:none}
+body.digital-mode #core-controls > .panel:first-child{display:none}
 body.digital-mode #digital-panel{display:block}
+body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional-quick .control-inline{display:none}
+.mode-switch{display:inline-flex;border:1px solid #476476;border-radius:10px;overflow:hidden;background:#152b37}
+.mode-switch button{border:0;border-radius:0;background:transparent;padding:8px 14px;font-weight:650;font-size:12px;color:#bfe3ee}
+.mode-switch button.active{background:#205c70;color:#fff}
 </style></head><body>
 <main>
-<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.3.01<br>shared receiver filters → selectable enhancement → output</div><button type="button" id="digital-toggle" onclick="toggleDigital()" title="Switch between SSB speech and digital modes">Digital</button><div class="tag" id="health">● Ready</div></header>
+<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.3.01<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="tag" id="health">● Ready</div></header>
 <div class="layout"><div class="stack">
 <section class="panel hero source-compact"><div class="rowjust input-title-row"><h2><span class="sectionnum">1</span>Inputs</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
 <div class="source-row"><fieldset class="source-options"><legend>Select source</legend>
@@ -295,10 +300,11 @@ body.digital-mode #digital-panel{display:block}
 <div class="stack"><section class="panel" id="front-end-control"><div class="rowjust"><h2><span class="sectionnum">2</span>Receiver filters</h2><span class="tag">Always in signal path</span></div>
 <div class="control-area"><section class="controlgroup" id="bandpass-group" aria-labelledby="group-00">
 <div class="grouphead"><span class="groupnum">00</span><div class="grouptext"><h3 id="group-00">Shared input/output speech bandpass</h3></div><label class="stage-toggle"><input type="checkbox" id="enable_bandpass" checked onchange="toggleStage(this)"><span>On</span></label></div>
-<div class="buttonrow compact band-presets" aria-label="Upper cutoff frequency presets"><button type="button" onclick="setBandPreset(2.0)">2.0 kHz</button><button type="button" onclick="setBandPreset(2.4)">2.4 kHz</button><button type="button" onclick="setBandPreset(2.7)">2.7 kHz</button><button type="button" onclick="setBandPreset(3.0)">3.0 kHz</button></div>
+<div class="buttonrow compact band-presets" id="band-presets-ssb" aria-label="SSB bandwidth presets"><button type="button" onclick="setBandPreset(2.0)">2.0 kHz</button><button type="button" onclick="setBandPreset(2.4)">2.4 kHz</button><button type="button" onclick="setBandPreset(2.7)">2.7 kHz</button><button type="button" onclick="setBandPreset(3.0)">3.0 kHz</button></div>
+<div class="buttonrow compact band-presets hidden" id="band-presets-digital" aria-label="Digital bandwidth presets"><button type="button" onclick="setDigitalBand(100)">100 Hz</button><button type="button" onclick="setDigitalBand(500)">500 Hz</button><button type="button" onclick="setDigitalBand(1000)">1 kHz</button><button type="button" onclick="setDigitalBand(3000)">3 kHz</button></div>
 
-<div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><input type="range" id="band_low" min="80" max="1800" step="10" value="250" oninput="changeBand(this)"></div>
-<div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><input type="range" id="band_high" min="1200" max="3800" step="10" value="3000" oninput="changeBand(this)"></div></div>
+<div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><input type="range" id="band_low" min="80" max="3600" step="10" value="250" oninput="changeBand(this)"></div>
+<div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><input type="range" id="band_high" min="100" max="3800" step="10" value="3000" oninput="changeBand(this)"></div></div>
 <div class="control"><label id="selectivity-label"><strong>Bandpass selectivity</strong></label>
 <div class="selectivity-buttons" role="group" aria-labelledby="selectivity-label">
 <button type="button" data-order="4" onclick="selectBandOrder(4)">Standard</button>
@@ -397,7 +403,6 @@ body.digital-mode #digital-panel{display:block}
 <div class="control control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="20" min="5" max="45" step="1"></div>
 <div class="control control-inline"><label for="digital-tone"><strong>CW tone</strong></label><input type="number" id="digital-tone" value="700" min="300" max="1200" step="25"></div>
 </div>
-<div class="control"><label for="digital-device"><strong>Radio input device</strong></label><select id="digital-device"></select></div>
 <div class="rowjust" style="margin-top:10px">
 <button id="digital-start" class="primary" onclick="digitalStart()">Start decode</button>
 <button id="digital-stop" class="warn" onclick="digitalStop()" disabled>Stop</button>
@@ -527,9 +532,10 @@ function drawSpectrum(){
 }
 function changeBand(el){
  const lo=$('band_low'),hi=$('band_high');
- if(Number(hi.value)-Number(lo.value)<400){
-  if(el===lo)hi.value=Math.min(3800,Number(lo.value)+400);
-  else lo.value=Math.max(80,Number(hi.value)-400);
+ const minW=document.body.classList.contains('digital-mode')?50:400;
+ if(Number(hi.value)-Number(lo.value)<minW){
+  if(el===lo)hi.value=Math.min(3800,Number(lo.value)+minW);
+  else lo.value=Math.max(80,Number(hi.value)-minW);
  }
  updateControl(lo);updateControl(hi);
  document.querySelectorAll('.band-presets button').forEach(b=>b.classList.remove('primary'));
@@ -1802,31 +1808,43 @@ function liveScan(){
 
 refreshProcessingPanels();
 setBandPreset(3.0);
-let digitalActive=false,digitalCursor=0,digitalPoll=null;
-async function toggleDigital(){
- digitalActive=!digitalActive;
- document.body.classList.toggle('digital-mode',digitalActive);
- $('digital-toggle').classList.toggle('primary',digitalActive);
- $('digital-panel').hidden=!digitalActive;
- if(digitalActive){
+let appMode='ssb',digitalCursor=0,digitalPoll=null;
+async function setAppMode(mode){
+ if(mode===appMode)return;
+ appMode=mode;const digital=mode==='digital';
+ document.body.classList.toggle('digital-mode',digital);
+ $('mode-ssb').classList.toggle('active',!digital);
+ $('mode-digital').classList.toggle('active',digital);
+ $('digital-panel').hidden=!digital;
+ $('band-presets-ssb').classList.toggle('hidden',digital);
+ $('band-presets-digital').classList.toggle('hidden',!digital);
+ if(digital){
   if(live.playing)liveStop();
-  try{await digitalLoad();await digitalDevices();}catch(e){$('digital-status').textContent='Digital setup failed: '+e.message;}
+  try{await digitalLoad();}catch(e){$('digital-status').textContent='Digital setup failed: '+e.message;}
   if(!digitalPoll)digitalPoll=setInterval(digitalPollText,400);
- }else{await digitalStop();if(digitalPoll){clearInterval(digitalPoll);digitalPoll=null;}}
+ }else{
+  await digitalStop();
+  if(digitalPoll){clearInterval(digitalPoll);digitalPoll=null;}
+ }
+}
+function setDigitalBand(w){
+ const tone=Number($('digital-tone')?.value)||700;
+ let a,b;
+ if(w<=1000){a=Math.round(tone-w/2);b=Math.round(tone+w/2);}
+ else {a=100;b=3100;}
+ a=Math.max(80,Math.min(3600,a));b=Math.max(a+50,Math.min(3800,b));
+ $('band_low').value=a;$('band_high').value=b;
+ updateControl($('band_low'));updateControl($('band_high'));drawSpectrum();
 }
 async function digitalLoad(){
  const s=await api('/api/digital/status');
  $('digital-mode').innerHTML=s.modes.map(m=>`<option value="${m.id}">${m.label} — ${m.decoder}</option>`).join('');
- $('digital-tools').textContent='fldigi '+(s.tools.fldigi?'installed':'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'not reachable');
+ $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running':'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
  digitalTxState(s.tx);
-}
-async function digitalDevices(){
- const d=await api('/api/devices');
- $('digital-device').innerHTML=d.devices.map(x=>`<option value="${x.id}">${x.name} · ${x.rate} Hz</option>`).join('');
 }
 async function digitalStart(){
  try{
-  await api('/api/digital/start','POST',{device:Number($('digital-device').value)||0,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
+  await api('/api/digital/start','POST',{device:null,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
   $('digital-start').disabled=true;$('digital-stop').disabled=false;
   $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+'…';
   digitalCursor=0;$('digital-text').textContent='';
@@ -1866,5 +1884,5 @@ async function digitalLog(){
   $('digital-status').textContent='Logged '+call+' to RumLogNG.';
  }catch(e){$('digital-status').textContent='Log failed: '+e.message;}
 }
-document.addEventListener('keydown',e=>{if(digitalActive&&e.key==='Escape')digitalAbort();});
+document.addEventListener('keydown',e=>{if(appMode==='digital'&&e.key==='Escape')digitalAbort();});
 </script></body></html>

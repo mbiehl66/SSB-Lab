@@ -152,6 +152,13 @@ class CWDecoder:
                 self._peak = v
             else:
                 self._peak = max(v, self._peak * 0.99995)
+            # Squelch: no keying on room noise or a silent input.
+            if self._peak < 2e-3 or self._peak < 4.0 * self._floor:
+                self._run = 0
+                self._on = False
+                self._last_mark = None
+                self._letters = []
+                continue
             span = max(1e-9, self._peak - self._floor)
             thr = self._floor + 0.35 * span
             on = v > thr * 1.15 if not self._on else v > thr * 0.85
@@ -236,12 +243,44 @@ class PTT:
             return False
 
 
+APP_PATHS = {
+    'fldigi': ['fldigi', '/Applications/Media/fldigi-4.2.06.app/Contents/MacOS/fldigi',
+               '/Applications/fldigi.app/Contents/MacOS/fldigi'],
+    'flrig': ['flrig', '/Applications/Media/flrig-2.0.05.app/Contents/MacOS/flrig',
+              '/Applications/flrig.app/Contents/MacOS/flrig'],
+    'multimon-ng': ['multimon-ng', '/opt/homebrew/bin/multimon-ng'],
+    'js8call': ['js8call', '/Applications/JS8Call.app/Contents/MacOS/js8call'],
+}
+
+
+def find_tool(name):
+    from shutil import which
+    for cand in APP_PATHS.get(name, [name]):
+        if '/' in cand:
+            if Path(cand).is_file():
+                return cand
+        else:
+            p = which(cand)
+            if p:
+                return p
+    return None
+
+
 def tools():
-    def has(binary):
-        from shutil import which
-        return which(binary) is not None
-    return {'fldigi': has('fldigi'), 'multimon_ng': has('multimon-ng'),
-            'js8call': has('js8call'), 'flrig': has('flrig')}
+    return {k.replace('-', '_'): find_tool(k) is not None for k in APP_PATHS}
+
+
+def preferred_input():
+    """The radio's USB audio input, matching the SSB live path."""
+    import re
+    import sounddevice as sd
+    try:
+        for i, d in enumerate(sd.query_devices()):
+            if d['max_input_channels'] > 0 and re.search(r'USB Audio CODEC|IC-7300|USB PnP', d['name'], re.I):
+                return i
+    except Exception:
+        pass
+    return None
 
 
 def decoder_for(mode):
@@ -255,6 +294,39 @@ def decoder_for(mode):
     if mode == 'js8call':
         return 'JS8Call' if t['js8call'] else 'not installed (JS8Call)'
     return 'unknown'
+
+
+
+class FldigiAdapter:
+    """Read decoded text from a running fldigi over its XML-RPC interface."""
+
+    def __init__(self, host='127.0.0.1', port=7362):
+        self.url = f'http://{host}:{int(port)}/RPC2'
+        self.last_error = ''
+
+    def _client(self):
+        return xmlrpc.client.ServerProxy(self.url, allow_none=True)
+
+    def status(self):
+        try:
+            v = self._client().fldigi.main.get_version()
+            return {'available': True, 'version': str(v), 'url': self.url}
+        except Exception as e:
+            self.last_error = str(e)
+            return {'available': False, 'error': str(e), 'url': self.url}
+
+    def set_mode(self, name):
+        self._client().fldigi.modem.set_by_name(str(name))
+
+    def read(self):
+        try:
+            return str(self._client().fldigi.text.get_rx_data() or '')
+        except Exception as e:
+            self.last_error = str(e)
+            return ''
+
+
+FLDIGI = FldigiAdapter()
 
 
 class DigitalSession:
@@ -273,23 +345,52 @@ class DigitalSession:
         self.seq = 0
         self.status = 'stopped'
         self.error = ''
+        self._poll_thread = None
+        self._adapter = None
 
     def start(self, device_id, mode='cw', tone_hz=700, wpm=20):
         import sounddevice as sd
+        if device_id in (None, '', -1):
+            device_id = preferred_input()
         with self.lock:
             if self.stream is not None:
                 raise RuntimeError('Digital decode is already running')
             self.mode = mode
-            self.device = int(device_id)
+            self.device = device_id
             self.error = ''
             self.entries = []
             self.seq = 0
             if mode == 'cw':
                 self.decoder = CWDecoder(self.sample_rate, tone_hz, wpm)
             else:
+                if mode == 'js8call':
+                    raise RuntimeError('JS8Call integration is not implemented yet')
+                if find_tool('fldigi') is None:
+                    raise RuntimeError('fldigi is not installed')
+                adapter = FldigiAdapter()
+                st = adapter.status()
+                if not st.get('available'):
+                    raise RuntimeError('fldigi is installed but not running; start it and enable XML-RPC')
+                adapter.set_mode({'rtty': 'RTTY', 'psk31': 'PSK31', 'psk63': 'PSK63', 'olivia': 'Olivia'}.get(mode, mode))
+                self._adapter = adapter
                 self.decoder = None
-                if 'not installed' in decoder_for(mode):
-                    raise RuntimeError(f'{MODE_LABELS[mode]} decoder is not installed: {decoder_for(mode)}')
+                self.stop_evt.clear()
+                self.status = 'running'
+
+                def poll():
+                    while not self.stop_evt.is_set():
+                        text = adapter.read()
+                        if text:
+                            with self.lock:
+                                self.seq += 1
+                                self.entries.append({'seq': self.seq, 'text': text})
+                                if len(self.entries) > 2000:
+                                    del self.entries[:500]
+                        self.stop_evt.wait(0.2)
+
+                self._poll_thread = threading.Thread(target=poll, daemon=True)
+                self._poll_thread.start()
+                return
             sd.check_input_settings(device=self.device, channels=1,
                                     samplerate=self.sample_rate, dtype='float32')
             self.stop_evt.clear()
@@ -312,6 +413,11 @@ class DigitalSession:
             self.stream.start()
 
     def stop(self):
+        self.stop_evt.set()
+        if self._poll_thread is not None:
+            self._poll_thread.join(timeout=1.0)
+            self._poll_thread = None
+        self._adapter = None
         with self.lock:
             if self.stream is not None:
                 self.stop_evt.set()
