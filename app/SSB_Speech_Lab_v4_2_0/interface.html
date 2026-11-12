@@ -1398,6 +1398,10 @@ async function livePrepareAudio(){
  live.outputNode.connect(live.procAnalyser);
  // Tap the worklet output without playing it twice. This does not buffer audio.
  live.procAnalyser.connect(live.silent);
+ live.bandHP=live.ctx.createBiquadFilter();live.bandHP.type='highpass';live.bandHP.Q.value=0.7071;
+ live.bandLP=live.ctx.createBiquadFilter();live.bandLP.type='lowpass';live.bandLP.Q.value=0.7071;
+ live.bandAnalyser=live.ctx.createAnalyser();live.bandAnalyser.fftSize=2048;
+ live.procAnalyser.connect(live.bandHP);live.bandHP.connect(live.bandLP);live.bandLP.connect(live.bandAnalyser);live.bandAnalyser.connect(live.silent);
  sendLiveSettings();
 }
 async function liveEnsure(){
@@ -1541,7 +1545,6 @@ let usbManualDevice = false;
 function usbManualChoice(){usbManualDevice=!!$('usb-monitor-device').value;const el=$('usb-monitor-device');$('usb-auto-label').textContent=(usbManualDevice?'Manual input: ':'Auto input: ')+(el.selectedOptions[0]?.text||'system default');if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(el.selectedOptions[0]?.text));}
 async function usbAutomaticChoice(){usbManualDevice=false;$('usb-monitor-device').value='';await usbDevices();}
 function preferredRadio(items){return items.find(d=>/\bUSB Audio CODEC\b/i.test(d.label)) || items.find(d=>/IC[- ]?7300/i.test(d.label)) || items.find(d=>/USB PnP/i.test(d.label));}
-let usbDevicesAt=0;
 async function usbDevices(force=false){
  const el=$('usb-monitor-device');
  if(!navigator.mediaDevices?.enumerateDevices){el.innerHTML='<option value="">Browser audio capture unavailable</option>';return;}
@@ -1905,11 +1908,14 @@ function liveScan(){
   const out=new Float32Array(live.procAnalyser.frequencyBinCount);
   live.procAnalyser.getFloatFrequencyData(out);
   liveProcessedSpectrum=Array.from({length:401},(_,i)=>out[Math.min(out.length-1,Math.round((i*10)/fftHz))]);
-  const binHz=live.ctx.sampleRate/2/out.length;
-  const lo=Math.max(0,Math.round(Number($('band_low').value)/binHz));
-  const hi=Math.min(out.length-1,Math.round(Number($('band_high').value)/binHz));
-  let p=0;for(let i=lo;i<=hi;i++)p+=Math.pow(10,out[i]/10);
-  live.passbandSpeakerDb=Number.isFinite(p)&&p>0?10*Math.log10(p):null;
+  if(live.bandAnalyser){
+   live.bandHP.frequency.value=Number($('band_low').value);
+   live.bandLP.frequency.value=Number($('band_high').value);
+   const b=new Float32Array(live.bandAnalyser.fftSize);
+   live.bandAnalyser.getFloatTimeDomainData(b);
+   let s=0;for(let i=0;i<b.length;i++)s+=b[i]*b[i];
+   live.passbandSpeakerDb=10*Math.log10(s/b.length+1e-20);
+  }
  }
  $('spectrum-kind').textContent='Live · radio AF vs speaker feed · '+$('live-engine').selectedOptions[0].text;
  if($('solar_comb').checked && !$('notch_manual').checked){
@@ -1977,6 +1983,6 @@ setBandPreset(3.0);
 loadIfCarrier();
 pollRig();setInterval(pollRig,1500);
 updateIfSideband();
-let appMode='ssb',savedNotch=false,savedSolar=false,digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='',digitalModeTouched=false,digitalFeedStarted=false,digitalFeedAgc=0,digitalToneManual=false,digitalTunedFile='';
+let usbDevicesAt=0,appMode='ssb',savedNotch=false,savedSolar=false,digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='',digitalModeTouched=false,digitalFeedStarted=false,digitalFeedAgc=0,digitalToneManual=false,digitalTunedFile='';
 const CALL_RE=/\b[A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:\/[A-Z0-9]{1,3})?\b/g;
 </script></body></html>
