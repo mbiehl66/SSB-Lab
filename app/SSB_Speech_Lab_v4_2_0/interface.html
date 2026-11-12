@@ -218,6 +218,8 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 #digital-panel .digital-text{min-height:170px;max-height:330px;overflow:auto;background:#0e1720;border:1px solid #375266;border-radius:9px;padding:10px;font:13px/1.5 ui-monospace,monospace;color:#dff3fa;white-space:pre-wrap;margin:10px 0}
 #digital-tx-text{width:100%;min-height:110px;resize:vertical;font:inherit;line-height:1.5;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
 #digital-tx-text:focus{outline:2px solid var(--accent);outline-offset:1px}
+.call{background:#1f4a2e;color:#b8ffcf;border-radius:3px;padding:0 2px;font-weight:600}
+.tx-line{color:#8fd0ff}
 .tx-indicator{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9px;border:1px solid #6a2b2b;background:#261417;color:#ff9a9a;font-weight:700;font-size:12px;letter-spacing:.08em}
 .tx-indicator::before{content:"";width:9px;height:9px;border-radius:50%;background:#5a1f1f}
 .tx-indicator.active{border-color:#ff4d4d;background:#3a0f12;color:#fff;box-shadow:0 0 18px #ff2d2d99, inset 0 0 12px #ff2d2d55;animation:txpulse 1s ease-in-out infinite}
@@ -1811,15 +1813,21 @@ function liveScan(){
 
 refreshProcessingPanels();
 setBandPreset(3.0);
-let appMode='ssb',digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false;
+let appMode='ssb',digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='';
+const CALL_RE=/\b[A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:\/[A-Z0-9]{1,3})?\b/g;
+function renderDigitalText(){
+ const safe=digitalTextRaw.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ const html=safe.replace(CALL_RE,m=>'<mark class="call">'+m+'</mark>');
+ const el=$('digital-text');if(!el)return;el.innerHTML=html;el.scrollTop=el.scrollHeight;
+}
 function digitalWpmAuto(){digitalWpmManual=false;}
 async function digitalTune(){
  $('digital-status').textContent='Scanning 200-1800 Hz for a keyed note…';
  try{
   const r=await api('/api/digital/tune','POST',{seconds:3});
   $('digital-tone').value=r.tone_hz;
-  $('band_low').value=Math.max(80,r.tone_hz-250);
-  $('band_high').value=Math.min(3800,r.tone_hz+250);
+  $('band_low').value=Math.max(80,r.tone_hz-50);
+  $('band_high').value=Math.min(3800,r.tone_hz+50);
   updateControl($('band_low'));updateControl($('band_high'));drawSpectrum();
   $('digital-status').textContent='CW note '+r.tone_hz+' Hz · '+r.median_mark_ms+' ms marks · contrast '+r.contrast+':1';
  }catch(e){$('digital-status').textContent='Tune failed: '+e.message;}
@@ -1871,7 +1879,7 @@ async function digitalStart(){
   await api('/api/digital/start','POST',{device:null,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
   $('digital-start').disabled=true;$('digital-stop').disabled=false;
   $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+'…';
-  digitalCursor=0;$('digital-text').textContent='';
+  digitalCursor=0;digitalTextRaw='';renderDigitalText();
  }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
 }
 async function digitalStop(){
@@ -1881,7 +1889,7 @@ async function digitalStop(){
 async function digitalPollText(){
  try{
   const r=await api('/api/digital/text?since='+digitalCursor);
-  if(r.entries.length){$('digital-text').textContent+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;$('digital-text').scrollTop=$('digital-text').scrollHeight;}
+  if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   const s=await api('/api/digital/status');
   digitalTxState(s.tx);
   if(s.ptt&&s.ptt.vfo_hz&&!digitalFreqManual)$('digital-freq').value=(s.ptt.vfo_hz/1e6).toFixed(3);
@@ -1901,8 +1909,8 @@ async function digitalSend(){
  const text=$('digital-tx-text').value.trim();if(!text)return;
  try{
   await api('/api/digital/tx','POST',{text,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),tone_hz:Number($('digital-tone').value),ptt:$('digital-ptt').checked});
-  $('digital-text').textContent+='\nTX ▸ '+text+'\n';
-  $('digital-text').scrollTop=$('digital-text').scrollHeight;
+  digitalTextRaw+='\nTX ▸ '+text+'\n';
+  renderDigitalText();
   $('digital-tx-text').value='';
   $('digital-status').textContent='Transmitting…';
  }catch(e){$('digital-status').textContent='TX failed: '+e.message;}
