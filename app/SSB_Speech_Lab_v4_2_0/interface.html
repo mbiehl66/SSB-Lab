@@ -837,7 +837,7 @@ function showLiveMeters(m,neural=false){
  const inputDb=neural?m.rms_demod_db:(live.frontMeter?.rms_demod_db??m.rms_demod_db);
  const speakerDb=live.outputMeter?.rms_speaker_db;
  if(live.matchGain&&Number.isFinite(inputDb)&&Number.isFinite(speakerDb)){
-  const target=Math.max(0.5,Math.min(4,Math.pow(10,(inputDb-speakerDb)/20)));
+  const target=Math.max(0.5,Math.min(8,Math.pow(10,(inputDb-speakerDb)/20)));
   live.matchGain.gain.value+=(target-live.matchGain.gain.value)*0.05;
  }
  $('rms-demod').textContent=display(inputDb);
