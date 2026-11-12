@@ -835,7 +835,7 @@ function setLevelBar(id,db){
 function showLiveMeters(m,neural=false){
  const display=v=>Number.isFinite(v)?Number(v).toFixed(1)+' dBFS':'—';
  const inputDb=neural?m.rms_demod_db:(live.frontMeter?.rms_demod_db??m.rms_demod_db);
- const speakerDb=live.outputMeter?.rms_speaker_db;
+ const speakerDb=Number.isFinite(live.passbandSpeakerDb)?live.passbandSpeakerDb:live.outputMeter?.rms_speaker_db;
  if(live.matchGain&&Number.isFinite(inputDb)&&Number.isFinite(speakerDb)){
   const target=Math.max(0.5,Math.min(8,Math.pow(10,(inputDb-speakerDb)/20)));
   live.matchGain.gain.value+=(target-live.matchGain.gain.value)*0.05;
@@ -1905,6 +1905,11 @@ function liveScan(){
   const out=new Float32Array(live.procAnalyser.frequencyBinCount);
   live.procAnalyser.getFloatFrequencyData(out);
   liveProcessedSpectrum=Array.from({length:401},(_,i)=>out[Math.min(out.length-1,Math.round((i*10)/fftHz))]);
+  const binHz=live.ctx.sampleRate/2/out.length;
+  const lo=Math.max(0,Math.round(Number($('band_low').value)/binHz));
+  const hi=Math.min(out.length-1,Math.round(Number($('band_high').value)/binHz));
+  let p=0;for(let i=lo;i<=hi;i++)p+=Math.pow(10,out[i]/10);
+  live.passbandSpeakerDb=Number.isFinite(p)&&p>0?10*Math.log10(p):null;
  }
  $('spectrum-kind').textContent='Live · radio AF vs speaker feed · '+$('live-engine').selectedOptions[0].text;
  if($('solar_comb').checked && !$('notch_manual').checked){
