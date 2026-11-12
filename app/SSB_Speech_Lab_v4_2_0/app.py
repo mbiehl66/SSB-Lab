@@ -110,6 +110,11 @@ class Handler(BaseHTTPRequestHandler):
         if size > 1_000_000 or size < 0:
             raise ValueError('Invalid request size')
         return json.loads(self.rfile.read(size).decode('utf-8'))
+    def _read_body(self):
+        size=int(self.headers.get('Content-Length','0'))
+        if size < 0 or size > 8_000_000:
+            raise ValueError('Invalid request size')
+        return self.rfile.read(size)
     def _check_origin(self):
         origin=self.headers.get('Origin')
         if origin and origin not in (f'http://127.0.0.1:{self.server.server_port}',
@@ -549,6 +554,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._respond_json({'ok':True})
             if u.path=='/api/digital/start':
                 obj=self._read_json()
+                if obj.get('stream'):
+                    DIGITAL.start_stream(str(obj.get('mode','cw_builtin')),
+                                         float(obj.get('tone_hz',700)), float(obj.get('wpm',20)))
+                    return self._respond_json({'started':True,'stream':True,'mode':DIGITAL.mode})
                 fname=str(obj.get('file') or '')
                 if fname:
                     with state.lock:
@@ -566,6 +575,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._respond_json({'started':True,'mode':DIGITAL.mode,'decoder':digital.decoder_for(DIGITAL.mode)})
             if u.path=='/api/digital/stop':
                 DIGITAL.stop(); return self._respond_json({'stopped':True})
+            if u.path=='/api/digital/feed':
+                raw=self._read_body()
+                DIGITAL.feed(np.frombuffer(raw, dtype='<f4').copy())
+                return self._respond_json({'fed':len(raw)//4})
             if u.path=='/api/digital/tx':
                 obj=self._read_json()
                 DIGITAL_TX.send(str(obj.get('text','')), str(obj.get('mode','cw')),

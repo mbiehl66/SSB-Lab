@@ -156,9 +156,13 @@ class CWDecoder:
         if len(self._marks) > 30:
             self._marks.pop(0)
         self._letters.append('.' if dur < 2.0 * self._unit else '-')
-        recent = [sp for sp in self._spaces[-20:] if sp >= 15]
+        recent = [sp for sp in self._spaces[-30:] if 2.0 * self._unit <= sp <= 4.5 * self._unit]
         if len(recent) >= 3:
-            cand = float(np.percentile(recent, 30))
+            cand = float(np.median(recent)) / 3.0
+            self._unit = float(np.clip(self._unit + 0.3 * (cand - self._unit), 20, 240))
+        words = [sp for sp in self._spaces[-30:] if 6.0 * self._unit <= sp <= 9.0 * self._unit]
+        if len(words) >= 2:
+            cand = float(np.median(words)) / 7.0
             self._unit = float(np.clip(self._unit + 0.2 * (cand - self._unit), 20, 240))
         if self._hint_unit is not None and time.monotonic() < self._hint_until:
             self._unit = float(np.clip(self._unit, self._hint_unit * 0.7, self._hint_unit * 1.4))
@@ -451,6 +455,8 @@ class DigitalSession:
         self.error = ''
         self.wpm = 0.0
         self._poll_thread = None
+        self._feed_thread = None
+        self._feed_q = None
         self._adapter = None
 
     def start(self, device_id, mode='cw', tone_hz=700, wpm=20):
@@ -458,7 +464,7 @@ class DigitalSession:
         if device_id in (None, '', -1):
             device_id = preferred_input()
         with self.lock:
-            if self.stream is not None:
+            if self.stream is not None or self._feed_thread is not None:
                 raise RuntimeError('Digital decode is already running')
             self.mode = mode
             self.device = device_id
@@ -599,11 +605,64 @@ class DigitalSession:
         self._poll_thread = threading.Thread(target=worker, daemon=True)
         self._poll_thread.start()
 
+    def start_stream(self, mode='cw_builtin', tone_hz=700.0, wpm=20.0):
+        """Decode a stream fed with feed(); used for test files and captures."""
+        with self.lock:
+            if self.stream is not None or self._feed_thread is not None:
+                raise RuntimeError('Digital decode is already running')
+            if mode not in ('cw', 'cw_builtin'):
+                raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} stream decode is not implemented yet')
+            self.mode = mode
+            self.device = 'stream'
+            self.error = ''
+            self.entries = []
+            self.seq = 0
+            self.status = 'running'
+            self.stop_evt.clear()
+            self.decoder = CWDecoder(48000, tone_hz, wpm)
+            self._feed_q = queue.Queue(maxsize=128)
+
+            def worker():
+                while not self.stop_evt.is_set():
+                    try:
+                        block = self._feed_q.get(timeout=0.2)
+                    except queue.Empty:
+                        continue
+                    if self.stop_evt.is_set():
+                        break
+                    text = self.decoder.process(block)
+                    self.wpm = self.decoder.wpm
+                    if text:
+                        with self.lock:
+                            self.seq += 1
+                            self.entries.append({'seq': self.seq, 'text': text})
+                            if len(self.entries) > 2000:
+                                del self.entries[:500]
+                with self.lock:
+                    self.status = 'stopped'
+
+            self._feed_thread = threading.Thread(target=worker, daemon=True)
+            self._feed_thread.start()
+
+    def feed(self, block):
+        with self.lock:
+            q = self._feed_q
+        if q is None:
+            raise RuntimeError('Digital stream feed is not running')
+        try:
+            q.put_nowait(np.asarray(block, dtype=np.float32))
+        except queue.Full:
+            pass
+
     def stop(self):
         self.stop_evt.set()
         if self._poll_thread is not None:
             self._poll_thread.join(timeout=1.0)
             self._poll_thread = None
+        if self._feed_thread is not None:
+            self._feed_thread.join(timeout=1.0)
+            self._feed_thread = None
+            self._feed_q = None
         self._adapter = None
         with self.lock:
             if self.stream is not None:

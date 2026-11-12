@@ -738,6 +738,7 @@ async function upload(){
    live.fileDuration=Number(r.duration)||0;live.pendingSeekRatio=0;$('live-seek').disabled=!live.fileDuration;$('live-seek').value=0;$('live-clock').textContent='00:00 / '+fmtTime(live.fileDuration);$('file-position-row').hidden=false;
    $('message').classList.add('hidden'); // Source name is already displayed above.
    updateSpectrum();
+   if(appMode==='digital')await digitalReset();
  }catch(e){msg('Import failed: '+e.message,true);}
  finally{$('source').disabled=false;}
 }
@@ -1268,6 +1269,7 @@ function closeNeuralStream(){
  live.neuralStream=null;live.neuralNode=null;
 }
 function liveStop(){
+ if(appMode==='digital')digitalFeedStop();
  stopVad();closeNeuralStream();
  if(live.source){live.requestedStop=true;try{live.source.stop();}catch(e){}try{live.source.disconnect();}catch(e){}live.source=null;}
  if(live.usbSource){try{live.usbSource.disconnect();}catch(e){} live.usbSource=null;}
@@ -1317,8 +1319,15 @@ async function livePrepareAudio(){
  $('live-impulses').textContent='Blanked transients: '+(live.frontMeter?.impulses??0)+' · Spectral attenuation: '+(m.nr_attenuation_db||0).toFixed(1)+' dB · Gate attenuation: '+(m.gate_attenuation_db||0).toFixed(1)+' dB · VAD-protected bins: '+(m.vad_guided_bins||0);
  }};
  live.analyser=live.ctx.createAnalyser();live.analyser.fftSize=16384;live.analyser.smoothingTimeConstant=.78;
+ live.feedNode=live.ctx.createScriptProcessor(8192,1,1);
+ live.feedNode.onaudioprocess=e=>{
+  if(!digitalFeedStarted||appMode!=='digital')return;
+  const d=e.inputBuffer.getChannelData(0);
+  api('/api/digital/feed','POST',new Blob([new Float32Array(d).buffer])).catch(()=>{});
+ };
  live.silent=live.ctx.createGain();live.silent.gain.value=0;
  live.analyser.connect(live.silent).connect(live.ctx.destination);
+ live.feedNode.connect(live.silent);
  live.combAnalyser=live.ctx.createAnalyser();live.combAnalyser.fftSize=32768;live.combAnalyser.smoothingTimeConstant=.55;live.combAnalyser.connect(live.silent);
  live.procAnalyser=live.ctx.createAnalyser();
  live.procAnalyser.fftSize=16384;live.procAnalyser.smoothingTimeConstant=.78;
@@ -1600,7 +1609,7 @@ async function livePlay(){
   live.source=live.ctx.createBufferSource();live.source.buffer=live.buffer;
   if(live.neuralNode)live.source.connect(live.neuralNode);
   else {live.source.connect(live.frontNode);live.frontNode.connect(live.node);live.node.connect(live.outputNode);}
-  live.source.connect(live.analyser);live.source.connect(live.combAnalyser);
+  live.source.connect(live.analyser);live.source.connect(live.combAnalyser);live.source.connect(live.feedNode);
   live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;
   let source=live.source;
   source.onended=()=>{if(live.source!==source)return;
@@ -1612,6 +1621,7 @@ async function livePlay(){
   live.preserveSolarRestart=false;live.restartIfMode=null;
   if(live.neuralNode)live.neuralNode.port.postMessage({type:'activate'});
   live.source.start(0,live.position);
+  if(appMode==='digital')digitalFeedStart();
   live.timer=setInterval(liveUpdateClock,100);
   live.scanTimer=setInterval(liveScan,100);
   fadeLiveOutput(1,85);
@@ -1829,7 +1839,7 @@ function liveScan(){
 
 refreshProcessingPanels();
 setBandPreset(3.0);
-let appMode='ssb',savedNotch=false,savedSolar=false,digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='',digitalModeTouched=false;
+let appMode='ssb',savedNotch=false,savedSolar=false,digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='',digitalModeTouched=false,digitalFeedStarted=false;
 const CALL_RE=/\b[A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:\/[A-Z0-9]{1,3})?\b/g;
 function renderDigitalText(){
  const safe=digitalTextRaw.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -1875,7 +1885,7 @@ async function setAppMode(mode){
   try{await digitalLoad();}catch(e){$('digital-status').textContent='Digital setup failed: '+e.message;}
   try{await usbDevices();}catch(e){}
   if(!digitalPoll)digitalPoll=setInterval(digitalPollText,400);
-  await digitalStart();
+  if(digitalFeedStreamWanted())await digitalFeedStart();else await digitalStart();
  }else{
   await digitalStop();
   if(digitalPoll){clearInterval(digitalPoll);digitalPoll=null;}
@@ -1900,6 +1910,7 @@ async function digitalLoad(){
  digitalTxState(s.tx);
 }
 async function digitalStart(){
+ if(digitalFeedStreamWanted()){await digitalFeedStart();return;}
  try{
   await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
   $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+'…';
@@ -1908,8 +1919,25 @@ async function digitalStart(){
  }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
 }
 async function digitalStop(){
+ digitalFeedStop();
  try{await api('/api/digital/stop','POST',{});}catch(e){}
  $('digital-status').textContent='Decode stopped.';
+}
+function digitalFeedStreamWanted(){
+ return appMode==='digital'&&live.playing&&live.sourceMode==='file'&&!!live.feedNode;
+}
+async function digitalFeedStart(){
+ if(digitalFeedStarted)return;
+ if(!digitalFeedStreamWanted())return;
+ try{
+  await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
+  digitalFeedStarted=true;digitalCursor=0;digitalTextRaw='';renderDigitalText();
+ }catch(e){$('digital-status').textContent='Feed start failed: '+e.message;}
+}
+function digitalFeedStop(){
+ if(!digitalFeedStarted)return;
+ digitalFeedStarted=false;
+ try{api('/api/digital/stop','POST',{}).catch(()=>{});}catch(e){}
 }
 async function digitalReset(){
  try{await api('/api/digital/stop','POST',{});}catch(e){}
