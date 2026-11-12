@@ -133,7 +133,7 @@ class CWDecoder:
     def _finalize_mark(self):
         dur = self._last_mark
         self._last_mark = None
-        if not dur:
+        if not dur or dur < 12:
             return
         # Classify with the current unit, then nudge the unit toward the
         # shortest recent mark (a dot) instead of the median of all marks.
@@ -141,8 +141,12 @@ class CWDecoder:
         self._marks.append(dur)
         if len(self._marks) > 20:
             self._marks.pop(0)
-        cand = min(self._marks[-10:] + self._spaces[-10:])
-        self._unit = float(np.clip(self._unit + 0.15 * (cand - self._unit), 20, 240))
+        # Intra-symbol gaps are one unit and are less distorted by the
+        # envelope filter than mark lengths.
+        recent = [sp for sp in self._spaces[-20:] if sp >= 15]
+        if len(recent) >= 3:
+            cand = float(np.percentile(recent, 30))
+            self._unit = float(np.clip(self._unit + 0.2 * (cand - self._unit), 20, 240))
 
     def process(self, block):
         out = []
@@ -244,6 +248,10 @@ class PTT:
         try:
             info = self._client().rig.get_info()
             result = {'available': True, 'host': self.url, 'info': str(info)}
+            try:
+                result['vfo_hz'] = float(self._client().rig.get_vfo())
+            except Exception:
+                pass
         except Exception as e:
             self._proxy = None
             self.last_error = str(e)

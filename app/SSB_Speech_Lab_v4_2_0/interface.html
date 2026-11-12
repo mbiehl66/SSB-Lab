@@ -303,6 +303,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="grouphead"><span class="groupnum">00</span><div class="grouptext"><h3 id="group-00">Shared input/output speech bandpass</h3></div><label class="stage-toggle"><input type="checkbox" id="enable_bandpass" checked onchange="toggleStage(this)"><span>On</span></label></div>
 <div class="buttonrow compact band-presets" id="band-presets-ssb" aria-label="SSB bandwidth presets"><button type="button" onclick="setBandPreset(2.0)">2.0 kHz</button><button type="button" onclick="setBandPreset(2.4)">2.4 kHz</button><button type="button" onclick="setBandPreset(2.7)">2.7 kHz</button><button type="button" onclick="setBandPreset(3.0)">3.0 kHz</button></div>
 <div class="buttonrow compact band-presets hidden" id="band-presets-digital" aria-label="Digital bandwidth presets"><button type="button" onclick="setDigitalBand(100)">100 Hz</button><button type="button" onclick="setDigitalBand(500)">500 Hz</button><button type="button" onclick="setDigitalBand(1000)">1 kHz</button><button type="button" onclick="setDigitalBand(3000)">3 kHz</button></div>
+<div class="buttonrow compact band-presets" aria-label="Shift the bandpass"><button type="button" onclick="shiftBand(-100)">◀ 100 Hz</button><button type="button" onclick="shiftBand(-10)">◀ 10 Hz</button><button type="button" onclick="shiftBand(10)">10 Hz ▶</button><button type="button" onclick="shiftBand(100)">100 Hz ▶</button></div>
 
 <div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><input type="range" id="band_low" min="80" max="3600" step="10" value="250" oninput="changeBand(this)"></div>
 <div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><input type="range" id="band_high" min="100" max="3800" step="10" value="3000" oninput="changeBand(this)"></div></div>
@@ -420,7 +421,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="fine" id="digital-status">Idle.</div>
 <div class="rowjust" style="margin-top:10px;gap:8px;flex-wrap:wrap">
 <input id="digital-call" placeholder="Call" style="max-width:120px">
-<input id="digital-freq" placeholder="MHz" type="number" step="0.001" style="max-width:110px">
+<input id="digital-freq" placeholder="MHz" type="number" step="0.001" style="max-width:110px" oninput="digitalFreqManual=true">
 <input id="digital-rst" placeholder="RST" value="599" style="max-width:80px">
 <button onclick="digitalLog()">Log QSO to RumLogNG</button>
 </div>
@@ -1810,8 +1811,17 @@ function liveScan(){
 
 refreshProcessingPanels();
 setBandPreset(3.0);
-let appMode='ssb',digitalCursor=0,digitalPoll=null,digitalWpmManual=false;
+let appMode='ssb',digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false;
 function digitalWpmAuto(){digitalWpmManual=false;}
+function shiftBand(d){
+ const lo=$('band_low'),hi=$('band_high');
+ let a=Number(lo.value)+d,b=Number(hi.value)+d;
+ if(a<80){b+=80-a;a=80;}
+ if(b>3800){a-=b-3800;b=3800;}
+ lo.value=Math.max(80,Math.round(a));hi.value=Math.min(3800,Math.round(b));
+ updateControl(lo);updateControl(hi);drawSpectrum();
+ if(appMode==='digital'&&$('digital-mode').value==='cw'&&(Number(hi.value)-Number(lo.value))<=1000)$('digital-tone').value=Math.round((Number(lo.value)+Number(hi.value))/2);
+}
 async function setAppMode(mode){
  if(mode===appMode)return;
  appMode=mode;const digital=mode==='digital';
@@ -1863,6 +1873,7 @@ async function digitalPollText(){
   if(r.entries.length){$('digital-text').textContent+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;$('digital-text').scrollTop=$('digital-text').scrollHeight;}
   const s=await api('/api/digital/status');
   digitalTxState(s.tx);
+  if(s.ptt&&s.ptt.vfo_hz&&!digitalFreqManual)$('digital-freq').value=(s.ptt.vfo_hz/1e6).toFixed(3);
   if(s.session&&s.session.wpm>0){
    const w=Math.round(s.session.wpm);
    if(!digitalWpmManual)$('digital-wpm').value=w;
