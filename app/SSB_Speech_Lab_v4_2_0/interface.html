@@ -310,7 +310,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="control"><div class="control-top"><label for="band_shift"><strong>Band centre</strong></label><output id="band_shift_out">1625 Hz</output></div><input type="range" id="band_shift" min="130" max="3750" step="10" value="1625" oninput="bandCentreChanged(this.value)"></div>
 
 <div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><input type="range" id="band_low" min="80" max="3600" step="1" value="250" oninput="changeBand(this)"></div>
-<div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><input type="range" id="band_high" min="100" max="3800" step="10" value="3000" oninput="changeBand(this)"></div></div>
+<div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><input type="range" id="band_high" min="100" max="3800" step="1" value="3000" oninput="changeBand(this)"></div></div>
 <div class="control"><label id="selectivity-label"><strong>Bandpass selectivity</strong></label>
 <div class="selectivity-buttons" role="group" aria-labelledby="selectivity-label">
 <button type="button" data-order="4" onclick="selectBandOrder(4)">Standard</button>
