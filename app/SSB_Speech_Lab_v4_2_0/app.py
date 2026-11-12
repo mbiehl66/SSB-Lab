@@ -155,6 +155,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_text((ROOT/'front_end_worklet.js').read_bytes(), 'application/javascript; charset=utf-8')
             if u.path=='/if_demod_worklet.js':
                 return self._send_text((ROOT/'if_demod_worklet.js').read_bytes(), 'application/javascript; charset=utf-8')
+            if u.path=='/digital_ui.js':
+                return self._send_text((ROOT/'digital_ui.js').read_bytes(), 'application/javascript; charset=utf-8')
             if u.path=='/api/spectrum':
                 from scipy import signal as scipy_signal
                 import soundfile as sf
@@ -202,7 +204,7 @@ class Handler(BaseHTTPRequestHandler):
                   'neural_ready':any(v['installed'] for v in engines.values()),
                   'neural_mode':'live_streaming', 'python':sys.executable})
             if u.path=='/api/version':
-                names=('app.py','engine.py','interface.html','live_worklet.js','front_end_worklet.js','dsp.py','broadband_chain.py','speech_alc.py','level_restore.py','suppression_levels.py','neural_stream.py','neural_worklet.js','output_worklet.js','solar_comb.js','if_demod_worklet.js','if_auto.py','speech_vad.py')
+                names=('app.py','engine.py','interface.html','digital_ui.js','live_worklet.js','front_end_worklet.js','dsp.py','broadband_chain.py','speech_alc.py','level_restore.py','suppression_levels.py','neural_stream.py','neural_worklet.js','output_worklet.js','solar_comb.js','if_demod_worklet.js','if_auto.py','speech_vad.py')
                 hashes={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest()[:12]
                         for name in names if (ROOT/name).is_file()}
                 return self._respond_json({'version':'4.3.02','app_directory':str(ROOT),
