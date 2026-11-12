@@ -476,7 +476,10 @@ class Handler(BaseHTTPRequestHandler):
                 o=self._read_json()
                 with state.lock:
                     if state.busy:raise RuntimeError('Wait until processing completes')
-                device=int(o['device'])
+                dev=o.get('device')
+                if dev in (None,''):
+                    raise ValueError('No capture device selected. Scan devices and choose the radio input.')
+                device=int(dev)
                 filepath=CAPTURE_DIR/(datetime.now().strftime('LiveAudio_%Y-%m-%d_%H-%M-%S')+'.wav')
                 path=state.rec.start(device,filepath)
                 return self._respond_json({'file':path})

@@ -743,7 +743,13 @@ async function upload(){
  finally{$('source').disabled=false;}
 }
 async function devices(){try{let d=await api('/api/devices');$('device').innerHTML='';for(let dev of d.devices){let o=new Option(dev.name+' · '+dev.rate+' Hz',String(dev.id));$('device').add(o);}let target=d.devices.find(x=>/USB Audio CODEC|IC-7300|USB PnP/i.test(x.name));if(target)$('device').value=String(target.id);if(!d.devices.length)msg('No audio input devices found.',true);}catch(e){msg('Audio-device scan failed: '+e.message,true)}}
-async function recordStart(){try{let r=await api('/api/record/start','POST',{device:Number($('device').value)});msg('Recording to '+r.file);}catch(e){msg(e.message,true)}}
+async function recordStart(){
+ try{
+  let dev=$('device').value;if(!/^\d+$/.test(dev)){await devices();dev=$('device').value;}
+  if(!/^\d+$/.test(dev))throw Error('No capture device selected. Scan devices and choose the radio input.');
+  let r=await api('/api/record/start','POST',{device:Number(dev)});msg('Recording to '+r.file);
+ }catch(e){msg(e.message,true)}
+}
 async function recordStop(){if(!(live.playing&&live.sourceMode==='usb')&&typeof liveClose==='function')liveClose();try{let r=await api('/api/record/stop','POST',{});currentFileName=r.file;msg(r.dropped_frames?'Saved, but audio frames were dropped: '+r.dropped_frames:'Recording saved · '+(r.input_type||'AF')+(r.input_type==='IF'?' → demodulated':'')+'.');updateSpectrum();}catch(e){msg(e.message,true)}}
 function options(){let x={};for(let k of Object.keys(defs))x[k]=Number($(k).value);x.nr_method='spectral';x.chain_order=chainOrder();x.chain_enabled=chainEnabled();x.chain_strength=chainStrength();x.adaptive_wide_noise=$('adaptive_wide_noise').checked;x.enable_gate=$('enable_gate').checked;x.ai=false;x.ai_alc=false;x.level_match=$('level_match').checked;x.suppression_level=suppressionLevel||4;
 for(const id of [...stages,'enable_bandpass'])x[id]=$(id).checked;x.notch_manual=$('notch_manual').checked;x.band_order=Number($('band_order').value);x.adjacent_enable=$('adjacent_enable').checked;x.fft=4096;x.max_notches=8;return x;}
@@ -1654,8 +1660,9 @@ async function toggleRecord(){
   return;
  }
  try{
-  if(!$('device').options.length||!$('device').value)await devices();
-  const r=await api('/api/record/start','POST',{device:Number($('device').value)});
+  let dev=$('device').value;if(!/^\d+$/.test(dev)){await devices();dev=$('device').value;}
+  if(!/^\d+$/.test(dev))throw Error('No capture device selected. Scan devices and choose the radio input.');
+  const r=await api('/api/record/start','POST',{device:Number(dev)});
   b.dataset.recording='1';b.textContent='■ Stop record';
   msg('Recording to '+r.file);
  }catch(e){msg('Record failed: '+e.message,true);}
