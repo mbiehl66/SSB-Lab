@@ -30,7 +30,7 @@ import digital
 ROOT = Path(__file__).resolve().parent
 USER_DATA = Path(os.environ.get('SSB_LAB_DATA_DIR', str(Path.home() / 'Music' / 'SSB Speech Lab')))
 UPLOAD_DIR = USER_DATA / 'Imports'
-CAPTURE_DIR = USER_DATA / 'Radio Recordings'
+CAPTURE_DIR = Path(os.environ.get('SSB_LAB_CAPTURE_DIR', str(Path.home() / 'Downloads')))
 RESULTS_DIR = USER_DATA / 'Processed Audio'
 for d in (USER_DATA, UPLOAD_DIR, CAPTURE_DIR, RESULTS_DIR):
     d.mkdir(parents=True, exist_ok=True)
