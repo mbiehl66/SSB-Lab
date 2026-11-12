@@ -522,23 +522,21 @@ class FldigiAdapter:
             return {'available': False, 'error': str(e), 'url': self.url}
 
     def set_mode(self, name):
-        self._client().modem.set_by_name(str(name))
+        # The operator selects the mode in fldigi. Issuing set_by_name has
+        # crashed recent fldigi builds, so never drive it from here.
+        return
 
     def read(self):
         try:
-            n = int(self._client().text.get_rx_length())
-            if n <= 0:
-                return ''
-            if n < self._seen:
-                self._seen = 0
-            take = n - self._seen
-            if take <= 0:
-                return ''
-            self._seen = n
-            raw = self._client().text.get_rx(take)
+            raw = self._client().rx.get_data()
             if isinstance(raw, bytes):
                 raw = raw.decode('utf-8', 'replace')
-            return str(raw or '')
+            text = str(raw or '')
+            if len(text) < self._seen:
+                self._seen = 0
+            new = text[self._seen:]
+            self._seen = len(text)
+            return new
         except Exception as e:
             self.last_error = str(e)
             return ''
