@@ -17,7 +17,7 @@ import xmlrpc.client
 from pathlib import Path
 
 import numpy as np
-from scipy.signal import butter, sosfilt, sosfilt_zi
+from scipy.signal import butter, sosfilt, sosfilt_zi, stft
 
 MORSE = {
     'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.',
@@ -223,6 +223,63 @@ class CWDecoder:
         return ''.join(self._text)
 
 
+def _scan_cw_note(x, sr=48000):
+    """Best keyed-note tone in a 48 kHz float array, or None.
+
+    Uses one STFT pass: per-tone band energy over time, then the same
+    contrast/keying rules the streaming scanner applies.
+    """
+    x = np.asarray(x, dtype=np.float64)
+    if x.size < sr:
+        return None
+    freqs, _, Z = stft(x, fs=sr, nperseg=2048, noverlap=1536,
+                       boundary=None, padded=False)
+    power = np.abs(Z) ** 2
+    if power.size == 0:
+        return None
+    frames_per_s = sr / 512.0
+    best = None
+    for tone in range(200, 3201, 10):
+        bins = (freqs >= tone - 40) & (freqs <= tone + 40)
+        if not bins.any():
+            continue
+        env = power[bins].sum(axis=0)
+        floor = float(np.percentile(env, 20))
+        peak = float(np.percentile(env, 99))
+        if peak < 4 * floor or peak < 1e-12:
+            continue
+        thr = floor + 0.45 * (peak - floor)
+        on = env > thr
+        tr = int(np.sum(on[1:] != on[:-1]))
+        rate = tr / (env.size / frames_per_s)
+        if not (1.2 <= rate <= 22.0):
+            continue
+        runs = []
+        cur = on[0]
+        n = 0
+        for v in on:
+            if v == cur:
+                n += 1
+            else:
+                runs.append((bool(cur), n))
+                cur = v
+                n = 1
+        runs.append((bool(cur), n))
+        marks = [n for st, n in runs if st]
+        if len(marks) < 10:
+            continue
+        med = float(np.median(marks)) * 1000.0 / frames_per_s
+        if not (20 <= med <= 350):
+            continue
+        contrast = peak / max(floor, 1e-12)
+        score = contrast * min(rate, 5)
+        if best is None or score > best['score']:
+            best = {'tone_hz': tone, 'score': float(score),
+                    'transitions_per_s': round(rate, 2),
+                    'median_mark_ms': med, 'contrast': round(contrast, 1)}
+    return best
+
+
 def find_cw_note(device=None, seconds=3.0, file_path=None):
     """Scan 200-3200 Hz for a narrowband keyed note. Returns a dict or None."""
     import sounddevice as sd
@@ -240,50 +297,7 @@ def find_cw_note(device=None, seconds=3.0, file_path=None):
         rec = sd.rec(int(seconds * sr), samplerate=sr, channels=1, dtype='float32', device=device)
         sd.wait()
         x = rec[:, 0]
-    x = np.asarray(x, dtype=np.float64)
-    if x.size < sr:
-        return None
-    best = None
-    for tone in range(200, 3201, 10):
-        sos = butter(4, [tone - 40, tone + 40], btype='bandpass', fs=sr, output='sos')
-        e = np.abs(sosfilt(sos, x))
-        k = max(1, int(0.003 * sr))
-        e = np.convolve(e, np.ones(k) / k, mode='same')
-        step = sr // 1000
-        m = (e.size // step) * step
-        env = e[:m].reshape(-1, step).mean(axis=1)
-        floor = float(np.percentile(env, 20))
-        peak = float(np.percentile(env, 99))
-        if peak < 4 * floor or peak < 0.002:
-            continue
-        thr = floor + 0.45 * (peak - floor)
-        on = env > thr
-        tr = int(np.sum(on[1:] != on[:-1]))
-        rate = tr / (len(on) / 1000.0)
-        if not (1.2 <= rate <= 22.0):
-            continue
-        runs = []
-        cur = on[0]
-        n = 0
-        for v in on:
-            if v == cur:
-                n += 1
-            else:
-                runs.append((bool(cur), n))
-                cur = v
-                n = 1
-        marks = [n for st, n in runs if st]
-        if len(marks) < 10:
-            continue
-        med = float(np.median(marks))
-        if not (20 <= med <= 350):
-            continue
-        contrast = peak / max(floor, 1e-9)
-        score = contrast * min(rate, 5)
-        if best is None or score > best['score']:
-            best = {'tone_hz': tone, 'score': score, 'transitions_per_s': round(rate, 2),
-                    'median_mark_ms': med, 'contrast': round(contrast, 1)}
-    return best
+    return _scan_cw_note(np.asarray(x, dtype=np.float64)[: int(seconds * sr)], sr)
 
 
 class PTT:
@@ -542,28 +556,41 @@ class DigitalSession:
         x = x[:, 0]
         if fs != 48000:
             x = resample_poly(x, 48000, int(fs)).astype(np.float32)
-        note = find_cw_note(file_path=path, seconds=min(10.0, x.size / 48000.0))
-        if note and abs(note['tone_hz'] - float(tone_hz)) > 60:
-            tone_hz = float(note['tone_hz'])
         self.device = str(path)
         self.stop_evt.clear()
         self.status = 'running'
 
         def worker():
-            dec = CWDecoder(48000, tone_hz, wpm)
+            last_tone = float(tone_hz)
+            seg = 48000 * 20
             step = 48000
             try:
-                for i in range(0, x.size, step):
+                for i in range(0, x.size, seg):
                     if self.stop_evt.is_set():
                         break
-                    text = dec.process(x[i:i + step])
-                    self.wpm = dec.wpm
-                    if text:
-                        with self.lock:
-                            self.seq += 1
-                            self.entries.append({'seq': self.seq, 'text': text})
-                            if len(self.entries) > 2000:
-                                del self.entries[:500]
+                    part = x[i:i + seg]
+                    note = _scan_cw_note(part) if part.size >= 48000 else None
+                    sim = (min([last_tone, float(tone_hz)]) /
+                           (max([last_tone, float(tone_hz)]) + 1e-9))
+                    tone = last_tone
+                    if note and (sim < 0.96 or note['median_mark_ms'] >= 20):
+                        tone = float(note['tone_hz'])
+                    last_tone = tone
+                    dec = CWDecoder(48000, tone, wpm)
+                    for k in range(0, part.size, step):
+                        if self.stop_evt.is_set():
+                            break
+                        text = dec.process(part[k:k + step])
+                        self.wpm = dec.wpm
+                        if text:
+                            with self.lock:
+                                self.seq += 1
+                                self.entries.append({'seq': self.seq, 'text': text})
+                                if len(self.entries) > 2000:
+                                    del self.entries[:500]
+            except Exception as e:
+                with self.lock:
+                    self.error = str(e)
             finally:
                 with self.lock:
                     if not self.stop_evt.is_set():
