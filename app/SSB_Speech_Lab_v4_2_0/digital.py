@@ -958,7 +958,8 @@ class DigitalSession:
                             hz = st['hz']
                             if any(abs(hz - k) < 30 for k in decoders):
                                 continue
-                            dec = CWDecoder(48000, hz, wpm, bandwidth=25.0)
+                            bw = max(20.0, min(40.0, 1.5 * (float(wpm) / 1.2)))
+                            dec = CWDecoder(48000, hz, wpm, bandwidth=bw)
                             dec.process(audio)
                             decoders[hz] = dec
                             texts[hz] = ''
