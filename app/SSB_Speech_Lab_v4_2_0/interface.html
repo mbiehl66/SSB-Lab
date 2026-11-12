@@ -1582,7 +1582,7 @@ async function usbStart(){
   liveStop();
   liveSay('USB monitor failed: '+e.message,true);
   $('usb-monitor-status').textContent='Live input failed: '+e.message;
- }finally{btn.disabled=live.playing&&live.sourceMode==='usb';}
+ }finally{if(btn)btn.disabled=live.playing&&live.sourceMode==='usb';}
 }
 function usbStop(){if(live.sourceMode==='usb'){liveStop();liveSay('Live input stopped.');}}
 function liveElapsed(){if(live.sourceMode==='usb')return live.ctx?live.ctx.currentTime-live.started:0;return live.playing&&live.ctx&&live.buffer?Math.min(live.buffer.duration,live.position+live.ctx.currentTime-live.started):live.position;}
