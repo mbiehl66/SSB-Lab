@@ -225,7 +225,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 .tx-indicator.active{border-color:#ff4d4d;background:#3a0f12;color:#fff;box-shadow:0 0 18px #ff2d2d99, inset 0 0 12px #ff2d2d55;animation:txpulse 1s ease-in-out infinite}
 .tx-indicator.active::before{background:#ff2d2d;box-shadow:0 0 10px #ff2d2d, 0 0 22px #ff2d2d}
 @keyframes txpulse{0%,100%{box-shadow:0 0 12px #ff2d2d66, inset 0 0 8px #ff2d2d44}50%{box-shadow:0 0 26px #ff2d2dcc, inset 0 0 16px #ff2d2d88}}
-[hidden]{display:none !important}
+.gone{display:none !important}
 body.digital-mode #signal-path,body.digital-mode #stage-panels{display:none}
 body.digital-mode #digital-panel{display:block}
 body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional-quick .control-inline{display:none}
@@ -248,7 +248,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="control control-inline" style="margin:0"><button type="button" id="if-sideband-btn" onclick="cycleIfSideband()" title="Sideband (click to cycle)">Sideband</button><div class="hint" id="if-sideband-state">AUTO</div></div>
 </div>
 <select id="if-sideband" hidden><option value="auto" selected>Auto</option><option value="usb">USB</option><option value="lsb">LSB</option></select>
-<div><div class="buttonrow compact"><button id="usb-monitor-start" class="primary" onclick="usbStart()">▶ Monitor live input</button><button id="usb-monitor-stop" class="warn" onclick="usbStop()" disabled>■ Stop</button></div>
+<div hidden><div class="buttonrow compact"><button id="usb-monitor-start" class="primary" onclick="usbStart()">▶ Monitor live input</button><button id="usb-monitor-stop" class="warn" onclick="usbStop()" disabled>■ Stop</button></div>
 <details class="advanced" id="usb-capture-options" ontoggle="syncRecordToggle()"><summary>Recording options</summary>
 <div class="control"><label for="device">Capture device</label><select id="device"><option>Refresh to scan devices</option></select></div>
 <div class="buttonrow compact"><button onclick="devices()">Refresh</button><button class="primary" onclick="recordStart()" id="startrec">● Record</button><button class="warn" onclick="recordStop()" id="stoprec" disabled>■ Stop</button></div>
@@ -256,7 +256,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </details>
 <div class="fine" id="usb-monitor-status"></div></div>
 
-<div class="control control-inline" id="if-carrier-box" style="margin:8px 0 0" hidden><label for="if-carrier"><strong>IF carrier</strong></label><input type="number" id="if-carrier" value="12000" min="8000" max="15500" step="10"> Hz <button type="button" onclick="setIfCarrier()">Save</button></div>
+<div class="control control-inline gone" id="if-carrier-box" style="margin:8px 0 0"><label for="if-carrier"><strong>IF carrier</strong></label><input type="number" id="if-carrier" value="12000" min="8000" max="15500" step="10"> Hz <button type="button" onclick="setIfCarrier()">Save</button></div>
 </div>
 <div class="status hidden" id="message"></div></section>
 <section class="panel" id="live-section">
@@ -1780,8 +1780,8 @@ function estimateIfCarrier(){
 }
 function toggleIfCarrier(){
  const box=$('if-carrier-box');
- box.hidden=!box.hidden;
- if(!box.hidden)$('if-carrier').focus();
+ box.classList.toggle('gone');
+ if(!box.classList.contains('gone'))$('if-carrier').focus();
 }
 async function loadIfCarrier(){
  try{
