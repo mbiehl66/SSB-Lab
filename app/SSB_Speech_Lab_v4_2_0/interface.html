@@ -426,6 +426,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <input id="digital-rst" placeholder="RST" value="599" style="max-width:80px">
 <button onclick="digitalLog()">Log QSO to RumLogNG</button>
 </div>
+<div class="hint" id="digital-input">Input: system default</div>
 <div class="fine" id="digital-tools"></div>
 </section>
 <div id="version-status" class="selected" style="margin:22px 0 4px">Checking running app version…</div>
@@ -1839,7 +1840,7 @@ let digitalWpmTimer=null;
 function digitalWpmHint(v){clearTimeout(digitalWpmTimer);digitalWpmTimer=setTimeout(()=>{api('/api/digital/wpm','POST',{wpm:Number(v)}).catch(()=>{});},350);}
 function digitalWpmAuto(){digitalWpmManual=false;api('/api/digital/wpm','POST',{wpm:0}).catch(()=>{});}
 async function digitalTune(){
- $('digital-status').textContent='Scanning 200-1800 Hz for a keyed note…';
+ $('digital-status').textContent='Scanning 200-3200 Hz for a keyed note…';
  try{
   const r=await api('/api/digital/tune','POST',{seconds:3});
   $('digital-tone').value=r.tone_hz;
@@ -1872,6 +1873,7 @@ async function setAppMode(mode){
   if($('enable_notch').checked){$('enable_notch').checked=false;toggleStage($('enable_notch'));}
   if($('solar_comb').checked){$('solar_comb').checked=false;solarCombChanged();}
   try{await digitalLoad();}catch(e){$('digital-status').textContent='Digital setup failed: '+e.message;}
+  try{await usbDevices();}catch(e){}
   if(!digitalPoll)digitalPoll=setInterval(digitalPollText,400);
   await digitalStart();
  }else{
@@ -1900,6 +1902,7 @@ async function digitalStart(){
  try{
   await api('/api/digital/start','POST',{device:$('usb-monitor-device')?.value||null,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
   $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+'…';
+  $('digital-input').textContent='Input: '+(($('usb-monitor-device').selectedOptions[0]?.text)||'system default');
   digitalCursor=0;digitalTextRaw='';renderDigitalText();
  }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
 }
