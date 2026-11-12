@@ -464,6 +464,10 @@ class DigitalSession:
         if device_id in (None, '', -1):
             device_id = preferred_input()
         with self.lock:
+            if self._feed_thread is not None and not self._feed_thread.is_alive():
+                self._feed_thread = None
+            if self._poll_thread is not None and not self._poll_thread.is_alive():
+                self._poll_thread = None
             if self.stream is not None or self._feed_thread is not None:
                 raise RuntimeError('Digital decode is already running')
             self.mode = mode
@@ -552,6 +556,10 @@ class DigitalSession:
         if mode not in ('cw', 'cw_builtin'):
             raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} file decode is not implemented yet')
         with self.lock:
+            if self._poll_thread is not None and not self._poll_thread.is_alive():
+                self._poll_thread = None
+            if self._feed_thread is not None and not self._feed_thread.is_alive():
+                self._feed_thread = None
             if self.stream is not None or self._poll_thread is not None:
                 raise RuntimeError('Digital decode is already running')
             self.mode = mode
