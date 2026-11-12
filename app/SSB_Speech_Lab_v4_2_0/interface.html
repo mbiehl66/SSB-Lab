@@ -216,13 +216,14 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 .meters-row .meter-cell:first-child{grid-column:1/-1}
 /* Digital mode */
 #digital-panel .digital-text{min-height:170px;max-height:330px;overflow:auto;background:#0e1720;border:1px solid #375266;border-radius:9px;padding:10px;font:13px/1.5 ui-monospace,monospace;color:#dff3fa;white-space:pre-wrap;margin:10px 0}
+#digital-tx-text{width:100%;min-height:110px;resize:vertical;font:inherit;line-height:1.5;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+#digital-tx-text:focus{outline:2px solid var(--accent);outline-offset:1px}
 .tx-indicator{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9px;border:1px solid #6a2b2b;background:#261417;color:#ff9a9a;font-weight:700;font-size:12px;letter-spacing:.08em}
 .tx-indicator::before{content:"";width:9px;height:9px;border-radius:50%;background:#5a1f1f}
 .tx-indicator.active{border-color:#ff4d4d;background:#3a0f12;color:#fff;box-shadow:0 0 18px #ff2d2d99, inset 0 0 12px #ff2d2d55;animation:txpulse 1s ease-in-out infinite}
 .tx-indicator.active::before{background:#ff2d2d;box-shadow:0 0 10px #ff2d2d, 0 0 22px #ff2d2d}
 @keyframes txpulse{0%,100%{box-shadow:0 0 12px #ff2d2d66, inset 0 0 8px #ff2d2d44}50%{box-shadow:0 0 26px #ff2d2dcc, inset 0 0 16px #ff2d2d88}}
 body.digital-mode #signal-path,body.digital-mode #stage-panels{display:none}
-body.digital-mode #core-controls > .panel:first-child{display:none}
 body.digital-mode #digital-panel{display:block}
 body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional-quick .control-inline{display:none}
 .mode-switch{display:inline-flex;border:1px solid #476476;border-radius:10px;overflow:hidden;background:#152b37}
@@ -400,7 +401,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="rowjust"><h2><span class="sectionnum">D</span>Digital modes</h2><span class="tag">Receive unless PTT is available</span></div>
 <div class="control-inline"><label for="digital-mode"><strong>Mode</strong></label><select id="digital-mode"></select></div>
 <div class="paired-sliders">
-<div class="control control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="20" min="5" max="45" step="1"></div>
+<div class="control control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="20" min="5" max="45" step="1" oninput="digitalWpmManual=true"><button type="button" id="digital-wpm-auto" onclick="digitalWpmAuto()" title="Follow the received CW speed">Auto</button></div>
 <div class="control control-inline"><label for="digital-tone"><strong>CW tone</strong></label><input type="number" id="digital-tone" value="700" min="300" max="1200" step="25"></div>
 </div>
 <div class="rowjust" style="margin-top:10px">
@@ -409,10 +410,11 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </div>
 <pre id="digital-text" class="digital-text" aria-live="polite"></pre>
 <div class="control"><label for="digital-tx-text"><strong>Transmit text</strong></label>
-<input id="digital-tx-text" type="text" placeholder="Type a message, Enter to send, Esc to stop" onkeydown="digitalKey(event)">
+<textarea id="digital-tx-text" rows="5" placeholder="Type a message. Enter sends, Shift+Enter adds a line, Esc stops." onkeydown="digitalKey(event)"></textarea>
 <div class="rowjust" style="margin-top:8px">
 <button id="digital-send" class="primary" onclick="digitalSend()">Send (Enter)</button>
 <button id="digital-abort" class="warn" onclick="digitalAbort()">Stop (Esc)</button>
+<label class="check"><input type="checkbox" id="digital-ptt" checked> Key PTT (flrig)</label>
 <span id="digital-tx" class="tx-indicator">TX</span>
 </div></div>
 <div class="fine" id="digital-status">Idle.</div>
@@ -1808,7 +1810,8 @@ function liveScan(){
 
 refreshProcessingPanels();
 setBandPreset(3.0);
-let appMode='ssb',digitalCursor=0,digitalPoll=null;
+let appMode='ssb',digitalCursor=0,digitalPoll=null,digitalWpmManual=false;
+function digitalWpmAuto(){digitalWpmManual=false;}
 async function setAppMode(mode){
  if(mode===appMode)return;
  appMode=mode;const digital=mode==='digital';
@@ -1860,6 +1863,11 @@ async function digitalPollText(){
   if(r.entries.length){$('digital-text').textContent+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;$('digital-text').scrollTop=$('digital-text').scrollHeight;}
   const s=await api('/api/digital/status');
   digitalTxState(s.tx);
+  if(s.session&&s.session.wpm>0){
+   const w=Math.round(s.session.wpm);
+   if(!digitalWpmManual)$('digital-wpm').value=w;
+   $('digital-wpm-auto').textContent='Auto '+w;
+  }
  }catch(e){}
 }
 function digitalTxState(tx){
@@ -1870,12 +1878,15 @@ function digitalTxState(tx){
 async function digitalSend(){
  const text=$('digital-tx-text').value.trim();if(!text)return;
  try{
-  await api('/api/digital/tx','POST',{text,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),tone_hz:Number($('digital-tone').value),ptt:true});
+  await api('/api/digital/tx','POST',{text,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),tone_hz:Number($('digital-tone').value),ptt:$('digital-ptt').checked});
+  $('digital-text').textContent+='\nTX ▸ '+text+'\n';
+  $('digital-text').scrollTop=$('digital-text').scrollHeight;
+  $('digital-tx-text').value='';
   $('digital-status').textContent='Transmitting…';
  }catch(e){$('digital-status').textContent='TX failed: '+e.message;}
 }
 async function digitalAbort(){try{await api('/api/digital/tx/stop','POST',{});}catch(e){}}
-function digitalKey(e){if(e.key==='Enter'){e.preventDefault();digitalSend();}if(e.key==='Escape'){e.preventDefault();digitalAbort();}}
+function digitalKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();digitalSend();}if(e.key==='Escape'){e.preventDefault();digitalAbort();}}
 async function digitalLog(){
  const call=$('digital-call').value.trim();
  if(!call){$('digital-status').textContent='Enter a callsign first.';return;}

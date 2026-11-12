@@ -216,6 +216,10 @@ class CWDecoder:
     def pending_text(self):
         return ''.join(self._text)
 
+    @property
+    def wpm(self):
+        return float(np.clip(1200.0 / max(1e-6, self._unit), 5, 60))
+
 
 class PTT:
     """flrig / hamlib PTT over XML-RPC."""
@@ -360,6 +364,7 @@ class DigitalSession:
         self.seq = 0
         self.status = 'stopped'
         self.error = ''
+        self.wpm = 0.0
         self._poll_thread = None
         self._adapter = None
 
@@ -415,6 +420,7 @@ class DigitalSession:
                 if self.stop_evt.is_set() or self.decoder is None:
                     return
                 text = self.decoder.process(indata[:, 0])
+                self.wpm = self.decoder.wpm
                 if text:
                     with self.lock:
                         self.seq += 1

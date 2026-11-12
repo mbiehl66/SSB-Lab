@@ -218,7 +218,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path=='/api/digital/status':
                 return self._respond_json({'tools':digital.tools(),'fldigi':digital.FLDIGI.status(),
                     'ptt':DIGITAL_PTT.status(),'tx':DIGITAL_TX.status(),
-                    'session':{'status':DIGITAL.status,'mode':DIGITAL.mode,'device':DIGITAL.device,'error':DIGITAL.error},
+                    'session':{'status':DIGITAL.status,'mode':DIGITAL.mode,'device':DIGITAL.device,'error':DIGITAL.error,'wpm':DIGITAL.wpm},
                     'modes':[{'id':m,'label':digital.MODE_LABELS[m],'decoder':digital.decoder_for(m)} for m in digital.DIGITAL_MODES]})
             if u.path=='/api/digital/text':
                 since=int(parse_qs(u.query).get('since',['0'])[0] or 0)
