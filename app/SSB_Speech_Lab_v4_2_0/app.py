@@ -305,6 +305,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self._check_origin()
             u=urlparse(self.path)
+            if u.path=='/api/client-error':
+                obj=self._read_json()
+                print('[CLIENT ERROR]', json.dumps(obj)[:1200], flush=True)
+                return self._respond_json({'logged':True})
             if u.path=='/api/if/carrier':
                 obj=self._read_json()
                 hz=float(obj.get('hz',12000))
