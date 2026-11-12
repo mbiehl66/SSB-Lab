@@ -1323,7 +1323,12 @@ async function livePrepareAudio(){
  live.feedNode.onaudioprocess=e=>{
   if(!digitalFeedStarted||appMode!=='digital')return;
   const d=e.inputBuffer.getChannelData(0);
-  api('/api/digital/feed','POST',new Blob([new Float32Array(d).buffer])).catch(()=>{});
+  let peak=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>peak)peak=v;}
+  digitalFeedAgc=Math.max(peak,digitalFeedAgc*0.9999);
+  const g=digitalFeedAgc>1e-4?Math.min(0.25/digitalFeedAgc,300):1;
+  const out=new Float32Array(d.length);
+  for(let i=0;i<d.length;i++)out[i]=Math.max(-1,Math.min(1,d[i]*g));
+  api('/api/digital/feed','POST',new Blob([out.buffer])).catch(()=>{});
  };
  live.silent=live.ctx.createGain();live.silent.gain.value=0;
  live.analyser.connect(live.silent).connect(live.ctx.destination);
@@ -1334,7 +1339,6 @@ async function livePrepareAudio(){
  live.outputNode.connect(live.procAnalyser);
  // Tap the worklet output without playing it twice. This does not buffer audio.
  live.procAnalyser.connect(live.silent);
- live.procAnalyser.connect(live.feedNode);
  sendLiveSettings();
 }
 async function liveEnsure(){
@@ -1610,7 +1614,7 @@ async function livePlay(){
   live.source=live.ctx.createBufferSource();live.source.buffer=live.buffer;
   if(live.neuralNode)live.source.connect(live.neuralNode);
   else {live.source.connect(live.frontNode);live.frontNode.connect(live.node);live.node.connect(live.outputNode);}
-  live.source.connect(live.analyser);live.source.connect(live.combAnalyser);
+  live.source.connect(live.analyser);live.source.connect(live.combAnalyser);live.source.connect(live.feedNode);
   live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;
   let source=live.source;
   source.onended=()=>{if(live.source!==source)return;
@@ -1855,9 +1859,11 @@ async function digitalTune(){
  try{
   const r=await api('/api/digital/tune','POST',{seconds:10,file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-tone').value=r.tone_hz;
-  $('band_low').value=Math.max(80,r.tone_hz-50);
-  $('band_high').value=Math.min(3800,r.tone_hz+50);
-  updateControl($('band_low'));updateControl($('band_high'));drawSpectrum();
+  if(!(Number($('band_low').value)<=r.tone_hz&&r.tone_hz<=Number($('band_high').value))){
+   $('band_low').value=Math.max(80,r.tone_hz-250);
+   $('band_high').value=Math.min(3800,r.tone_hz+250);
+   updateControl($('band_low'));updateControl($('band_high'));drawSpectrum();
+  }
   $('digital-status').textContent='CW note '+r.tone_hz+' Hz · '+r.median_mark_ms+' ms marks · contrast '+r.contrast+':1';
  }catch(e){$('digital-status').textContent='Tune failed: '+e.message;}
 }
@@ -1940,7 +1946,7 @@ async function digitalFeedStart(){
 }
 function digitalFeedStop(){
  if(!digitalFeedStarted)return;
- digitalFeedStarted=false;
+ digitalFeedStarted=false,digitalFeedAgc=0;
  try{api('/api/digital/stop','POST',{}).catch(()=>{});}catch(e){}
 }
 async function digitalReset(){
