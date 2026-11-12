@@ -1555,7 +1555,7 @@ async function usbDevices(){
 }
 async function usbStart(){
  if(live.playing)liveStop();
- try{await api('/api/digital/stop','POST',{});}catch(e){}
+ try{await api('/api/digital/stop','POST');}catch(e){}
  const btn=$('usb-monitor-start');if(btn)btn.disabled=true;
  let stream=null;
  try{

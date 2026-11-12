@@ -127,7 +127,10 @@ class Handler(BaseHTTPRequestHandler):
         size=int(self.headers.get('Content-Length','0'))
         if size > 1_000_000 or size < 0:
             raise ValueError('Invalid request size')
-        return json.loads(self.rfile.read(size).decode('utf-8'))
+        raw=self.rfile.read(size) if size else b''
+        if not raw:
+            return {}
+        return json.loads(raw.decode('utf-8'))
     def _read_body(self):
         size=int(self.headers.get('Content-Length','0'))
         if size < 0 or size > 8_000_000:
@@ -636,6 +639,7 @@ class Handler(BaseHTTPRequestHandler):
                               float(obj.get('tone_hz',700)), float(obj.get('wpm',15)))
                 return self._respond_json({'started':True,'mode':DIGITAL.mode,'decoder':digital.decoder_for(DIGITAL.mode)})
             if u.path=='/api/digital/stop':
+                self._read_json()
                 DIGITAL.stop(); return self._respond_json({'stopped':True})
             if u.path=='/api/digital/launch':
                 obj=self._read_json()

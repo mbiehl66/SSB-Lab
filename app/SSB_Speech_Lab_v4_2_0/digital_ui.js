@@ -89,7 +89,7 @@ async function digitalStart(){
 }
 async function digitalStop(){
  digitalFeedStop();
- try{await api('/api/digital/stop','POST',{});}catch(e){}
+ try{await api('/api/digital/stop','POST');}catch(e){}
  $('digital-status').textContent='Decode stopped.';
 }
 async function launchTool(name){
@@ -131,7 +131,7 @@ async function digitalFeedStart(){
  digitalFeedAttach();
  if(currentFileName&&!digitalToneManual)await digitalTune();
  try{
-  await api('/api/digital/stop','POST',{}).catch(()=>{});
+  await api('/api/digital/stop','POST').catch(()=>{});
   const rs=await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
   $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+' via '+(rs.decoder||'built-in CW')+'…';
   digitalFeedStarted=true;digitalCursor=0;digitalTextRaw='';renderDigitalText();
@@ -140,12 +140,12 @@ async function digitalFeedStart(){
 function digitalFeedStop(){
  if(digitalFeedStarted){
   digitalFeedStarted=false;digitalFeedAgc=0;
-  try{api('/api/digital/stop','POST',{}).catch(()=>{});}catch(e){}
+  try{api('/api/digital/stop','POST').catch(()=>{});}catch(e){}
  }
  digitalFeedDetach();
 }
 async function digitalReset(){
- try{await api('/api/digital/stop','POST',{});}catch(e){}
+ try{await api('/api/digital/stop','POST');}catch(e){}
  digitalCursor=0;digitalTextRaw='';renderDigitalText();
  if(appMode==='digital')await digitalStart();
 }
