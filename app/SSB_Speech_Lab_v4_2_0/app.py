@@ -634,7 +634,7 @@ class Handler(BaseHTTPRequestHandler):
                     DIGITAL.start_file(src, str(obj.get('mode','cw_builtin')),
                                        float(obj.get('tone_hz',700)), float(obj.get('wpm',15)),
                                        obj.get('lo'), obj.get('hi'))
-                    return self._respond_json({'started':True,'mode':DIGITAL.mode,'file':str(src)})
+                    return self._respond_json({'started':True,'mode':DIGITAL.mode,'file':str(src),'decoder':digital.decoder_for(DIGITAL.mode)})
                 DIGITAL.start(obj.get('device'), str(obj.get('mode','cw')),
                               float(obj.get('tone_hz',700)), float(obj.get('wpm',15)))
                 return self._respond_json({'started':True,'mode':DIGITAL.mode,'decoder':digital.decoder_for(DIGITAL.mode)})
