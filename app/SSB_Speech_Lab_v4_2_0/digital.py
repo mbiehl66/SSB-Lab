@@ -489,7 +489,7 @@ def preferred_input():
 def decoder_for(mode):
     t = tools()
     if mode == 'cw':
-        return 'fldigi' if (t['fldigi'] and FLDIGI.status().get('available')) else 'built-in CW'
+        return 'fldigi' if (t['fldigi'] and FLDIGI.status().get('available')) else 'not running (fldigi)'
     if mode == 'cw_builtin':
         return 'built-in CW'
     if mode == 'rtty':
