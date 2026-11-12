@@ -240,15 +240,15 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <section class="panel hero source-compact"><div class="rowjust input-title-row"><h2><span class="sectionnum">1</span>Inputs</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
 <div class="source-row"><fieldset class="source-options"><legend>Select source</legend>
 <label class="source-choice"><input type="radio" name="input-source" id="tabfile" value="file" checked onchange="tab('file')"><span>Audio file</span></label>
-<label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio</span></label><button type="button" id="if-carrier-toggle" onclick="toggleIfCarrier()" title="Set the IF carrier">Set IF</button></fieldset><button class="primary" id="live-play" onclick="livePlay()">▶ Play</button><button id="live-record" class="warn" onclick="toggleRecord()" hidden>● Record</button></div>
+<label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio</span></label></fieldset><button class="primary" id="live-play" onclick="livePlay()">▶ Play</button><button id="live-record" class="warn" onclick="toggleRecord()" hidden>● Record</button></div>
 <div id="pane-file"><label for="source">Audio file (IF automatically demodulated)</label><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled></div></div>
 <div id="pane-usb" class="hidden"><div class="selected" id="usb-auto-label">Select an audio input device</div>
 <div class="rowjust" style="align-items:flex-start;gap:12px;margin:8px 0 0">
-<details class="advanced" id="usb-device-details" style="margin:0"><summary>Choose a different audio input</summary><label for="usb-monitor-device">Live audio device</label><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select></details>
+<details class="advanced" id="usb-device-details" style="margin:0"><summary>Choose a different audio input</summary><label for="usb-monitor-device">Live audio device</label><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select></details><button type="button" id="if-carrier-toggle" onclick="toggleIfCarrier()" title="Set the IF carrier">Set IF</button>
 <div class="control control-inline" style="margin:0"><button type="button" id="if-sideband-btn" onclick="cycleIfSideband()" title="Sideband (click to cycle)">Sideband</button><div class="hint" id="if-sideband-state">AUTO</div></div>
 </div>
 <select id="if-sideband" hidden><option value="auto" selected>Auto</option><option value="usb">USB</option><option value="lsb">LSB</option></select>
-<div hidden><div class="buttonrow compact"><button id="usb-monitor-start" class="primary" onclick="usbStart()">▶ Monitor live input</button><button id="usb-monitor-stop" class="warn" onclick="usbStop()" disabled>■ Stop</button></div>
+<div hidden>
 <details class="advanced" id="usb-capture-options" ontoggle="syncRecordToggle()"><summary>Recording options</summary>
 <div class="control"><label for="device">Capture device</label><select id="device"><option>Refresh to scan devices</option></select></div>
 <div class="buttonrow compact"><button onclick="devices()">Refresh</button><button class="primary" onclick="recordStart()" id="startrec">● Record</button><button class="warn" onclick="recordStop()" id="stoprec" disabled>■ Stop</button></div>
@@ -1519,7 +1519,7 @@ async function usbDevices(){
 }
 async function usbStart(){
  if(live.playing)liveStop();
- const btn=$('usb-monitor-start');btn.disabled=true;
+ const btn=$('usb-monitor-start');if(btn)btn.disabled=true;
  let stream=null;
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw Error('Browser does not support audio input. Use current Safari or Chrome via http://localhost.');
@@ -1567,7 +1567,7 @@ async function usbStart(){
   if(live.neuralNode)live.neuralNode.port.postMessage({type:'activate'});
   live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;
   live.timer=setInterval(liveUpdateClock,100);live.scanTimer=setInterval(liveScan,100);
-  $('usb-monitor-stop').disabled=false;stream=null;
+  if($('usb-monitor-stop'))$('usb-monitor-stop').disabled=false;stream=null;
   sendLiveSettings();
   if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,$('solar_comb').checked);
   live.preserveSolarRestart=false;live.restartIfMode=null;
