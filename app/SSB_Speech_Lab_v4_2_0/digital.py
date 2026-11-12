@@ -846,6 +846,8 @@ class DigitalSession:
                 self._multi_blocks = []
                 self._multi_samples = 0
                 self._multi_text = {}
+                self._multi_started = set()
+                self._multi_label = {}
                 self._multi_last = 0.0
 
                 def skim():
@@ -883,16 +885,24 @@ class DigitalSession:
                             text = st['text'].strip()
                             if not text:
                                 continue
-                            prev = self._multi_text.get(st['hz'], '')
+                            hz = st['hz']
+                            key = next((k for k in self._multi_text if abs(k - hz) <= 10), hz)
+                            prev = self._multi_text.get(key, '')
                             new = text[len(prev):] if text.startswith(prev) else text
-                            self._multi_text[st['hz']] = text
+                            self._multi_text[key] = text
                             if not new.strip():
                                 continue
                             m = re.findall(r'\bDE\s+([A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:/[A-Z0-9]{1,3})?)\b', text.upper())
-                            label = m[-1] if m else f"{st['hz']} Hz"
+                            label = m[-1] if m else f"{key} Hz"
+                            if key not in self._multi_started or label != self._multi_label.get(key):
+                                self._multi_started.add(key)
+                                self._multi_label[key] = label
+                                chunk = f"\n[{label}] {new.strip()}"
+                            else:
+                                chunk = new
                             with self.lock:
                                 self.seq += 1
-                                self.entries.append({'seq': self.seq, 'text': f"\n[{label}] {new.strip()}"})
+                                self.entries.append({'seq': self.seq, 'text': chunk})
                                 if len(self.entries) > 2000:
                                     del self.entries[:500]
                 self._feed_thread = threading.Thread(target=skim, daemon=True)
@@ -912,6 +922,8 @@ class DigitalSession:
             self._feed_q = queue.Queue(maxsize=128)
             decoders = {}
             texts = {}
+            started = set()
+            labels = {}
             buf = []
             buf_samples = 0
             last_scan = 0.0
@@ -968,10 +980,16 @@ class DigitalSession:
                         self.wpm = dec.wpm
                         if text:
                             texts[hz] = (texts.get(hz, '') + text)[-4000:]
+                            label = label_for(hz)
+                            if hz not in started or label != labels.get(hz):
+                                started.add(hz)
+                                labels[hz] = label
+                                chunk = f"\n[{label}] {text}"
+                            else:
+                                chunk = text
                             with self.lock:
                                 self.seq += 1
-                                self.entries.append({'seq': self.seq,
-                                                     'text': f"\n[{label_for(hz)}] {text}"})
+                                self.entries.append({'seq': self.seq, 'text': chunk})
                                 if len(self.entries) > 2000:
                                     del self.entries[:500]
                 with self.lock:
