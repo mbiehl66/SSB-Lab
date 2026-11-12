@@ -74,6 +74,12 @@ async function digitalLoad(){
 }
 async function digitalStart(){
  if(digitalFeedStreamWanted()){await digitalFeedStart();return;}
+ if(live.playing){
+  digitalCursor=0;digitalTextRaw='';renderDigitalText();
+  $('digital-status').textContent='Stop the live monitor first: the browser holds the audio device.';
+  $('digital-input').textContent='Input: live audio (browser)';
+  return;
+ }
  try{
   const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+' via '+(r0.decoder||'built-in CW')+'…';
