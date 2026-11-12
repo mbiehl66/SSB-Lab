@@ -18,7 +18,7 @@ Requires Python 3 and the macOS `unzip` utility. If macOS refuses to execute the
 
 ## Repository contents
 
-- `app/SSB_Speech_Lab_v4_2_0/` — complete v4.2.3 application snapshot (the directory keeps its v4.2.0 name to preserve links), including the worklets, modules, launch scripts, and requirements. The trained VAD checkpoint is not stored in this repository; provide it separately in the documented `models/` location when needed.
+- `app/SSB_Speech_Lab_v4_2_0/` — complete v4.2.4 application snapshot (the directory keeps its v4.2.0 name to preserve links), including the worklets, modules, launch scripts, and requirements. The trained VAD checkpoint is not stored in this repository; provide it separately in the documented `models/` location when needed.
 - `tools/asr-evaluation/` — project-level offline ASR installation, verification, and batch WER evaluation tools.
 - `tools/asr-downloader/` — ASR model download and offline bundle preparation scripts.
 

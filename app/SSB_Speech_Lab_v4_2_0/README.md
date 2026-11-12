@@ -1,4 +1,4 @@
-# SSB Speech Lab 4.2.3 — distribution
+# SSB Speech Lab 4.2.4 — distribution
 
 **Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
 
@@ -11,6 +11,12 @@
 5. If a neural engine failed to install and internet access has been restored, run in Terminal from this directory: `./Update_or_Run_v4_2.command --retry-neural`. This retries the optional packages before opening the application. A failing optional package does not prevent the normal launcher from starting conventional DSP.
 
 **What “update” means:** the launcher verifies and installs this release's *Python dependencies*, not updates of SSB Speech Lab's application source. It does not reuse other releases' `.venv` and does not require any earlier SSB Speech Lab folder. It does not bundle the Python interpreter, third-party packages, or neural weights: this is an **independently installable, online-first-setup distribution**, not an offline app bundle.
+
+## Changes in 4.2.4
+
+- IF sideband is selectable: **USB, LSB or Auto** (the last explicit choice). LSB uses the upper band edge as the carrier; the product detector recovers either sideband once the carrier is right. Estimates snap to a 100 Hz grid because radio IFs are round numbers.
+- Solar comb tracking fits the lattice phase as well as its spacing, smooths both so it follows drift, requires two agreeing scans before locking, and only accepts lines seen in low-energy frames. Notch depth follows each line's measured prominence.
+- MP4/M4V audio is accepted.
 
 ## Interface changes in 4.2.3
 
