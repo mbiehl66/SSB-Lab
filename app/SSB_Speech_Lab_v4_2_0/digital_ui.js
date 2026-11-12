@@ -94,23 +94,49 @@ async function launchTool(name){
  }catch(e){$('digital-status').textContent='Launch failed: '+e.message;}
 }
 function digitalFeedStreamWanted(){
- return false;
+ return appMode==='digital'&&live.playing&&!!live.procAnalyser&&!!live.silent;
+}
+function digitalFeedAttach(){
+ if(live.feedNode||!digitalFeedStreamWanted())return;
+ live.feedNode=live.ctx.createScriptProcessor(8192,1,1);
+ live.feedNode.onaudioprocess=e=>{
+  if(!digitalFeedStarted||appMode!=='digital')return;
+  const d=e.inputBuffer.getChannelData(0);
+  let sum=0;for(let i=0;i<d.length;i++){const v=d[i];sum+=v*v;}
+  const rms=Math.sqrt(sum/Math.max(1,d.length));
+  digitalFeedAgc=Math.max(rms,digitalFeedAgc*0.9995);
+  const g=digitalFeedAgc>1e-6?Math.min(0.1/digitalFeedAgc,300):1;
+  const out=new Float32Array(d.length);
+  for(let i=0;i<d.length;i++)out[i]=Math.max(-1,Math.min(1,d[i]*g));
+  api('/api/digital/feed','POST',new Blob([out.buffer])).catch(()=>{});
+ };
+ live.procAnalyser.connect(live.feedNode);
+ live.feedNode.connect(live.silent);
+}
+function digitalFeedDetach(){
+ if(!live.feedNode)return;
+ try{live.procAnalyser.disconnect(live.feedNode);}catch(e){}
+ try{live.feedNode.disconnect();}catch(e){}
+ live.feedNode.onaudioprocess=null;live.feedNode=null;
 }
 async function digitalFeedStart(){
  if(digitalFeedStarted)return;
  if(!digitalFeedStreamWanted())return;
+ digitalFeedAttach();
  if(currentFileName&&!digitalToneManual)await digitalTune();
  try{
   await api('/api/digital/stop','POST',{}).catch(()=>{});
   const rs=await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
   $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+' via '+(rs.decoder||'built-in CW')+'…';
   digitalFeedStarted=true;digitalCursor=0;digitalTextRaw='';renderDigitalText();
- }catch(e){$('digital-status').textContent='Feed start failed: '+e.message;}
+ }catch(e){digitalFeedDetach();$('digital-status').textContent='Feed start failed: '+e.message;}
 }
 function digitalFeedStop(){
- if(!digitalFeedStarted)return;
- digitalFeedStarted=false,digitalFeedAgc=0;
- try{api('/api/digital/stop','POST',{}).catch(()=>{});}catch(e){}
+ if(digitalFeedStarted){
+  digitalFeedStarted=false;digitalFeedAgc=0;
+  try{api('/api/digital/stop','POST',{}).catch(()=>{});}catch(e){}
+ }
+ digitalFeedDetach();
 }
 async function digitalReset(){
  try{await api('/api/digital/stop','POST',{});}catch(e){}
