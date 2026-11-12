@@ -136,12 +136,16 @@ class CWDecoder:
             return np.zeros(0)
         return e[:m].reshape(-1, step).mean(axis=1)
 
-    def _classify(self):
+    def _classify(self, keep=False):
         if not self._letters:
             return ''
         code = ''.join(self._letters)
-        self._letters = []
         ch = REVERSE.get(code)
+        if not ch and keep and len(code) < 8:
+            # The spacing looked like a word break but the symbols are not a
+            # character yet: keep accumulating instead of dropping them.
+            return ''
+        self._letters = []
         if ch:
             self._text.append(ch)
             self._recent_letters.append(ch)
@@ -172,7 +176,7 @@ class CWDecoder:
         recent = [sp for sp in self._spaces[-30:] if 2.0 * self._unit <= sp <= 4.5 * self._unit]
         if len(recent) >= 3:
             cand = float(np.clip(float(np.median(recent)) / 3.0, 40, 150))
-            self._unit = float(np.clip(self._unit + 0.25 * (cand - self._unit), 40, 150))
+            self._unit = float(np.clip(self._unit + 0.12 * (cand - self._unit), 40, 150))
         words = [sp for sp in self._spaces[-30:] if 6.0 * self._unit <= sp <= 9.5 * self._unit]
         if len(words) >= 2:
             cand = float(np.clip(float(np.median(words)) / 7.0, 40, 150))
@@ -222,7 +226,7 @@ class CWDecoder:
                         if ch:
                             out.append(ch + ' ')
                     elif dur >= 2.5 * self._unit:
-                        ch = self._classify()
+                        ch = self._classify(True)
                         if ch:
                             out.append(ch)
                     self._sum = self._sumsq = 0.0
