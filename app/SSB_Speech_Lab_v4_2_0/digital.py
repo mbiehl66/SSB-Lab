@@ -8,6 +8,7 @@ underneath), and QSOs are logged to RumLogNG over its UDP logging port.
 from __future__ import annotations
 
 import json
+import re
 import queue
 import socket
 import subprocess
@@ -682,7 +683,13 @@ class DigitalSession:
                 self.seq = 0
                 self.device = str(path)
             streams = _cwdit.decode(path, wpm)
-            text = '\n'.join(f"[{st['hz']} Hz] {st['text']}" for st in streams) or '(no keyed CW stream found)'
+
+            def stream_label(st):
+                m = re.findall(r'\bDE\s+([A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:/[A-Z0-9]{1,3})?)\b',
+                               st['text'].upper())
+                return f"[{m[-1]}]" if m else f"[{st['hz']} Hz]"
+
+            text = '\n'.join(f"{stream_label(st)} {st['text']}" for st in streams) or '(no keyed CW stream found)'
             with self.lock:
                 self.seq = 1
                 self.entries.append({'seq': 1, 'text': text})
