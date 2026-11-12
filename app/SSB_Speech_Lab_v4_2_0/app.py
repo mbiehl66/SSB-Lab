@@ -621,7 +621,11 @@ class Handler(BaseHTTPRequestHandler):
             self._respond_json({'error':str(e)}, 400)
 
 def main():
-    server=Server(('127.0.0.1',0),Handler)
+    port=int(os.environ.get('SSB_LAB_PORT','50029'))
+    try:
+        server=Server(('127.0.0.1',port),Handler)
+    except OSError:
+        server=Server(('127.0.0.1',0),Handler)
     url=f'http://127.0.0.1:{server.server_port}/'
     print('SSB Speech Lab available at',url,flush=True)
     if not os.environ.get('SSB_LAB_NO_BROWSER'):
