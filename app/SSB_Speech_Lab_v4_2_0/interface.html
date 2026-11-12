@@ -452,6 +452,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <script src="/solar_comb.js?v=3.34"></script>
 <script src="/digital_ui.js?v=4.3.03"></script>
 <script>
+var usbDevicesAt=0;
 let suppressionEnabled=true;
 let active=false, busy=false;
 let streamInfo=null;
@@ -1977,7 +1978,7 @@ function liveScan(){
  drawSpectrum();
 }
 
-let usbDevicesAt=0,appMode='ssb',savedNotch=false,savedSolar=false,digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='',digitalModeTouched=false,digitalFeedStarted=false,digitalFeedAgc=0,digitalToneManual=false,digitalTunedFile='';
+let appMode='ssb',savedNotch=false,savedSolar=false,digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='',digitalModeTouched=false,digitalFeedStarted=false,digitalFeedAgc=0,digitalToneManual=false,digitalTunedFile='';
 
 refreshProcessingPanels();
 setBandPreset(3.0);
