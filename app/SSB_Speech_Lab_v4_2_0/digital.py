@@ -87,7 +87,7 @@ class CWDecoder:
     character, word) are learned separately instead of assuming 1:3:7.
     """
 
-    def __init__(self, sample_rate=48000, tone_hz=700.0, wpm=15, bandwidth=40.0):
+    def __init__(self, sample_rate=48000, tone_hz=700.0, wpm=15, bandwidth=50.0):
         self.sr = int(sample_rate)
         self.tone = float(tone_hz)
         self._sos = butter(4, [max(30, tone_hz - bandwidth), min(self.sr / 2 - 100, tone_hz + bandwidth)],
@@ -958,7 +958,7 @@ class DigitalSession:
                             hz = st['hz']
                             if any(abs(hz - k) < 30 for k in decoders):
                                 continue
-                            bw = max(20.0, min(40.0, 1.5 * (float(wpm) / 1.2)))
+                            bw = max(50.0, min(75.0, 1.5 * (float(wpm) / 1.2)))
                             dec = CWDecoder(48000, hz, wpm, bandwidth=bw)
                             dec.process(audio)
                             decoders[hz] = dec
