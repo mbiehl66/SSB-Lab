@@ -858,11 +858,11 @@ class DigitalSession:
                             continue
                         self._multi_blocks.append(np.asarray(block, dtype=np.float32))
                         self._multi_samples += len(block)
-                        while self._multi_samples > 48000 * 4 and self._multi_blocks:
+                        while self._multi_samples > 48000 * 6 and self._multi_blocks:
                             drop = self._multi_blocks.pop(0)
                             self._multi_samples -= len(drop)
                         now = time.monotonic()
-                        if now - self._multi_last < 1.5 or self._multi_samples < 48000 * 2.5:
+                        if now - self._multi_last < 2.0 or self._multi_samples < 48000 * 4.0:
                             continue
                         self._multi_last = now
                         audio = np.concatenate(self._multi_blocks)
@@ -933,10 +933,10 @@ class DigitalSession:
                     block = np.asarray(block, dtype=np.float32)
                     buf.append(block)
                     buf_samples += len(block)
-                    while buf_samples > 48000 * 4 and buf:
+                    while buf_samples > 48000 * 6 and buf:
                         buf_samples -= len(buf.pop(0))
                     now = time.monotonic()
-                    if (not decoders or now - last_scan > 2.0) and buf_samples >= 48000 * 2.5:
+                    if (not decoders or now - last_scan > 2.5) and buf_samples >= 48000 * 4.0:
                         last_scan = now
                         audio = np.concatenate(buf)
                         import tempfile
