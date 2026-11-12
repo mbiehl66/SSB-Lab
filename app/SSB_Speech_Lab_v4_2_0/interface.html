@@ -1898,7 +1898,7 @@ async function digitalLoad(){
 }
 async function digitalStart(){
  try{
-  await api('/api/digital/start','POST',{device:null,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
+  await api('/api/digital/start','POST',{device:$('usb-monitor-device')?.value||null,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
   $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+'…';
   digitalCursor=0;digitalTextRaw='';renderDigitalText();
  }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
