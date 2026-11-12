@@ -76,64 +76,35 @@ def cw_encode(text, wpm=20, tone_hz=700, sample_rate=16000):
 
 
 class CWDecoder:
-    """Streaming CW decoder: quadrature envelope at the sidetone, then timing."""
+    """Streaming CW decoder using the same envelope and threshold that the
+    auto-tune scanner uses: 4th-order +/-40 Hz band-pass, rectify, 3 ms
+    smoothing, 20th/99th percentile floor and peak over a 10 s window."""
 
     def __init__(self, sample_rate=48000, tone_hz=700.0, wpm=20):
         self.sr = int(sample_rate)
         self.tone = float(tone_hz)
-        self._n = 0
-        self._sos = butter(2, [max(40, tone_hz - 100), min(self.sr / 2 - 100, tone_hz + 100)],
+        self._sos = butter(4, [max(30, tone_hz - 40), min(self.sr / 2 - 100, tone_hz + 40)],
                            btype='bandpass', fs=self.sr, output='sos')
-        self._zi_i = np.zeros((self._sos.shape[0], 2), dtype=np.float64)
-        self._zi_q = np.zeros((self._sos.shape[0], 2), dtype=np.float64)
-        self._floor = 1e-4
+        self._zi = np.zeros((self._sos.shape[0], 2), dtype=np.float64)
+        self._hist = []
+        self._hist_at = 0
+        self._floor = 1e-5
         self._peak = 1e-2
         self._on = False
-        self._run = 0            # ms in the current mark/space
+        self._run = 0
+        self._pend = 0
         self._marks = []
-        self._letters = []
-        self._unit = float(np.clip(1200.0 / max(5.0, float(wpm)), 20, 240))
-        self._text = []
-        self._last_mark = None
-        self._merge = False
         self._spaces = []
+        self._letters = []
+        self._text = []
+        self._unit = float(np.clip(1200.0 / max(5.0, float(wpm)), 20, 240))
         self._hint_unit = None
         self._hint_until = 0.0
         self._sum = 0.0
         self._sumsq = 0.0
         self._cnt = 0
 
-    def _env1k(self, block):
-        x = np.asarray(block, dtype=np.float64)
-        n = x.size
-        if not n:
-            return np.zeros(0)
-        t = (np.arange(n) + self._n) / self.sr
-        self._n += n
-        lo = x * np.cos(2 * np.pi * self.tone * t)
-        lq = x * np.sin(2 * np.pi * self.tone * t)
-        lo, self._zi_i = sosfilt(self._sos, lo, zi=self._zi_i)
-        lq, self._zi_q = sosfilt(self._sos, lq, zi=self._zi_q)
-        e = np.hypot(lo, lq)
-        # 1 ms resolution: max over each group of sr/1000 samples
-        step = max(1, self.sr // 1000)
-        m = (e.size // step) * step
-        if not m:
-            return np.zeros(0)
-        return e[:m].reshape(-1, step).max(axis=1)
-
-    def _classify(self):
-        if not self._letters:
-            return ''
-        code = ''.join(self._letters)
-        self._letters = []
-        ch = REVERSE.get(code)
-        if ch:
-            self._text.append(ch)
-        return ch or ''
-
     def set_hint(self, wpm):
-        """Manual speed seeds the estimator and bounds it for a few seconds."""
         try:
             w = float(wpm)
         except (TypeError, ValueError):
@@ -145,19 +116,46 @@ class CWDecoder:
         self._hint_until = time.monotonic() + 6.0
         self._unit = self._hint_unit
 
-    def _finalize_mark(self):
-        dur = self._last_mark
-        self._last_mark = None
-        if not dur or dur < 12:
+    @property
+    def wpm(self):
+        return float(np.clip(1200.0 / max(1e-6, self._unit), 5, 60))
+
+    def _env1k(self, block):
+        x = np.asarray(block, dtype=np.float64)
+        if not x.size:
+            return np.zeros(0)
+        filt, self._zi = sosfilt(self._sos, x, zi=self._zi)
+        e = np.abs(filt)
+        k = max(1, int(0.003 * self.sr))
+        e = np.convolve(e, np.ones(k) / k, mode='same')
+        step = max(1, self.sr // 1000)
+        m = (e.size // step) * step
+        if not m:
+            return np.zeros(0)
+        return e[:m].reshape(-1, step).mean(axis=1)
+
+    def _classify(self):
+        if not self._letters:
+            return ''
+        code = ''.join(self._letters)
+        self._letters = []
+        ch = REVERSE.get(code)
+        if ch:
+            self._text.append(ch)
+        return ch or ''
+
+    def _finalize_mark(self, dur):
+        if dur < 12:
             return
-        # Classify with the current unit, then nudge the unit toward the
-        # shortest recent mark (a dot) instead of the median of all marks.
-        self._letters.append('.' if dur < 2.0 * self._unit else '-')
+        mean = self._sum / max(1, self._cnt)
+        var = max(0.0, self._sumsq / max(1, self._cnt) - mean * mean)
+        cv = (var ** 0.5) / mean if mean > 1e-9 else 9.0
+        if cv > 0.45:
+            return
         self._marks.append(dur)
-        if len(self._marks) > 20:
+        if len(self._marks) > 30:
             self._marks.pop(0)
-        # Intra-symbol gaps are one unit and are less distorted by the
-        # envelope filter than mark lengths.
+        self._letters.append('.' if dur < 2.0 * self._unit else '-')
         recent = [sp for sp in self._spaces[-20:] if sp >= 15]
         if len(recent) >= 3:
             cand = float(np.percentile(recent, 30))
@@ -168,67 +166,54 @@ class CWDecoder:
     def process(self, block):
         out = []
         for v in self._env1k(block):
-            if v < self._floor:
-                self._floor = v
-            else:
-                self._floor = min(v, self._floor * 1.00002 + 1e-9)
-            if v > self._peak:
-                self._peak = v
-            else:
-                self._peak = max(v, self._peak * 0.99995)
-            # Squelch: no keying on room noise or a silent input.
+            self._hist.append(v)
+            if len(self._hist) > 10000:
+                self._hist.pop(0)
+            self._hist_at += 1
+            if self._hist_at >= 200 and len(self._hist) >= 1000:
+                self._floor = float(np.percentile(self._hist, 20))
+                self._peak = float(np.percentile(self._hist, 99))
+                self._hist_at = 0
             if self._peak < 2e-3 or self._peak < 6.0 * self._floor:
-                self._run = 0
                 self._on = False
-                self._last_mark = None
+                self._run = 0
+                self._pend = 0
                 self._letters = []
                 continue
-            span = max(1e-9, self._peak - self._floor)
-            thr = self._floor + 0.35 * span
-            on = v > thr * 1.15 if not self._on else v > thr * 0.85
-            if self._on and on:
-                self._sum += v
-                self._sumsq += v * v
-                self._cnt += 1
+            thr = self._floor + 0.45 * (self._peak - self._floor)
+            want = v > thr * 1.15 if not self._on else v > thr * 0.85
             self._run += 1
-            if on == self._on:
-                continue
-            dur = self._run
-            self._run = 0
-            if self._on:                      # mark ended
-                mean = self._sum / max(1, self._cnt)
-                var = max(0.0, self._sumsq / max(1, self._cnt) - mean * mean)
-                cv = (var ** 0.5) / mean if mean > 1e-9 else 9.0
-                if cv > 0.45:                 # amplitude-modulated noise or speech
-                    self._last_mark = None
-                    self._merge = False
-                elif self._merge:
-                    self._last_mark = (self._last_mark or 0) + dur
-                    self._merge = False
+            if want != self._on:
+                self._pend += 1
+                if self._pend < 5:
+                    continue
+                dur = self._run
+                self._run = 0
+                self._pend = 0
+                if self._on:
+                    self._finalize_mark(dur)
                 else:
-                    self._last_mark = dur
-            else:                             # space ended
-                self._sum = self._sumsq = 0.0
-                self._cnt = 0
-                self._spaces.append(dur)
-                if len(self._spaces) > 20:
-                    self._spaces.pop(0)
-                if self._last_mark is not None:
-                    if dur < 0.8 * self._unit:
-                        self._merge = True    # filter notch split the mark
-                    else:
-                        self._finalize_mark()
-                        if dur >= 5 * self._unit:
-                            ch = self._classify()
-                            if ch:
-                                out.append(ch + ' ')
-                        elif dur >= 2.2 * self._unit:
-                            ch = self._classify()
-                            if ch:
-                                out.append(ch)
-            self._on = on
-        if self._last_mark is not None and not self._on and self._run > 7 * self._unit:
-            self._finalize_mark()
+                    self._spaces.append(dur)
+                    if len(self._spaces) > 30:
+                        self._spaces.pop(0)
+                    if dur >= 5 * self._unit:
+                        ch = self._classify()
+                        if ch:
+                            out.append(ch + ' ')
+                    elif dur >= 2.5 * self._unit:
+                        ch = self._classify()
+                        if ch:
+                            out.append(ch)
+                    self._sum = self._sumsq = 0.0
+                    self._cnt = 0
+                self._on = want
+            else:
+                self._pend = 0
+                if self._on:
+                    self._sum += v
+                    self._sumsq += v * v
+                    self._cnt += 1
+        if not self._on and self._letters and self._run > 7 * self._unit:
             ch = self._classify()
             if ch:
                 out.append(ch + ' ')
@@ -236,74 +221,6 @@ class CWDecoder:
 
     def pending_text(self):
         return ''.join(self._text)
-
-    @property
-    def wpm(self):
-        return float(np.clip(1200.0 / max(1e-6, self._unit), 5, 60))
-
-
-
-def find_cw_note(device=None, seconds=3.0, file_path=None):
-    """Scan 200-1800 Hz for a narrowband keyed note. Returns a dict or None."""
-    import sounddevice as sd
-    sr = 48000
-    if file_path:
-        import soundfile as sf
-        from scipy.signal import resample_poly
-        x, fs = sf.read(str(file_path), dtype='float32')
-        if x.ndim > 1:
-            x = x[:, 0]
-        if fs != sr:
-            x = resample_poly(x, sr, fs).astype(np.float32)
-        x = x[: int(seconds * sr)]
-    else:
-        rec = sd.rec(int(seconds * sr), samplerate=sr, channels=1, dtype='float32', device=device)
-        sd.wait()
-        x = rec[:, 0]
-    x = np.asarray(x, dtype=np.float64)
-    if x.size < sr:
-        return None
-    best = None
-    for tone in range(200, 3201, 10):
-        sos = butter(4, [tone - 40, tone + 40], btype='bandpass', fs=sr, output='sos')
-        e = np.abs(sosfilt(sos, x))
-        k = max(1, int(0.003 * sr))
-        e = np.convolve(e, np.ones(k) / k, mode='same')
-        step = sr // 1000
-        m = (e.size // step) * step
-        env = e[:m].reshape(-1, step).mean(axis=1)
-        floor = float(np.percentile(env, 20))
-        peak = float(np.percentile(env, 99))
-        if peak < 4 * floor or peak < 0.002:
-            continue
-        thr = floor + 0.45 * (peak - floor)
-        on = env > thr
-        tr = int(np.sum(on[1:] != on[:-1]))
-        rate = tr / (len(on) / 1000.0)
-        if not (0.8 <= rate <= 8.0):
-            continue
-        runs = []
-        cur = on[0]
-        n = 0
-        for v in on:
-            if v == cur:
-                n += 1
-            else:
-                runs.append((bool(cur), n))
-                cur = v
-                n = 1
-        marks = [n for st, n in runs if st]
-        if len(marks) < 10:
-            continue
-        med = float(np.median(marks))
-        if not (25 <= med <= 220):
-            continue
-        contrast = peak / max(floor, 1e-9)
-        score = contrast * min(rate, 5)
-        if best is None or score > best['score']:
-            best = {'tone_hz': tone, 'score': score, 'transitions_per_s': round(rate, 2),
-                    'median_mark_ms': med, 'contrast': round(contrast, 1)}
-    return best
 
 
 class PTT:
