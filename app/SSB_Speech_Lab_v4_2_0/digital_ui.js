@@ -53,6 +53,11 @@ async function setAppMode(mode){
   if(savedSolar&&!$('solar_comb').checked){$('solar_comb').checked=true;solarCombChanged();}
  }
 }
+function setBandEdges(a,b){
+ a=Math.max(80,Math.min(3600,Math.round(a)));b=Math.max(a+10,Math.min(3800,Math.round(b)));
+ $('band_low').value=a;$('band_high').value=b;
+ updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();drawSpectrum();
+}
 function setDigitalBand(w){
  const tone=Number($('digital-tone')?.value)||700;
  const cur=(Number($('band_low').value)+Number($('band_high').value))/2;
