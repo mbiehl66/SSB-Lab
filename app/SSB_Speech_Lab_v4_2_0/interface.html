@@ -306,7 +306,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="control-area"><section class="controlgroup" id="bandpass-group" aria-labelledby="group-00">
 <div class="grouphead"><span class="groupnum">00</span><div class="grouptext"><h3 id="group-00">Shared input/output speech bandpass</h3></div><label class="stage-toggle"><input type="checkbox" id="enable_bandpass" checked onchange="toggleStage(this)"><span>On</span></label></div>
 <div class="buttonrow compact band-presets" id="band-presets-ssb" aria-label="SSB bandwidth presets"><button type="button" onclick="setBandPreset(2.0)">2.0 kHz</button><button type="button" onclick="setBandPreset(2.4)">2.4 kHz</button><button type="button" onclick="setBandPreset(2.7)">2.7 kHz</button><button type="button" onclick="setBandPreset(3.0)">3.0 kHz</button></div>
-<div class="buttonrow compact band-presets hidden" id="band-presets-digital" aria-label="Digital bandwidth presets"><button type="button" onclick="setDigitalBand(100)">100 Hz</button><button type="button" onclick="setDigitalBand(500)">500 Hz</button><button type="button" onclick="setDigitalBand(1000)">1 kHz</button><button type="button" onclick="setDigitalBand(3000)">3 kHz</button></div>
+<div class="buttonrow compact band-presets hidden" id="band-presets-digital" aria-label="Digital bandwidth presets"><button type="button" onclick="setDigitalBand(25)">25 Hz</button><button type="button" onclick="setDigitalBand(100)">100 Hz</button><button type="button" onclick="setDigitalBand(500)">500 Hz</button><button type="button" onclick="setDigitalBand(1000)">1 kHz</button><button type="button" onclick="setDigitalBand(3000)">3 kHz</button></div>
 <div class="control"><div class="control-top"><label for="band_shift"><strong>Band centre</strong></label><output id="band_shift_out">1625 Hz</output></div><input type="range" id="band_shift" min="130" max="3750" step="10" value="1625" oninput="bandCentreChanged(this.value)"></div>
 
 <div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><input type="range" id="band_low" min="80" max="3600" step="10" value="250" oninput="changeBand(this)"></div>
@@ -1955,7 +1955,7 @@ function setDigitalBand(w){
  let a,b;
  if(w<=1000){a=Math.round(tone-w/2);b=Math.round(tone+w/2);}
  else {a=100;b=3100;}
- a=Math.max(80,Math.min(3600,a));b=Math.max(a+50,Math.min(3800,b));
+ a=Math.max(80,Math.min(3600,a));b=Math.max(a+10,Math.min(3800,b));
  $('band_low').value=a;$('band_high').value=b;
  updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();drawSpectrum();
 }
