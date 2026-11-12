@@ -223,6 +223,69 @@ class CWDecoder:
         return ''.join(self._text)
 
 
+def find_cw_note(device=None, seconds=3.0, file_path=None):
+    """Scan 200-3200 Hz for a narrowband keyed note. Returns a dict or None."""
+    import sounddevice as sd
+    sr = 48000
+    if file_path:
+        import soundfile as sf
+        from scipy.signal import resample_poly
+        x, fs = sf.read(str(file_path), dtype='float32')
+        if x.ndim > 1:
+            x = x[:, 0]
+        if fs != sr:
+            x = resample_poly(x, sr, fs).astype(np.float32)
+        x = x[: int(seconds * sr)]
+    else:
+        rec = sd.rec(int(seconds * sr), samplerate=sr, channels=1, dtype='float32', device=device)
+        sd.wait()
+        x = rec[:, 0]
+    x = np.asarray(x, dtype=np.float64)
+    if x.size < sr:
+        return None
+    best = None
+    for tone in range(200, 3201, 10):
+        sos = butter(4, [tone - 40, tone + 40], btype='bandpass', fs=sr, output='sos')
+        e = np.abs(sosfilt(sos, x))
+        k = max(1, int(0.003 * sr))
+        e = np.convolve(e, np.ones(k) / k, mode='same')
+        step = sr // 1000
+        m = (e.size // step) * step
+        env = e[:m].reshape(-1, step).mean(axis=1)
+        floor = float(np.percentile(env, 20))
+        peak = float(np.percentile(env, 99))
+        if peak < 4 * floor or peak < 0.002:
+            continue
+        thr = floor + 0.45 * (peak - floor)
+        on = env > thr
+        tr = int(np.sum(on[1:] != on[:-1]))
+        rate = tr / (len(on) / 1000.0)
+        if not (1.2 <= rate <= 22.0):
+            continue
+        runs = []
+        cur = on[0]
+        n = 0
+        for v in on:
+            if v == cur:
+                n += 1
+            else:
+                runs.append((bool(cur), n))
+                cur = v
+                n = 1
+        marks = [n for st, n in runs if st]
+        if len(marks) < 10:
+            continue
+        med = float(np.median(marks))
+        if not (20 <= med <= 350):
+            continue
+        contrast = peak / max(floor, 1e-9)
+        score = contrast * min(rate, 5)
+        if best is None or score > best['score']:
+            best = {'tone_hz': tone, 'score': score, 'transitions_per_s': round(rate, 2),
+                    'median_mark_ms': med, 'contrast': round(contrast, 1)}
+    return best
+
+
 class PTT:
     """flrig / hamlib PTT over XML-RPC."""
 
@@ -462,6 +525,52 @@ class DigitalSession:
                                          samplerate=self.sample_rate, dtype='float32',
                                          blocksize=2048, callback=cb)
             self.stream.start()
+
+    def start_file(self, path, mode='cw_builtin', tone_hz=700.0, wpm=20.0):
+        import soundfile as sf
+        from scipy.signal import resample_poly
+        if mode not in ('cw', 'cw_builtin'):
+            raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} file decode is not implemented yet')
+        with self.lock:
+            if self.stream is not None or self._poll_thread is not None:
+                raise RuntimeError('Digital decode is already running')
+            self.mode = mode
+            self.error = ''
+            self.entries = []
+            self.seq = 0
+        x, fs = sf.read(str(path), dtype='float32', always_2d=True)
+        x = x[:, 0]
+        if fs != 48000:
+            x = resample_poly(x, 48000, int(fs)).astype(np.float32)
+        note = find_cw_note(file_path=path, seconds=min(10.0, x.size / 48000.0))
+        if note and abs(note['tone_hz'] - float(tone_hz)) > 60:
+            tone_hz = float(note['tone_hz'])
+        self.device = str(path)
+        self.stop_evt.clear()
+        self.status = 'running'
+
+        def worker():
+            dec = CWDecoder(48000, tone_hz, wpm)
+            step = 48000
+            try:
+                for i in range(0, x.size, step):
+                    if self.stop_evt.is_set():
+                        break
+                    text = dec.process(x[i:i + step])
+                    self.wpm = dec.wpm
+                    if text:
+                        with self.lock:
+                            self.seq += 1
+                            self.entries.append({'seq': self.seq, 'text': text})
+                            if len(self.entries) > 2000:
+                                del self.entries[:500]
+            finally:
+                with self.lock:
+                    if not self.stop_evt.is_set():
+                        self.status = 'stopped'
+
+        self._poll_thread = threading.Thread(target=worker, daemon=True)
+        self._poll_thread.start()
 
     def stop(self):
         self.stop_evt.set()

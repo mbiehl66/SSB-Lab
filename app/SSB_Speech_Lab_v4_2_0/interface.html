@@ -1901,7 +1901,7 @@ async function digitalLoad(){
 }
 async function digitalStart(){
  try{
-  await api('/api/digital/start','POST',{device:$('usb-monitor-device')?.value||null,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
+  await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
   $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+'…';
   $('digital-input').textContent='Input: '+(($('usb-monitor-device').selectedOptions[0]?.text)||'system default');
   digitalCursor=0;digitalTextRaw='';renderDigitalText();

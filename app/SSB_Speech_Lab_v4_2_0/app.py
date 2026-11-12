@@ -549,6 +549,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self._respond_json({'ok':True})
             if u.path=='/api/digital/start':
                 obj=self._read_json()
+                fname=str(obj.get('file') or '')
+                if fname:
+                    with state.lock:
+                        src=state.selected if state.selected and state.selected.exists() else None
+                    if src is None:
+                        cand=Path(fname)
+                        src=cand if cand.exists() else None
+                    if src is None:
+                        raise ValueError('Load a file before decoding it')
+                    DIGITAL.start_file(src, str(obj.get('mode','cw_builtin')),
+                                       float(obj.get('tone_hz',700)), float(obj.get('wpm',20)))
+                    return self._respond_json({'started':True,'mode':DIGITAL.mode,'file':str(src)})
                 DIGITAL.start(obj.get('device'), str(obj.get('mode','cw')),
                               float(obj.get('tone_hz',700)), float(obj.get('wpm',20)))
                 return self._respond_json({'started':True,'mode':DIGITAL.mode,'decoder':digital.decoder_for(DIGITAL.mode)})
