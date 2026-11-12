@@ -920,6 +920,7 @@ class DigitalSession:
             self.status = 'running'
             self.stop_evt.clear()
             self._feed_q = queue.Queue(maxsize=128)
+            self._agc = 0.0
             decoders = {}
             texts = {}
             started = set()
@@ -1007,7 +1008,9 @@ class DigitalSession:
         if self.mode != 'cw_multi':
             rms = float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) if x.size else 0.0
             if rms > 1e-7:
-                x = np.clip(x * (0.1 / rms), -1.0, 1.0).astype(np.float32)
+                self._agc = max(rms, getattr(self, '_agc', 0.0) * 0.999)
+                gain = min(20.0, 0.1 / max(self._agc, 1e-7))
+                x = np.clip(x * gain, -1.0, 1.0).astype(np.float32)
         try:
             q.put_nowait(x)
         except queue.Full:

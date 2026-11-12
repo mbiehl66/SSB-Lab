@@ -108,13 +108,7 @@ function digitalFeedAttach(){
  live.feedNode.onaudioprocess=e=>{
   if(!digitalFeedStarted||appMode!=='digital')return;
   const d=e.inputBuffer.getChannelData(0);
-  let sum=0;for(let i=0;i<d.length;i++){const v=d[i];sum+=v*v;}
-  const rms=Math.sqrt(sum/Math.max(1,d.length));
-  digitalFeedAgc=Math.max(rms,digitalFeedAgc*0.9995);
-  const g=digitalFeedAgc>1e-6?Math.min(0.1/digitalFeedAgc,300):1;
-  const out=new Float32Array(d.length);
-  for(let i=0;i<d.length;i++)out[i]=Math.max(-1,Math.min(1,d[i]*g));
-  api('/api/digital/feed','POST',new Blob([out.buffer])).catch(()=>{});
+  api('/api/digital/feed','POST',new Blob([new Float32Array(d).buffer])).catch(()=>{});
  };
  live.procAnalyser.connect(live.feedNode);
  live.feedNode.connect(live.silent);
