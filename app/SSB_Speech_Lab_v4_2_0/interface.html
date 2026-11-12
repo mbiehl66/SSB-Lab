@@ -232,6 +232,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 <div class="meter"><div id="meterfill"></div></div><div class="metric"><span id="duration">00:00</span><span id="peak">Input peak: —</span></div>
 </details>
 <div class="fine" id="usb-monitor-status"></div></div>
+<div class="control control-inline" style="margin:8px 0 0"><label for="if-sideband"><strong>IF sideband</strong></label><select id="if-sideband" onchange="ifSidebandChanged()"><option value="auto" selected>Auto (last USB/LSB choice)</option><option value="usb">USB</option><option value="lsb">LSB</option></select></div>
 <div class="selected" id="usb-if-status" role="status">Automatic IF / AF detection</div></div>
 <div class="status hidden" id="message"></div></section>
 <section class="panel" id="live-section">
@@ -1658,17 +1659,28 @@ function estimateIfCarrier(){
  let max=0;
  for(let k=lo;k<=hi;k++){const p=Math.pow(10,buf[k]/10);buf[k]=p;if(p>max)max=p;}
  if(!(max>1e-12))return null;
- // Occupied IF band edges. USB IF: the audio band starts 300 Hz above the carrier.
+ // Occupied IF band edges. USB audio starts 300 Hz above the carrier, LSB
+ // audio ends 300 Hz below it. IFs are round numbers, so snap within 60 Hz.
  const thr=max*Math.pow(10,-25/10);
  let loBin=-1,hiBin=-1;
  for(let k=lo;k<=hi;k++){if(buf[k]>=thr){if(loBin<0)loBin=k;hiBin=k;}}
  if(loBin<0)return null;
  const span=(hiBin-loBin)*fftHz;
- let fc;
- if(span>4200)fc=((loBin+hiBin)/2)*fftHz;      // double-sideband IF
- else if(span>=600)fc=loBin*fftHz-300;          // one-sided USB IF
- else return null;                              // too narrow to trust
- return fc>=8000&&fc<=15500?fc:null;
+ const snap=f=>Math.round(f/100)*100;
+ let fc,side;
+ if(span>4200){fc=((loBin+hiBin)/2)*fftHz;side='dsb';}
+ else if(span>=600){
+  const mode=$('if-sideband')?.value||'auto';
+  side=mode==='lsb'||mode==='usb'?mode:(live.ifPreferredSide||'usb');
+  fc=side==='lsb'?hiBin*fftHz+300:loBin*fftHz-300;
+ } else return null;
+ if(Math.abs(fc-snap(fc))<=60)fc=snap(fc);
+ return fc>=8000&&fc<=15500?{hz:fc,side}:null;
+}
+function ifSidebandChanged(){
+ const v=$('if-sideband').value;
+ if(v==='usb'||v==='lsb')live.ifPreferredSide=v;
+ live.ifCarrier=null;
 }
 function liveScan(){
  if(!live.playing||!live.analyser||!live.frontNode){liveProcessedSpectrum=null;updateSnrMeter(null);return;}
@@ -1677,10 +1689,12 @@ function liveScan(){
  liveSpectrum=Array.from({length:401},(_,i)=>d[Math.min(bins-1,Math.round((i*10)/fftHz))]);
  updateSnrMeter(d,bins,fftHz);
  if(live.sourceMode==='usb'&&live.ifMode==='if'&&live.ifNode){
-  const fc=estimateIfCarrier();
-  if(fc!=null){
-   live.ifCarrier=live.ifCarrier==null?fc:live.ifCarrier+(fc-live.ifCarrier)*0.25;
+  const est=estimateIfCarrier();
+  if(est){
+   live.ifSide=est.side;
+   live.ifCarrier=live.ifCarrier==null?est.hz:live.ifCarrier+(est.hz-live.ifCarrier)*0.25;
    live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});
+   $('usb-if-status').title='IF '+Math.round(live.ifCarrier)+' Hz · '+est.side.toUpperCase();
   }
  }
  if(live.procAnalyser){
