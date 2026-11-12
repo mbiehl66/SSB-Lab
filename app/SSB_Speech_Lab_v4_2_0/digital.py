@@ -8,6 +8,7 @@ underneath), and QSOs are logged to RumLogNG over its UDP logging port.
 from __future__ import annotations
 
 import json
+import os
 import re
 import queue
 import socket
@@ -772,6 +773,73 @@ class DigitalSession:
         with self.lock:
             if self.stream is not None or self._feed_thread is not None:
                 raise RuntimeError('Digital decode is already running')
+            if mode == 'cw_multi':
+                import cwdit as _cwdit
+                if not _cwdit.available():
+                    raise RuntimeError('cw-dit is not installed')
+                self.mode = mode
+                self.device = 'stream'
+                self.error = ''
+                self.entries = []
+                self.seq = 0
+                self.status = 'running'
+                self.stop_evt.clear()
+                self._feed_q = queue.Queue(maxsize=128)
+                self._multi_blocks = []
+                self._multi_samples = 0
+                self._multi_text = {}
+                self._multi_last = 0.0
+
+                def skim():
+                    import tempfile
+                    import soundfile as sf
+                    while not self.stop_evt.is_set():
+                        try:
+                            block = self._feed_q.get(timeout=0.2)
+                        except queue.Empty:
+                            continue
+                        self._multi_blocks.append(np.asarray(block, dtype=np.float32))
+                        self._multi_samples += len(block)
+                        while self._multi_samples > 48000 * 12 and self._multi_blocks:
+                            drop = self._multi_blocks.pop(0)
+                            self._multi_samples -= len(drop)
+                        now = time.monotonic()
+                        if now - self._multi_last < 4.0 or self._multi_samples < 48000 * 6:
+                            continue
+                        self._multi_last = now
+                        audio = np.concatenate(self._multi_blocks)
+                        fd, tmp = tempfile.mkstemp(suffix='.wav')
+                        os.close(fd)
+                        try:
+                            sf.write(tmp, audio, 48000, subtype='PCM_16')
+                            streams = _cwdit.decode(tmp, self.wpm or 15)
+                        except Exception as e:
+                            self.error = str(e)
+                            continue
+                        finally:
+                            try:
+                                os.unlink(tmp)
+                            except OSError:
+                                pass
+                        for st in streams:
+                            text = st['text'].strip()
+                            if not text:
+                                continue
+                            prev = self._multi_text.get(st['hz'], '')
+                            new = text[len(prev):] if text.startswith(prev) else text
+                            self._multi_text[st['hz']] = text
+                            if not new.strip():
+                                continue
+                            m = re.findall(r'\bDE\s+([A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:/[A-Z0-9]{1,3})?)\b', text.upper())
+                            label = m[-1] if m else f"{st['hz']} Hz"
+                            with self.lock:
+                                self.seq += 1
+                                self.entries.append({'seq': self.seq, 'text': f"\n[{label}] {new.strip()}"})
+                                if len(self.entries) > 2000:
+                                    del self.entries[:500]
+                self._feed_thread = threading.Thread(target=skim, daemon=True)
+                self._feed_thread.start()
+                return
             if mode not in ('cw', 'cw_builtin'):
                 raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} stream decode is not implemented yet')
             if mode == 'cw':
@@ -814,9 +882,10 @@ class DigitalSession:
         if q is None:
             raise RuntimeError('Digital stream feed is not running')
         x = np.asarray(block, dtype=np.float32)
-        rms = float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) if x.size else 0.0
-        if rms > 1e-7:
-            x = np.clip(x * (0.1 / rms), -1.0, 1.0).astype(np.float32)
+        if self.mode != 'cw_multi':
+            rms = float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) if x.size else 0.0
+            if rms > 1e-7:
+                x = np.clip(x * (0.1 / rms), -1.0, 1.0).astype(np.float32)
         try:
             q.put_nowait(x)
         except queue.Full:
