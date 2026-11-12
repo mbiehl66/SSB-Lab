@@ -229,6 +229,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 body.digital-mode #signal-path,body.digital-mode #stage-panels{display:none}
 body.digital-mode #digital-panel{display:block}
 body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional-quick .control-inline{display:none}
+#if-sideband-btn.active{border-radius:999px;border-color:#7ad0e6;color:#eaf7fb;background:#1f4a5a;box-shadow:0 0 0 2px rgba(122,208,230,.25)}
 .mode-switch{display:inline-flex;border:1px solid #476476;border-radius:10px;overflow:hidden;background:#152b37}
 .mode-switch button{border:0;border-radius:0;background:transparent;padding:8px 14px;font-weight:650;font-size:12px;color:#bfe3ee}
 .mode-switch button.active{background:#205c70;color:#fff}
@@ -242,7 +243,11 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio</span></label><button type="button" id="if-carrier-toggle" onclick="toggleIfCarrier()" title="Set the IF carrier">Set IF</button></fieldset><button class="primary" id="live-play" onclick="livePlay()">▶ Play</button><button id="live-record" class="warn" onclick="toggleRecord()" hidden>● Record</button></div>
 <div id="pane-file"><label for="source">Audio file (IF automatically demodulated)</label><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled></div></div>
 <div id="pane-usb" class="hidden"><div class="selected" id="usb-auto-label">Select an audio input device</div>
-<details class="advanced" id="usb-device-details"><summary>Choose a different audio input</summary><label for="usb-monitor-device">Live audio device</label><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select></details>
+<div class="rowjust" style="align-items:flex-start;gap:12px;margin:8px 0 0">
+<details class="advanced" id="usb-device-details" style="margin:0"><summary>Choose a different audio input</summary><label for="usb-monitor-device">Live audio device</label><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select></details>
+<div class="control control-inline" style="margin:0"><button type="button" id="if-sideband-btn" onclick="cycleIfSideband()" title="Sideband (click to cycle)">Sideband</button><div class="hint" id="if-sideband-state">AUTO</div></div>
+</div>
+<select id="if-sideband" hidden><option value="auto" selected>Auto</option><option value="usb">USB</option><option value="lsb">LSB</option></select>
 <div hidden><div class="buttonrow compact"><button id="usb-monitor-start" class="primary" onclick="usbStart()">▶ Monitor live input</button><button id="usb-monitor-stop" class="warn" onclick="usbStop()" disabled>■ Stop</button></div>
 <details class="advanced" id="usb-capture-options" ontoggle="syncRecordToggle()"><summary>Recording options</summary>
 <div class="control"><label for="device">Capture device</label><select id="device"><option>Refresh to scan devices</option></select></div>
@@ -250,7 +255,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="meter"><div id="meterfill"></div></div><div class="metric"><span id="duration">00:00</span><span id="peak">Input peak: —</span></div>
 </details>
 <div class="fine" id="usb-monitor-status"></div></div>
-<div class="control control-inline" style="margin:8px 0 0"><label for="if-sideband"><strong>IF sideband</strong></label><select id="if-sideband" onchange="ifSidebandChanged()"><option value="auto" selected>Auto (last USB/LSB choice)</option><option value="usb">USB</option><option value="lsb">LSB</option></select></div>
+
 <div class="control control-inline" id="if-carrier-box" style="margin:8px 0 0" hidden><label for="if-carrier"><strong>IF carrier</strong></label><input type="number" id="if-carrier" value="12000" min="8000" max="15500" step="10"> Hz <button type="button" onclick="setIfCarrier()">Save</button></div>
 <div class="selected" id="usb-if-status" role="status">Automatic IF / AF detection</div></div>
 <div class="status hidden" id="message"></div></section>
@@ -306,7 +311,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="control-area"><section class="controlgroup" id="bandpass-group" aria-labelledby="group-00">
 <div class="grouphead"><span class="groupnum">00</span><div class="grouptext"><h3 id="group-00">Shared input/output speech bandpass</h3></div><label class="stage-toggle"><input type="checkbox" id="enable_bandpass" checked onchange="toggleStage(this)"><span>On</span></label></div>
 <div class="buttonrow compact band-presets" id="band-presets-ssb" aria-label="SSB bandwidth presets"><button type="button" onclick="setBandPreset(2.0)">2.0 kHz</button><button type="button" onclick="setBandPreset(2.4)">2.4 kHz</button><button type="button" onclick="setBandPreset(2.7)">2.7 kHz</button><button type="button" onclick="setBandPreset(3.0)">3.0 kHz</button></div>
-<div class="buttonrow compact band-presets hidden" id="band-presets-digital" aria-label="Digital bandwidth presets"><button type="button" onclick="setDigitalBand(25)">25 Hz</button><button type="button" onclick="setDigitalBand(100)">100 Hz</button><button type="button" onclick="setDigitalBand(500)">500 Hz</button><button type="button" onclick="setDigitalBand(1000)">1 kHz</button><button type="button" onclick="setDigitalBand(3000)">3 kHz</button></div>
+<div class="buttonrow compact band-presets hidden" id="band-presets-digital" aria-label="Digital bandwidth presets"><button type="button" onclick="setDigitalBand(100)">100 Hz</button><button type="button" onclick="setDigitalBand(200)">200 Hz</button><button type="button" onclick="setDigitalBand(500)">500 Hz</button><button type="button" onclick="setDigitalBand(1000)">1 kHz</button><button type="button" onclick="setDigitalBand(3000)">3 kHz</button></div>
 <div class="control"><div class="control-top"><label for="band_shift"><strong>Band centre</strong></label><output id="band_shift_out">1625 Hz</output></div><input type="range" id="band_shift" min="130" max="3750" step="10" value="1625" oninput="bandCentreChanged(this.value)"></div>
 
 <div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><input type="range" id="band_low" min="80" max="3600" step="1" value="250" oninput="changeBand(this)"></div>
@@ -717,7 +722,8 @@ function tab(which){
 }
 window.addEventListener('error',e=>{try{fetch('/api/client-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:String(e.message),src:String(e.filename||''),line:e.lineno||0,stack:String(e.error&&e.error.stack||'').slice(0,800)})}).catch(()=>{});}catch(_){}});
 window.addEventListener('unhandledrejection',e=>{try{fetch('/api/client-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'unhandled: '+String(e.reason&&e.reason.message||e.reason),src:'promise',line:0,stack:String(e.reason&&e.reason.stack||'').slice(0,800)})}).catch(()=>{});}catch(_){}});
-function msg(m, err=false){$('message').classList.remove('hidden');$('message').textContent=m;$('message').classList.toggle('error',err);}
+let msgTimer=null;
+function msg(m, err=false){$('message').classList.remove('hidden');$('message').textContent=m;$('message').classList.toggle('error',err);clearTimeout(msgTimer);msgTimer=setTimeout(()=>{$('message').classList.add('hidden');},10000);}
 async function api(path, method='GET', body=null){
  let r;
  try{r=await fetch(path,{method,headers:body&&!(body instanceof Blob)?{'Content-Type':'application/json'}:{},body:body instanceof Blob?body:body?JSON.stringify(body):undefined});}
@@ -1800,10 +1806,22 @@ async function setIfCarrier(){
   err.textContent=' '+e.message;
  }
 }
+const IF_SIDEBANDS=['auto','usb','lsb'];
+function updateIfSideband(){
+ const v=$('if-sideband').value;
+ $('if-sideband-state').textContent=v.toUpperCase();
+ $('if-sideband-btn').classList.toggle('active',v!=='auto');
+}
+function cycleIfSideband(){
+ const sel=$('if-sideband');
+ sel.value=IF_SIDEBANDS[(IF_SIDEBANDS.indexOf(sel.value)+1)%IF_SIDEBANDS.length];
+ ifSidebandChanged();
+}
 function ifSidebandChanged(){
  const v=$('if-sideband').value;
  if(v==='usb'||v==='lsb')live.ifPreferredSide=v;
  live.ifCarrier=null;
+ updateIfSideband();
 }
 function liveScan(){
  if(!live.playing||!live.analyser||!live.frontNode){liveProcessedSpectrum=null;updateSnrMeter(null);return;}
@@ -1894,6 +1912,7 @@ function liveScan(){
 refreshProcessingPanels();
 setBandPreset(3.0);
 loadIfCarrier();
+updateIfSideband();
 let appMode='ssb',savedNotch=false,savedSolar=false,digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='',digitalModeTouched=false,digitalFeedStarted=false,digitalFeedAgc=0,digitalToneManual=false,digitalTunedFile='';
 const CALL_RE=/\b[A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:\/[A-Z0-9]{1,3})?\b/g;
 function renderDigitalText(){
