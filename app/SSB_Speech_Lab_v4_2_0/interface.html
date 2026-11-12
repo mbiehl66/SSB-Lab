@@ -248,7 +248,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="control control-inline" style="margin:0"><button type="button" id="if-sideband-btn" onclick="cycleIfSideband()" title="Sideband (click to cycle)">Sideband</button><div class="hint" id="if-sideband-state">AUTO</div></div>
 </div>
 <select id="if-sideband" hidden><option value="auto" selected>Auto</option><option value="usb">USB</option><option value="lsb">LSB</option></select>
-<div hidden><div class="buttonrow compact"><button id="usb-monitor-start" class="primary" onclick="usbStart()">▶ Monitor live input</button><button id="usb-monitor-stop" class="warn" onclick="usbStop()" disabled>■ Stop</button></div>
+<div><div class="buttonrow compact"><button id="usb-monitor-start" class="primary" onclick="usbStart()">▶ Monitor live input</button><button id="usb-monitor-stop" class="warn" onclick="usbStop()" disabled>■ Stop</button></div>
 <details class="advanced" id="usb-capture-options" ontoggle="syncRecordToggle()"><summary>Recording options</summary>
 <div class="control"><label for="device">Capture device</label><select id="device"><option>Refresh to scan devices</option></select></div>
 <div class="buttonrow compact"><button onclick="devices()">Refresh</button><button class="primary" onclick="recordStart()" id="startrec">● Record</button><button class="warn" onclick="recordStop()" id="stoprec" disabled>■ Stop</button></div>
