@@ -10,7 +10,7 @@ function digitalWpmAuto(){digitalWpmManual=false;api('/api/digital/wpm','POST',{
 async function digitalTune(){
  $('digital-status').textContent='Scanning 200-3200 Hz for a keyed note…';
  try{
-  const r=await api('/api/digital/tune','POST',{seconds:10,file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  const r=await api('/api/digital/tune','POST',{seconds:3,file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-tone').value=r.tone_hz;
   if(!(Number($('band_low').value)<=r.tone_hz&&r.tone_hz<=Number($('band_high').value))){
    $('band_low').value=Math.max(80,r.tone_hz-250);

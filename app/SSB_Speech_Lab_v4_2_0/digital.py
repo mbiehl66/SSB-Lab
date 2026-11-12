@@ -154,7 +154,7 @@ class CWDecoder:
         marks = [m for m in self._marks[-40:] if m >= 8]
         if self._dot >= 8:
             marks = [m for m in marks if m <= 6.0 * self._dot]
-        if len(marks) < 10:
+        if len(marks) < 16:
             return
         logs = np.log(np.asarray(marks, dtype=np.float64))
         a = float(np.percentile(logs, 25))
@@ -181,8 +181,13 @@ class CWDecoder:
         if self._hint_unit is not None and time.monotonic() < self._hint_until:
             dot = float(np.clip(dot, self._hint_unit * 0.85, self._hint_unit * 1.15))
             dash = float(np.clip(dash, self._hint_unit * 2.55, self._hint_unit * 3.45))
-        self._dot = 0.75 * self._dot + 0.25 * dot
-        self._dash = 0.75 * self._dash + 0.25 * dash
+        if self._hint_unit is None:
+            dot = float(np.clip(dot, 48.0, 120.0))
+            dash = float(np.clip(dash, 3.0 * dot * 0.8, 3.0 * dot * 1.25))
+        newdot = 0.8 * self._dot + 0.2 * dot
+        newdot = float(np.clip(newdot, self._dot - 4.0, self._dot + 4.0))
+        self._dot = newdot
+        self._dash = 0.8 * self._dash + 0.2 * dash
         intra = [g for g in self._gaps_intra if 8 <= g <= 3.0 * dot]
         base = float(np.median(intra)) if len(intra) >= 3 else dot
         cand = float(np.clip(0.5 * self._dot + 0.5 * base, 20, 240))
@@ -215,7 +220,7 @@ class CWDecoder:
         if len(self._marks) > 40:
             self._marks.pop(0)
         self._letters.append('.' if dur < mid else '-')
-        if len(self._marks) % 4 == 0:
+        if len(self._marks) % 8 == 0:
             self._fit_marks()
         if self._hint_unit is not None and time.monotonic() < self._hint_until:
             self._unit = float(np.clip(self._unit, self._hint_unit * 0.85, self._hint_unit * 1.15))
