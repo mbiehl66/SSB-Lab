@@ -567,7 +567,7 @@ class Handler(BaseHTTPRequestHandler):
                 if obj.get('stream'):
                     DIGITAL.start_stream(str(obj.get('mode','cw_builtin')),
                                          float(obj.get('tone_hz',700)), float(obj.get('wpm',15)))
-                    return self._respond_json({'started':True,'stream':True,'mode':DIGITAL.mode})
+                    return self._respond_json({'started':True,'stream':True,'mode':DIGITAL.mode,'decoder':digital.decoder_for(DIGITAL.mode)})
                 fname=str(obj.get('file') or '')
                 if fname:
                     with state.lock:

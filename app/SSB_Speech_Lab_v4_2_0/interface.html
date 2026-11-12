@@ -1932,8 +1932,8 @@ async function digitalStart(){
   return;
  }
  try{
-  await api('/api/digital/start','POST',{file:null,device:$('usb-monitor-device')?.value||null,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
-  $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+'…';
+  const r0=await api('/api/digital/start','POST',{file:null,device:$('usb-monitor-device')?.value||null,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+' via '+(r0.decoder||'built-in CW')+'…';
   $('digital-input').textContent='Input: '+(($('usb-monitor-device').selectedOptions[0]?.text)||'system default');
   digitalCursor=0;digitalTextRaw='';renderDigitalText();
  }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
@@ -1952,7 +1952,8 @@ async function digitalFeedStart(){
  if(currentFileName&&!digitalToneManual)await digitalTune();
  try{
   await api('/api/digital/stop','POST',{}).catch(()=>{});
-  await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
+  const rs=await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
+  $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+' via '+(rs.decoder||'built-in CW')+'…';
   digitalFeedStarted=true;digitalCursor=0;digitalTextRaw='';renderDigitalText();
  }catch(e){$('digital-status').textContent='Feed start failed: '+e.message;}
 }
