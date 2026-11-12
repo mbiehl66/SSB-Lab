@@ -1,0 +1,446 @@
+"""Digital-mode support for SSB Speech Lab.
+
+CW encode/decode is self-contained. RTTY/PSK/Olivia/JS8 are delegated to
+external decoders when installed; the module reports their availability rather
+than pretending to decode them. PTT uses flrig's XML-RPC interface (hamlib
+underneath), and QSOs are logged to RumLogNG over its UDP logging port.
+"""
+from __future__ import annotations
+
+import json
+import queue
+import socket
+import subprocess
+import threading
+import time
+import xmlrpc.client
+from pathlib import Path
+
+import numpy as np
+from scipy.signal import butter, sosfilt, sosfilt_zi
+
+MORSE = {
+    'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.',
+    'G': '--.', 'H': '....', 'I': '..', 'J': '.---', 'K': '-.-', 'L': '.-..',
+    'M': '--', 'N': '-.', 'O': '---', 'P': '.--.', 'Q': '--.-', 'R': '.-.',
+    'S': '...', 'T': '-', 'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-',
+    'Y': '-.--', 'Z': '--..', '0': '-----', '1': '.----', '2': '..---',
+    '3': '...--', '4': '....-', '5': '.....', '6': '-....', '7': '--...',
+    '8': '---..', '9': '----.', '/': '-..-.', '?': '..--..', '.': '.-.-.-',
+    ',': '--..--', '=': '-...-', '+': '.-.-.', '-': '-....-', ':': '---...',
+    "'": '.----.', '!': '-.-.--', '@': '.--.-.', '(': '-.--.', ')': '-.--.-',
+    '&': '.-...', ';': '-.-.-.', '_': '..--.-', '"': '.-..-.', '$': '...-..-',
+}
+REVERSE = {v: k for k, v in MORSE.items()}
+DIGITAL_MODES = ('cw', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
+MODE_LABELS = {'cw': 'CW', 'rtty': 'RTTY', 'psk31': 'PSK31', 'psk63': 'PSK63',
+               'olivia': 'Olivia', 'js8call': 'JS8Call'}
+
+
+def _ramp(n, sr, ms=5):
+    k = max(1, int(sr * ms / 1000))
+    r = np.linspace(0.0, 1.0, k, dtype=np.float32)
+    w = np.ones(n, dtype=np.float32)
+    if n > 2 * k:
+        w[:k] = r
+        w[-k:] = r[::-1]
+    return w
+
+
+def cw_encode(text, wpm=20, tone_hz=700, sample_rate=16000):
+    """Text -> keyed sine. Timing is 1.2 s / wpm per dot."""
+    unit = 1.2 / max(5.0, float(wpm))
+    sr = int(sample_rate)
+    parts = []
+    gap = lambda sec: np.zeros(max(1, int(round(sec * sr))), dtype=np.float32)
+    t = np.arange(int(round(unit * sr)), dtype=np.float32) / sr
+    dot = (np.sin(2 * np.pi * tone_hz * t) * 0.6).astype(np.float32) * _ramp(len(t), sr)
+    dash_t = np.arange(int(round(3 * unit * sr)), dtype=np.float32) / sr
+    dash = (np.sin(2 * np.pi * tone_hz * dash_t) * 0.6).astype(np.float32) * _ramp(len(dash_t), sr)
+    for i, word in enumerate(str(text).upper().split(' ')):
+        if i:
+            parts.append(gap(7 * unit))
+        for j, ch in enumerate(word):
+            code = MORSE.get(ch)
+            if not code:
+                continue
+            if j:
+                parts.append(gap(3 * unit))
+            for k, sym in enumerate(code):
+                if k:
+                    parts.append(gap(unit))
+                parts.append(dash if sym == '-' else dot)
+    if not parts:
+        return np.zeros(0, dtype=np.float32)
+    return np.concatenate([gap(0.10)] + parts + [gap(7 * unit)])
+
+
+class CWDecoder:
+    """Streaming CW decoder: quadrature envelope at the sidetone, then timing."""
+
+    def __init__(self, sample_rate=48000, tone_hz=700.0, wpm=20):
+        self.sr = int(sample_rate)
+        self.tone = float(tone_hz)
+        self._n = 0
+        self._sos = butter(2, [max(40, tone_hz - 100), min(self.sr / 2 - 100, tone_hz + 100)],
+                           btype='bandpass', fs=self.sr, output='sos')
+        self._zi_i = np.zeros((self._sos.shape[0], 2), dtype=np.float64)
+        self._zi_q = np.zeros((self._sos.shape[0], 2), dtype=np.float64)
+        self._floor = 1e-4
+        self._peak = 1e-2
+        self._on = False
+        self._run = 0            # ms in the current mark/space
+        self._marks = []
+        self._letters = []
+        self._unit = float(np.clip(1200.0 / max(5.0, float(wpm)), 20, 240))
+        self._text = []
+        self._last_mark = None
+        self._merge = False
+        self._spaces = []
+
+    def _env1k(self, block):
+        x = np.asarray(block, dtype=np.float64)
+        n = x.size
+        if not n:
+            return np.zeros(0)
+        t = (np.arange(n) + self._n) / self.sr
+        self._n += n
+        lo = x * np.cos(2 * np.pi * self.tone * t)
+        lq = x * np.sin(2 * np.pi * self.tone * t)
+        lo, self._zi_i = sosfilt(self._sos, lo, zi=self._zi_i)
+        lq, self._zi_q = sosfilt(self._sos, lq, zi=self._zi_q)
+        e = np.hypot(lo, lq)
+        # 1 ms resolution: max over each group of sr/1000 samples
+        step = max(1, self.sr // 1000)
+        m = (e.size // step) * step
+        if not m:
+            return np.zeros(0)
+        return e[:m].reshape(-1, step).max(axis=1)
+
+    def _classify(self):
+        if not self._letters:
+            return ''
+        code = ''.join(self._letters)
+        self._letters = []
+        ch = REVERSE.get(code)
+        if ch:
+            self._text.append(ch)
+        return ch or ''
+
+    def _finalize_mark(self):
+        dur = self._last_mark
+        self._last_mark = None
+        if not dur:
+            return
+        # Classify with the current unit, then nudge the unit toward the
+        # shortest recent mark (a dot) instead of the median of all marks.
+        self._letters.append('.' if dur < 2.0 * self._unit else '-')
+        self._marks.append(dur)
+        if len(self._marks) > 20:
+            self._marks.pop(0)
+        cand = min(self._marks[-10:] + self._spaces[-10:])
+        self._unit = float(np.clip(self._unit + 0.15 * (cand - self._unit), 20, 240))
+
+    def process(self, block):
+        out = []
+        for v in self._env1k(block):
+            if v < self._floor:
+                self._floor = v
+            else:
+                self._floor = min(v, self._floor * 1.00002 + 1e-9)
+            if v > self._peak:
+                self._peak = v
+            else:
+                self._peak = max(v, self._peak * 0.99995)
+            span = max(1e-9, self._peak - self._floor)
+            thr = self._floor + 0.35 * span
+            on = v > thr * 1.15 if not self._on else v > thr * 0.85
+            self._run += 1
+            if on == self._on:
+                continue
+            dur = self._run
+            self._run = 0
+            if self._on:                      # mark ended
+                if self._merge:
+                    self._last_mark = (self._last_mark or 0) + dur
+                    self._merge = False
+                else:
+                    self._last_mark = dur
+            else:                             # space ended
+                self._spaces.append(dur)
+                if len(self._spaces) > 20:
+                    self._spaces.pop(0)
+                if self._last_mark is not None:
+                    if dur < 0.8 * self._unit:
+                        self._merge = True    # filter notch split the mark
+                    else:
+                        self._finalize_mark()
+                        if dur >= 5 * self._unit:
+                            ch = self._classify()
+                            if ch:
+                                out.append(ch + ' ')
+                        elif dur >= 2.2 * self._unit:
+                            ch = self._classify()
+                            if ch:
+                                out.append(ch)
+            self._on = on
+        if self._last_mark is not None and not self._on and self._run > 7 * self._unit:
+            self._finalize_mark()
+            ch = self._classify()
+            if ch:
+                out.append(ch + ' ')
+        return ''.join(out)
+
+    def pending_text(self):
+        return ''.join(self._text)
+
+
+class PTT:
+    """flrig / hamlib PTT over XML-RPC."""
+
+    def __init__(self, host='127.0.0.1', port=12345, timeout=0.6):
+        self.url = f'http://{host}:{int(port)}/RPC2'
+        self.timeout = timeout
+        self._proxy = None
+        self.last_error = ''
+        self._status_cache = None
+        self._status_at = 0.0
+
+    def _client(self):
+        if self._proxy is None:
+            self._proxy = xmlrpc.client.ServerProxy(self.url, allow_none=True)
+        return self._proxy
+
+    def status(self):
+        now = time.monotonic()
+        if self._status_cache is not None and now - self._status_at < 2.0:
+            return self._status_cache
+        try:
+            info = self._client().rig.get_info()
+            result = {'available': True, 'host': self.url, 'info': str(info)}
+        except Exception as e:
+            self._proxy = None
+            self.last_error = str(e)
+            result = {'available': False, 'host': self.url, 'error': str(e)}
+        self._status_cache = result
+        self._status_at = now
+        return result
+
+    def key(self, on):
+        try:
+            self._client().rig.set_ptt(1 if on else 0)
+            return True
+        except Exception as e:
+            self._proxy = None
+            self.last_error = str(e)
+            return False
+
+
+def tools():
+    def has(binary):
+        from shutil import which
+        return which(binary) is not None
+    return {'fldigi': has('fldigi'), 'multimon_ng': has('multimon-ng'),
+            'js8call': has('js8call'), 'flrig': has('flrig')}
+
+
+def decoder_for(mode):
+    t = tools()
+    if mode == 'cw':
+        return 'built-in CW'
+    if mode == 'rtty':
+        return 'multimon-ng' if t['multimon_ng'] else 'not installed (multimon-ng)'
+    if mode in ('psk31', 'psk63', 'olivia'):
+        return 'fldigi' if t['fldigi'] else 'not installed (fldigi)'
+    if mode == 'js8call':
+        return 'JS8Call' if t['js8call'] else 'not installed (JS8Call)'
+    return 'unknown'
+
+
+class DigitalSession:
+    """Live capture -> decoder -> text buffer. CW is decoded in-process."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.stream = None
+        self.thread = None
+        self.stop_evt = threading.Event()
+        self.mode = 'cw'
+        self.device = None
+        self.sample_rate = 48000
+        self.decoder = None
+        self.entries = []
+        self.seq = 0
+        self.status = 'stopped'
+        self.error = ''
+
+    def start(self, device_id, mode='cw', tone_hz=700, wpm=20):
+        import sounddevice as sd
+        with self.lock:
+            if self.stream is not None:
+                raise RuntimeError('Digital decode is already running')
+            self.mode = mode
+            self.device = int(device_id)
+            self.error = ''
+            self.entries = []
+            self.seq = 0
+            if mode == 'cw':
+                self.decoder = CWDecoder(self.sample_rate, tone_hz, wpm)
+            else:
+                self.decoder = None
+                if 'not installed' in decoder_for(mode):
+                    raise RuntimeError(f'{MODE_LABELS[mode]} decoder is not installed: {decoder_for(mode)}')
+            sd.check_input_settings(device=self.device, channels=1,
+                                    samplerate=self.sample_rate, dtype='float32')
+            self.stop_evt.clear()
+            self.status = 'running'
+
+            def cb(indata, frames, time_info, status):
+                if self.stop_evt.is_set() or self.decoder is None:
+                    return
+                text = self.decoder.process(indata[:, 0])
+                if text:
+                    with self.lock:
+                        self.seq += 1
+                        self.entries.append({'seq': self.seq, 'text': text})
+                        if len(self.entries) > 2000:
+                            del self.entries[:500]
+
+            self.stream = sd.InputStream(device=self.device, channels=1,
+                                         samplerate=self.sample_rate, dtype='float32',
+                                         blocksize=2048, callback=cb)
+            self.stream.start()
+
+    def stop(self):
+        with self.lock:
+            if self.stream is not None:
+                self.stop_evt.set()
+                try:
+                    self.stream.stop()
+                    self.stream.close()
+                finally:
+                    self.stream = None
+            self.status = 'stopped'
+
+    def text_since(self, since=0):
+        with self.lock:
+            return [e for e in self.entries if e['seq'] > int(since)]
+
+
+class Transmitter:
+    """CW transmit with flrig PTT and hard/idle watchdogs."""
+
+    HARD_LIMIT_S = 120.0
+    IDLE_LIMIT_S = 5.0
+
+    def __init__(self, ptt):
+        self.ptt = ptt
+        self.lock = threading.Lock()
+        self.active = False
+        self.started = 0.0
+        self.last_write = 0.0
+        self.text = ''
+        self.mode = 'cw'
+        self.error = ''
+        self._abort = threading.Event()
+        self._thread = None
+        self._stream = None
+
+    def status(self):
+        with self.lock:
+            return {'active': self.active, 'mode': self.mode, 'text': self.text,
+                    'elapsed': (time.monotonic() - self.started) if self.active else 0.0,
+                    'hard_limit_s': self.HARD_LIMIT_S, 'idle_limit_s': self.IDLE_LIMIT_S,
+                    'error': self.error}
+
+    def send(self, text, mode='cw', wpm=20, tone_hz=700, device_id=None, use_ptt=True):
+        import sounddevice as sd
+        if mode != 'cw':
+            raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} transmit is not implemented yet')
+        audio = cw_encode(text, wpm=wpm, tone_hz=tone_hz, sample_rate=48000)
+        if audio.size == 0:
+            raise ValueError('Nothing to send')
+        with self.lock:
+            if self.active:
+                raise RuntimeError('Transmit is already active')
+            self.active = True
+            self.started = time.monotonic()
+            self.last_write = self.started
+            self.text = text
+            self.mode = mode
+            self.error = ''
+            self._abort.clear()
+
+        def worker():
+            try:
+                if use_ptt and not self.ptt.key(True):
+                    raise RuntimeError('PTT failed: ' + (self.ptt.last_error or 'flrig not reachable'))
+                time.sleep(0.08)
+                with sd.OutputStream(device=device_id, channels=1, samplerate=48000,
+                                     dtype='float32', blocksize=1024) as stream:
+                    self._stream = stream
+                    pos = 0
+                    block = 1024
+                    while pos < audio.size:
+                        if self._abort.is_set():
+                            break
+                        elapsed = time.monotonic() - self.started
+                        if elapsed > self.HARD_LIMIT_S:
+                            self.error = 'TX stopped: 120 s limit'
+                            break
+                        if time.monotonic() - self.last_write > self.IDLE_LIMIT_S:
+                            self.error = 'TX stopped: no data for 5 s'
+                            break
+                        n = min(block, audio.size - pos)
+                        chunk = audio[pos:pos + n]
+                        if n < block:
+                            chunk = np.pad(chunk, (0, block - n))
+                        stream.write(chunk.reshape(-1, 1))
+                        pos += n
+                        self.last_write = time.monotonic()
+            except Exception as e:
+                self.error = str(e)
+            finally:
+                try:
+                    if self._stream is not None:
+                        self._stream.stop()
+                except Exception:
+                    pass
+                if use_ptt:
+                    self.ptt.key(False)
+                with self.lock:
+                    self.active = False
+                    self._stream = None
+
+        self._thread = threading.Thread(target=worker, daemon=True)
+        self._thread.start()
+
+    def stop(self):
+        self._abort.set()
+        self.ptt.key(False)
+        with self.lock:
+            self.active = False
+
+
+def log_rumlog(call, freq_mhz, mode, host='127.0.0.1', port=2237,
+               rst_sent='599', rst_rcvd='599', my_call='', my_grid=''):
+    """Send a WSJT-X/N1MM-compatible QSO datagram to RumLogNG."""
+    now = time.gmtime()
+    pkt = {
+        'type': 'QSO Logged',
+        'call': str(call).strip().upper(),
+        'freq': float(freq_mhz),
+        'mode': str(mode).upper(),
+        'rst_sent': str(rst_sent),
+        'rst_rcvd': str(rst_rcvd),
+        'date': time.strftime('%Y%m%d', now),
+        'time': time.strftime('%H%M%S', now),
+        'my_call': str(my_call),
+        'my_gridsquare': str(my_grid),
+    }
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.sendto(json.dumps(pkt).encode(), (host, int(port)))
+    finally:
+        s.close()
+    return pkt

@@ -25,6 +25,7 @@ from recording import Recorder
 from if_auto import identify_wav, demodulate_if_48k_to_16k
 from speech_vad import WebRtcVoiceDetector, vad_available, INPUT_SAMPLES
 from vad_stream import VADStream
+import digital
 
 ROOT = Path(__file__).resolve().parent
 USER_DATA = Path(os.environ.get('SSB_LAB_DATA_DIR', str(Path.home() / 'Music' / 'SSB Speech Lab')))
@@ -45,6 +46,9 @@ class State:
         self.output_dir = None
         self.error = ''
 state = State()
+DIGITAL = digital.DigitalSession()
+DIGITAL_PTT = digital.PTT()
+DIGITAL_TX = digital.Transmitter(DIGITAL_PTT)
 
 # Neural sessions are local-only, short-lived, and use a separate inference
 # state per uninterrupted playback. One session never processes concurrent
@@ -211,6 +215,14 @@ class Handler(BaseHTTPRequestHandler):
                         raise FileNotFoundError('Track is unavailable')
                     p=state.output_dir/name
                 return self._send_audio(p)
+            if u.path=='/api/digital/status':
+                return self._respond_json({'tools':digital.tools(),
+                    'ptt':DIGITAL_PTT.status(),'tx':DIGITAL_TX.status(),
+                    'session':{'status':DIGITAL.status,'mode':DIGITAL.mode,'device':DIGITAL.device,'error':DIGITAL.error},
+                    'modes':[{'id':m,'label':digital.MODE_LABELS[m],'decoder':digital.decoder_for(m)} for m in digital.DIGITAL_MODES]})
+            if u.path=='/api/digital/text':
+                since=int(parse_qs(u.query).get('since',['0'])[0] or 0)
+                return self._respond_json({'entries':DIGITAL.text_since(since),'seq':DIGITAL.seq})
             self.send_error(404)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             # Client stopped audio playback before response headers/body completed.
@@ -525,6 +537,32 @@ class Handler(BaseHTTPRequestHandler):
                         with state.lock:state.busy=False
                 Thread(target=worker,daemon=True).start()
                 return self._respond_json({'started':True})
+            if u.path=='/api/digital/start':
+                obj=self._read_json()
+                DIGITAL.start(int(obj.get('device',0)), str(obj.get('mode','cw')),
+                              float(obj.get('tone_hz',700)), float(obj.get('wpm',20)))
+                return self._respond_json({'started':True,'mode':DIGITAL.mode,'decoder':digital.decoder_for(DIGITAL.mode)})
+            if u.path=='/api/digital/stop':
+                DIGITAL.stop(); return self._respond_json({'stopped':True})
+            if u.path=='/api/digital/tx':
+                obj=self._read_json()
+                DIGITAL_TX.send(str(obj.get('text','')), str(obj.get('mode','cw')),
+                                float(obj.get('wpm',20)), float(obj.get('tone_hz',700)),
+                                obj.get('device'), bool(obj.get('ptt',True)))
+                return self._respond_json({'sending':True})
+            if u.path=='/api/digital/tx/stop':
+                DIGITAL_TX.stop(); return self._respond_json({'stopped':True})
+            if u.path=='/api/digital/ptt':
+                obj=self._read_json(); ok=DIGITAL_PTT.key(bool(obj.get('on')))
+                return self._respond_json({'ok':ok,'ptt':DIGITAL_PTT.status()})
+            if u.path=='/api/digital/log':
+                obj=self._read_json()
+                pkt=digital.log_rumlog(str(obj.get('call','')), float(obj.get('freq',0)),
+                    str(obj.get('mode','CW')), host=str(obj.get('host','127.0.0.1')),
+                    port=int(obj.get('port',2237)), rst_sent=str(obj.get('rst_sent','599')),
+                    rst_rcvd=str(obj.get('rst_rcvd','599')), my_call=str(obj.get('my_call','')),
+                    my_grid=str(obj.get('my_grid','')))
+                return self._respond_json({'sent':True,'packet':pkt})
             if u.path=='/api/quit':
                 with NEURAL_SESSION_LOCK: ids = list(NEURAL_SESSIONS)
                 for sid in ids: neural_session_close(sid)

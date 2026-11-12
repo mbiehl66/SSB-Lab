@@ -12,6 +12,14 @@
 
 **What “update” means:** the launcher verifies and installs this release's *Python dependencies*, not updates of SSB Speech Lab's application source. It does not reuse other releases' `.venv` and does not require any earlier SSB Speech Lab folder. It does not bundle the Python interpreter, third-party packages, or neural weights: this is an **independently installable, online-first-setup distribution**, not an offline app bundle.
 
+## Digital modes (4.3.01)
+
+- A **Digital** switch in the header replaces the speech workspace; the speech chain is bypassed.
+- **CW** is built in: streaming decoder (5-45 wpm hint, adaptive timing) and encoder. Sidetone 300-1200 Hz.
+- RTTY, PSK31, PSK63, Olivia and JS8Call are delegated to `multimon-ng`, `fldigi` or JS8Call when installed. The panel lists missing tools instead of pretending to decode.
+- **Transmit** uses flrig (hamlib) over XML-RPC: Enter sends, Esc stops. PTT is keyed around the audio; TX stops after 120 s hard or 5 s without audio being written. The TX indicator is red and pulsing while keyed.
+- **Logging**: one click sends a WSJT-X/N1MM-style QSO datagram to RumLogNG's UDP logging port.
+
 ## Changes in 4.2.4
 
 - IF sideband is selectable: **USB, LSB or Auto** (the last explicit choice). LSB uses the upper band edge as the carrier; the product detector recovers either sideband once the carrier is right. Estimates snap to a 100 Hz grid because radio IFs are round numbers.

@@ -214,9 +214,18 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 .switch .switch-state{font-size:11px;min-width:0;text-align:left;color:#9fd8e8}
 .meters-row{grid-template-columns:1fr 1fr}
 .meters-row .meter-cell:first-child{grid-column:1/-1}
+/* Digital mode */
+#digital-panel .digital-text{min-height:170px;max-height:330px;overflow:auto;background:#0e1720;border:1px solid #375266;border-radius:9px;padding:10px;font:13px/1.5 ui-monospace,monospace;color:#dff3fa;white-space:pre-wrap;margin:10px 0}
+.tx-indicator{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9px;border:1px solid #6a2b2b;background:#261417;color:#ff9a9a;font-weight:700;font-size:12px;letter-spacing:.08em}
+.tx-indicator::before{content:"";width:9px;height:9px;border-radius:50%;background:#5a1f1f}
+.tx-indicator.active{border-color:#ff4d4d;background:#3a0f12;color:#fff;box-shadow:0 0 18px #ff2d2d99, inset 0 0 12px #ff2d2d55;animation:txpulse 1s ease-in-out infinite}
+.tx-indicator.active::before{background:#ff2d2d;box-shadow:0 0 10px #ff2d2d, 0 0 22px #ff2d2d}
+@keyframes txpulse{0%,100%{box-shadow:0 0 12px #ff2d2d66, inset 0 0 8px #ff2d2d44}50%{box-shadow:0 0 26px #ff2d2dcc, inset 0 0 16px #ff2d2d88}}
+body.digital-mode #workspace-top,body.digital-mode #signal-path,body.digital-mode #stage-panels{display:none}
+body.digital-mode #digital-panel{display:block}
 </style></head><body>
 <main>
-<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.3.01<br>shared receiver filters → selectable enhancement → output</div><div class="tag" id="health">● Ready</div></header>
+<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.3.01<br>shared receiver filters → selectable enhancement → output</div><button type="button" id="digital-toggle" onclick="toggleDigital()" title="Switch between SSB speech and digital modes">Digital</button><div class="tag" id="health">● Ready</div></header>
 <div class="layout"><div class="stack">
 <section class="panel hero source-compact"><div class="rowjust input-title-row"><h2><span class="sectionnum">1</span>Inputs</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
 <div class="source-row"><fieldset class="source-options"><legend>Select source</legend>
@@ -381,6 +390,35 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 
 </div></div>
 
+<section class="panel" id="digital-panel" hidden>
+<div class="rowjust"><h2><span class="sectionnum">D</span>Digital modes</h2><span class="tag">Receive unless PTT is available</span></div>
+<div class="control-inline"><label for="digital-mode"><strong>Mode</strong></label><select id="digital-mode"></select></div>
+<div class="paired-sliders">
+<div class="control control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="20" min="5" max="45" step="1"></div>
+<div class="control control-inline"><label for="digital-tone"><strong>CW tone</strong></label><input type="number" id="digital-tone" value="700" min="300" max="1200" step="25"></div>
+</div>
+<div class="control"><label for="digital-device"><strong>Radio input device</strong></label><select id="digital-device"></select></div>
+<div class="rowjust" style="margin-top:10px">
+<button id="digital-start" class="primary" onclick="digitalStart()">Start decode</button>
+<button id="digital-stop" class="warn" onclick="digitalStop()" disabled>Stop</button>
+</div>
+<pre id="digital-text" class="digital-text" aria-live="polite"></pre>
+<div class="control"><label for="digital-tx-text"><strong>Transmit text</strong></label>
+<input id="digital-tx-text" type="text" placeholder="Type a message, Enter to send, Esc to stop" onkeydown="digitalKey(event)">
+<div class="rowjust" style="margin-top:8px">
+<button id="digital-send" class="primary" onclick="digitalSend()">Send (Enter)</button>
+<button id="digital-abort" class="warn" onclick="digitalAbort()">Stop (Esc)</button>
+<span id="digital-tx" class="tx-indicator">TX</span>
+</div></div>
+<div class="fine" id="digital-status">Idle.</div>
+<div class="rowjust" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+<input id="digital-call" placeholder="Call" style="max-width:120px">
+<input id="digital-freq" placeholder="MHz" type="number" step="0.001" style="max-width:110px">
+<input id="digital-rst" placeholder="RST" value="599" style="max-width:80px">
+<button onclick="digitalLog()">Log QSO to RumLogNG</button>
+</div>
+<div class="fine" id="digital-tools"></div>
+</section>
 <div id="version-status" class="selected" style="margin:22px 0 4px">Checking running app version…</div>
 <div class="fine" style="margin:0 0 10px">(C) 2026 Markus Biehl, VA3MQS</div>
 </main>
@@ -1764,4 +1802,69 @@ function liveScan(){
 
 refreshProcessingPanels();
 setBandPreset(3.0);
+let digitalActive=false,digitalCursor=0,digitalPoll=null;
+async function toggleDigital(){
+ digitalActive=!digitalActive;
+ document.body.classList.toggle('digital-mode',digitalActive);
+ $('digital-toggle').classList.toggle('primary',digitalActive);
+ $('digital-panel').hidden=!digitalActive;
+ if(digitalActive){
+  if(live.playing)liveStop();
+  try{await digitalLoad();await digitalDevices();}catch(e){$('digital-status').textContent='Digital setup failed: '+e.message;}
+  if(!digitalPoll)digitalPoll=setInterval(digitalPollText,400);
+ }else{await digitalStop();if(digitalPoll){clearInterval(digitalPoll);digitalPoll=null;}}
+}
+async function digitalLoad(){
+ const s=await api('/api/digital/status');
+ $('digital-mode').innerHTML=s.modes.map(m=>`<option value="${m.id}">${m.label} — ${m.decoder}</option>`).join('');
+ $('digital-tools').textContent='fldigi '+(s.tools.fldigi?'installed':'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'not reachable');
+ digitalTxState(s.tx);
+}
+async function digitalDevices(){
+ const d=await api('/api/devices');
+ $('digital-device').innerHTML=d.devices.map(x=>`<option value="${x.id}">${x.name} · ${x.rate} Hz</option>`).join('');
+}
+async function digitalStart(){
+ try{
+  await api('/api/digital/start','POST',{device:Number($('digital-device').value)||0,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
+  $('digital-start').disabled=true;$('digital-stop').disabled=false;
+  $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+'…';
+  digitalCursor=0;$('digital-text').textContent='';
+ }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
+}
+async function digitalStop(){
+ try{await api('/api/digital/stop','POST',{});}catch(e){}
+ $('digital-start').disabled=false;$('digital-stop').disabled=true;$('digital-status').textContent='Decode stopped.';
+}
+async function digitalPollText(){
+ try{
+  const r=await api('/api/digital/text?since='+digitalCursor);
+  if(r.entries.length){$('digital-text').textContent+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;$('digital-text').scrollTop=$('digital-text').scrollHeight;}
+  const s=await api('/api/digital/status');
+  digitalTxState(s.tx);
+ }catch(e){}
+}
+function digitalTxState(tx){
+ $('digital-tx').classList.toggle('active',!!tx.active);
+ $('digital-tx').textContent=tx.active?('TX '+Math.round(tx.elapsed)+'s'):'TX';
+ if(tx.error)$('digital-status').textContent=tx.error;
+}
+async function digitalSend(){
+ const text=$('digital-tx-text').value.trim();if(!text)return;
+ try{
+  await api('/api/digital/tx','POST',{text,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),tone_hz:Number($('digital-tone').value),ptt:true});
+  $('digital-status').textContent='Transmitting…';
+ }catch(e){$('digital-status').textContent='TX failed: '+e.message;}
+}
+async function digitalAbort(){try{await api('/api/digital/tx/stop','POST',{});}catch(e){}}
+function digitalKey(e){if(e.key==='Enter'){e.preventDefault();digitalSend();}if(e.key==='Escape'){e.preventDefault();digitalAbort();}}
+async function digitalLog(){
+ const call=$('digital-call').value.trim();
+ if(!call){$('digital-status').textContent='Enter a callsign first.';return;}
+ try{
+  await api('/api/digital/log','POST',{call,freq:Number($('digital-freq').value)||14.0,mode:$('digital-mode').value.toUpperCase(),rst_sent:$('digital-rst').value||'599',rst_rcvd:$('digital-rst').value||'599'});
+  $('digital-status').textContent='Logged '+call+' to RumLogNG.';
+ }catch(e){$('digital-status').textContent='Log failed: '+e.message;}
+}
+document.addEventListener('keydown',e=>{if(digitalActive&&e.key==='Escape')digitalAbort();});
 </script></body></html>
