@@ -74,7 +74,7 @@ async function digitalLoad(){
 }
 async function digitalStart(){
  if(digitalFeedStreamWanted()){await digitalFeedStart();return;}
- if(live.playing){
+ if(live.playing&&$('digital-mode').value!=='cw_multi'){
   digitalCursor=0;digitalTextRaw='';renderDigitalText();
   $('digital-status').textContent='Stop the live monitor first: the browser holds the audio device.';
   $('digital-input').textContent='Input: live audio (browser)';
@@ -100,7 +100,7 @@ async function launchTool(name){
  }catch(e){$('digital-status').textContent='Launch failed: '+e.message;}
 }
 function digitalFeedStreamWanted(){
- return appMode==='digital'&&live.playing&&!!live.procAnalyser&&!!live.silent;
+ return appMode==='digital'&&live.playing&&$('digital-mode').value!=='cw_multi'&&!!live.procAnalyser&&!!live.silent;
 }
 function digitalFeedAttach(){
  if(live.feedNode||!digitalFeedStreamWanted())return;

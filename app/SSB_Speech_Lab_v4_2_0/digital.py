@@ -32,8 +32,8 @@ MORSE = {
     '&': '.-...', ';': '-.-.-.', '_': '..--.-', '"': '.-..-.', '$': '...-..-',
 }
 REVERSE = {v: k for k, v in MORSE.items()}
-DIGITAL_MODES = ('cw', 'cw_builtin', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
-MODE_LABELS = {'cw': 'CW (fldigi)', 'cw_builtin': 'CW (built-in)', 'rtty': 'RTTY',
+DIGITAL_MODES = ('cw', 'cw_builtin', 'cw_multi', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
+MODE_LABELS = {'cw': 'CW (fldigi)', 'cw_builtin': 'CW (built-in)', 'cw_multi': 'CW (multi, cw-dit)', 'rtty': 'RTTY',
                'psk31': 'PSK31', 'psk63': 'PSK63', 'olivia': 'Olivia', 'js8call': 'JS8Call'}
 
 
@@ -492,6 +492,12 @@ def decoder_for(mode):
         return 'fldigi' if (t['fldigi'] and FLDIGI.status().get('available')) else 'not running (fldigi)'
     if mode == 'cw_builtin':
         return 'built-in CW'
+    if mode == 'cw_multi':
+        try:
+            import cwdit as _cwdit
+            return 'cw-dit' if _cwdit.available() else 'not installed (cw-dit)'
+        except Exception:
+            return 'not installed (cw-dit)'
     if mode == 'rtty':
         return 'multimon-ng' if t['multimon_ng'] else 'not installed (multimon-ng)'
     if mode in ('psk31', 'psk63', 'olivia'):
@@ -583,6 +589,8 @@ class DigitalSession:
             self.error = ''
             self.entries = []
             self.seq = 0
+            if mode == 'cw_multi':
+                raise RuntimeError('CW (multi, cw-dit) is file-only; use CW (built-in) or fldigi for live audio')
             if mode in ('cw', 'cw_builtin'):
                 use_fldigi = mode == 'cw'
                 if use_fldigi and not FLDIGI.status().get('available'):
@@ -663,6 +671,25 @@ class DigitalSession:
     def start_file(self, path, mode='cw_builtin', tone_hz=700.0, wpm=15.0, lo=None, hi=None):
         import soundfile as sf
         from scipy.signal import resample_poly
+        if mode == 'cw_multi':
+            import cwdit as _cwdit
+            with self.lock:
+                if self.stream is not None or self._poll_thread is not None:
+                    raise RuntimeError('Digital decode is already running')
+                self.mode = mode
+                self.error = ''
+                self.entries = []
+                self.seq = 0
+                self.device = str(path)
+            streams = _cwdit.decode(path, wpm)
+            text = '\n'.join(f"[{st['hz']} Hz] {st['text']}" for st in streams) or '(no keyed CW stream found)'
+            with self.lock:
+                self.seq = 1
+                self.entries.append({'seq': 1, 'text': text})
+                self.status = 'stopped'
+                if streams:
+                    self.wpm = float(streams[0].get('wpm') or wpm)
+            return
         if mode not in ('cw', 'cw_builtin'):
             raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} file decode is not implemented yet')
         if mode == 'cw':
