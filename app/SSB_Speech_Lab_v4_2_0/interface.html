@@ -795,6 +795,10 @@ function showLiveMeters(m,neural=false){
  const display=v=>Number.isFinite(v)?Number(v).toFixed(1)+' dBFS':'—';
  const inputDb=neural?m.rms_demod_db:(live.frontMeter?.rms_demod_db??m.rms_demod_db);
  const speakerDb=live.outputMeter?.rms_speaker_db;
+ if(live.matchGain&&Number.isFinite(inputDb)&&Number.isFinite(speakerDb)){
+  const target=Math.max(0.5,Math.min(4,Math.pow(10,(inputDb-speakerDb)/20)));
+  live.matchGain.gain.value+=(target-live.matchGain.gain.value)*0.06;
+ }
  $('rms-demod').textContent=display(inputDb);
  $('rms-speaker').textContent=display(speakerDb);
  setLevelBar('rms-demod-bar',inputDb);setLevelBar('rms-speaker-bar',speakerDb);
@@ -1332,7 +1336,7 @@ async function livePrepareAudio(){
  live.outputNode=new AudioWorkletNode(live.ctx,'ssb-output-rms',{channelCountMode:'explicit',channelCount:2,outputChannelCount:[1]});
  live.outputNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.outputMeter=e.data;showLiveMeters(live.neuralNode?.lastMeter || live.node?.lastMeter || {},!!live.neuralNode);}else if(e.data?.type==='vad_audio'){processVadAudio(e.data.audio);}};
  live.muteGain=live.ctx.createGain();live.muteGain.gain.value=1;live.muted=false;
- live.outputNode.connect(live.muteGain);live.muteGain.connect(live.ctx.destination);
+ live.outputNode.connect(live.muteGain);live.matchGain=live.ctx.createGain();live.matchGain.gain.value=1;live.muteGain.connect(live.matchGain);live.matchGain.connect(live.ctx.destination);
  live.frontNode=new AudioWorkletNode(live.ctx,'ssb-front-end',{outputChannelCount:[1]});
  live.frontNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.frontMeter=e.data;}};
  // Restore verified solar notches when a worklet is recreated by changing enhancement engine.

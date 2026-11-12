@@ -508,24 +508,37 @@ class FldigiAdapter:
     def __init__(self, host='127.0.0.1', port=7362):
         self.url = f'http://{host}:{int(port)}/RPC2'
         self.last_error = ''
+        self._seen = 0
 
     def _client(self):
         return xmlrpc.client.ServerProxy(self.url, allow_none=True)
 
     def status(self):
         try:
-            v = self._client().fldigi.main.get_version()
+            v = self._client().fldigi.version()
             return {'available': True, 'version': str(v), 'url': self.url}
         except Exception as e:
             self.last_error = str(e)
             return {'available': False, 'error': str(e), 'url': self.url}
 
     def set_mode(self, name):
-        self._client().fldigi.modem.set_by_name(str(name))
+        self._client().modem.set_by_name(str(name))
 
     def read(self):
         try:
-            return str(self._client().fldigi.text.get_rx_data() or '')
+            n = int(self._client().text.get_rx_length())
+            if n <= 0:
+                return ''
+            if n < self._seen:
+                self._seen = 0
+            take = n - self._seen
+            if take <= 0:
+                return ''
+            self._seen = n
+            raw = self._client().text.get_rx(take)
+            if isinstance(raw, bytes):
+                raw = raw.decode('utf-8', 'replace')
+            return str(raw or '')
         except Exception as e:
             self.last_error = str(e)
             return ''
