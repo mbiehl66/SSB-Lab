@@ -145,6 +145,7 @@ function digitalFeedStop(){
  digitalFeedDetach();
 }
 async function digitalReset(){
+ digitalFeedStop();
  try{await api('/api/digital/stop','POST');}catch(e){}
  digitalCursor=0;digitalTextRaw='';renderDigitalText();
  if(appMode==='digital')await digitalStart();
