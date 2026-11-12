@@ -301,6 +301,15 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self._check_origin()
             u=urlparse(self.path)
+            if u.path=='/api/if/carrier':
+                obj=self._read_json()
+                hz=float(obj.get('hz',12000))
+                if not (8000<=hz<=15500):
+                    raise ValueError('IF carrier must be between 8000 and 15500 Hz')
+                with state.lock:
+                    state.if_carrier=hz
+                _save_settings({'if_carrier':hz})
+                return self._respond_json({'hz':hz})
             if u.path=='/api/vad/open':
                 obj=self._read_json()
                 mode=str(obj.get('mode','webrtc'))
