@@ -87,10 +87,10 @@ class CWDecoder:
     character, word) are learned separately instead of assuming 1:3:7.
     """
 
-    def __init__(self, sample_rate=48000, tone_hz=700.0, wpm=15):
+    def __init__(self, sample_rate=48000, tone_hz=700.0, wpm=15, bandwidth=40.0):
         self.sr = int(sample_rate)
         self.tone = float(tone_hz)
-        self._sos = butter(4, [max(30, tone_hz - 40), min(self.sr / 2 - 100, tone_hz + 40)],
+        self._sos = butter(4, [max(30, tone_hz - bandwidth), min(self.sr / 2 - 100, tone_hz + bandwidth)],
                            btype='bandpass', fs=self.sr, output='sos')
         self._zi = np.zeros((self._sos.shape[0], 2), dtype=np.float64)
         self._hist = []
@@ -939,11 +939,26 @@ class DigitalSession:
                     if (not decoders or now - last_scan > 5.0) and buf_samples >= 48000 * 4:
                         last_scan = now
                         audio = np.concatenate(buf)
-                        for note in _scan_cw_notes(audio, 48000, 3):
-                            hz = note['tone_hz']
+                        import tempfile
+                        import soundfile as sf
+                        import cwdit as _cwdit
+                        fd, tmp = tempfile.mkstemp(suffix='.wav')
+                        os.close(fd)
+                        try:
+                            sf.write(tmp, audio, 48000, subtype='PCM_16')
+                            found = _cwdit.decode(tmp, wpm)
+                        except Exception:
+                            found = []
+                        finally:
+                            try:
+                                os.unlink(tmp)
+                            except OSError:
+                                pass
+                        for st in found:
+                            hz = st['hz']
                             if any(abs(hz - k) < 30 for k in decoders):
                                 continue
-                            dec = CWDecoder(48000, hz, wpm)
+                            dec = CWDecoder(48000, hz, wpm, bandwidth=25.0)
                             dec.process(audio)
                             decoders[hz] = dec
                             texts[hz] = ''
