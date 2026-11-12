@@ -97,6 +97,9 @@ class CWDecoder:
         self._last_mark = None
         self._merge = False
         self._spaces = []
+        self._sum = 0.0
+        self._sumsq = 0.0
+        self._cnt = 0
 
     def _env1k(self, block):
         x = np.asarray(block, dtype=np.float64)
@@ -153,7 +156,7 @@ class CWDecoder:
             else:
                 self._peak = max(v, self._peak * 0.99995)
             # Squelch: no keying on room noise or a silent input.
-            if self._peak < 2e-3 or self._peak < 4.0 * self._floor:
+            if self._peak < 2e-3 or self._peak < 6.0 * self._floor:
                 self._run = 0
                 self._on = False
                 self._last_mark = None
@@ -162,18 +165,30 @@ class CWDecoder:
             span = max(1e-9, self._peak - self._floor)
             thr = self._floor + 0.35 * span
             on = v > thr * 1.15 if not self._on else v > thr * 0.85
+            if self._on and on:
+                self._sum += v
+                self._sumsq += v * v
+                self._cnt += 1
             self._run += 1
             if on == self._on:
                 continue
             dur = self._run
             self._run = 0
             if self._on:                      # mark ended
-                if self._merge:
+                mean = self._sum / max(1, self._cnt)
+                var = max(0.0, self._sumsq / max(1, self._cnt) - mean * mean)
+                cv = (var ** 0.5) / mean if mean > 1e-9 else 9.0
+                if cv > 0.45:                 # amplitude-modulated noise or speech
+                    self._last_mark = None
+                    self._merge = False
+                elif self._merge:
                     self._last_mark = (self._last_mark or 0) + dur
                     self._merge = False
                 else:
                     self._last_mark = dur
             else:                             # space ended
+                self._sum = self._sumsq = 0.0
+                self._cnt = 0
                 self._spaces.append(dur)
                 if len(self._spaces) > 20:
                     self._spaces.pop(0)
