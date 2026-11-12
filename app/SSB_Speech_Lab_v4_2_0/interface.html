@@ -523,10 +523,13 @@ function updateRigBar(hz){
  $('rig-freq').textContent=(hz/1e6).toFixed(4)+' MHz';
  if(!b){$('rig-band-name').textContent='Out of band';$('rig-band-range').textContent='';$('rig-band-zone').style.width='0';$('rig-band-tick').style.left='0';return;}
  const frac=Math.max(0,Math.min(1,(hz-b.lo)/(b.hi-b.lo)));
+ const wPct=Math.max(0.5,Math.min(100,(3000/(b.hi-b.lo))*100));
+ const left=Math.max(0,Math.min(100-wPct,frac*100-wPct/2));
  $('rig-band-name').textContent=b.name;
  $('rig-band-range').textContent=(b.lo/1e6).toFixed(3)+'–'+(b.hi/1e6).toFixed(3)+' MHz';
  $('rig-band-zone').style.width='100%';
- $('rig-band-tick').style.left=(frac*100)+'%';
+ $('rig-band-tick').style.width=wPct+'%';
+ $('rig-band-tick').style.left=left+'%';
 }
 async function pollRig(){
  try{const r=await api('/api/rig');if(r&&r.available&&Number.isFinite(r.hz))updateRigBar(r.hz);}catch(e){}
