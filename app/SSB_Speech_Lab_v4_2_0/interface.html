@@ -403,7 +403,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="control-inline"><label for="digital-mode"><strong>Mode</strong></label><select id="digital-mode"></select></div>
 <div class="paired-sliders">
 <div class="control control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="20" min="5" max="45" step="1" oninput="digitalWpmManual=true"><button type="button" id="digital-wpm-auto" onclick="digitalWpmAuto()" title="Follow the received CW speed">Auto</button></div>
-<div class="control control-inline"><label for="digital-tone"><strong>CW tone</strong></label><input type="number" id="digital-tone" value="700" min="300" max="1200" step="25"></div>
+<div class="control control-inline"><label for="digital-tone"><strong>CW tone</strong></label><input type="number" id="digital-tone" value="700" min="150" max="1800" step="5"><button type="button" onclick="digitalTune()" title="Find the CW note and centre the band on it">Auto-tune</button></div>
 </div>
 <div class="rowjust" style="margin-top:10px">
 <button id="digital-start" class="primary" onclick="digitalStart()">Start decode</button>
@@ -1813,6 +1813,17 @@ refreshProcessingPanels();
 setBandPreset(3.0);
 let appMode='ssb',digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false;
 function digitalWpmAuto(){digitalWpmManual=false;}
+async function digitalTune(){
+ $('digital-status').textContent='Scanning 200-1800 Hz for a keyed note…';
+ try{
+  const r=await api('/api/digital/tune','POST',{seconds:3});
+  $('digital-tone').value=r.tone_hz;
+  $('band_low').value=Math.max(80,r.tone_hz-250);
+  $('band_high').value=Math.min(3800,r.tone_hz+250);
+  updateControl($('band_low'));updateControl($('band_high'));drawSpectrum();
+  $('digital-status').textContent='CW note '+r.tone_hz+' Hz · '+r.median_mark_ms+' ms marks · contrast '+r.contrast+':1';
+ }catch(e){$('digital-status').textContent='Tune failed: '+e.message;}
+}
 function shiftBand(d){
  const lo=$('band_low'),hi=$('band_high');
  let a=Number(lo.value)+d,b=Number(hi.value)+d;

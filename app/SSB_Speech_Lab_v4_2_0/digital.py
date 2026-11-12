@@ -32,9 +32,9 @@ MORSE = {
     '&': '.-...', ';': '-.-.-.', '_': '..--.-', '"': '.-..-.', '$': '...-..-',
 }
 REVERSE = {v: k for k, v in MORSE.items()}
-DIGITAL_MODES = ('cw', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
-MODE_LABELS = {'cw': 'CW', 'rtty': 'RTTY', 'psk31': 'PSK31', 'psk63': 'PSK63',
-               'olivia': 'Olivia', 'js8call': 'JS8Call'}
+DIGITAL_MODES = ('cw', 'cw_builtin', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
+MODE_LABELS = {'cw': 'CW (auto)', 'cw_builtin': 'CW (built-in)', 'rtty': 'RTTY',
+               'psk31': 'PSK31', 'psk63': 'PSK63', 'olivia': 'Olivia', 'js8call': 'JS8Call'}
 
 
 def _ramp(n, sr, ms=5):
@@ -225,6 +225,70 @@ class CWDecoder:
         return float(np.clip(1200.0 / max(1e-6, self._unit), 5, 60))
 
 
+
+def find_cw_note(device=None, seconds=3.0, file_path=None):
+    """Scan 200-1800 Hz for a narrowband keyed note. Returns a dict or None."""
+    import sounddevice as sd
+    sr = 48000
+    if file_path:
+        import soundfile as sf
+        from scipy.signal import resample_poly
+        x, fs = sf.read(str(file_path), dtype='float32')
+        if x.ndim > 1:
+            x = x[:, 0]
+        if fs != sr:
+            x = resample_poly(x, sr, fs).astype(np.float32)
+        x = x[: int(seconds * sr)]
+    else:
+        rec = sd.rec(int(seconds * sr), samplerate=sr, channels=1, dtype='float32', device=device)
+        sd.wait()
+        x = rec[:, 0]
+    x = np.asarray(x, dtype=np.float64)
+    if x.size < sr:
+        return None
+    best = None
+    for tone in range(200, 1801, 10):
+        sos = butter(4, [tone - 40, tone + 40], btype='bandpass', fs=sr, output='sos')
+        e = np.abs(sosfilt(sos, x))
+        k = max(1, int(0.003 * sr))
+        e = np.convolve(e, np.ones(k) / k, mode='same')
+        step = sr // 1000
+        m = (e.size // step) * step
+        env = e[:m].reshape(-1, step).mean(axis=1)
+        floor = float(np.percentile(env, 20))
+        peak = float(np.percentile(env, 99))
+        if peak < 4 * floor or peak < 0.002:
+            continue
+        thr = floor + 0.45 * (peak - floor)
+        on = env > thr
+        tr = int(np.sum(on[1:] != on[:-1]))
+        rate = tr / (len(on) / 1000.0)
+        if not (0.8 <= rate <= 8.0):
+            continue
+        runs = []
+        cur = on[0]
+        n = 0
+        for v in on:
+            if v == cur:
+                n += 1
+            else:
+                runs.append((bool(cur), n))
+                cur = v
+                n = 1
+        marks = [n for st, n in runs if st]
+        if len(marks) < 10:
+            continue
+        med = float(np.median(marks))
+        if not (25 <= med <= 220):
+            continue
+        contrast = peak / max(floor, 1e-9)
+        score = contrast * min(rate, 5)
+        if best is None or score > best['score']:
+            best = {'tone_hz': tone, 'score': score, 'transitions_per_s': round(rate, 2),
+                    'median_mark_ms': med, 'contrast': round(contrast, 1)}
+    return best
+
+
 class PTT:
     """flrig / hamlib PTT over XML-RPC."""
 
@@ -313,6 +377,8 @@ def preferred_input():
 def decoder_for(mode):
     t = tools()
     if mode == 'cw':
+        return 'fldigi' if (t['fldigi'] and FLDIGI.status().get('available')) else 'built-in CW'
+    if mode == 'cw_builtin':
         return 'built-in CW'
     if mode == 'rtty':
         return 'multimon-ng' if t['multimon_ng'] else 'not installed (multimon-ng)'
@@ -388,7 +454,29 @@ class DigitalSession:
             self.error = ''
             self.entries = []
             self.seq = 0
-            if mode == 'cw':
+            if mode in ('cw', 'cw_builtin'):
+                use_fldigi = mode == 'cw' and find_tool('fldigi') is not None and FLDIGI.status().get('available')
+                if use_fldigi:
+                    FLDIGI.set_mode('CW')
+                    self._adapter = FLDIGI
+                    self.decoder = None
+                    self.stop_evt.clear()
+                    self.status = 'running'
+
+                    def poll_cw():
+                        while not self.stop_evt.is_set():
+                            text = FLDIGI.read()
+                            if text:
+                                with self.lock:
+                                    self.seq += 1
+                                    self.entries.append({'seq': self.seq, 'text': text})
+                                    if len(self.entries) > 2000:
+                                        del self.entries[:500]
+                            self.stop_evt.wait(0.2)
+
+                    self._poll_thread = threading.Thread(target=poll_cw, daemon=True)
+                    self._poll_thread.start()
+                    return
                 self.decoder = CWDecoder(self.sample_rate, tone_hz, wpm)
             else:
                 if mode == 'js8call':

@@ -537,6 +537,12 @@ class Handler(BaseHTTPRequestHandler):
                         with state.lock:state.busy=False
                 Thread(target=worker,daemon=True).start()
                 return self._respond_json({'started':True})
+            if u.path=='/api/digital/tune':
+                obj=self._read_json()
+                best=digital.find_cw_note(obj.get('device'), float(obj.get('seconds',3)))
+                if not best:
+                    raise ValueError('No keyed CW note found')
+                return self._respond_json(best)
             if u.path=='/api/digital/start':
                 obj=self._read_json()
                 DIGITAL.start(obj.get('device'), str(obj.get('mode','cw')),
