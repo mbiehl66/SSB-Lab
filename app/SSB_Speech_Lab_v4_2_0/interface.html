@@ -408,8 +408,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="control control-inline"><label for="digital-tone"><strong>CW tone</strong></label><input type="number" id="digital-tone" value="700" min="150" max="3200" step="5"><button type="button" onclick="digitalTune()" title="Find the CW note and centre the band on it">Auto-tune</button></div>
 </div>
 <div class="rowjust" style="margin-top:10px">
-<button id="digital-start" class="primary" onclick="digitalStart()">Start decode</button>
-<button id="digital-stop" class="warn" onclick="digitalStop()" disabled>Stop</button>
+<button type="button" onclick="digitalReset()">Reset decode</button>
 </div>
 <pre id="digital-text" class="digital-text" aria-live="polite"></pre>
 <div class="control"><label for="digital-tx-text"><strong>Transmit text</strong></label>
@@ -1872,9 +1871,9 @@ async function setAppMode(mode){
   savedNotch=$('enable_notch').checked;savedSolar=$('solar_comb').checked;
   if($('enable_notch').checked){$('enable_notch').checked=false;toggleStage($('enable_notch'));}
   if($('solar_comb').checked){$('solar_comb').checked=false;solarCombChanged();}
-  if(live.playing)liveStop();
   try{await digitalLoad();}catch(e){$('digital-status').textContent='Digital setup failed: '+e.message;}
   if(!digitalPoll)digitalPoll=setInterval(digitalPollText,400);
+  await digitalStart();
  }else{
   await digitalStop();
   if(digitalPoll){clearInterval(digitalPoll);digitalPoll=null;}
@@ -1900,14 +1899,18 @@ async function digitalLoad(){
 async function digitalStart(){
  try{
   await api('/api/digital/start','POST',{device:null,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
-  $('digital-start').disabled=true;$('digital-stop').disabled=false;
   $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+'…';
   digitalCursor=0;digitalTextRaw='';renderDigitalText();
  }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
 }
 async function digitalStop(){
  try{await api('/api/digital/stop','POST',{});}catch(e){}
- $('digital-start').disabled=false;$('digital-stop').disabled=true;$('digital-status').textContent='Decode stopped.';
+ $('digital-status').textContent='Decode stopped.';
+}
+async function digitalReset(){
+ try{await api('/api/digital/stop','POST',{});}catch(e){}
+ digitalCursor=0;digitalTextRaw='';renderDigitalText();
+ if(appMode==='digital')await digitalStart();
 }
 async function digitalPollText(){
  try{
