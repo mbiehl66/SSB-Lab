@@ -37,7 +37,7 @@ def identify_wav(path: str | Path) -> dict:
             'uncertain':bool(not loud or -13 < ratio < 13)}
 
 
-def demodulate_if_48k_to_16k(source: str | Path, destination: str | Path) -> None:
+def demodulate_if_48k_to_16k(source: str | Path, destination: str | Path, carrier_hz: float = 12000.0) -> None:
     """Causal, 12-kHz, real-IF coherent mixing and anti-alias decimation.
 
     Baseband bandwidth 165-3400 Hz. Independent 48k -> 16k output.
@@ -49,6 +49,9 @@ def demodulate_if_48k_to_16k(source: str | Path, destination: str | Path) -> Non
     lp_z = signal.sosfilt_zi(lp)*0
     hp_z = signal.sosfilt_zi(hp)*0
     absolute = 0
+    carrier=float(carrier_hz)
+    inc=2.0*np.pi*carrier/FS_IN
+    phase=0.0
     with sf.SoundFile(str(source)) as reader:
         if reader.samplerate != FS_IN:
             raise ValueError('Input must be 48 kHz before IF demodulation')
@@ -57,9 +60,11 @@ def demodulate_if_48k_to_16k(source: str | Path, destination: str | Path) -> Non
             while True:
                 block=reader.read(48000,dtype='float64',always_2d=True)
                 if len(block)==0: break
-                # 2 cos(2pi*12000*n/48000): [2, 0, -2, 0]
-                idx=(absolute+np.arange(len(block),dtype=np.int64))&3
-                mixed=block[:,0]*np.choose(idx,[2.0,0.0,-2.0,0.0])
+                # Numerically controlled oscillator at the radio's IF carrier.
+                n=np.arange(len(block),dtype=np.float64)
+                osc=2.0*np.cos(phase+inc*n)
+                phase=(phase+inc*len(block))%(2.0*np.pi)
+                mixed=block[:,0]*osc
                 bb,lp_z=signal.sosfilt(lp,mixed,zi=lp_z)
                 bb,hp_z=signal.sosfilt(hp,bb,zi=hp_z)
                 indices=np.flatnonzero((absolute+np.arange(len(bb)))%3 == 0)

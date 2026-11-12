@@ -250,6 +250,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </details>
 <div class="fine" id="usb-monitor-status"></div></div>
 <div class="control control-inline" style="margin:8px 0 0"><label for="if-sideband"><strong>IF sideband</strong></label><select id="if-sideband" onchange="ifSidebandChanged()"><option value="auto" selected>Auto (last USB/LSB choice)</option><option value="usb">USB</option><option value="lsb">LSB</option></select></div>
+<div class="control control-inline" style="margin:8px 0 0"><label for="if-carrier"><strong>IF carrier</strong></label><input type="number" id="if-carrier" value="12000" min="8000" max="15500" step="10"> Hz <button type="button" onclick="setIfCarrier()">Set</button></div>
 <div class="selected" id="usb-if-status" role="status">Automatic IF / AF detection</div></div>
 <div class="status hidden" id="message"></div></section>
 <section class="panel" id="live-section">
@@ -1529,6 +1530,7 @@ async function usbStart(){
   if($('live-engine').value!=='conventional')await neuralStart();
   await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=3.29');
   live.ifNode=new AudioWorkletNode(live.ctx,'ssb-if-auto',{outputChannelCount:[1]});
+  if(live.ifCarrier)live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});
   live.ifMode=live.preserveSolarRestart?(live.restartIfMode||'detecting'):'detecting';
   live.ifNode.port.onmessage=e=>{
     const d=e.data;
@@ -1765,6 +1767,22 @@ function estimateIfCarrier(){
  if(Math.abs(fc-snap(fc))<=60)fc=snap(fc);
  return fc>=8000&&fc<=15500?{hz:fc,side}:null;
 }
+async function loadIfCarrier(){
+ try{
+  const r=await api('/api/if/carrier');
+  $('if-carrier').value=Math.round(r.hz);
+  live.ifCarrier=Number(r.hz);live.ifManual=true;
+ }catch(e){}
+}
+async function setIfCarrier(){
+ try{
+  const hz=Number($('if-carrier').value);
+  const r=await api('/api/if/carrier','POST',{hz});
+  live.ifCarrier=Number(r.hz);live.ifManual=true;
+  if(live.ifNode)live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});
+  msg('IF carrier set to '+Math.round(r.hz)+' Hz (saved).');
+ }catch(e){msg('IF carrier: '+e.message,true);}
+}
 function ifSidebandChanged(){
  const v=$('if-sideband').value;
  if(v==='usb'||v==='lsb')live.ifPreferredSide=v;
@@ -1784,7 +1802,7 @@ function liveScan(){
    // carrier. Single-edge estimates (USB/LSB audio or a keyed CW note) move
    // with the content and would drag the demodulated audio around, so hold
    // the carrier those cases instead of following them.
-   if(est.side==='dsb' && (live.ifCarrier==null || Math.abs(est.hz-live.ifCarrier)>100)){
+   if(!live.ifManual && est.side==='dsb' && (live.ifCarrier==null || Math.abs(est.hz-live.ifCarrier)>100)){
     live.ifCarrier=live.ifCarrier==null?est.hz:live.ifCarrier+(est.hz-live.ifCarrier)*0.1;
     live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});
    }
@@ -1858,6 +1876,7 @@ function liveScan(){
 
 refreshProcessingPanels();
 setBandPreset(3.0);
+loadIfCarrier();
 let appMode='ssb',savedNotch=false,savedSolar=false,digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='',digitalModeTouched=false,digitalFeedStarted=false,digitalFeedAgc=0,digitalToneManual=false,digitalTunedFile='';
 const CALL_RE=/\b[A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:\/[A-Z0-9]{1,3})?\b/g;
 function renderDigitalText(){

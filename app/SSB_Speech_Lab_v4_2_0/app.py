@@ -35,9 +35,27 @@ RESULTS_DIR = USER_DATA / 'Processed Audio'
 for d in (USER_DATA, UPLOAD_DIR, CAPTURE_DIR, RESULTS_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
+SETTINGS_FILE = USER_DATA / 'settings.json'
+
+def _load_settings():
+    try:
+        return json.loads(SETTINGS_FILE.read_text())
+    except Exception:
+        return {}
+
+def _save_settings(patch):
+    data = _load_settings()
+    data.update(patch)
+    try:
+        SETTINGS_FILE.write_text(json.dumps(data, indent=2))
+    except Exception:
+        pass
+    return data
+
 class State:
     def __init__(self):
         self.lock = Lock()
+        self.if_carrier = float(np.clip(float(_load_settings().get('if_carrier', 12000.0)), 8000, 15500))
         self.rec = Recorder()
         self.selected = None
         self.busy = False
@@ -211,6 +229,16 @@ class Handler(BaseHTTPRequestHandler):
                 data['recording']=state.rec.status()
                 data['data_dir']=str(USER_DATA)
                 return self._respond_json(data)
+            if u.path=='/api/if/carrier':
+                if self.command=='POST':
+                    obj=self._read_json()
+                    hz=float(obj.get('hz',12000))
+                    if not (8000<=hz<=15500):
+                        raise ValueError('IF carrier must be between 8000 and 15500 Hz')
+                    with state.lock:
+                        state.if_carrier=hz
+                    _save_settings({'if_carrier':hz})
+                return self._respond_json({'hz':state.if_carrier})
             if u.path=='/api/devices':
                 return self._respond_json({'devices':state.rec.devices()})
             if u.path=='/api/audio':
@@ -221,7 +249,7 @@ class Handler(BaseHTTPRequestHandler):
                     p=state.output_dir/name
                 return self._send_audio(p)
             if u.path=='/api/digital/status':
-                return self._respond_json({'tools':digital.tools(),'fldigi':digital.FLDIGI.status(),
+                return self._respond_json({'tools':digital.tools(),'fldigi':digital.FLDIGI.status(),'if_carrier':state.if_carrier,
                     'ptt':DIGITAL_PTT.status(),'tx':DIGITAL_TX.status(),
                     'session':{'status':DIGITAL.status,'mode':DIGITAL.mode,'device':DIGITAL.device,'error':DIGITAL.error,'wpm':DIGITAL.wpm},
                     'modes':[{'id':m,'label':digital.MODE_LABELS[m],'decoder':digital.decoder_for(m)} for m in digital.DIGITAL_MODES]})
@@ -441,7 +469,7 @@ class Handler(BaseHTTPRequestHandler):
                             raise ValueError('Cannot decode this audio file: '+(detail[-360:] or 'FFmpeg failed'))
                         detection=identify_wav(temp48)
                         if detection['mode']=='if':
-                            demodulate_if_48k_to_16k(temp48,converted)
+                            demodulate_if_48k_to_16k(temp48,converted,state.if_carrier)
                         else:
                             # Audio files must be 16 kHz for the offline DSP.
                             cmd=[exe,'-nostdin','-hide_banner','-loglevel','error','-y',
@@ -496,7 +524,7 @@ class Handler(BaseHTTPRequestHandler):
                 detection=identify_wav(raw_path)
                 converted=raw_path.with_name(raw_path.stem+'_AF.wav')
                 if detection['mode']=='if':
-                    demodulate_if_48k_to_16k(raw_path,converted)
+                    demodulate_if_48k_to_16k(raw_path,converted,state.if_carrier)
                 else:
                     exe=shutil.which('ffmpeg')
                     if not exe:raise RuntimeError('Install ffmpeg for AF recording conversion')
