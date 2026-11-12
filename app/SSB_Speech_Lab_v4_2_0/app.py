@@ -97,7 +97,7 @@ class Handler(BaseHTTPRequestHandler):
     # Reuse a single TCP connection for successive 20/30/40 ms packets instead
     # of creating 33-50 Python request threads/connections every second.
     protocol_version='HTTP/1.1'
-    server_version='SSBSpeechLab/4.3.02'
+    server_version='SSBSpeechLab/4.3.03'
     def setup(self):
         super().setup()
         # Avoid delayed-ACK/Nagle stalls on small neural frame responses.
@@ -207,7 +207,7 @@ class Handler(BaseHTTPRequestHandler):
                 names=('app.py','engine.py','interface.html','digital_ui.js','live_worklet.js','front_end_worklet.js','dsp.py','broadband_chain.py','speech_alc.py','level_restore.py','suppression_levels.py','neural_stream.py','neural_worklet.js','output_worklet.js','solar_comb.js','if_demod_worklet.js','if_auto.py','speech_vad.py')
                 hashes={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest()[:12]
                         for name in names if (ROOT/name).is_file()}
-                return self._respond_json({'version':'4.3.02','app_directory':str(ROOT),
+                return self._respond_json({'version':'4.3.03','app_directory':str(ROOT),
                                            'python':sys.executable,'asset_hashes':hashes})
             if u.path=='/api/selftest':
                 # Test the offline noise suppression mathematically, without
