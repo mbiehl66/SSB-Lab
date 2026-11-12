@@ -1350,6 +1350,7 @@ async function livePrepareAudio(){
  live.outputNode.connect(live.procAnalyser);
  // Tap the worklet output without playing it twice. This does not buffer audio.
  live.procAnalyser.connect(live.silent);
+ live.procAnalyser.connect(live.feedNode);
  sendLiveSettings();
 }
 async function liveEnsure(){
@@ -1565,6 +1566,7 @@ async function usbStart(){
   live.preserveSolarRestart=false;live.restartIfMode=null;
   const label=live.inputTrack?.label||$('usb-monitor-device').selectedOptions[0]?.text||'Default input';currentLiveLabel=inputDeviceLabel(label);sourceLabel(currentLiveLabel);
   $('usb-monitor-status').textContent='Monitoring '+label+' · AF/IF detection active. Use wired headphones.';
+  if(appMode==='digital')digitalFeedStart();
   $('live-play').textContent='Ⅱ Pause';
   fadeLiveOutput(1,85);
   liveSay('Monitoring '+$('live-engine').selectedOptions[0].text+'.');
@@ -1625,7 +1627,7 @@ async function livePlay(){
   live.source=live.ctx.createBufferSource();live.source.buffer=live.buffer;
   if(live.neuralNode)live.source.connect(live.neuralNode);
   else {live.source.connect(live.frontNode);live.frontNode.connect(live.node);live.node.connect(live.outputNode);}
-  live.source.connect(live.analyser);live.source.connect(live.combAnalyser);live.source.connect(live.feedNode);
+  live.source.connect(live.analyser);live.source.connect(live.combAnalyser);
   live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;
   let source=live.source;
   source.onended=()=>{if(live.source!==source)return;
@@ -1970,18 +1972,9 @@ async function digitalLoad(){
 }
 async function digitalStart(){
  if(digitalFeedStreamWanted()){await digitalFeedStart();return;}
- if(currentFileName){
-  digitalCursor=0;digitalTextRaw='';renderDigitalText();
-  $('digital-status').textContent='File ready. Press Play to decode it as a stream.';
-  $('digital-input').textContent='Input: '+currentFileName+' (file)';
-  return;
- }
- try{
-  const r0=await api('/api/digital/start','POST',{file:null,device:$('usb-monitor-device')?.value||null,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
-  $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+' via '+(r0.decoder||'built-in CW')+'…';
-  $('digital-input').textContent='Input: '+(($('usb-monitor-device').selectedOptions[0]?.text)||'system default');
-  digitalCursor=0;digitalTextRaw='';renderDigitalText();
- }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
+ digitalCursor=0;digitalTextRaw='';renderDigitalText();
+ $('digital-status').textContent=currentFileName?'File ready. Press Play to decode it as a stream.':'Start Live audio (or play a file) to decode the filtered stream.';
+ $('digital-input').textContent='Input: '+(currentFileName?currentFileName+' (file)':'filtered live audio');
 }
 async function digitalStop(){
  digitalFeedStop();
@@ -1996,7 +1989,7 @@ async function launchTool(name){
  }catch(e){$('digital-status').textContent='Launch failed: '+e.message;}
 }
 function digitalFeedStreamWanted(){
- return appMode==='digital'&&live.playing&&live.sourceMode==='file'&&!!live.feedNode;
+ return appMode==='digital'&&live.playing&&!!live.procAnalyser&&!!live.feedNode;
 }
 async function digitalFeedStart(){
  if(digitalFeedStarted)return;
