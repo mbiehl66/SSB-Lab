@@ -229,6 +229,10 @@ class Handler(BaseHTTPRequestHandler):
                 data['recording']=state.rec.status()
                 data['data_dir']=str(USER_DATA)
                 return self._respond_json(data)
+            if u.path=='/api/client-error':
+                obj=self._read_json()
+                print('[CLIENT ERROR]', json.dumps(obj)[:1200], flush=True)
+                return self._respond_json({'logged':True})
             if u.path=='/api/if/carrier':
                 if self.command=='POST':
                     obj=self._read_json()

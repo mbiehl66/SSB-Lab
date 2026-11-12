@@ -714,6 +714,8 @@ function tab(which){
   if(!(live.playing&&live.sourceMode==='usb'))usbStart().catch(e=>msg('Live input failed: '+e.message,true));
  } else sourceLabel(currentFileName||'No audio file');
 }
+window.addEventListener('error',e=>{try{fetch('/api/client-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:String(e.message),src:String(e.filename||''),line:e.lineno||0,stack:String(e.error&&e.error.stack||'').slice(0,800)})}).catch(()=>{});}catch(_){}});
+window.addEventListener('unhandledrejection',e=>{try{fetch('/api/client-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'unhandled: '+String(e.reason&&e.reason.message||e.reason),src:'promise',line:0,stack:String(e.reason&&e.reason.stack||'').slice(0,800)})}).catch(()=>{});}catch(_){}});
 function msg(m, err=false){$('message').classList.remove('hidden');$('message').textContent=m;$('message').classList.toggle('error',err);}
 async function api(path, method='GET', body=null){
  let r;
@@ -1530,7 +1532,6 @@ async function usbStart(){
   if($('live-engine').value!=='conventional')await neuralStart();
   await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=3.29');
   live.ifNode=new AudioWorkletNode(live.ctx,'ssb-if-auto',{outputChannelCount:[1]});
-  if(live.ifCarrier)live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});
   live.ifMode=live.preserveSolarRestart?(live.restartIfMode||'detecting'):'detecting';
   live.ifNode.port.onmessage=e=>{
     const d=e.data;
