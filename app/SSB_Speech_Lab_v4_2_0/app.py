@@ -235,6 +235,9 @@ class Handler(BaseHTTPRequestHandler):
                 obj=self._read_json()
                 print('[CLIENT ERROR]', json.dumps(obj)[:1200], flush=True)
                 return self._respond_json({'logged':True})
+            if u.path=='/api/rig':
+                st=DIGITAL_PTT.status()
+                return self._respond_json({'available':bool(st.get('available')),'hz':st.get('vfo_hz')})
             if u.path=='/api/if/carrier':
                 if self.command=='POST':
                     obj=self._read_json()

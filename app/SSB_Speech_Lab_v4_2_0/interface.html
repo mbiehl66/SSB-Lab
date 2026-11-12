@@ -54,6 +54,11 @@ main{max-width:1130px;margin:0 auto;padding:28px 22px 70px}h1{font-size:30px;let
 .band-presets{margin:8px 0 15px}.band-presets button{flex:1;min-width:70px}
 .spectrum-wrap{border:1px solid #3e6376;border-radius:10px;background:#101d29;padding:12px;margin:14px 0 8px}
 #spectrum{display:block;width:100%;height:auto;max-height:238px;border-radius:7px;background:#101a27}
+.rig-band{margin-top:8px}
+.rig-band-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);letter-spacing:.02em}
+.rig-band-track{position:relative;height:10px;margin-top:4px;border-radius:6px;background:#152b37;border:1px solid #2c4a59;overflow:hidden}
+.rig-band-zone{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#1f4a5a,#2f6b7d);border-radius:6px}
+.rig-band-tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:#ffd166;box-shadow:0 0 4px rgba(255,209,102,.8)}
 .spectrum-legend{font-size:11px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;margin-top:7px}
 .legend-band::before,.legend-notch::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px;background:#3b9abd}
 .legend-notch::before{background:#efa94c}.advanced-detail{border:1px solid #33485b;border-radius:10px;margin:7px 0;padding:0 12px;background:#172332}
@@ -324,6 +329,10 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="spectrum-wrap"><div class="rowjust"><strong>Receiver input vs actual audible output</strong><small id="spectrum-kind">Waiting for audio</small></div>
 <canvas id="spectrum" width="760" height="235" role="img" aria-label="Audio frequency spectrum with bandpass edges and automatic or manual notch markers"></canvas>
 <div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Sent to speakers (after final filter)</span><span class="legend-band">Shared input/output band</span><span class="legend-notch">Notch</span></div>
+<div class="rig-band" id="rig-band" hidden>
+<div class="rig-band-labels"><span id="rig-band-name">—</span><span id="rig-freq">—</span><span id="rig-band-range"></span></div>
+<div class="rig-band-track"><div class="rig-band-zone" id="rig-band-zone"></div><div class="rig-band-tick" id="rig-band-tick"></div></div>
+</div>
 <div class="meters-row" role="group" aria-label="Receiver signal-to-noise meter">
  <div class="meter-cell">
   <div class="rowjust"><span>In-band S/N (est., 2 s, 0 dB centre)</span><strong id="snr-text" aria-live="off">— dB</strong></div>
@@ -494,6 +503,34 @@ else if(dir>0&&card.nextElementSibling)box.insertBefore(card.nextElementSibling,
 function updateControl(el){if(['gate_threshold','gate_depth','gate_hold','gate_release'].includes(el.id))syncGateProfile();if(!applyingSuppression&&['multi_strength','mask_strength','nr'].includes(el.id))markCustomSuppression();$(el.id+'_out').textContent=formats[el.id](Number(el.value));if(typeof sendLiveSettings==='function')sendLiveSettings();if(el.id==='notch_frequency'&&$('notch_manual').checked)$('notch-status').textContent='Manual notch at '+(Number(el.value)/1000).toFixed(2)+' kHz';if(typeof drawSpectrum==='function')drawSpectrum();}
 // An averaged spectrum is delivered by the local Python server after loading.
 let spectrumData=null,liveSpectrum=null,liveProcessedSpectrum=null,autoNotches=[];
+const RIG_BANDS=[
+ {name:'160 m',lo:1.800e6,hi:2.000e6},{name:'80 m',lo:3.500e6,hi:4.000e6},
+ {name:'60 m',lo:5.330e6,hi:5.405e6},{name:'40 m',lo:7.000e6,hi:7.300e6},
+ {name:'30 m',lo:10.100e6,hi:10.150e6},{name:'20 m',lo:14.000e6,hi:14.350e6},
+ {name:'17 m',lo:18.068e6,hi:18.168e6},{name:'15 m',lo:21.000e6,hi:21.450e6},
+ {name:'12 m',lo:24.890e6,hi:24.990e6},{name:'10 m',lo:28.000e6,hi:29.700e6},
+ {name:'6 m',lo:50.000e6,hi:54.000e6},{name:'2 m',lo:144.000e6,hi:148.000e6}
+];
+function rigBandFor(hz){
+ for(const b of RIG_BANDS)if(hz>=b.lo&&hz<=b.hi)return b;
+ return null;
+}
+function updateRigBar(hz){
+ const el=$('rig-band');if(!el)return;
+ if(!Number.isFinite(hz)){el.hidden=true;return;}
+ el.hidden=false;
+ const b=rigBandFor(hz);
+ $('rig-freq').textContent=(hz/1e6).toFixed(4)+' MHz';
+ if(!b){$('rig-band-name').textContent='Out of band';$('rig-band-range').textContent='';$('rig-band-zone').style.width='0';$('rig-band-tick').style.left='0';return;}
+ const frac=Math.max(0,Math.min(1,(hz-b.lo)/(b.hi-b.lo)));
+ $('rig-band-name').textContent=b.name;
+ $('rig-band-range').textContent=(b.lo/1e6).toFixed(3)+'–'+(b.hi/1e6).toFixed(3)+' MHz';
+ $('rig-band-zone').style.width='100%';
+ $('rig-band-tick').style.left=(frac*100)+'%';
+}
+async function pollRig(){
+ try{const r=await api('/api/rig');if(r&&r.available&&Number.isFinite(r.hz))updateRigBar(r.hz);}catch(e){}
+}
 async function updateSpectrum(){
  try{const d=await api('/api/spectrum');spectrumData=d.db; $('spectrum-kind').textContent='Recording · mean input level (approx.)';drawSpectrum();}
  catch(e){spectrumData=null;drawSpectrum();}
@@ -1910,6 +1947,7 @@ refreshProcessingPanels();
 setBandPreset(3.0);
 
 loadIfCarrier();
+pollRig();setInterval(pollRig,1500);
 updateIfSideband();
 let appMode='ssb',savedNotch=false,savedSolar=false,digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='',digitalModeTouched=false,digitalFeedStarted=false,digitalFeedAgc=0,digitalToneManual=false,digitalTunedFile='';
 const CALL_RE=/\b[A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:\/[A-Z0-9]{1,3})?\b/g;
