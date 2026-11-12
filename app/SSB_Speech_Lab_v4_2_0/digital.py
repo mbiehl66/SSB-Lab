@@ -32,8 +32,8 @@ MORSE = {
     '&': '.-...', ';': '-.-.-.', '_': '..--.-', '"': '.-..-.', '$': '...-..-',
 }
 REVERSE = {v: k for k, v in MORSE.items()}
-DIGITAL_MODES = ('cw', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
-MODE_LABELS = {'cw': 'CW', 'cw_builtin': 'CW (built-in)', 'rtty': 'RTTY',
+DIGITAL_MODES = ('cw', 'cw_builtin', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
+MODE_LABELS = {'cw': 'CW (fldigi)', 'cw_builtin': 'CW (built-in)', 'rtty': 'RTTY',
                'psk31': 'PSK31', 'psk63': 'PSK63', 'olivia': 'Olivia', 'js8call': 'JS8Call'}
 
 
@@ -573,7 +573,9 @@ class DigitalSession:
             self.entries = []
             self.seq = 0
             if mode in ('cw', 'cw_builtin'):
-                use_fldigi = mode == 'cw' and find_tool('fldigi') is not None and FLDIGI.status().get('available')
+                use_fldigi = mode == 'cw'
+                if use_fldigi and not FLDIGI.status().get('available'):
+                    raise RuntimeError('fldigi is not running; start it and enable its XML-RPC option, or choose CW (built-in)')
                 if use_fldigi:
                     FLDIGI.set_mode('CW')
                     self._adapter = FLDIGI
@@ -652,6 +654,8 @@ class DigitalSession:
         from scipy.signal import resample_poly
         if mode not in ('cw', 'cw_builtin'):
             raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} file decode is not implemented yet')
+        if mode == 'cw':
+            raise RuntimeError('fldigi cannot decode the app stream; choose CW (built-in)')
         with self.lock:
             if self._poll_thread is not None and not self._poll_thread.is_alive():
                 self._poll_thread = None
@@ -720,6 +724,8 @@ class DigitalSession:
                 raise RuntimeError('Digital decode is already running')
             if mode not in ('cw', 'cw_builtin'):
                 raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} stream decode is not implemented yet')
+            if mode == 'cw':
+                raise RuntimeError('fldigi cannot decode the app stream; choose CW (built-in)')
             self.mode = mode
             self.device = 'stream'
             self.error = ''
