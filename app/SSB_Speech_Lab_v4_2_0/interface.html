@@ -1552,9 +1552,10 @@ async function usbDevices(force=false){
   el.innerHTML='';el.add(new Option('Auto-detect USB audio / system default',''));
   for(const d of items)el.add(new Option(d.label||'Audio input (permission required)',d.deviceId));
   const radio=preferredRadio(items);
+  const saved=localStorage.getItem('ssbLastInputDevice');
   if(usbManualDevice && items.some(d=>d.deviceId===previous))el.value=previous;
   else {if(usbManualDevice && !items.some(d=>d.deviceId===previous))usbManualDevice=false;
-   el.value=radio?.deviceId||'';
+   el.value=(saved&&items.some(d=>d.deviceId===saved))?saved:(radio?.deviceId||'');
   }
   $('usb-auto-label').textContent=(usbManualDevice?'Manual input: ':'Auto input: ')+(el.selectedOptions[0]?.text||'system default');if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(el.selectedOptions[0]?.text));
   usbDevicesAt=Date.now();
@@ -1567,7 +1568,7 @@ async function usbStart(){
  let stream=null;
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw Error('Browser does not support audio input. Use current Safari or Chrome via http://localhost.');
-  const requested=$('usb-monitor-device').value;
+  const requested=$('usb-monitor-device').value||localStorage.getItem('ssbLastInputDevice')||'';
   const options=(id)=>({audio:{...(id?{deviceId:{exact:id}}:{}),channelCount:{ideal:2},sampleRate:{ideal:48000},echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
   $('usb-monitor-status').textContent='Requesting audio input…';
   stream=await navigator.mediaDevices.getUserMedia(options(requested));
@@ -1617,6 +1618,7 @@ async function usbStart(){
   sendLiveSettings();
   if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,$('solar_comb').checked);
   live.preserveSolarRestart=false;live.restartIfMode=null;
+  const usedId=live.inputTrack?.getSettings?.().deviceId;if(usedId)localStorage.setItem('ssbLastInputDevice',usedId);
   const label=live.inputTrack?.label||$('usb-monitor-device').selectedOptions[0]?.text||'Default input';currentLiveLabel=inputDeviceLabel(label);sourceLabel(currentLiveLabel);
   $('usb-monitor-status').textContent='Monitoring '+label+' · AF/IF detection active. Use wired headphones.';
   if(appMode==='digital')digitalFeedStart();
