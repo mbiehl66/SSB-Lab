@@ -21,7 +21,7 @@
 - The optional time-gate selector sits beside its label, and the bandpass On/Off switch sits in its heading.
 - Live audio input starts automatically when selected. **Play / Pause** mutes and unmutes the live stream; **Record / Stop record** sits beside it. The redundant monitor, stop, selection and refresh buttons and the "Load a recording…" status box were removed.
 - The default upper cutoff is **3.0 kHz**.
-- The IF decoder now estimates the IF carrier from the raw USB spectrum (occupied-band lower edge, 8.5-15.5 kHz) and mixes at that frequency instead of assuming 12 kHz. USB one-sided IF is assumed; double-sideband IF uses the band centre.
+- The IF decoder estimates the IF carrier from the raw USB spectrum (occupied-band edges, 8.5-15.5 kHz) and mixes at it instead of assuming 12 kHz. Sideband is selectable: USB, LSB or Auto (the last explicit choice). LSB uses the upper band edge as the carrier. Estimates snap to a 100 Hz grid because radio IFs are round numbers; double-sideband IF uses the band centre.
 - The backend version line moved to the bottom, with the copyright notice.
 - Removed the listening-mode description, the neural-engine placeholder status and the Input-to-speaker delta readout.
 - Impulse blanking defaults to the adaptive v3 algorithm in Casual; Contest still forces the classic zero-lookahead blanker.
