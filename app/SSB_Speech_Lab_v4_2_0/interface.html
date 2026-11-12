@@ -1906,7 +1906,7 @@ function setDigitalBand(w){
 async function digitalLoad(){
  const s=await api('/api/digital/status');
  $('digital-mode').innerHTML=s.modes.map(m=>`<option value="${m.id}">${m.label} — ${m.decoder}</option>`).join('');
- if(!digitalModeTouched)$('digital-mode').value='cw_builtin';
+ if(!digitalModeTouched)$('digital-mode').value='cw';
  $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running':'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
  digitalTxState(s.tx);
 }

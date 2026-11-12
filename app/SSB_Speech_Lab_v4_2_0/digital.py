@@ -32,8 +32,8 @@ MORSE = {
     '&': '.-...', ';': '-.-.-.', '_': '..--.-', '"': '.-..-.', '$': '...-..-',
 }
 REVERSE = {v: k for k, v in MORSE.items()}
-DIGITAL_MODES = ('cw', 'cw_builtin', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
-MODE_LABELS = {'cw': 'CW (auto)', 'cw_builtin': 'CW (built-in)', 'rtty': 'RTTY',
+DIGITAL_MODES = ('cw', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
+MODE_LABELS = {'cw': 'CW', 'cw_builtin': 'CW (built-in)', 'rtty': 'RTTY',
                'psk31': 'PSK31', 'psk63': 'PSK63', 'olivia': 'Olivia', 'js8call': 'JS8Call'}
 
 
