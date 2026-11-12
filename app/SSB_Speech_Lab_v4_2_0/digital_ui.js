@@ -73,6 +73,10 @@ async function digitalLoad(){
  digitalTxState(s.tx);
 }
 async function digitalStart(){
+ if($('digital-mode').value==='cw'){
+  if(live.playing)liveStop();
+  try{await api('/api/digital/stop','POST');}catch(e){}
+ }
  if(digitalFeedStreamWanted()){await digitalFeedStart();return;}
  if(live.playing&&$('digital-mode').value!=='cw_multi'){
   digitalCursor=0;digitalTextRaw='';renderDigitalText();
