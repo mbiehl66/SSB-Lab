@@ -85,7 +85,7 @@ class CWDecoder:
     character, word) are learned separately instead of assuming 1:3:7.
     """
 
-    def __init__(self, sample_rate=48000, tone_hz=700.0, wpm=20):
+    def __init__(self, sample_rate=48000, tone_hz=700.0, wpm=15):
         self.sr = int(sample_rate)
         self.tone = float(tone_hz)
         self._sos = butter(4, [max(30, tone_hz - 40), min(self.sr / 2 - 100, tone_hz + 40)],
@@ -544,7 +544,7 @@ class DigitalSession:
         self._feed_q = None
         self._adapter = None
 
-    def start(self, device_id, mode='cw', tone_hz=700, wpm=20):
+    def start(self, device_id, mode='cw', tone_hz=700, wpm=15):
         import sounddevice as sd
         if device_id in (None, '', -1):
             device_id = preferred_input()
@@ -635,7 +635,7 @@ class DigitalSession:
                                          blocksize=2048, callback=cb)
             self.stream.start()
 
-    def start_file(self, path, mode='cw_builtin', tone_hz=700.0, wpm=20.0, lo=None, hi=None):
+    def start_file(self, path, mode='cw_builtin', tone_hz=700.0, wpm=15.0, lo=None, hi=None):
         import soundfile as sf
         from scipy.signal import resample_poly
         if mode not in ('cw', 'cw_builtin'):
@@ -701,7 +701,7 @@ class DigitalSession:
         self._poll_thread = threading.Thread(target=worker, daemon=True)
         self._poll_thread.start()
 
-    def start_stream(self, mode='cw_builtin', tone_hz=700.0, wpm=20.0):
+    def start_stream(self, mode='cw_builtin', tone_hz=700.0, wpm=15.0):
         """Decode a stream fed with feed(); used for test files and captures."""
         with self.lock:
             if self.stream is not None or self._feed_thread is not None:

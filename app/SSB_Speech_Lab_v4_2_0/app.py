@@ -563,7 +563,7 @@ class Handler(BaseHTTPRequestHandler):
                 obj=self._read_json()
                 if obj.get('stream'):
                     DIGITAL.start_stream(str(obj.get('mode','cw_builtin')),
-                                         float(obj.get('tone_hz',700)), float(obj.get('wpm',20)))
+                                         float(obj.get('tone_hz',700)), float(obj.get('wpm',15)))
                     return self._respond_json({'started':True,'stream':True,'mode':DIGITAL.mode})
                 fname=str(obj.get('file') or '')
                 if fname:
@@ -575,11 +575,11 @@ class Handler(BaseHTTPRequestHandler):
                     if src is None:
                         raise ValueError('Load a file before decoding it')
                     DIGITAL.start_file(src, str(obj.get('mode','cw_builtin')),
-                                       float(obj.get('tone_hz',700)), float(obj.get('wpm',20)),
+                                       float(obj.get('tone_hz',700)), float(obj.get('wpm',15)),
                                        obj.get('lo'), obj.get('hi'))
                     return self._respond_json({'started':True,'mode':DIGITAL.mode,'file':str(src)})
                 DIGITAL.start(obj.get('device'), str(obj.get('mode','cw')),
-                              float(obj.get('tone_hz',700)), float(obj.get('wpm',20)))
+                              float(obj.get('tone_hz',700)), float(obj.get('wpm',15)))
                 return self._respond_json({'started':True,'mode':DIGITAL.mode,'decoder':digital.decoder_for(DIGITAL.mode)})
             if u.path=='/api/digital/stop':
                 DIGITAL.stop(); return self._respond_json({'stopped':True})
