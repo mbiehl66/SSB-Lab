@@ -1334,6 +1334,7 @@ async function livePrepareAudio(){
  live.outputNode.connect(live.procAnalyser);
  // Tap the worklet output without playing it twice. This does not buffer audio.
  live.procAnalyser.connect(live.silent);
+ live.procAnalyser.connect(live.feedNode);
  sendLiveSettings();
 }
 async function liveEnsure(){
@@ -1609,7 +1610,7 @@ async function livePlay(){
   live.source=live.ctx.createBufferSource();live.source.buffer=live.buffer;
   if(live.neuralNode)live.source.connect(live.neuralNode);
   else {live.source.connect(live.frontNode);live.frontNode.connect(live.node);live.node.connect(live.outputNode);}
-  live.source.connect(live.analyser);live.source.connect(live.combAnalyser);live.source.connect(live.feedNode);
+  live.source.connect(live.analyser);live.source.connect(live.combAnalyser);
   live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;
   let source=live.source;
   source.onended=()=>{if(live.source!==source)return;

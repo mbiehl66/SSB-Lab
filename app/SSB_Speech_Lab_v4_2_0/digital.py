@@ -267,7 +267,7 @@ def _scan_cw_note(x, sr=48000):
         env = power[bins].sum(axis=0)
         floor = float(np.percentile(env, 20))
         peak = float(np.percentile(env, 99))
-        if peak < 4 * floor or peak < 1e-12:
+        if peak < 3 * floor or peak < 1e-12:
             continue
         thr = floor + 0.45 * (peak - floor)
         on = env > thr
@@ -587,6 +587,9 @@ class DigitalSession:
         x = x[:, 0]
         if fs != 48000:
             x = resample_poly(x, 48000, int(fs)).astype(np.float32)
+        level = float(np.percentile(np.abs(x), 99)) if x.size else 0.0
+        if level > 1e-6:
+            x = np.clip(x * (0.3 / level), -1.0, 1.0).astype(np.float32)
         self.device = str(path)
         self.stop_evt.clear()
         self.status = 'running'
