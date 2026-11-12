@@ -1780,9 +1780,15 @@ function liveScan(){
   const est=estimateIfCarrier();
   if(est){
    live.ifSide=est.side;
-   live.ifCarrier=live.ifCarrier==null?est.hz:live.ifCarrier+(est.hz-live.ifCarrier)*0.25;
-   live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});
-   $('usb-if-status').title='IF '+Math.round(live.ifCarrier)+' Hz · '+est.side.toUpperCase();
+   // Only a double-sideband capture shows both edges, and therefore a real
+   // carrier. Single-edge estimates (USB/LSB audio or a keyed CW note) move
+   // with the content and would drag the demodulated audio around, so hold
+   // the carrier those cases instead of following them.
+   if(est.side==='dsb' && (live.ifCarrier==null || Math.abs(est.hz-live.ifCarrier)>100)){
+    live.ifCarrier=live.ifCarrier==null?est.hz:live.ifCarrier+(est.hz-live.ifCarrier)*0.1;
+    live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});
+   }
+   $('usb-if-status').title='IF '+Math.round(live.ifCarrier||12000)+' Hz · '+est.side.toUpperCase();
   }
  }
  if(live.procAnalyser){
