@@ -1821,6 +1821,7 @@ function toggleIfCarrier(){
  if(!box.classList.contains('gone'))$('if-carrier').focus();
 }
 async function loadIfCarrier(){
+ live.ifCarrier=12000;live.ifManual=true;
  try{
   const r=await api('/api/if/carrier');
   $('if-carrier').value=Math.round(r.hz);

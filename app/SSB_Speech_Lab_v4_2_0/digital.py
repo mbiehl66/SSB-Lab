@@ -886,7 +886,7 @@ class DigitalSession:
                             if not text:
                                 continue
                             hz = st['hz']
-                            key = next((k for k in self._multi_text if abs(k - hz) <= 10), hz)
+                            key = next((k for k in self._multi_text if abs(k - hz) <= 30), hz)
                             prev = self._multi_text.get(key, '')
                             new = text[len(prev):] if text.startswith(prev) else text
                             self._multi_text[key] = text
@@ -968,7 +968,7 @@ class DigitalSession:
                                 pass
                         for st in found:
                             hz = st['hz']
-                            if any(abs(hz - k) < 30 for k in decoders):
+                            if any(abs(hz - k) < 60 for k in decoders):
                                 continue
                             bw = max(50.0, min(75.0, 1.5 * (float(wpm) / 1.2)))
                             dec = CWDecoder(48000, hz, wpm, bandwidth=bw)
