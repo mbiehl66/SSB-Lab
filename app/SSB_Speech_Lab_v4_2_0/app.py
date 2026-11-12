@@ -586,6 +586,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._respond_json({'started':True,'mode':DIGITAL.mode,'decoder':digital.decoder_for(DIGITAL.mode)})
             if u.path=='/api/digital/stop':
                 DIGITAL.stop(); return self._respond_json({'stopped':True})
+            if u.path=='/api/digital/launch':
+                obj=self._read_json()
+                return self._respond_json(digital.launch_tool(str(obj.get('tool',''))))
             if u.path=='/api/digital/feed':
                 raw=self._read_body()
                 DIGITAL.feed(np.frombuffer(raw, dtype='<f4').copy())

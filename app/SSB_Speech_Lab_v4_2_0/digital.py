@@ -461,6 +461,18 @@ def tools():
     return {k.replace('-', '_'): find_tool(k) is not None for k in APP_PATHS}
 
 
+def launch_tool(name):
+    """Start a companion app (fldigi/flrig) that is installed but not running."""
+    if name not in ('fldigi', 'flrig'):
+        raise ValueError('Unknown tool')
+    path = find_tool(name)
+    if not path:
+        raise RuntimeError(f'{name} is not installed')
+    import subprocess as sp
+    sp.Popen([path], stdout=sp.DEVNULL, stderr=sp.DEVNULL, start_new_session=True)
+    return {'launched': True, 'tool': name, 'path': path}
+
+
 def preferred_input():
     """The radio's USB audio input, matching the SSB live path."""
     import re

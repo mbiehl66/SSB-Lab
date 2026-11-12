@@ -428,6 +428,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </div>
 <div class="hint" id="digital-input">Input: system default</div>
 <div class="fine" id="digital-tools"></div>
+<div class="rowjust" id="digital-launch" style="margin-top:6px"></div>
 </section>
 <div id="version-status" class="selected" style="margin:22px 0 4px">Checking running app version…</div>
 <div class="fine" style="margin:0 0 10px">(C) 2026 Markus Biehl, VA3MQS</div>
@@ -1921,6 +1922,10 @@ async function digitalLoad(){
  $('digital-mode').innerHTML=s.modes.map(m=>`<option value="${m.id}">${m.label} — ${m.decoder}</option>`).join('');
  if(!digitalModeTouched)$('digital-mode').value='cw';
  $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running':'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
+ const btns=[];
+ if(s.tools.fldigi&&!(s.fldigi&&s.fldigi.available))btns.push('<button type="button" onclick="launchTool(\'fldigi\')">Launch fldigi</button>');
+ if(s.tools.flrig&&!s.ptt.available)btns.push('<button type="button" onclick="launchTool(\'flrig\')">Launch flrig</button>');
+ $('digital-launch').innerHTML=btns.join(' ');
  digitalTxState(s.tx);
 }
 async function digitalStart(){
@@ -1942,6 +1947,13 @@ async function digitalStop(){
  digitalFeedStop();
  try{await api('/api/digital/stop','POST',{});}catch(e){}
  $('digital-status').textContent='Decode stopped.';
+}
+async function launchTool(name){
+ try{
+  await api('/api/digital/launch','POST',{tool:name});
+  $('digital-status').textContent='Launching '+name+'… enable its XML-RPC option in its own settings.';
+  setTimeout(()=>{digitalLoad().catch(()=>{});},3000);
+ }catch(e){$('digital-status').textContent='Launch failed: '+e.message;}
 }
 function digitalFeedStreamWanted(){
  return appMode==='digital'&&live.playing&&live.sourceMode==='file'&&!!live.feedNode;
