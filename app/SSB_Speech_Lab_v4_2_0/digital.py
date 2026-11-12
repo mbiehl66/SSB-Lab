@@ -376,6 +376,64 @@ def _scan_cw_note(x, sr=48000, lo=None, hi=None):
     return best
 
 
+def _scan_cw_notes(x, sr=48000, maxn=3):
+    """Return up to maxn keyed tones, separated by at least 50 Hz."""
+    x = np.asarray(x, dtype=np.float64)
+    if x.size < sr:
+        return []
+    freqs, _, Z = stft(x, fs=sr, nperseg=2048, noverlap=1536,
+                       boundary=None, padded=False)
+    power = np.abs(Z) ** 2
+    if power.size == 0:
+        return []
+    frames_per_s = sr / 512.0
+    cands = []
+    for tone in range(200, 3201, 10):
+        bins = (freqs >= tone - 40) & (freqs <= tone + 40)
+        if not bins.any():
+            continue
+        env = power[bins].sum(axis=0)
+        floor = float(np.percentile(env, 20))
+        peak = float(np.percentile(env, 99))
+        if peak < 3 * floor or peak < 1e-12:
+            continue
+        thr = floor + 0.45 * (peak - floor)
+        on = env > thr
+        tr = int(np.sum(on[1:] != on[:-1]))
+        rate = tr / (env.size / frames_per_s)
+        if not (1.2 <= rate <= 22.0):
+            continue
+        runs = []
+        cur = on[0]
+        n = 0
+        for v in on:
+            if v == cur:
+                n += 1
+            else:
+                runs.append((bool(cur), n))
+                cur = v
+                n = 1
+        runs.append((bool(cur), n))
+        marks = [n for st, n in runs if st]
+        if len(marks) < 10:
+            continue
+        med = float(np.median(marks)) * 1000.0 / frames_per_s
+        if not (20 <= med <= 350):
+            continue
+        contrast = peak / max(floor, 1e-12)
+        cands.append({'tone_hz': tone, 'score': contrast * min(rate, 5),
+                      'transitions_per_s': round(rate, 2), 'median_mark_ms': med,
+                      'contrast': round(contrast, 1)})
+    cands.sort(key=lambda c: c['score'], reverse=True)
+    picked = []
+    for c in cands:
+        if all(abs(c['tone_hz'] - p['tone_hz']) >= 50 for p in picked):
+            picked.append(c)
+        if len(picked) >= maxn:
+            break
+    return picked
+
+
 def find_cw_note(device=None, seconds=3.0, file_path=None, lo=None, hi=None):
     """Scan 200-3200 Hz for a narrowband keyed note. Returns a dict or None."""
     import sounddevice as sd
@@ -851,10 +909,20 @@ class DigitalSession:
             self.seq = 0
             self.status = 'running'
             self.stop_evt.clear()
-            self.decoder = CWDecoder(48000, tone_hz, wpm)
             self._feed_q = queue.Queue(maxsize=128)
+            decoders = {}
+            texts = {}
+            buf = []
+            buf_samples = 0
+            last_scan = 0.0
+
+            def label_for(hz):
+                m = re.findall(r'\bDE\s+([A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:/[A-Z0-9]{1,3})?)\b',
+                               texts.get(hz, '').upper())
+                return m[-1] if m else f"{hz} Hz"
 
             def worker():
+                nonlocal buf_samples, last_scan
                 while not self.stop_evt.is_set():
                     try:
                         block = self._feed_q.get(timeout=0.2)
@@ -862,14 +930,34 @@ class DigitalSession:
                         continue
                     if self.stop_evt.is_set():
                         break
-                    text = self.decoder.process(block)
-                    self.wpm = self.decoder.wpm
-                    if text:
-                        with self.lock:
-                            self.seq += 1
-                            self.entries.append({'seq': self.seq, 'text': text})
-                            if len(self.entries) > 2000:
-                                del self.entries[:500]
+                    block = np.asarray(block, dtype=np.float32)
+                    buf.append(block)
+                    buf_samples += len(block)
+                    while buf_samples > 48000 * 12 and buf:
+                        buf_samples -= len(buf.pop(0))
+                    now = time.monotonic()
+                    if (not decoders or now - last_scan > 5.0) and buf_samples >= 48000 * 4:
+                        last_scan = now
+                        audio = np.concatenate(buf)
+                        for note in _scan_cw_notes(audio, 48000, 3):
+                            hz = note['tone_hz']
+                            if any(abs(hz - k) < 30 for k in decoders):
+                                continue
+                            dec = CWDecoder(48000, hz, wpm)
+                            dec.process(audio)
+                            decoders[hz] = dec
+                            texts[hz] = ''
+                    for hz, dec in list(decoders.items()):
+                        text = dec.process(block)
+                        self.wpm = dec.wpm
+                        if text:
+                            texts[hz] = (texts.get(hz, '') + text)[-4000:]
+                            with self.lock:
+                                self.seq += 1
+                                self.entries.append({'seq': self.seq,
+                                                     'text': f"\n[{label_for(hz)}] {text}"})
+                                if len(self.entries) > 2000:
+                                    del self.entries[:500]
                 with self.lock:
                     self.status = 'stopped'
 
