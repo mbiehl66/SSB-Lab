@@ -544,7 +544,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._respond_json({'started':True})
             if u.path=='/api/digital/tune':
                 obj=self._read_json()
-                best=digital.find_cw_note(obj.get('device'), float(obj.get('seconds',3)))
+                fname=str(obj.get('file') or '')
+                src=Path(fname) if fname else None
+                if src is not None and not src.exists():
+                    with state.lock:
+                        src=state.selected if state.selected and state.selected.exists() else None
+                best=digital.find_cw_note(obj.get('device'), float(obj.get('seconds',3)),
+                                           file_path=src if src is not None else None)
                 if not best:
                     raise ValueError('No keyed CW note found')
                 return self._respond_json(best)
