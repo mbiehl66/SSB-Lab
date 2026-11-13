@@ -690,12 +690,7 @@ class FldigiAdapter:
             raw = self._client().rx.get_data()
             if isinstance(raw, bytes):
                 raw = raw.decode('utf-8', 'replace')
-            text = str(raw or '')
-            if len(text) < self._seen:
-                self._seen = 0
-            new = text[self._seen:]
-            self._seen = len(text)
-            return new
+            return str(raw or '')
         except Exception as e:
             self.last_error = str(e)
             return ''
