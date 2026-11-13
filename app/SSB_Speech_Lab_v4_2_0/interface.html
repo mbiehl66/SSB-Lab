@@ -56,7 +56,7 @@ main{max-width:1130px;margin:0 auto;padding:28px 22px 70px}h1{font-size:30px;let
 #spectrum{display:block;width:100%;height:auto;max-height:238px;border-radius:7px;background:#101a27}
 .rig-band{margin-top:8px}
 .rig-band-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);letter-spacing:.02em}
-.rig-band-track{position:relative;height:10px;margin-top:4px;border-radius:6px;background:#152b37;border:1px solid #2c4a59;overflow:hidden}
+.rig-band-track{position:relative;height:10px;cursor:ew-resize;touch-action:none;margin-top:4px;border-radius:6px;background:#152b37;border:1px solid #2c4a59;overflow:hidden}
 .rig-band-zone{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#1f4a5a,#2f6b7d);border-radius:6px}
 .rig-band-tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:#ffd166;box-shadow:0 0 4px rgba(255,209,102,.8)}
 .spectrum-legend{font-size:11px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;margin-top:7px}
@@ -331,7 +331,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Sent to speakers (after final filter)</span><span class="legend-band">Shared input/output band</span><span class="legend-notch">Notch</span></div>
 <div class="rig-band" id="rig-band" hidden>
 <div class="rig-band-labels"><span id="rig-band-name">—</span><span id="rig-freq">—</span><span id="rig-band-range"></span></div>
-<div class="rig-band-track"><div class="rig-band-zone" id="rig-band-zone"></div><div class="rig-band-tick" id="rig-band-tick"></div></div>
+<div class="rig-band-track" id="rig-band-track"><div class="rig-band-zone" id="rig-band-zone"></div><div class="rig-band-tick" id="rig-band-tick"></div></div>
 </div>
 <div class="meters-row" role="group" aria-label="Receiver signal-to-noise meter">
  <div class="meter-cell">
@@ -526,11 +526,39 @@ function updateRigBar(hz){
  const frac=Math.max(0,Math.min(1,(hz-b.lo)/(b.hi-b.lo)));
  const wPct=Math.max(0.5,Math.min(100,(3000/(b.hi-b.lo))*100));
  const left=Math.max(0,Math.min(100-wPct,frac*100-wPct/2));
+ live.rigBand=b;live.rigHz=hz;
  $('rig-band-name').textContent=b.name;
  $('rig-band-range').textContent=(b.lo/1e6).toFixed(3)+'–'+(b.hi/1e6).toFixed(3)+' MHz';
  $('rig-band-zone').style.width='100%';
  $('rig-band-tick').style.width=wPct+'%';
  $('rig-band-tick').style.left=left+'%';
+}
+let rigLastSend=0;
+function setRigFrequency(hz){
+ api('/api/rig/set','POST',{hz:Math.round(hz)}).catch(e=>{$('rig-band-name').textContent='Set failed';});
+}
+function rigDragTo(e){
+ const b=live.rigBand;if(!b)return;
+ const r=$('rig-band-track').getBoundingClientRect();
+ const frac=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
+ const hz=b.lo+frac*(b.hi-b.lo);
+ updateRigBar(hz);
+ const now=Date.now();
+ if(now-rigLastSend>120){rigLastSend=now;setRigFrequency(hz);}
+}
+function rigDragStart(e){
+ if(!live.rigBand)return;
+ e.preventDefault();
+ $('rig-band-track').setPointerCapture(e.pointerId);
+ rigDragTo(e);
+ const move=ev=>rigDragTo(ev);
+ const up=ev=>{
+  $('rig-band-track').removeEventListener('pointermove',move);
+  $('rig-band-track').removeEventListener('pointerup',up);
+  rigDragTo(ev);setRigFrequency(live.rigHz||0);
+ };
+ $('rig-band-track').addEventListener('pointermove',move);
+ $('rig-band-track').addEventListener('pointerup',up);
 }
 async function pollRig(){
  try{const r=await api('/api/rig');if(r&&r.available&&Number.isFinite(r.hz))updateRigBar(r.hz);}catch(e){}
@@ -1984,7 +2012,7 @@ refreshProcessingPanels();
 setBandPreset(3.0);
 
 loadIfCarrier();
-pollRig();setInterval(pollRig,1500);
+pollRig();setInterval(pollRig,1500);$('rig-band-track').addEventListener('pointerdown',rigDragStart);
 updateIfSideband();
 
 const CALL_RE=/\b[A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:\/[A-Z0-9]{1,3})?\b/g;

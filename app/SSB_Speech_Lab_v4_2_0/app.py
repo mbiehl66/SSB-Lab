@@ -241,6 +241,14 @@ class Handler(BaseHTTPRequestHandler):
             if u.path=='/api/rig':
                 st=DIGITAL_PTT.status()
                 return self._respond_json({'available':bool(st.get('available')),'hz':st.get('vfo_hz')})
+            if u.path=='/api/rig/set':
+                obj=self._read_json()
+                hz=float(obj.get('hz',0))
+                if not (100_000 <= hz <= 150_000_000):
+                    raise ValueError('Frequency out of range')
+                if not DIGITAL_PTT.set_vfo(hz):
+                    raise RuntimeError('flrig did not accept the frequency: '+DIGITAL_PTT.last_error)
+                return self._respond_json({'hz':hz})
             if u.path=='/api/if/carrier':
                 if self.command=='POST':
                     obj=self._read_json()

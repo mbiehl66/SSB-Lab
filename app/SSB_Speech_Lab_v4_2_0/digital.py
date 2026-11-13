@@ -489,6 +489,16 @@ class PTT:
         self._status_at = now
         return result
 
+    def set_vfo(self, hz):
+        try:
+            self._client().rig.set_vfo(float(hz))
+            self._status_cache = None
+            return True
+        except Exception as e:
+            self._proxy = None
+            self.last_error = str(e)
+            return False
+
     def key(self, on):
         try:
             self._client().rig.set_ptt(1 if on else 0)
@@ -687,7 +697,16 @@ class FldigiAdapter:
 
     def read(self):
         try:
-            raw = self._client().rx.get_data()
+            n = int(self._client().text.get_rx_length())
+            if n <= 0:
+                return ''
+            if n < self._seen:
+                self._seen = 0
+            take = n - self._seen
+            if take <= 0:
+                return ''
+            raw = self._client().text.get_rx(self._seen, take)
+            self._seen = n
             if isinstance(raw, xmlrpc.client.Binary):
                 raw = raw.data
             if isinstance(raw, bytes):
