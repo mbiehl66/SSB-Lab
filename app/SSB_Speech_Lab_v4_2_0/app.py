@@ -641,6 +641,12 @@ class Handler(BaseHTTPRequestHandler):
             if u.path=='/api/digital/stop':
                 self._read_json()
                 DIGITAL.stop(); return self._respond_json({'stopped':True})
+            if u.path=='/api/digital/install':
+                obj=self._read_json()
+                tool=str(obj.get('tool',''))
+                if tool!='js8call':
+                    raise ValueError('Unknown tool')
+                return self._respond_json(digital.install_js8call())
             if u.path=='/api/digital/launch':
                 obj=self._read_json()
                 return self._respond_json(digital.launch_tool(str(obj.get('tool',''))))

@@ -74,6 +74,7 @@ async function digitalLoad(){
  const btns=[];
  if(s.tools.fldigi&&!(s.fldigi&&s.fldigi.available))btns.push('<button type="button" onclick="launchTool(\'fldigi\')">Launch fldigi</button>');
  if(s.tools.flrig&&!s.ptt.available)btns.push('<button type="button" onclick="launchTool(\'flrig\')">Launch flrig</button>');
+ if(!s.tools.js8call)btns.push('<button type="button" onclick="installTool(\'js8call\')">Install JS8Call</button>');
  $('digital-launch').innerHTML=btns.join(' ');
  digitalTxState(s.tx);
 }
@@ -100,6 +101,14 @@ async function digitalStop(){
  digitalFeedStop();
  try{await api('/api/digital/stop','POST');}catch(e){}
  $('digital-status').textContent='Decode stopped.';
+}
+async function installTool(name){
+ $('digital-status').textContent='Installing '+name+'… downloading, this can take a few minutes.';
+ try{
+  const r=await api('/api/digital/install','POST',{tool:name});
+  $('digital-status').textContent=r.installed?name+' installed at '+r.path:'Install did not complete.';
+  await digitalLoad();
+ }catch(e){$('digital-status').textContent='Install failed: '+e.message;}
 }
 async function launchTool(name){
  try{
