@@ -554,8 +554,10 @@ def install_js8call(timeout=900):
     urllib.request.urlretrieve(JS8CALL_DMG, dmg)
     mount = tmp / 'mnt'
     mount.mkdir()
-    sp.run(['hdiutil', 'attach', str(dmg), '-nobrowse', '-readonly', '-mountpoint', str(mount)],
-           check=True, stdout=sp.DEVNULL, stderr=sp.PIPE, timeout=120)
+    attach = sp.run(['hdiutil', 'attach', str(dmg), '-nobrowse', '-readonly', '-mountpoint', str(mount)],
+                    input='y\n', text=True, stdout=sp.PIPE, stderr=sp.PIPE, timeout=120)
+    if attach.returncode != 0:
+        raise RuntimeError('Cannot mount the JS8Call image: ' + attach.stderr.strip()[:200])
     try:
         apps = list(mount.glob('*.app'))
         if not apps:
