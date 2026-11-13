@@ -670,7 +670,12 @@ class FldigiAdapter:
     def status(self):
         try:
             v = self._client().fldigi.version()
-            return {'available': True, 'version': str(v), 'url': self.url}
+            mode = ''
+            try:
+                mode = str(self._client().modem.get_name())
+            except Exception:
+                pass
+            return {'available': True, 'version': str(v), 'mode': mode, 'url': self.url}
         except Exception as e:
             self.last_error = str(e)
             return {'available': False, 'error': str(e), 'url': self.url}

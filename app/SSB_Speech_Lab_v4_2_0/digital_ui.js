@@ -161,12 +161,29 @@ async function digitalReset(){
  digitalCursor=0;digitalTextRaw='';renderDigitalText();
  if(appMode==='digital')await digitalStart();
 }
+const FLDIGI_MODE_MAP={CW:'cw',BPSK31:'psk31',BPSK63:'psk63',RTTY:'rtty',OLIVIA:'olivia'};
+function fldigiModeToApp(name){
+ const key=String(name||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(FLDIGI_MODE_MAP[key])return FLDIGI_MODE_MAP[key];
+ if(key.startsWith('BPSK31'))return 'psk31';
+ if(key.startsWith('BPSK63'))return 'psk63';
+ if(key.startsWith('RTTY'))return 'rtty';
+ if(key.startsWith('OLIVIA'))return 'olivia';
+ if(key==='CW')return 'cw';
+ return null;
+}
 async function digitalPollText(){
  try{
   const r=await api('/api/digital/text?since='+digitalCursor);
   if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   const s=await api('/api/digital/status');
   digitalTxState(s.tx);
+  if(appMode==='digital'&&s.fldigi&&s.fldigi.available){
+   const target=fldigiModeToApp(s.fldigi.mode);
+   if(target&&target!==$('digital-mode').value){
+    $('digital-mode').value=target;digitalModeTouched=true;digitalReset();
+   }
+  }
   if(s.ptt&&s.ptt.vfo_hz&&!digitalFreqManual)$('digital-freq').value=(s.ptt.vfo_hz/1e6).toFixed(3);
   if(s.session&&s.session.wpm>0){
    const w=Math.round(s.session.wpm);
