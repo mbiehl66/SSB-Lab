@@ -505,7 +505,9 @@ APP_PATHS = {
     'flrig': ['flrig', '/Applications/Media/flrig-2.0.05.app/Contents/MacOS/flrig',
               '/Applications/flrig.app/Contents/MacOS/flrig'],
     'multimon-ng': ['multimon-ng', '/opt/homebrew/bin/multimon-ng'],
-    'js8call': ['js8call', '/Applications/JS8Call.app/Contents/MacOS/js8call'],
+    'js8call': ['js8call', '/Applications/Media/JS8Call.app/Contents/MacOS/js8call',
+                '/Applications/JS8Call.app/Contents/MacOS/js8call',
+                '/Applications/JS8Call.app/Contents/MacOS/JS8Call'],
 }
 
 
@@ -562,10 +564,14 @@ def install_js8call(timeout=900):
         apps = list(mount.glob('*.app'))
         if not apps:
             raise RuntimeError('No .app found in the JS8Call image')
-        dest_root = Path('/Applications')
-        if not os.access(dest_root, os.W_OK):
-            dest_root = Path.home() / 'Applications'
-            dest_root.mkdir(exist_ok=True)
+        media = Path('/Applications/Media')
+        if media.is_dir() and os.access(media, os.W_OK):
+            dest_root = media
+        else:
+            dest_root = Path('/Applications')
+            if not os.access(dest_root, os.W_OK):
+                dest_root = Path.home() / 'Applications'
+                dest_root.mkdir(exist_ok=True)
         dest = dest_root / apps[0].name
         if dest.exists():
             shutil.rmtree(dest)
