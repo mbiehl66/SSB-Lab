@@ -79,7 +79,6 @@ async function digitalLoad(){
 async function digitalStart(){
  if($('digital-mode').value==='cw'){
   $('digital-status').textContent='Starting fldigi…';
-  if(live.playing)liveStop();
   try{await api('/api/digital/stop','POST');}catch(e){}
  }
  if(digitalFeedStreamWanted()){await digitalFeedStart();return;}
