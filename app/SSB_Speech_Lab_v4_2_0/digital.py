@@ -688,6 +688,8 @@ class FldigiAdapter:
     def read(self):
         try:
             raw = self._client().rx.get_data()
+            if isinstance(raw, xmlrpc.client.Binary):
+                raw = raw.data
             if isinstance(raw, bytes):
                 raw = raw.decode('utf-8', 'replace')
             return str(raw or '')
