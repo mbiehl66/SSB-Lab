@@ -234,6 +234,14 @@ class Handler(BaseHTTPRequestHandler):
                 data['recording']=state.rec.status()
                 data['data_dir']=str(USER_DATA)
                 return self._respond_json(data)
+            if u.path=='/api/rig/set':
+                obj=self._read_json()
+                hz=float(obj.get('hz',0))
+                if not (100_000 <= hz <= 150_000_000):
+                    raise ValueError('Frequency out of range')
+                if not DIGITAL_PTT.set_vfo(hz):
+                    raise RuntimeError('flrig did not accept the frequency: '+DIGITAL_PTT.last_error)
+                return self._respond_json({'hz':hz})
             if u.path=='/api/client-error':
                 obj=self._read_json()
                 print('[CLIENT ERROR]', json.dumps(obj)[:1200], flush=True)
