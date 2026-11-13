@@ -92,6 +92,7 @@ async function digitalStart(){
  try{
   const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+' via '+(r0.decoder||'built-in CW')+'…';
+  digitalLoad().catch(()=>{});
   $('digital-input').textContent='Input: '+(currentFileName?currentFileName+' (file)':(($('usb-monitor-device').selectedOptions[0]?.text)||'system default'));
   digitalCursor=0;digitalTextRaw='';renderDigitalText();
  }catch(e){$('digital-status').textContent='Start failed: '+e.message;}

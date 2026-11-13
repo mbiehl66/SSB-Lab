@@ -499,6 +499,9 @@ class PTT:
             return False
 
 
+FLRIG = PTT()
+
+
 APP_PATHS = {
     'fldigi': ['fldigi', '/Applications/Media/fldigi-4.2.13.app/Contents/MacOS/fldigi',
                '/Applications/Media/fldigi-4.2.06.app/Contents/MacOS/fldigi',
@@ -740,6 +743,10 @@ class DigitalSession:
                 use_fldigi = mode == 'cw'
                 if use_fldigi:
                     ensure_tool('fldigi', FLDIGI.status)
+                    try:
+                        ensure_tool('flrig', FLRIG.status, timeout=8.0)
+                    except Exception:
+                        pass
                 if use_fldigi:
                     FLDIGI.set_mode('CW')
                     self._adapter = FLDIGI
