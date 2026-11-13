@@ -70,16 +70,15 @@ async function digitalLoad(){
  const s=await api('/api/digital/status');
  $('digital-mode').innerHTML=s.modes.map(m=>`<option value="${m.id}">${m.label} — ${m.decoder}</option>`).join('');
  if(!digitalModeTouched)$('digital-mode').value='cw_builtin';
- $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running':'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
+ $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running':'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · WSJT-X '+(s.tools.wsjtx?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
  const btns=[];
- if(s.tools.fldigi&&!(s.fldigi&&s.fldigi.available))btns.push('<button type="button" onclick="launchTool(\'fldigi\')">Launch fldigi</button>');
- if(s.tools.flrig&&!s.ptt.available)btns.push('<button type="button" onclick="launchTool(\'flrig\')">Launch flrig</button>');
  if(!s.tools.js8call)btns.push('<button type="button" onclick="installTool(\'js8call\')">Install JS8Call</button>');
  $('digital-launch').innerHTML=btns.join(' ');
  digitalTxState(s.tx);
 }
 async function digitalStart(){
  if($('digital-mode').value==='cw'){
+  $('digital-status').textContent='Starting fldigi…';
   if(live.playing)liveStop();
   try{await api('/api/digital/stop','POST');}catch(e){}
  }

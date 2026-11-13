@@ -500,11 +500,15 @@ class PTT:
 
 
 APP_PATHS = {
-    'fldigi': ['fldigi', '/Applications/Media/fldigi-4.2.06.app/Contents/MacOS/fldigi',
+    'fldigi': ['fldigi', '/Applications/Media/fldigi-4.2.13.app/Contents/MacOS/fldigi',
+               '/Applications/Media/fldigi-4.2.06.app/Contents/MacOS/fldigi',
                '/Applications/fldigi.app/Contents/MacOS/fldigi'],
-    'flrig': ['flrig', '/Applications/Media/flrig-2.0.05.app/Contents/MacOS/flrig',
+    'flrig': ['flrig', '/Applications/Media/flrig-2.0.12.app/Contents/MacOS/flrig',
+              '/Applications/Media/flrig-2.0.05.app/Contents/MacOS/flrig',
               '/Applications/flrig.app/Contents/MacOS/flrig'],
     'multimon-ng': ['multimon-ng', '/opt/homebrew/bin/multimon-ng'],
+    'wsjtx': ['wsjtx', '/Applications/Media/WSJT-X.app/Contents/MacOS/wsjtx',
+              '/Applications/WSJT-X.app/Contents/MacOS/wsjtx'],
     'js8call': ['js8call', '/Applications/Media/JS8Call.app/Contents/MacOS/js8call',
                 '/Applications/JS8Call.app/Contents/MacOS/js8call',
                 '/Applications/JS8Call.app/Contents/MacOS/JS8Call'],
@@ -521,7 +525,34 @@ def find_tool(name):
             p = which(cand)
             if p:
                 return p
+    if name in ('fldigi', 'flrig'):
+        import glob
+        for p in sorted(glob.glob(f'/Applications/Media/{name}*.app/Contents/MacOS/{name}'), reverse=True):
+            if Path(p).is_file():
+                return p
+    if name == 'wsjtx':
+        import glob
+        for p in sorted(glob.glob('/Applications/Media/WSJT-X*.app/Contents/MacOS/wsjtx*'), reverse=True):
+            if Path(p).is_file():
+                return p
     return None
+
+
+def ensure_tool(name, status_fn, timeout=15.0):
+    """Start a companion app if needed and wait for its XML-RPC to answer."""
+    if status_fn().get('available'):
+        return
+    path = find_tool(name)
+    if not path:
+        raise RuntimeError(f'{name} is not installed (looked in /Applications/Media)')
+    import subprocess as sp
+    sp.Popen([path], stdout=sp.DEVNULL, stderr=sp.DEVNULL, start_new_session=True)
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        time.sleep(0.5)
+        if status_fn().get('available'):
+            return
+    raise RuntimeError(f'{name} was started but its XML-RPC did not answer; enable XML-RPC in {name} settings')
 
 
 def tools():
@@ -706,8 +737,8 @@ class DigitalSession:
                 raise RuntimeError('CW (multi, cw-dit) is file-only; use CW (built-in) or fldigi for live audio')
             if mode in ('cw', 'cw_builtin'):
                 use_fldigi = mode == 'cw'
-                if use_fldigi and not FLDIGI.status().get('available'):
-                    raise RuntimeError('fldigi is not running; start it and enable its XML-RPC option, or choose CW (built-in)')
+                if use_fldigi:
+                    ensure_tool('fldigi', FLDIGI.status)
                 if use_fldigi:
                     FLDIGI.set_mode('CW')
                     self._adapter = FLDIGI
@@ -1121,6 +1152,8 @@ class Transmitter:
 
     def send(self, text, mode='cw', wpm=20, tone_hz=700, device_id=None, use_ptt=True):
         import sounddevice as sd
+        if use_ptt and not self.ptt.status().get('available'):
+            ensure_tool('flrig', self.ptt.status)
         if mode != 'cw':
             raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} transmit is not implemented yet')
         audio = cw_encode(text, wpm=wpm, tone_hz=tone_hz, sample_rate=48000)
