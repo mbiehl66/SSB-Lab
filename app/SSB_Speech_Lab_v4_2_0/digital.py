@@ -507,7 +507,8 @@ APP_PATHS = {
               '/Applications/Media/flrig-2.0.05.app/Contents/MacOS/flrig',
               '/Applications/flrig.app/Contents/MacOS/flrig'],
     'multimon-ng': ['multimon-ng', '/opt/homebrew/bin/multimon-ng'],
-    'wsjtx': ['wsjtx', '/Applications/Media/WSJT-X.app/Contents/MacOS/wsjtx',
+    'wsjtx': ['wsjtx', '/Applications/Media/wsjtx.app/Contents/MacOS/wsjtx',
+              '/Applications/Media/WSJT-X.app/Contents/MacOS/wsjtx',
               '/Applications/WSJT-X.app/Contents/MacOS/wsjtx'],
     'js8call': ['js8call', '/Applications/Media/JS8Call.app/Contents/MacOS/js8call',
                 '/Applications/JS8Call.app/Contents/MacOS/js8call',
@@ -532,7 +533,7 @@ def find_tool(name):
                 return p
     if name == 'wsjtx':
         import glob
-        for p in sorted(glob.glob('/Applications/Media/WSJT-X*.app/Contents/MacOS/wsjtx*'), reverse=True):
+        for p in sorted(glob.glob('/Applications/Media/[Ww][Ss][Jj][Tt]*.app/Contents/MacOS/wsjtx'), reverse=True):
             if Path(p).is_file():
                 return p
     return None
