@@ -343,6 +343,14 @@ class Handler(BaseHTTPRequestHandler):
                     state.if_carrier=hz
                 _save_settings({'if_carrier':hz})
                 return self._respond_json({'hz':hz})
+            if u.path=='/api/rig/set':
+                obj=self._read_json()
+                hz=float(obj.get('hz',0))
+                if not (100_000 <= hz <= 150_000_000):
+                    raise ValueError('Frequency out of range')
+                if not DIGITAL_PTT.set_vfo(hz):
+                    raise RuntimeError('flrig did not accept the frequency: '+DIGITAL_PTT.last_error)
+                return self._respond_json({'hz':hz})
             if u.path=='/api/vad/open':
                 obj=self._read_json()
                 mode=str(obj.get('mode','webrtc'))
