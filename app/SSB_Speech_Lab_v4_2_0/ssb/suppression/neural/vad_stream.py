@@ -29,7 +29,7 @@ class VADStream:
     def __init__(self, model_path=MODEL_PATH):
         import torch
         from scipy.signal import resample_poly
-        from vad_model import CausalCNNGRU
+        from .vad_model import CausalCNNGRU
         self.torch=torch;self.resample_poly=resample_poly
         self.model=CausalCNNGRU()
         obj=torch.load(model_path,map_location='cpu',weights_only=False)

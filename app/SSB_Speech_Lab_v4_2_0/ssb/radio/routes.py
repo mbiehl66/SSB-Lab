@@ -1,0 +1,120 @@
+"""Rig endpoints: frequency, mode, meter, scope and port ownership."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from ssb import config
+from ssb.radio import flrig, ownership
+from ssb.radio.ownership import CIV, rig_status
+from ssb.support.router import ROUTER
+
+
+@ROUTER.get('/api/rig')
+def rig(self, u):
+    return self._respond_json(rig_status())
+
+
+@ROUTER.get('/api/radio/owner')
+def radio_owner_get(self, u):
+    return self._respond_json({'owner': ownership.radio_owner(),
+                               'preferred': str(config.setting('radio_owner', 'auto'))})
+
+
+@ROUTER.post('/api/radio/owner')
+def radio_owner_post(self, u):
+    obj = self._read_json()
+    owner = str(obj.get('owner', '')).lower()
+    if owner not in ('civ', 'flrig'):
+        raise ValueError('owner must be civ or flrig')
+    ownership.set_radio_owner(owner)
+    return self._respond_json({'owner': ownership.radio_owner(), 'rig': rig_status()})
+
+
+@ROUTER.get('/api/scope')
+def scope(self, u):
+    s = CIV.scope
+    return self._respond_json({'available': bool(s['ok']), 'reason': s['reason'],
+                               'vfo': s['vfo'], 'lo': s['lo'], 'hi': s['hi'],
+                               'span_hz': s['span_hz'], 'points': s['points'],
+                               'updated': s['updated'],
+                               'source': 'ci-v' if CIV.available else 'flrig'})
+
+
+@ROUTER.get('/api/rig/mode')
+def rig_mode_get(self, u):
+    if CIV.available:
+        return self._respond_json(CIV.get_mode() or {'mode': None})
+    try:
+        return self._respond_json({'mode': str(flrig.FLRIG._client().rig.get_mode())})
+    except Exception:
+        return self._respond_json({'mode': None})
+
+
+@ROUTER.post('/api/rig/mode')
+def rig_mode_post(self, u):
+    obj = self._read_json()
+    mode = str(obj.get('mode', '')).lower()
+    filt = int(obj.get('filter', 1) or 1)
+    if CIV.available:
+        if not CIV.set_mode(mode, filt):
+            raise RuntimeError('CI-V did not accept the mode: ' + CIV.error)
+    else:
+        try:
+            flrig.FLRIG._client().rig.set_mode(mode)
+        except Exception as e:
+            raise RuntimeError('flrig did not accept the mode: ' + str(e))
+    return self._respond_json({'mode': mode, 'filter': filt})
+
+
+@ROUTER.get('/api/rig/meter')
+def rig_meter(self, u):
+    if CIV.available:
+        return self._respond_json(CIV.get_meter() or {'raw': None})
+    try:
+        return self._respond_json({'sunits': str(flrig.FLRIG._client().rig.get_Sunits())})
+    except Exception:
+        return self._respond_json({'raw': None})
+
+
+@ROUTER.post('/api/rig/set')
+def rig_set(self, u):
+    obj = self._read_json()
+    hz = float(obj.get('hz', 0))
+    if not (100_000 <= hz <= 150_000_000):
+        raise ValueError('Frequency out of range')
+    if CIV.available:
+        if not CIV.set_vfo(hz):
+            raise RuntimeError('CI-V did not accept the frequency: ' + CIV.error)
+    elif not flrig.FLRIG.set_vfo(hz):
+        raise RuntimeError('flrig did not accept the frequency: ' + flrig.FLRIG.last_error)
+    return self._respond_json({'hz': hz})
+
+
+@ROUTER.post('/api/rig/ensure')
+def rig_ensure(self, u):
+    self._read_json()
+    if CIV.available:
+        return self._respond_json({'available': True, 'starting': False, 'error': '', 'source': 'ci-v'})
+    pref = str(config.setting('radio_owner', 'auto'))
+    if pref != 'flrig' and not flrig.flrig_process_running() and CIV.start():
+        return self._respond_json({'available': True, 'starting': False, 'error': '', 'source': 'ci-v'})
+    flrig.ensure_flrig()
+    st = flrig.FLRIG.status()
+    return self._respond_json({'available': bool(st.get('available')),
+                               'starting': flrig.FLRIG_START['active'],
+                               'error': flrig.FLRIG_START['error'], 'source': 'flrig'})
+
+
+@ROUTER.get('/api/if/carrier')
+def if_carrier_get(self, u):
+    return self._respond_json({'hz': config.if_carrier()})
+
+
+@ROUTER.post('/api/if/carrier')
+def if_carrier_post(self, u):
+    obj = self._read_json()
+    hz = config.set_if_carrier(float(obj.get('hz', 12000)))
+    return self._respond_json({'hz': hz})
+
+
+ROUTER.asset('/if_demod_worklet.js', Path(__file__).resolve().parent / 'ic7300' / 'if_demod_worklet.js')

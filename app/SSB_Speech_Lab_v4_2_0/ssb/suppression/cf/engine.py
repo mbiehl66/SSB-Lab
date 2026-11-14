@@ -4,10 +4,10 @@ from pathlib import Path
 from dataclasses import dataclass
 import numpy as np
 import soundfile as sf
-from broadband_chain import run_chain, validate_chain, STAGE_IDS
-from level_restore import restore_rms
-from dsp import (read_mono, to_rate, impulse_blank, stft_process, bandpass,
-                 match_level, write_audio, PROC_FS, time_gate)
+from .broadband_chain import run_chain, validate_chain, STAGE_IDS
+from .level_restore import restore_rms
+from .dsp import (read_mono, to_rate, impulse_blank, stft_process, bandpass,
+                  match_level, write_audio, PROC_FS, time_gate)
 
 @dataclass
 class Settings:

@@ -4,7 +4,9 @@
 <style>
 :root {color-scheme:dark;--bg:#0d1119;--panel:#171e2a;--panel2:#1b2531;--line:#303d4f;--text:#e8eff6;--muted:#9daebf;--accent:#59b5d0;--warm:#f9be73}
 *{box-sizing:border-box}body{background:radial-gradient(circle at 10% 0%,#1a3040 0%,var(--bg) 45%);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;min-height:100vh}
-main{max-width:1130px;margin:0 auto;padding:28px 22px 70px}h1{font-size:30px;letter-spacing:-.6px;margin:0 0 2px;font-weight:650}h2{font-size:16px;margin:0 0 14px;font-weight:620}p{margin:.35rem 0 .85rem}.muted,small,.fine{color:var(--muted)}small{font-size:12px}.fine{font-size:12px;line-height:1.6}header{display:flex;align-items:center;justify-content:space-between;margin:0 0 25px;gap:12px}.logo{display:flex;align-items:center;gap:13px}.glyph{width:42px;height:42px;background:linear-gradient(135deg,#336982,#142a3b);border:1px solid #4d8295;border-radius:12px;display:grid;place-items:center;font-size:21px}.tag{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--muted)}
+main{max-width:1130px;margin:0 auto;padding:28px 22px 70px}h1{font-size:30px;letter-spacing:-.6px;margin:0 0 2px;font-weight:650}h2{font-size:16px;margin:0 0 14px;font-weight:620}p{margin:.35rem 0 .85rem}.muted,small,.fine{color:var(--muted)}small{font-size:12px}.fine{font-size:12px;line-height:1.6}header{display:flex;align-items:center;justify-content:space-between;margin:0 0 25px;gap:12px;flex-wrap:wrap}
+.mode-switch{flex:none}.mini{padding:4px 9px;font-size:11px;line-height:1.2;border-radius:7px}
+@media(max-width:700px){.header-note{display:none}header{gap:8px}h1{font-size:24px}}.logo{display:flex;align-items:center;gap:13px}.glyph{width:42px;height:42px;background:linear-gradient(135deg,#336982,#142a3b);border:1px solid #4d8295;border-radius:12px;display:grid;place-items:center;font-size:21px}.tag{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--muted)}
 .layout{display:grid;grid-template-columns:minmax(260px,.9fr) minmax(400px,1.35fr);gap:18px}.stack{display:flex;flex-direction:column;gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 6px 25px #0001}.panel.hero{background:linear-gradient(130deg,#1c303f,#181f2d)}button,select,input[type=number]{font:inherit;border-radius:9px;border:1px solid var(--line);color:var(--text);background:var(--panel2);padding:9px 12px}button{cursor:pointer}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{cursor:default;opacity:.45}button.primary{background:#266b83;border:1px solid #4098b6;color:#fff;font-weight:600}button.warn{color:#ffd1a5;border-color:#795e44}.buttonrow{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}input[type=file]{width:100%;font:inherit;font-size:13px;color:var(--muted)}input[type=file]::file-selector-button{border:1px solid var(--line);color:var(--text);background:var(--panel2);border-radius:8px;padding:8px;margin-right:12px;cursor:pointer}select{width:100%}label{display:block;font-size:13px;color:var(--muted)}label strong{color:var(--text);font-weight:560}.control{padding:11px 0;border-bottom:1px solid #293547}.control:last-child{border-bottom:none}.control-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}.control output{color:var(--accent);font-size:13px;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}input[type=checkbox]{accent-color:var(--accent)}.compact{margin-top:7px}.inline{display:flex;align-items:center;gap:8px}.check{font-size:13px;display:flex;align-items:center;gap:7px;color:var(--text);margin:9px 0}.status{background:#12232f;border-left:3px solid var(--accent);border-radius:6px;padding:9px 12px;color:#c3e9f3;font-size:13px;margin-top:12px;min-height:39px;word-wrap:break-word}.status.error{background:#321c24;border-left-color:#ee7e88;color:#ffb8c0}.selected{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin-top:10px}.meter{background:#293440;border-radius:5px;height:10px;overflow:hidden;margin:12px 0 6px}.meter>div{background:linear-gradient(90deg,#419db4 0%,#6cbd9c 65%,#e4ad5c 85%,#de6c70 100%);height:100%;width:0;transition:width .12s}.metric{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.compare{margin-top:18px}audio{width:100%;margin:13px 0;display:block}#tracks{list-style:none;padding:0;display:flex;flex-direction:column;gap:7px}#tracks li{padding:8px 11px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:13px}#tracks li.chosen{border-color:var(--accent);background:#1d3846}#tracks li:hover{background:#1f2f3e}.notice{border:1px solid #5b4a32;background:#30281d;color:#efce9a;border-radius:10px;padding:12px;font-size:13px}.rowjust{display:flex;align-items:center;justify-content:space-between;gap:10px}.tabs{display:flex;gap:6px;margin:8px 0 15px}.tabs button{padding:7px 14px}.tabs button.active{background:#23546c;border-color:#477b91}.hidden{display:none!important}.spacer{height:8px}.subhead{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:20px 0 9px}.secondarynote{font-size:12px;color:var(--muted);padding-top:8px}a{color:#8ecde2}hr{border:0;border-top:1px solid var(--line);margin:18px 0}@media(max-width:780px){.layout{grid-template-columns:1fr}header{align-items:start}h1{font-size:25px}.panel{padding:17px}}
 
 .controlgroup{background:#121a26;border:1px solid #344154;border-radius:12px;padding:16px 17px;margin-top:13px}
@@ -51,14 +53,40 @@ main{max-width:1130px;margin:0 auto;padding:28px 22px 70px}h1{font-size:30px;let
 .suppression-nav button{min-width:0;font-weight:650;font-size:14px;padding:10px 7px}
 .suppression-readout{display:flex;align-items:center;justify-content:center;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:18px;font-weight:700;color:#e8f5fb;background:#102b38;border:1px solid #437a90;border-radius:9px;padding:8px 10px}
 @media(max-width:390px){.suppression-nav{gap:5px;grid-template-columns:1fr minmax(90px,auto) 1fr}.suppression-nav button{font-size:12px;padding:9px 4px}}.suppression-step strong{color:#e8f5fb}.chain-list{display:flex;flex-direction:column;gap:9px;margin:12px 0}.chain-item{background:#1b2939;border:1px solid #416079;border-radius:10px;padding:10px 13px}.chain-item.stage-off{opacity:.65}.chain-title{display:flex;justify-content:space-between;align-items:center;gap:6px}.chain-title button{padding:4px 10px;font-size:18px;line-height:1}.chain-title .check{font-weight:600}.chain-item .control{padding:4px 0 0}.chain-item .control-top{margin-bottom:4px}
-.band-presets{margin:8px 0 15px}.band-presets button{flex:1;min-width:70px}
+.band-presets{margin:8px 0 15px}.band-presets button{flex:1;min-width:70px;padding:5px 8px;font-size:12px;line-height:1.2}
+.band-bar{position:relative;height:10px;cursor:ew-resize;touch-action:none;margin-top:6px;border-radius:6px;background:#152b37;border:1px solid #2c4a59;overflow:hidden}
+.band-bar-zone{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#1f4a5a,#2f6b7d)}
+.band-bar-tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:#ffd166;box-shadow:0 0 4px rgba(255,209,102,.8)}
+.band-bar:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input.band-bar-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0;padding:0;border:0}
 .spectrum-wrap{border:1px solid #3e6376;border-radius:10px;background:#101d29;padding:12px;margin:14px 0 8px}
 #spectrum{display:block;width:100%;height:auto;max-height:238px;border-radius:7px;background:#101a27}
+.waterfall-cap{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:var(--muted);margin:10px 2px 4px}
+#waterfall{display:block;width:100%;height:128px;max-height:128px;border-radius:7px;background:#0a121b}
+.waterfall-axis,.scope-axis{position:relative;height:14px;margin-top:3px;font-size:10px;color:var(--muted);letter-spacing:.02em}
+.waterfall-axis span,.scope-axis span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.wf-switch{display:flex;gap:4px;margin:6px 0 2px}
+.wf-switch button{padding:2px 10px;font-size:11px;border-radius:6px;color:var(--muted)}
+.wf-switch button.active{color:#a0dcec;border-color:#53c5df;background:#1b3444}
+.scope-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:6px 2px 4px}
+.scope-freq{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.scope-span{font-size:11px;color:var(--muted)}
+#panadapter{display:block;width:100%;height:128px;max-height:128px;border-radius:7px;background:#080f17;border:1px solid #2c4a59}
 .rig-band{margin-top:8px}
-.rig-band-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);letter-spacing:.02em}
-.rig-band-track{position:relative;height:10px;cursor:ew-resize;touch-action:none;margin-top:4px;border-radius:6px;background:#152b37;border:1px solid #2c4a59;overflow:hidden}
+.rig-band-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);letter-spacing:.02em;margin:6px 1.974% 0 7.632%}
+/* Same insets as the scope canvas plot area (58 and w-15 of 760), so a signal's
+   x position in the band scope is the same x position on the slider. */
+.rig-band-track{position:relative;height:10px;cursor:ew-resize;touch-action:none;margin:3px 1.974% 0 7.632%;border-radius:6px;background:#152b37;border:1px solid #2c4a59;overflow:hidden}
 .rig-band-zone{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#1f4a5a,#2f6b7d);border-radius:6px}
 .rig-band-tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:#ffd166;box-shadow:0 0 4px rgba(255,209,102,.8)}
+.rig-band-buttons{display:grid;gap:5px;margin-top:7px}
+.rig-band-buttons button{width:100%;padding:3px 2px;font-size:12px;line-height:1.35;border-radius:7px;text-align:center;white-space:nowrap}
+.rig-band-buttons button.active{border-color:#53c5df;color:#a0dcec;background:#1b3444}
+.radio-owner-row{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:11px;color:var(--muted)}
+.radio-owner-row select{padding:3px 6px;font-size:11px}
+.rig-meta-row{display:flex;align-items:center;gap:14px;margin-top:6px;font-size:11px;color:var(--muted)}
+.rig-meta-row select{padding:3px 6px;font-size:11px}
+.rig-meter{font-variant-numeric:tabular-nums;color:var(--text)}
 .spectrum-legend{font-size:11px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;margin-top:7px}
 .legend-band::before,.legend-notch::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px;background:#3b9abd}
 .legend-notch::before{background:#efa94c}.advanced-detail{border:1px solid #33485b;border-radius:10px;margin:7px 0;padding:0 12px;background:#172332}
@@ -164,7 +192,7 @@ header{margin-bottom:9px}
 .engine-buttons button:disabled{opacity:.38}
 .hidden-select{display:none!important}
 .selectivity-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
-.selectivity-buttons button{font-size:13px;padding:8px}
+.selectivity-buttons button{font-size:12.5px;padding:5px 8px;line-height:1.2}
 .paired-sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .paired-sliders .control{min-width:0}
 .neural-settings-grid{display:grid;grid-template-columns:1fr;gap:11px;margin-top:8px}
@@ -263,7 +291,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 
 <div class="control control-inline gone" id="if-carrier-box" style="margin:8px 0 0"><label for="if-carrier"><strong>IF carrier</strong></label><input type="number" id="if-carrier" value="12000" min="8000" max="15500" step="10"> Hz <button type="button" onclick="setIfCarrier()">Save</button></div>
 </div>
-<div class="status hidden" id="message"></div></section>
+<div class="status hidden" id="message"></div><div class="fine" id="live-status" aria-live="polite"></div></section>
 <section class="panel" id="live-section">
 <div class="rowjust"><h2>Noise filters</h2><span class="tag">Immediate slider response</span></div>
 
@@ -317,21 +345,46 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="grouphead"><span class="groupnum">00</span><div class="grouptext"><h3 id="group-00">Shared input/output speech bandpass</h3></div><label class="stage-toggle"><input type="checkbox" id="enable_bandpass" checked onchange="toggleStage(this)"><span>On</span></label></div>
 <div class="buttonrow compact band-presets" id="band-presets-ssb" aria-label="SSB bandwidth presets"><button type="button" onclick="setBandPreset(2.0)">2.0 kHz</button><button type="button" onclick="setBandPreset(2.4)">2.4 kHz</button><button type="button" onclick="setBandPreset(2.7)">2.7 kHz</button><button type="button" onclick="setBandPreset(3.0)">3.0 kHz</button></div>
 <div class="buttonrow compact band-presets hidden" id="band-presets-digital" aria-label="Digital bandwidth presets"><button type="button" onclick="setBandEdges(80,1200)">80–1.2k</button><button type="button" onclick="setDigitalBand(100)">100 Hz</button><button type="button" onclick="setDigitalBand(200)">200 Hz</button><button type="button" onclick="setDigitalBand(500)">500 Hz</button><button type="button" onclick="setDigitalBand(1000)">1 kHz</button><button type="button" onclick="setDigitalBand(3000)">3 kHz</button></div>
-<div class="control"><div class="control-top"><label for="band_shift"><strong>Band centre</strong></label><output id="band_shift_out">1625 Hz</output></div><input type="range" id="band_shift" min="130" max="3750" step="10" value="1625" oninput="bandCentreChanged(this.value)"></div>
+<div class="control"><div class="control-top"><label for="band_shift"><strong>Band centre</strong></label><output id="band_shift_out">1625 Hz</output></div><div class="band-bar" id="band_shift_bar" role="slider" tabindex="0" aria-label="Band centre" aria-controls="band_shift"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_shift" min="130" max="3750" step="10" value="1625" aria-hidden="true" tabindex="-1" oninput="bandCentreChanged(this.value)"></div>
 
-<div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><input type="range" id="band_low" min="80" max="3600" step="1" value="250" oninput="changeBand(this)"></div>
-<div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><input type="range" id="band_high" min="100" max="3800" step="1" value="3000" oninput="changeBand(this)"></div></div>
+<div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><div class="band-bar" id="band_low_bar" role="slider" tabindex="0" aria-label="Lower cutoff" aria-controls="band_low"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_low" min="80" max="3600" step="1" value="250" aria-hidden="true" tabindex="-1" oninput="changeBand(this)"></div>
+<div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><div class="band-bar" id="band_high_bar" role="slider" tabindex="0" aria-label="Upper cutoff" aria-controls="band_high"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_high" min="100" max="3800" step="1" value="3000" aria-hidden="true" tabindex="-1" oninput="changeBand(this)"></div></div>
 <div class="control"><label id="selectivity-label"><strong>Bandpass selectivity</strong></label>
 <div class="selectivity-buttons" role="group" aria-labelledby="selectivity-label">
 <button type="button" data-order="4" onclick="selectBandOrder(4)">Standard</button>
 <button type="button" data-order="8" onclick="selectBandOrder(8)">Sharp</button></div>
 <select id="band_order" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="4" selected>Standard</option><option value="8">Sharp</option></select></div>
-<div class="spectrum-wrap"><div class="rowjust"><strong>Receiver input vs actual audible output</strong><small id="spectrum-kind">Waiting for audio</small></div>
+<div class="spectrum-wrap"><div class="rowjust"><strong>Receiver input vs actual audible output</strong><small id="spectrum-kind">Waiting for audio</small><button type="button" id="remote-listen" class="mini" hidden onclick="remoteListenToggle()" title="Play the audio processed on the host machine here">Hear audio</button></div>
 <canvas id="spectrum" width="760" height="235" role="img" aria-label="Audio frequency spectrum with bandpass edges and automatic or manual notch markers"></canvas>
 <div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Sent to speakers (after final filter)</span><span class="legend-band">Shared input/output band</span><span class="legend-notch">Notch</span></div>
+<div class="wf-switch" role="group" aria-label="Waterfall source">
+<button type="button" id="wf-band" onclick="setWaterfallView('scope')">Band scope</button>
+<button type="button" id="wf-audio" onclick="setWaterfallView('audio')">Audio</button></div>
+<div class="scope-head"><span class="scope-freq" id="scope-freq">—</span><span class="scope-span" id="scope-span"></span></div>
+<canvas id="panadapter" width="760" height="128" role="img" aria-label="Radio band scope waterfall from the transceiver, newest row at the top" hidden></canvas>
+<div class="rig-band-track" id="rig-band-track" hidden><div class="rig-band-zone" id="rig-band-zone"></div><div class="rig-band-tick" id="rig-band-tick"></div></div>
+<div class="scope-axis" id="scope-axis" aria-hidden="true" hidden></div>
+<div id="wf-audio-block">
+<div class="waterfall-cap"><span id="waterfall-title">Receiver audio waterfall · newest row at top</span><span id="waterfall-span">0–4 kHz · −110 to 0 dBFS</span></div>
+<canvas id="waterfall" width="760" height="128" role="img" aria-label="Scrolling waterfall of the received signal, newest row at the top"></canvas>
+<div class="waterfall-axis" id="waterfall-axis" aria-hidden="true"></div>
+</div>
 <div class="rig-band" id="rig-band" hidden>
-<div class="rig-band-labels"><span id="rig-band-name">—</span><span id="rig-freq">—</span><span id="rig-band-range"></span></div>
-<div class="rig-band-track" id="rig-band-track"><div class="rig-band-zone" id="rig-band-zone"></div><div class="rig-band-tick" id="rig-band-tick"></div></div>
+<div class="rig-band-buttons" id="rig-band-buttons" role="group" aria-label="Switch band"></div>
+<label class="radio-owner-row" for="radio-owner"><span>Radio port</span>
+<select id="radio-owner" onchange="setRadioOwner(this.value)">
+<option value="civ">Direct CI-V · band scope</option>
+<option value="flrig">flrig (band scope off)</option>
+</select></label>
+<div class="rig-meta-row">
+<label for="rig-mode"><span>Mode</span>
+<select id="rig-mode" onchange="setRigMode(this.value)">
+<option value="usb">USB</option><option value="lsb">LSB</option>
+<option value="cw">CW</option><option value="am">AM</option><option value="fm">FM</option>
+<option value="rtty">RTTY</option>
+</select></label>
+<span id="rig-meter" class="rig-meter">S—</span>
+</div>
 </div>
 <div class="meters-row" role="group" aria-label="Receiver signal-to-noise meter">
  <div class="meter-cell">
@@ -453,6 +506,20 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <script src="/digital_ui.js?v=4.3.03"></script>
 <script>
 var usbDevicesAt=0;
+/* Network monitor/bridge state: declared before any control initialisation runs,
+   because preset()/drawSpectrum() execute during script evaluation. */
+let lanAudio=false,shareNode=null,shareBusy=false,remoteCtx=null,remoteAbort=null,remoteOn=false,remoteNext=0;
+let hostCmdSeq=0,hostBridgeTimer=null,remoteStateTimer=null,remoteLastState=null,bandDragging=false,hostPlaying=false;
+let hostClaimPending=false,hostLoop=false;
+const HOST_ID=Math.random().toString(36).slice(2)+Date.now().toString(36);
+const UI_BUILD=__UI_BUILD__;
+function staleReload(){
+ const now=Date.now(),last=Number(sessionStorage.getItem('ssbStaleReload')||0);
+ if(now-last<5000)return;
+ sessionStorage.setItem('ssbStaleReload',String(now));
+ remoteNotice('This page is out of date; reloading…');
+ setTimeout(()=>location.reload(),600);
+}
 let suppressionEnabled=true;
 let active=false, busy=false;
 let streamInfo=null;
@@ -509,65 +576,140 @@ const RIG_BANDS=[
  {name:'60 m',lo:5.330e6,hi:5.405e6},{name:'40 m',lo:7.000e6,hi:7.300e6},
  {name:'30 m',lo:10.100e6,hi:10.150e6},{name:'20 m',lo:14.000e6,hi:14.350e6},
  {name:'17 m',lo:18.068e6,hi:18.168e6},{name:'15 m',lo:21.000e6,hi:21.450e6},
- {name:'12 m',lo:24.890e6,hi:24.990e6},{name:'10 m',lo:28.000e6,hi:29.700e6},
+ {name:'12 m',lo:24.890e6,hi:24.990e6},{name:'10 m',lo:28.000e6,hi:29.000e6},
  {name:'6 m',lo:50.000e6,hi:54.000e6},{name:'2 m',lo:144.000e6,hi:148.000e6}
 ];
 function rigBandFor(hz){
  for(const b of RIG_BANDS)if(hz>=b.lo&&hz<=b.hi)return b;
  return null;
 }
+// MHz with the 100 Hz digit separated: 7.1690 -> 7.169.0
+function fmtMhz(hz){
+ const s=(Number(hz)/1e6).toFixed(4);
+ return s.slice(0,-1)+'.'+s.slice(-1);
+}
+// The band readout now lives in the scope caption, so these writes are optional.
+function setText(id,value){const el=$(id);if(el)el.textContent=value;}
 function updateRigBar(hz){
  const el=$('rig-band');if(!el)return;
- if(!Number.isFinite(hz)){el.hidden=true;return;}
  el.hidden=false;
+ $('rig-band-track').hidden=false;
+ if(!Number.isFinite(hz)){
+  live.rigBand=null;live.rigHz=null;
+  live.rigBandName='';
+  setText('scope-freq','—');
+  setText('rig-band-name','flrig not connected');
+  setText('rig-freq','—');
+  setText('rig-band-range','enable XML-RPC (port 12345) in flrig');
+  $('rig-band-zone').style.width='0';
+  $('rig-band-tick').style.width='0';
+  $('rig-band-tick').style.left='0';
+  markBandButton(null);
+  return;
+ }
  const b=rigBandFor(hz);
- $('rig-freq').textContent=(hz/1e6).toFixed(4)+' MHz';
- if(!b){$('rig-band-name').textContent='Out of band';$('rig-band-range').textContent='';$('rig-band-zone').style.width='0';$('rig-band-tick').style.left='0';return;}
+ setText('rig-freq',fmtMhz(hz)+' MHz');
+ setText('scope-freq',fmtMhz(hz)+' MHz');
+ if(!b){live.rigBandName='';setText('rig-band-name','Out of band');setText('rig-band-range','');$('rig-band-zone').style.width='0';$('rig-band-tick').style.left='0';markBandButton(null);return;}
  const frac=Math.max(0,Math.min(1,(hz-b.lo)/(b.hi-b.lo)));
  const wPct=Math.max(0.5,Math.min(100,(3000/(b.hi-b.lo))*100));
  const left=Math.max(0,Math.min(100-wPct,frac*100-wPct/2));
  live.rigBand=b;live.rigHz=hz;
- $('rig-band-name').textContent=b.name;
- $('rig-band-range').textContent=(b.lo/1e6).toFixed(3)+'–'+(b.hi/1e6).toFixed(3)+' MHz';
+ live.rigBandName=b.name;
+ setText('rig-band-name',b.name);
+ setText('rig-band-range',(b.lo/1e6).toFixed(3)+'–'+(b.hi/1e6).toFixed(3)+' MHz');
  $('rig-band-zone').style.width='100%';
  $('rig-band-tick').style.width=wPct+'%';
  $('rig-band-tick').style.left=left+'%';
+ markBandButton(b.name);
+}
+const SWITCHABLE_BANDS=['80 m','60 m','40 m','30 m','20 m','17 m','15 m','12 m','10 m'];
+function markBandButton(name){
+ for(const btn of document.querySelectorAll('#rig-band-buttons button'))btn.classList.toggle('active',btn.dataset.band===name);
+}
+function buildBandButtons(){
+ const box=$('rig-band-buttons');if(!box)return;
+ box.textContent='';
+ for(const name of SWITCHABLE_BANDS){
+  const b=RIG_BANDS.find(x=>x.name===name);if(!b)continue;
+  const btn=document.createElement('button');
+  btn.type='button';btn.textContent=name.replace(' m','');btn.dataset.band=name;
+  btn.title='Tune '+name+' ('+(b.lo/1e6).toFixed(3)+'–'+(b.hi/1e6).toFixed(3)+' MHz) with flrig';
+  btn.addEventListener('click',()=>rigBandSelect(name));
+  box.appendChild(btn);
+ }
+ // One equal column per button, spanning the full width of the band slider.
+ box.style.gridTemplateColumns='repeat('+box.children.length+',minmax(0,1fr))';
+ markBandButton(live.rigBand?live.rigBand.name:null);
+}
+async function waitForRig(ms){
+ const deadline=Date.now()+ms;
+ while(Date.now()<deadline){
+  const r=await api('/api/rig').catch(()=>null);
+  if(r&&r.available)return true;
+  await new Promise(res=>setTimeout(res,400));
+ }
+ return false;
+}
+async function rigBandSelect(name){
+ const b=RIG_BANDS.find(x=>x.name===name);if(!b)return;
+ // Mid-band dial frequency, rounded to 1 kHz.
+ const hz=Math.round((b.lo+b.hi)/2000)*1000;
+ msg('Switching to '+name+' through flrig…');
+ try{
+  await api('/api/rig/ensure','POST',{}).catch(()=>{});
+  if(!(await waitForRig(8000)))throw Error('flrig is not answering; start it and enable XML-RPC on port 12345');
+  await api('/api/rig/set','POST',{hz:hz});
+  updateRigBar(hz);
+  msg('flrig tuned '+name+' to '+(hz/1e6).toFixed(4)+' MHz.');
+ }catch(e){msg('Band switch failed: '+e.message,true);}
 }
 let rigLastSend=0;
+// The band slider tunes in 500 Hz steps for SSB and 200 Hz for digital modes.
+function rigStepHz(){return appMode==='digital'?200:500;}
+function quantizeRigFrequency(hz){const step=rigStepHz();return Math.round(hz/step)*step;}
 function setRigFrequency(hz){
- api('/api/rig/set','POST',{hz:Math.round(hz)}).catch(e=>{$('rig-band-name').textContent='Set failed';});
+ api('/api/rig/set','POST',{hz:quantizeRigFrequency(hz)})
+  .catch(e=>{msg('Tune failed: '+e.message,true);pollRig();});
 }
 function rigDragTo(e){
  const b=live.rigBand;if(!b)return;
  const r=$('rig-band-track').getBoundingClientRect();
  const frac=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
- const hz=b.lo+frac*(b.hi-b.lo);
+ const hz=quantizeRigFrequency(b.lo+frac*(b.hi-b.lo));
+ if(hz===live.rigHz)return;
  updateRigBar(hz);
  const now=Date.now();
  if(now-rigLastSend>120){rigLastSend=now;setRigFrequency(hz);}
 }
 function rigDragStart(e){
- if(!live.rigBand)return;
+ // One drag at a time: a lost pointerup must never leave a listener that keeps
+ // retuning the radio as the mouse moves.
+ if(!live.rigBand||live.rigDragging)return;
  e.preventDefault();
- $('rig-band-track').setPointerCapture(e.pointerId);
+ live.rigDragging=true;
+ try{$('rig-band-track').setPointerCapture(e.pointerId);}catch(err){}
  rigDragTo(e);
  const move=ev=>rigDragTo(ev);
  const up=ev=>{
-  $('rig-band-track').removeEventListener('pointermove',move);
-  $('rig-band-track').removeEventListener('pointerup',up);
+  live.rigDragging=false;
+  window.removeEventListener('pointermove',move);
+  window.removeEventListener('pointerup',up);
+  window.removeEventListener('pointercancel',up);
   rigDragTo(ev);setRigFrequency(live.rigHz||0);
  };
- $('rig-band-track').addEventListener('pointermove',move);
- $('rig-band-track').addEventListener('pointerup',up);
+ window.addEventListener('pointermove',move);
+ window.addEventListener('pointerup',up);
+ window.addEventListener('pointercancel',up);
 }
 async function pollRig(){
- try{const r=await api('/api/rig');if(r&&r.available&&Number.isFinite(r.hz))updateRigBar(r.hz);}catch(e){}
+ try{const r=await api('/api/rig');updateRigBar(r&&Number.isFinite(r.hz)?r.hz:null);}catch(e){}
 }
 async function updateSpectrum(){
  try{const d=await api('/api/spectrum');spectrumData=d.db; $('spectrum-kind').textContent='Recording · mean input level (approx.)';drawSpectrum();}
  catch(e){spectrumData=null;drawSpectrum();}
 }
-function drawSpectrum(){
+function paintSpectrum(src={}){
  const canvas=$('spectrum');if(!canvas)return;
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,left=58,right=w-15,top=14,bottom=h-31;
  // Fixed absolute audio spectrum scale: changing the input gain moves the curve.
@@ -576,42 +718,216 @@ function drawSpectrum(){
  const x=f=>left+(right-left)*Math.max(0,Math.min(4000,f))/4000;
  for(let db=0;db>=-120;db-=20){c.strokeStyle='#294054';c.beginPath();c.moveTo(left,y(db));c.lineTo(right,y(db));c.stroke();c.fillStyle='#b2c5d0';c.font='12px sans-serif';c.textAlign='right';c.fillText(db+'',left-7,y(db)+4);}
  for(let f=0;f<=4000;f+=500){c.strokeStyle='#293d4f';c.beginPath();c.moveTo(x(f),top);c.lineTo(x(f),bottom);c.stroke();c.fillStyle='#a9c0cd';c.font='14px sans-serif';c.textAlign='center';c.fillText((f/1000).toFixed(1),x(f),h-8);}
- const low=Number($('band_low').value),high=Number($('band_high').value);
+ const low=src.low??Number($('band_low').value),high=src.high??Number($('band_high').value);
  c.fillStyle='rgba(33,48,61,.55)';c.fillRect(left,top,x(low)-left,bottom-top);c.fillRect(x(high),top,right-x(high),bottom-top);
  c.fillStyle='rgba(67,165,203,.12)';c.fillRect(x(low),top,x(high)-x(low),bottom-top);
- let d=liveSpectrum||spectrumData;
- if(d&&d.length){
-  const values=[];
-  if(liveSpectrum){for(let i=0;i<d.length;i++)values.push({f:i*4000/(d.length-1),db:d[i]});}
-  else {for(let i=0;i<d.length;i++)values.push({f:i*10,db:d[i]});}
+ const raw=src.raw??(liveSpectrum||spectrumData);
+ const rawStep=src.rawStep??(liveSpectrum?4000/Math.max(1,raw.length-1):10);
+ if(raw&&raw.length){
   c.strokeStyle='#a0dcec';c.lineWidth=1.4;c.beginPath();let started=false;
-  for(const t of values){if(t.f>4000||!Number.isFinite(t.db))continue;
-   const yy=y(t.db);
-   if(!started){c.moveTo(x(t.f),yy);started=true;}else c.lineTo(x(t.f),yy);}
-  c.stroke();
-  // Share input-derived axes with processed audio for honest visual A/B.
-  if(liveProcessedSpectrum && liveSpectrum && liveProcessedSpectrum.length===liveSpectrum.length){
-   c.strokeStyle='#83d3a1';c.lineWidth=1.6;c.beginPath();started=false;
-   for(let i=0;i<liveProcessedSpectrum.length;i++){
-    const db=liveProcessedSpectrum[i],freq=i*4000/(liveProcessedSpectrum.length-1);
-    if(!Number.isFinite(db))continue;
-    const yy=y(db);
-    if(!started){c.moveTo(x(freq),yy);started=true;}else c.lineTo(x(freq),yy);
-   }
-   c.stroke();
+  for(let i=0;i<raw.length;i++){
+   const f=i*rawStep,db=raw[i];
+   if(f>4000||!Number.isFinite(db))continue;
+   const yy=y(db);
+   if(!started){c.moveTo(x(f),yy);started=true;}else c.lineTo(x(f),yy);
   }
+  c.stroke();
  }
- if($('enable_bandpass').checked){
+ const proc=src.proc??liveProcessedSpectrum;
+ const procStep=src.procStep??(proc?4000/Math.max(1,proc.length-1):0);
+ if(proc&&proc.length){
+  c.strokeStyle='#83d3a1';c.lineWidth=1.6;c.beginPath();let started=false;
+  for(let i=0;i<proc.length;i++){
+   const db=proc[i],freq=i*procStep;
+   if(!Number.isFinite(db))continue;
+   const yy=y(db);
+   if(!started){c.moveTo(x(freq),yy);started=true;}else c.lineTo(x(freq),yy);
+  }
+  c.stroke();
+ }
+ if(src.bandpass??$('enable_bandpass').checked){
   c.strokeStyle='#53c5df';c.lineWidth=2;
   for(const f of [low,high]){c.beginPath();c.moveTo(x(f),top);c.lineTo(x(f),bottom);c.stroke();}
  }
  const manual=$('notch_manual').checked;
- const marks=[...(manual?[{freq:Number($('notch_frequency').value),width:Number($('notch_width').value)}]:autoNotches),...($('adjacent_enable').checked?[{freq:Number($('adjacent_frequency').value),width:Number($('adjacent_width').value)}]:[])];
- if($('enable_notch').checked){for(const t of marks){
+ const marks=src.notches??[...(manual?[{freq:Number($('notch_frequency').value),width:Number($('notch_width').value)}]:autoNotches),...($('adjacent_enable').checked?[{freq:Number($('adjacent_frequency').value),width:Number($('adjacent_width').value)}]:[])];
+ if(src.notch??$('enable_notch').checked){for(const t of marks){
   c.fillStyle='rgba(241,170,76,.23)';c.fillRect(x(t.freq-(t.width||8)/2),top,Math.max(3,x(t.freq+(t.width||8)/2)-x(t.freq-(t.width||8)/2)),bottom-top);
   c.strokeStyle='#f0ae56';c.lineWidth=2;c.beginPath();c.moveTo(x(t.freq),top);c.lineTo(x(t.freq),bottom);c.stroke();
  }}
  c.strokeStyle='#61768a';c.strokeRect(left,top,right-left,bottom-top);
+}
+/* Waterfall: one column per spectrum scan, newest row on top. It spans the whole
+   captured band (0 to Nyquist, 24 kHz at 48 kHz) from the raw input analyser so
+   the IF carrier and both sidebands stay visible; file playback has no raw tap
+   and falls back to the 0–4 kHz AF band. */
+const WF_STOPS=[[4,10,22],[10,60,110],[20,150,160],[180,210,70],[255,255,235]];
+const WF_PALETTE=(()=>{
+ const p=new Array(256);
+ for(let i=0;i<256;i++){
+  const x=(i/255)*(WF_STOPS.length-1),j=Math.min(WF_STOPS.length-2,Math.floor(x)),f=x-j;
+  const a=WF_STOPS[j],b=WF_STOPS[j+1];
+  p[i]=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];
+ }
+ return p;
+})();
+function wfColour(db){
+ const t=Math.max(0,Math.min(1,(db+110)/110));
+ return WF_PALETTE[Math.round(t*255)];
+}
+/* Radio band scope: the transceiver's own spectrum, read over CI-V. The operator
+   picks which waterfall the panel shows; the choice is remembered. */
+let scopeStamp=0,scopeLive=false,scopeSpan='';
+let wfView=(()=>{try{return localStorage.getItem('ssbWaterfallView')==='audio'?'audio':'scope';}catch(e){return 'scope';}})();
+function setWaterfallView(view){
+ wfView=view==='audio'?'audio':'scope';
+ try{localStorage.setItem('ssbWaterfallView',wfView);}catch(e){}
+ syncWaterfallView();
+ if(wfView==='audio')drawSpectrum();
+}
+function syncWaterfallView(){
+ const scope=wfView!=='audio';
+ $('panadapter').hidden=!scope;
+ $('scope-axis').hidden=!scope;
+ $('wf-audio-block').hidden=scope;
+ $('wf-band')?.classList.toggle('active',scope);
+ $('wf-audio')?.classList.toggle('active',!scope);
+ if(scope)$('scope-span').textContent=scopeLive?scopeSpan:'no scope frames yet — press SCOPE on the radio';
+ else $('scope-span').textContent='audio waterfall';
+}
+function scopePaint(s){
+ const c=$('panadapter');if(!c||!s.points||s.points.length<2)return;
+ if(s.updated&&s.updated===scopeStamp)return;
+ scopeStamp=s.updated||Date.now();
+ scopeLive=true;
+ const ctx=c.getContext('2d'),w=c.width,h=c.height,left=58,right=w-15,span=right-left,n=s.points.length;
+ // Contrast against this sweep's own range: band noise and weak signals stay
+ // visible instead of a near-black strip. The radio reports 0..160 levels.
+ const sorted=s.points.slice().sort((a,b)=>a-b);
+ const lo=sorted[Math.floor(sorted.length*0.10)],hi=sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.99))];
+ const empty=hi<=lo;
+ // Scroll history down one row, newest on top.
+ ctx.drawImage(c,0,0,w,h-1,0,1,w,h-1);
+ const img=ctx.createImageData(span,1),d=img.data;
+ const range=Math.max(6,hi-lo);
+ for(let x=0;x<span;x++){
+  const v=s.points[Math.min(n-1,Math.floor(x*n/span))];
+  const db=empty?-110:-110+((v-lo)/range)*110;
+  const col=wfColour(db),o=x*4;
+  d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=255;
+ }
+ ctx.putImageData(img,left,0);
+ const axis=$('scope-axis');axis.textContent='';
+ for(let k=0;k<5;k++){
+  const tick=document.createElement('span');
+  tick.textContent=fmtMhz(s.lo+(s.hi-s.lo)*k/4);
+  tick.style.left=((58+687*k/4)/760*100).toFixed(3)+'%';
+  axis.appendChild(tick);
+ }
+ const width=s.hi-s.lo;
+ scopeSpan=(width>=1000?(width/1000).toFixed(0)+' kHz':Math.round(width)+' Hz')+' wide · CI-V';
+ if(empty)scopeSpan='0 levels · '+(width/1000).toFixed(0)+' kHz — open SCOPE on the radio';
+ syncWaterfallView();
+}
+async function setRadioOwner(owner){
+ try{
+  await api('/api/radio/owner','POST',{owner});
+  msg(owner==='civ'?'Radio port: direct CI-V · band scope available.'
+                   :'Radio port: flrig · band scope unavailable while flrig owns the port.');
+  pollRig();
+ }catch(e){
+  msg('Radio port switch failed: '+e.message,true);
+  loadRadioOwner();
+ }
+}
+async function loadRigMode(){
+ try{
+  const r=await api('/api/rig/mode');
+  const el=$('rig-mode');
+  if(el&&r&&r.mode&&[...el.options].some(o=>o.value===String(r.mode).toLowerCase()))el.value=String(r.mode).toLowerCase();
+ }catch(e){}
+}
+async function setRigMode(mode){
+ try{await api('/api/rig/mode','POST',{mode});msg('Radio mode: '+mode.toUpperCase());}
+ catch(e){msg('Radio mode failed: '+e.message,true);loadRigMode();}
+}
+async function pollMeter(){
+ try{
+  const m=await api('/api/rig/meter'),el=$('rig-meter');
+  if(!el)return;
+  if(m&&m.s!=null)el.textContent='S'+Number(m.s).toFixed(1)+(m.over_s9?' +'+m.over_s9:'');
+  else if(m&&m.sunits)el.textContent=m.sunits;
+  else el.textContent='S—';
+ }catch(e){}
+}
+async function loadRadioOwner(){
+ try{const r=await api('/api/radio/owner');if($('radio-owner'))$('radio-owner').value=r.owner;}catch(e){}
+}
+async function pollScope(){
+ try{
+  const s=await api('/api/scope');
+  if(s&&s.available){scopePaint(s);return;}
+  // The radio stopped streaming: keep the operator's chosen view, but say so.
+  scopeLive=false;
+  syncWaterfallView();
+ }catch(e){}
+}
+let wfLast=null,wfSpan=0,wfSource=null,wfWideVotes=0;
+function syncWaterfallAxis(spanHz){
+ const el=$('waterfall-axis');if(!el||spanHz===wfSpan)return;
+ wfSpan=spanHz;
+ el.textContent='';
+ const wide=spanHz>6000,step=wide?4000:500;
+ for(let f=0;f<=spanHz+1;f+=step){
+  const tick=document.createElement('span');
+  tick.textContent=wide?String(Math.round(f/1000)):((f/1000).toFixed(1));
+  // Same margins as the canvas plot area, so a label sits over its frequency.
+  tick.style.left=((58+(745-58)*(f/spanHz))/760*100).toFixed(3)+'%';
+  el.appendChild(tick);
+ }
+ $('waterfall-title').textContent=wide?'Receiver IF waterfall · carrier and both sidebands · newest row at top'
+  :'Receiver audio waterfall · radio is sending AF, not IF · newest row at top';
+ $('waterfall-span').textContent=(wide?(spanHz/1000)+' kHz capture band':(spanHz/1000).toFixed(1)+' kHz audio band')+' · −110 to 0 dBFS';
+ // Rows recorded on the previous scale would read as the wrong frequencies.
+ const c=$('waterfall');
+ if(c)try{c.getContext('2d').clearRect(0,0,c.width,c.height);}catch(e){}
+}
+function paintWaterfall(points,spanHz,binHz){
+ const c=$('waterfall');
+ if(!c||!points||points.length<2||points===wfLast||$('wf-audio-block').hidden)return;
+ // One row per new spectrum scan: repainting from a control change, an engine
+ // switch, or a resize must not advance the time axis.
+ wfLast=points;
+ syncWaterfallAxis(spanHz);
+ const ctx=c.getContext('2d'),w=c.width,h=c.height,left=58,right=w-15,span=right-left;
+ // Scroll the history down one row, then write the newest row at the top.
+ ctx.drawImage(c,0,0,w,h-1,0,1,w,h-1);
+ const img=ctx.createImageData(span,1),d=img.data;
+ // binHz is the source's own spacing (Nyquist/length for an FFT tap), not the
+ // displayed span, which may be narrower than the captured band.
+ const n=points.length,pxHz=spanHz/span;
+ for(let x=0;x<span;x++){
+  // Peak within each pixel's slice so a narrow carrier cannot fall between
+  // two pixels of a 24 kHz view.
+  let i0=Math.floor(x*pxHz/binHz),i1=Math.ceil((x+1)*pxHz/binHz)-1;
+  i0=Math.max(0,Math.min(n-1,i0));i1=Math.max(i0,Math.min(n-1,i1));
+  let peak=-Infinity;
+  for(let i=i0;i<=i1;i++)if(points[i]>peak)peak=points[i];
+  const col=wfColour(peak),o=x*4;
+  d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=255;
+ }
+ ctx.putImageData(img,left,0);
+}
+function drawSpectrum(){
+ let raw=liveSpectrum;
+ if(remotePage()&&remoteLastState){
+  const s=remoteLastState;raw=s.raw;
+  paintSpectrum({raw:s.raw,rawStep:s.rawStep,proc:s.proc,procStep:s.procStep,notches:s.notches||[],notch:!!s.notch,bandpass:!!(s.band&&s.band.bandpass)});
+ } else paintSpectrum();
+ bandBarSync();
+ // drawSpectrum also runs before `live` exists, so the raw tap is cached by liveScan.
+ if(wfSource)paintWaterfall(wfSource.points,wfSource.spanHz,wfSource.binHz);
+ else paintWaterfall(raw,4000,10);
 }
 function bandCentreChanged(v){
  const lo=$('band_low'),hi=$('band_high');
@@ -620,8 +936,8 @@ function bandCentreChanged(v){
  c=Math.max(80+w/2,Math.min(3800-w/2,c));
  let a=c-w/2,b=c+w/2;
  lo.value=Math.round(a);hi.value=Math.round(b);
- $('band_shift').value=Math.round(c);
- updateControl(lo);updateControl(hi);drawSpectrum();
+ remoteCommand({type:'band',low:lo.value,high:hi.value});
+ updateControl(lo);updateControl(hi);syncBandCentre();drawSpectrum();
  if(appMode==='digital'&&$('digital-mode').value==='cw'&&w<=1000)$('digital-tone').value=Math.round((a+b)/2);
 }
 function syncBandCentre(){
@@ -629,6 +945,50 @@ function syncBandCentre(){
  const c=Math.round((Number($('band_low').value)+Number($('band_high').value))/2);
  el.value=c;const o=$('band_shift_out');if(o)o.textContent=c+' Hz';
 }
+/* Band centre and cutoff controls use the same display as the rig band bar:
+   a track, the passband as a highlighted zone, and a tick for this control. */
+function bandBarSync(){
+ const lo=Number($('band_low').value),hi=Number($('band_high').value);
+ const paint=(barId,val)=>{
+  const bar=$(barId);if(!bar)return;
+  const inp=bar.parentElement.querySelector('.band-bar-input');if(!inp)return;
+  const min=Number(inp.min),max=Number(inp.max);
+  const pct=v=>Math.max(0,Math.min(100,(v-min)/(max-min)*100));
+  const zone=bar.querySelector('.band-bar-zone'),tick=bar.querySelector('.band-bar-tick');
+  const a=pct(lo),b=pct(hi);
+  zone.style.left=a+'%';zone.style.width=Math.max(0,b-a)+'%';
+  tick.style.left=pct(val)+'%';
+  bar.setAttribute('aria-valuemin',String(min));bar.setAttribute('aria-valuemax',String(max));
+  bar.setAttribute('aria-valuenow',String(Math.round(val)));bar.setAttribute('aria-valuetext',Math.round(val)+' Hz');
+ };
+ paint('band_shift_bar',Number($('band_shift').value));
+ paint('band_low_bar',lo);
+ paint('band_high_bar',hi);
+}
+function bandBarWire(barId){
+ const bar=$(barId);if(!bar)return;
+ const inp=bar.parentElement.querySelector('.band-bar-input');if(!inp)return;
+ const valueAt=e=>{
+  const r=bar.getBoundingClientRect(),min=Number(inp.min),max=Number(inp.max),step=Number(inp.step)||1;
+  const f=Math.max(0,Math.min(1,(e.clientX-r.left)/Math.max(1,r.width)));
+  return Math.max(min,Math.min(max,Math.round((min+f*(max-min))/step)*step));
+ };
+ const apply=v=>{if(String(v)===inp.value)return;inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));};
+ bar.addEventListener('pointerdown',e=>{bandDragging=true;bar.setPointerCapture(e.pointerId);apply(valueAt(e));});
+ bar.addEventListener('pointerup',()=>{bandDragging=false;});
+ bar.addEventListener('pointercancel',()=>{bandDragging=false;});
+ bar.addEventListener('pointermove',e=>{if(bar.hasPointerCapture(e.pointerId))apply(valueAt(e));});
+ bar.addEventListener('keydown',e=>{
+  const step=(Number(inp.step)||1)*(e.shiftKey?10:1);let v=Number(inp.value);
+  if(e.key==='ArrowLeft'||e.key==='ArrowDown')v-=step;
+  else if(e.key==='ArrowRight'||e.key==='ArrowUp')v+=step;
+  else if(e.key==='Home')v=Number(inp.min);
+  else if(e.key==='End')v=Number(inp.max);
+  else return;
+  e.preventDefault();apply(Math.max(Number(inp.min),Math.min(Number(inp.max),v)));
+ });
+}
+function bandBarsInit(){for(const id of ['band_shift_bar','band_low_bar','band_high_bar'])bandBarWire(id);bandBarSync();}
 function changeBand(el){
  const lo=$('band_low'),hi=$('band_high');
  const minW=document.body.classList.contains('digital-mode')?50:400;
@@ -636,6 +996,7 @@ function changeBand(el){
   if(el===lo)hi.value=Math.min(3800,Number(lo.value)+minW);
   else lo.value=Math.max(80,Number(hi.value)-minW);
  }
+ remoteCommand({type:'band',low:Number(lo.value),high:Number(hi.value)});
  updateControl(lo);updateControl(hi);syncBandCentre();
  document.querySelectorAll('.band-presets button').forEach(b=>b.classList.remove('primary'));
  drawSpectrum();
@@ -648,6 +1009,7 @@ function bandAround(c,w){
  return [a,b];
 }
 function setBandPreset(widthKhz){
+ if(remoteCommand({type:'preset',value:widthKhz}))return;
  const c=(Number($('band_low').value)+Number($('band_high').value))/2||1625;
  const [a,b]=bandAround(c,widthKhz*1000);
  $('band_low').value=a;$('band_high').value=b;
@@ -658,6 +1020,18 @@ function setBandPreset(widthKhz){
  drawSpectrum();
 }
 function solarMarginChanged(){const m=Number($('solar-margin').value);$('solar-margin-out').textContent=m+' Hz';live.solarTracker.marginHz=m;}
+// Solar notches are applied through the interference-suppression stage, so the
+// tracker follows it: off with suppression off, on whenever suppression is on.
+function syncSolarCombWithNotch(){
+ const on=$('enable_notch').checked,cb=$('solar_comb');
+ if(!on){
+  cb.disabled=true;
+  if(cb.checked){cb.checked=false;solarCombChanged();}
+ }else{
+  cb.disabled=false;
+  if(!cb.checked){cb.checked=true;solarCombChanged();}
+ }
+}
 function solarCombChanged(){
  if(live.solarTracker)live.solarTracker.reset();live.solarLog=[];live.solarLastLog=-1;
  live.tracks=[];autoNotches=[];
@@ -676,10 +1050,12 @@ const stages=['enable_blanker','enable_notch','enable_nr'];
 function toggleStage(el){
   if(el.id==='enable_bandpass'){const g=$('bandpass-group');if(g)g.classList.toggle('stage-off',!el.checked);drawSpectrum();}
   else {let group=el.closest('.controlgroup');if(group)group.classList.toggle('stage-off',!el.checked);const sp=el.parentElement?.querySelector('span');if(sp)sp.textContent=el.checked?'On':'Off';}
+  if(el.id==='enable_notch')syncSolarCombWithNotch();
   if(typeof sendLiveSettings==='function')sendLiveSettings();
   if(typeof syncQuickSwitches==='function')syncQuickSwitches();
 }
 function quickToggle(id){
+  if(remoteCommand({type:'toggle',id}))return;
   const el=$(id);if(!el)return;
   el.checked=!el.checked;
   // Solar notches are applied through the interference stage, so keep them in step.
@@ -743,6 +1119,7 @@ function applySuppressionLevel(level,quiet=false){
  sendLiveSettings();
 }
 function stepSuppressionLevel(direction){
+ if(remoteCommand({type:'suppress',delta:direction}))return;
  const base=suppressionLevel||lastPresetLevel;
  const target=Math.max(1,Math.min(10,base+direction));
  if(target!==base)applySuppressionLevel(target);
@@ -771,27 +1148,50 @@ function saveUserPreset(){
   msg('Settings saved in this browser.');
  }catch(e){msg('Could not save preset: '+e.message,true);}
 }
-function loadUserPreset(){
- try{
-  const v=JSON.parse(localStorage.getItem('ssb_user_preset_v39')||'null');
-  if(!v||!v.options)throw Error('No saved preset in this browser');
-  for(const [key,enabled] of Object.entries(v.options.chain_enabled||{})){if($('chain_'+key))$('chain_'+key).checked=!!enabled;}
-  for(const [key,val] of Object.entries(v.options)){
-   if(!$(key))continue;
-   if($(key).type==='checkbox')$(key).checked=!!val;
-   else if($(key).type==='range'){$(key).value=val;updateControl($(key));}
-   else if($(key).tagName==='SELECT')$(key).value=val;
-  }
-  for(const key of v.order||[]){const row=$('chain-list').querySelector('[data-chain="'+key+'"]');if(row)$('chain-list').appendChild(row);}
-  for(const id of [...stages,'enable_bandpass'])toggleStage($(id));
-  chainChanged();markCustomSuppression();msg('Restored your saved settings.');
- }catch(e){msg('Restore failed: '+e.message,true);}
+function applyPreset(v,quiet){
+ if(!v||!v.options)throw Error('No saved preset in this browser');
+ for(const [key,enabled] of Object.entries(v.options.chain_enabled||{})){if($('chain_'+key))$('chain_'+key).checked=!!enabled;}
+ for(const [key,val] of Object.entries(v.options)){
+  if(!$(key))continue;
+  if($(key).type==='checkbox')$(key).checked=!!val;
+  else if($(key).type==='range'){$(key).value=val;updateControl($(key));}
+  else if($(key).tagName==='SELECT')$(key).value=val;
+ }
+ for(const key of v.order||[]){const row=$('chain-list').querySelector('[data-chain="'+key+'"]');if(row)$('chain-list').appendChild(row);}
+ for(const id of [...stages,'enable_bandpass'])toggleStage($(id));
+ chainChanged();markCustomSuppression();
+ if(!quiet)msg('Restored your saved settings.');
 }
+function loadUserPreset(){
+ try{applyPreset(JSON.parse(localStorage.getItem('ssb_user_preset_v39')||'null'),false);}
+ catch(e){msg('Restore failed: '+e.message,true);}
+}
+/* The chain the operator last left in place, so a reload restarts the live
+   input with those settings instead of factory defaults. */
+const SESSION_STATE_KEY='ssb_session_state_v1';
+let sessionSaveTimer=null;
+function snapshotSession(){
+ try{localStorage.setItem(SESSION_STATE_KEY,JSON.stringify({order:chainOrder(),options:options()}));}catch(e){}
+}
+function scheduleSessionSave(){
+ if(sessionSaveTimer)return;
+ sessionSaveTimer=setTimeout(()=>{sessionSaveTimer=null;snapshotSession();},400);
+}
+document.addEventListener('input',scheduleSessionSave,true);
+document.addEventListener('change',scheduleSessionSave,true);
+window.addEventListener('pagehide',snapshotSession);
 let currentFileName='', currentLiveLabel='';
 function sourceLabel(text){const el=$('source-label');el.textContent=text;el.title=text;}
 function inputDeviceLabel(name){const n=name||'System default';const kind=/\busb\b|codec|pnp/i.test(n)?'USB':/\bline[ -]?in\b|line input/i.test(n)?'Line in':/microphone|mic\b/i.test(n)?'Microphone':'Live input';return kind+' · '+n;}
 function tab(which){
+ if(remotePage()){
+  $('pane-file').classList.toggle('hidden',which!=='file');$('pane-usb').classList.toggle('hidden',which!=='usb');
+  $('tabfile').checked=which==='file';$('tabusb').checked=which==='usb';
+  remoteCommand({type:'source',value:which});
+  return;
+ }
  $('pane-file').classList.toggle('hidden',which!=='file');$('pane-usb').classList.toggle('hidden',which!=='usb');$('tabfile').checked=which==='file';$('tabusb').checked=which==='usb';$('live-play').disabled=false;
+ try{localStorage.setItem('ssbLastSource',which);}catch(e){}
  $('live-record').hidden=which!=='usb';
  if(which==='usb'){
   sourceLabel(currentLiveLabel||inputDeviceLabel($('usb-monitor-device').selectedOptions?.[0]?.text));
@@ -1005,10 +1405,261 @@ async function checkVersion(){
  const el=$('version-status');
  try{
   const v=await api('/api/version');
-  const verified=['app.py','engine.py','interface.html','live_worklet.js','dsp.py','broadband_chain.py','speech_alc.py'].every(k=>v.asset_hashes?.[k]);
+  const verified=['app.py','ssb/suppression/cf/engine.py','ssb/interface/interface.html','worklets/live_worklet.js','ssb/suppression/cf/dsp.py','ssb/suppression/cf/broadband_chain.py','ssb/suppression/cf/speech_alc.py'].every(k=>v.asset_hashes?.[k]);
   el.textContent='Running backend v'+v.version+' from '+v.app_directory+' · DSP files '+(verified?'present':'INCOMPLETE');
   if(v.version!=='4.3.03'||!verified)el.classList.add('error');
+  lanAudio=!!v.lan;
+  if(lanAudio&&!isLocalHost())$('remote-listen').hidden=false;
+  if(lanAudio){if(isLocalHost())hostBridgeStart();else remoteBridgeStart();}
  }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.3.03.';el.classList.add('error');}
+}
+/* Network monitor: the host browser publishes its processed audio as int16 PCM;
+   remote devices play that stream. Publishing needs the LAN listener, and both
+   directions are key-gated by the server. */
+function isLocalHost(){return ['127.0.0.1','localhost','[::1]','::1'].includes(location.hostname);}
+function shareStart(){
+ if(!lanAudio||!isLocalHost()||shareNode||!live.ctx||!live.matchLimiter||!live.silent)return;
+ shareNode=live.ctx.createScriptProcessor(4096,1,1);
+ shareNode.onaudioprocess=e=>{
+  if(shareBusy||!lanAudio)return;
+  const src=e.inputBuffer.getChannelData(0),pcm=new Int16Array(src.length);
+  for(let i=0;i<src.length;i++){const v=Math.max(-1,Math.min(1,src[i]));pcm[i]=v<0?v*0x8000:v*0x7fff;}
+  shareBusy=true;
+  fetch('/api/monitor/feed?rate='+live.ctx.sampleRate,{method:'POST',body:pcm.buffer,headers:{'Content-Type':'application/octet-stream'}}).catch(()=>{}).finally(()=>{shareBusy=false;});
+ };
+ live.matchLimiter.connect(shareNode);shareNode.connect(live.silent);
+ hostTakeover();
+}
+async function hostTakeover(){
+ // The tab that produces audio must be the one mirrored to remote devices.
+ if(!lanAudio||!isLocalHost())return;
+ try{
+  const r=await (await fetch('/api/remote/host',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({id:HOST_ID,build:UI_BUILD,force:true})})).json();
+  if(r&&r.owner){hostLoop=false;if(hostBridgeTimer){clearInterval(hostBridgeTimer);hostBridgeTimer=null;}hostBridgeStart();}
+ }catch(e){}
+}
+function shareStop(){
+ const node=shareNode;if(!node)return;
+ shareNode=null;node.onaudioprocess=null;
+ try{live.matchLimiter?.disconnect(node);}catch(e){}
+ try{node.disconnect();}catch(e){}
+}
+async function remoteListenToggle(){return remoteOn?remoteStop():remoteStart();}
+function remoteStop(){
+ remoteOn=false;
+ try{remoteAbort?.abort();}catch(e){}
+ remoteAbort=null;
+ if(remoteCtx){try{remoteCtx.close();}catch(e){}remoteCtx=null;}
+ const b=$('remote-listen');if(b){b.textContent='Hear audio';b.classList.remove('active');}
+}
+async function remoteStart(){
+ const b=$('remote-listen');
+ if(remoteOn&&remoteCtx){try{await remoteCtx.resume();}catch(e){}return;}
+ remoteOn=true;b.textContent='Connecting…';b.classList.add('active');
+ const ctx=new (window.AudioContext||window.webkitAudioContext)();
+ remoteCtx=ctx;remoteNext=ctx.currentTime+0.35;
+ // Without a gesture resume() may never settle; never await it here.
+ ctx.resume().catch(()=>{});
+ const ctrl=new AbortController();remoteAbort=ctrl;
+ const CHUNK=2048;
+ let pos=0,pending=new Int16Array(0),streamRate=48000;
+ const schedule=samples=>{
+  const buf=ctx.createBuffer(1,samples.length,streamRate),d=buf.getChannelData(0);
+  for(let i=0;i<samples.length;i++)d[i]=samples[i]/32768;
+  const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
+  if(remoteNext<ctx.currentTime+0.1)remoteNext=ctx.currentTime+0.12;
+  src.start(remoteNext);remoteNext+=buf.duration;
+ };
+ try{
+  while(remoteOn){
+   const res=await fetch('/api/monitor/stream?from='+pos,{signal:ctrl.signal,cache:'no-store'});
+   if(!res.ok){const e=await res.json().catch(()=>({}));throw Error(e.error||('HTTP '+res.status));}
+   streamRate=Number(res.headers.get('X-Sample-Rate'))||48000;
+   pos=Number(res.headers.get('X-Stream-Position')||pos)||0;
+   b.textContent='Listening';b.classList.add('active');
+   if($('spectrum-kind'))$('spectrum-kind').textContent='Connected · waiting for host audio';
+   const reader=res.body.getReader();
+   while(remoteOn){
+    const {value,done}=await reader.read();
+    if(done)break;
+    if(!value||!value.length)continue;
+    const add=new Int16Array(value.buffer,value.byteOffset,value.byteLength>>1);
+    pos+=add.length;
+    const merged=new Int16Array(pending.length+add.length);
+    merged.set(pending);merged.set(add,pending.length);pending=merged;
+    if(ctx.state!=='running'){
+     // Keep only the last second of audio while waiting for a user gesture.
+     if(pending.length>CHUNK*10)pending=pending.slice(-CHUNK*10);
+     if($('spectrum-kind'))$('spectrum-kind').textContent='Tap anywhere to start audio';
+     continue;
+    }
+    if($('spectrum-kind'))$('spectrum-kind').textContent='Receiving host audio';
+    let off=0;
+    while(pending.length-off>=CHUNK){schedule(pending.subarray(off,off+CHUNK));off+=CHUNK;}
+    if(off)pending=pending.slice(off);
+   }
+   if(remoteOn)await new Promise(r=>setTimeout(r,400));
+  }
+ }catch(e){
+  if(e.name!=='AbortError'){b.textContent='Stream unavailable';console.warn('Remote monitor:',e.message);}
+ }finally{remoteStop();}
+}
+/* Host/remote bridge. Audio processing lives in the host browser, so remote
+   interfaces forward filter changes to it and mirror its display state. */
+function remotePage(){return lanAudio&&!isLocalHost();}
+function remoteCommand(cmd){
+ if(!remotePage())return false;
+ fetch('/api/remote/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cmd)}).catch(()=>{});
+ return true;
+}
+function applyRemoteCommand(cmd){
+ try{
+  if(cmd.type==='engine')selectEnhancementEngine(cmd.value);
+  else if(cmd.type==='band_order')selectBandOrder(cmd.value);
+  else if(cmd.type==='preset')setBandPreset(cmd.value);
+  else if(cmd.type==='band')setBandEdges(cmd.low,cmd.high);
+  else if(cmd.type==='toggle')quickToggle(cmd.id);
+  else if(cmd.type==='suppress')stepSuppressionLevel(cmd.delta);
+  else if(cmd.type==='transport'){
+   if(cmd.action==='stop'){if(live.playing)liveStop();}
+   else if(cmd.action==='play'){
+    if(live.playing)return;
+    // A remote Play means "start the radio" unless a recording is loaded.
+    if(cmd.prefer==='usb'&&!currentFileName&&!$('tabusb').checked&&!$('live-play').disabled)tab('usb');
+    else if(!$('live-play').disabled)livePlay();
+   }
+   else if(live.playing)liveStop();else livePlay();
+  }
+  else if(cmd.type==='source')tab(cmd.value);
+ }catch(e){console.warn('Remote command failed',cmd,e);}
+}
+function packCurve(a,bins){
+ if(!a||!a.length)return null;
+ const out=new Array(bins);
+ for(let i=0;i<bins;i++)out[i]=+(a[Math.round(i*(a.length-1)/(bins-1))]||0).toFixed(1);
+ return out;
+}
+function publishHostState(){
+ if(remotePage()||!lanAudio)return;
+ const raw=liveSpectrum||spectrumData,proc=liveProcessedSpectrum;
+ const body={
+  id:HOST_ID,build:UI_BUILD,
+  playing:!!live.playing,source:live.playing?live.sourceMode:($('tabusb').checked?'usb':'file'),
+  engine:suppressionOn()?$('live-engine').value:'off',
+  band:{low:Number($('band_low').value),high:Number($('band_high').value),order:Number($('band_order').value),centre:Number($('band_shift').value),bandpass:$('enable_bandpass').checked},
+  meter:{demod:$('rms-demod').textContent,speaker:$('rms-speaker').textContent,snr:$('snr-text').textContent},
+  status:$('live-status')?.textContent||'',
+  // Packed curves always span 0..4000 Hz regardless of the source bin spacing.
+  raw:packCurve(raw,160),rawStep:raw?4000/159:0,
+  proc:packCurve(proc,160),procStep:proc?4000/159:0,
+  levels:{demod:$('rms-demod-bar')?.style.width||'',speaker:$('rms-speaker-bar')?.style.width||'',
+          snr:$('snr-bar')?.style.width||'',snrLevel:$('snr-bar')?.dataset.level||''},
+  notches:autoNotches.map(n=>({freq:Math.round(n.freq),width:Math.round(n.width||8)})),
+  notch:$('enable_notch').checked,ts:Date.now()
+ };
+ fetch('/api/remote/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  .then(r=>r.json()).then(r=>{
+   if(r&&r.stale){staleReload();return;}
+   if(r&&r.owner===false)hostBridgeLose();
+  }).catch(()=>{});
+}
+function hostBridgeLose(){
+ hostLoop=false;
+ if(hostBridgeTimer){clearInterval(hostBridgeTimer);hostBridgeTimer=null;}
+ setTimeout(()=>{if(!hostBridgeTimer)hostBridgeStart();},1500);
+}
+async function hostCommandLoop(){
+ while(hostLoop){
+  try{
+   const r=await (await fetch('/api/remote/commands?since='+hostCmdSeq+'&wait=1&id='+HOST_ID+'&build='+UI_BUILD)).json();
+   if(r.stale){staleReload();return;}
+   if(r.owner===false){hostBridgeLose();return;}
+   if((r.seq||0)>hostCmdSeq){
+    for(const c of (r.commands||[]))applyRemoteCommand(c);
+    hostCmdSeq=r.seq;
+   }
+   publishHostState();
+  }catch(e){await new Promise(res=>setTimeout(res,800));}
+ }
+}
+function hostBridgeStart(){
+ if(hostBridgeTimer||hostClaimPending||!lanAudio||!isLocalHost())return;
+ // One localhost tab owns publishing and command consumption; others wait.
+ const claim=async()=>{
+  hostClaimPending=true;
+  try{
+   const r=await (await fetch('/api/remote/host',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:HOST_ID,build:UI_BUILD})})).json();
+   hostClaimPending=false;
+   if(!r.owner){setTimeout(()=>{if(!hostBridgeTimer)hostBridgeStart();},2000);return;}
+   const init=await (await fetch('/api/remote/commands?since=0&id='+HOST_ID)).json();
+   hostCmdSeq=init.seq||0;publishHostState();
+   hostLoop=true;hostBridgeTimer=setInterval(publishHostState,400);
+   hostCommandLoop();
+  }catch(e){
+   hostClaimPending=false;setTimeout(()=>{if(!hostBridgeTimer)hostBridgeStart();},2000);
+  }
+ };
+ claim();
+}
+function applyRemoteState(s){
+ remoteLastState=s;
+ if(typeof s.playing==='boolean'){
+  hostPlaying=s.playing;
+  $('live-play').textContent=s.playing?'Ⅱ Pause':'▶ Play';
+ }
+ if(s.source){
+  const usb=s.source==='usb';
+  $('pane-file').classList.toggle('hidden',usb);$('pane-usb').classList.toggle('hidden',!usb);
+  $('tabfile').checked=!usb;$('tabusb').checked=usb;
+ }
+ if(s.band&&!bandDragging){
+  const lo=$('band_low'),hi=$('band_high');
+  lo.value=s.band.low;hi.value=s.band.high;
+  $('band_low_out').textContent=formats.band_low(s.band.low);
+  $('band_high_out').textContent=formats.band_high(s.band.high);
+  $('band_order').value=String(s.band.order);syncBandButtons();
+  $('band_shift').value=s.band.centre;syncBandCentre();
+  $('enable_bandpass').checked=!!s.band.bandpass;
+ }
+ if(s.engine){
+  suppressionEnabled=s.engine!=='off';
+  if(s.engine!=='off')$('live-engine').value=s.engine;
+  syncEngineButtons();
+ }
+ if(s.meter){
+  $('rms-demod').textContent=s.meter.demod;$('rms-speaker').textContent=s.meter.speaker;$('snr-text').textContent=s.meter.snr;
+ }
+ if(s.levels){
+  const d=$('rms-demod-bar'),sp=$('rms-speaker-bar'),sn=$('snr-bar');
+  if(d)d.style.width=s.levels.demod||'0%';
+  if(sp)sp.style.width=s.levels.speaker||'0%';
+  if(sn){sn.style.width=s.levels.snr||'0%';if(s.levels.snrLevel)sn.dataset.level=s.levels.snrLevel;}
+ }
+ if(typeof s.status==='string'){const ls=$('live-status');if(ls)ls.textContent=s.status;}
+ drawSpectrum();
+}
+function remoteNotice(msg){const el=$('live-status');if(el&&el.textContent!==msg)el.textContent=msg;}
+async function remoteStateTick(){
+ try{
+  const r=await (await fetch('/api/remote/state')).json();
+  if(r&&r.ui_build&&r.ui_build!==UI_BUILD){staleReload();return;}
+  const fresh=r&&r.state&&(r.host_connected||Date.now()-(r.state.ts||0)<5000);
+  if(fresh)applyRemoteState(r.state);
+  else remoteNotice('No host page is reporting. Open or reload SSB Speech Lab on the laptop, then press Play here.');
+ }catch(e){remoteNotice('Cannot reach the app: '+e.message);}
+}
+function remoteBridgeStart(){
+ if(remoteStateTimer||!remotePage())return;
+ remoteStateTimer=setInterval(remoteStateTick,500);remoteStateTick();
+ // Connect the stream immediately (buffers while suspended); the first tap
+ // resumes playback, which browsers require before audio may start.
+ remoteStart();
+ document.addEventListener('pointerdown',()=>{
+  if(!remotePage())return;
+  if(remoteCtx&&remoteCtx.state!=='running')remoteCtx.resume().catch(()=>{});
+  else if(!remoteOn)remoteStart();
+ });
 }
 /** A compact two-column receiver desk; reparenting preserves every existing control and handler. */
 let openStage=null;
@@ -1046,6 +1697,7 @@ function syncRecordToggle(){
  b.setAttribute('aria-expanded',String(open)); b.textContent=open?'● Record audio ▴':'● Record audio ▾';
 }
 async function selectEnhancementEngine(engine){
+ if(remoteCommand({type:'engine',value:engine}))return;
  if(engine==='off'){
    if(!suppressionOn())return;
    suppressionEnabled=false;
@@ -1082,6 +1734,7 @@ function syncEngineButtons(){
  }
 }
 function selectBandOrder(order){
+ if(remoteCommand({type:'band_order',value:order}))return;
  $('band_order').value=String(order);syncBandButtons();sendLiveSettings();drawSpectrum();
 }
 function syncBandButtons(){
@@ -1138,8 +1791,8 @@ function setupWorkspace(){
   <button type="button" class="switch" id="quick-notch" aria-pressed="true" onclick="quickToggle('enable_notch')"><span>Interference suppression</span><span class="switch-state">On</span></button>
   <button type="button" class="switch" id="quick-solar" aria-pressed="true" onclick="quickToggle('solar_comb')"><span>Solar comb tracking</span><span class="switch-state">On</span></button>
  </div><div class="selected" id="suppression-summary">All off</div>`;
- left.append(source,bandPanel,switches);
- right.append(display,liveSection);
+ left.append(source,switches,liveSection);
+ right.append(display,bandPanel);
  top.append(left,right);
  const flow=document.createElement('section');flow.id='signal-path';flow.className='signal-path';
  const name='Signal chain · advanced settings';flow.innerHTML=`<h2>${name}</h2>
@@ -1173,6 +1826,7 @@ function setupWorkspace(){
  simplifyInterference();syncBandButtons();syncEngineButtons();syncNeuralButtons();syncQuickSwitches();
 
  brief(neural,'#neural-perf','Performance: idle.');
+ bandBarsInit();
  drawSpectrum();
 }
 setupWorkspace();
@@ -1369,6 +2023,7 @@ function closeNeuralStream(){
  live.neuralStream=null;live.neuralNode=null;
 }
 function liveStop(){
+ shareStop();
  if(appMode==='digital')digitalFeedStop();
  stopVad();closeNeuralStream();
  if(live.source){live.requestedStop=true;try{live.source.stop();}catch(e){}try{live.source.disconnect();}catch(e){}live.source=null;}
@@ -1376,11 +2031,12 @@ function liveStop(){
  if(live.ifNode){try{live.ifNode.disconnect();live.ifNode.port.close();}catch(e){}live.ifNode=null;}
  live.frontMeter=null;
  live.ifMode=null;
- if(live.usbStream){live.usbStream.getTracks().forEach(track=>track.stop());live.usbStream=null;}
+ if(live.capture){livePcmStop();api('/api/audio/stop','POST',{}).catch(()=>{});live.capture=null;}
  if(live.frontNode)try{live.frontNode.disconnect();}catch(e){}
  if(live.node)try{live.node.disconnect();}catch(e){}
  if(!live.preserveSolarRestart){live.solarTracker.reset();autoNotches=[];live.tracks=[];}
  liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],$('solar_comb').checked);
+ live.ifSpectrum=null;wfSource=null;wfWideVotes=0;
  live.playing=false;live.sourceMode=null;live.activeEngine=null;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;$('input-delay').textContent='— ms';
  if($('usb-monitor-start')){$('usb-monitor-start').disabled=false;$('usb-monitor-stop').disabled=true;}
  if($('usb-monitor-status'))$('usb-monitor-status').textContent='Monitor stopped.';
@@ -1394,6 +2050,11 @@ function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e
  if(live.ctx){let c=live.ctx;live.ctx=null;c.close().catch(()=>{});}live.buffer=null;live.loaded=false;live.node=null;live.frontNode=null;live.frontMeter=null;live.outputNode=null;live.outputMeter=null;live.neuralModuleLoaded=false;live.tracks=[];live.solarTracker.reset();live.preserveSolarRestart=false;live.restartIfMode=null;live.position=0;live.fileDuration=0;live.pendingSeekRatio=null;
  $('live-play').disabled=false;$('live-seek').value=0;$('live-seek').disabled=true;$('live-clock').textContent='00:00 / 00:00';liveSpectrum=null;liveProcessedSpectrum=null;autoNotches=[];drawSpectrum();
 }
+async function resumeLiveContext(){
+ if(!live.ctx)return;
+ // Without a gesture resume() may never settle; never stall the stream start.
+ await Promise.race([live.ctx.resume().catch(()=>{}),new Promise(r=>setTimeout(r,300))]);
+}
 async function livePrepareAudio(){
  if(live.ctx)return;
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
@@ -1402,6 +2063,20 @@ async function livePrepareAudio(){
  await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.3.03-v3');
  await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.3.03-v3');
  await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.3.03');
+ // A page loaded without a gesture starts the context suspended. Keep the
+ // stream running and resume playback on the first interaction.
+ if(!live.gestureArmed){
+  live.gestureArmed=true;
+  const resume=()=>{
+   if(!live.ctx||live.ctx.state==='running')return;
+   live.ctx.resume().then(()=>{
+    const el=$('usb-monitor-status');
+    if(el)el.textContent=el.textContent.replace(' · click the page to allow playback','');
+   }).catch(()=>{});
+  };
+  document.addEventListener('pointerdown',resume);
+  document.addEventListener('keydown',resume);
+ }
  live.node=new AudioWorkletNode(live.ctx,'ssb-live-dsp',{outputChannelCount:[2]});
  live.outputNode=new AudioWorkletNode(live.ctx,'ssb-output-rms',{channelCountMode:'explicit',channelCount:2,outputChannelCount:[1]});
  live.outputNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.outputMeter=e.data;showLiveMeters(live.neuralNode?.lastMeter || live.node?.lastMeter || {},!!live.neuralNode);}else if(e.data?.type==='vad_audio'){processVadAudio(e.data.audio);}};
@@ -1573,21 +2248,23 @@ async function neuralPump(ss,node){
 let usbManualDevice = false;
 function usbManualChoice(){usbManualDevice=!!$('usb-monitor-device').value;const el=$('usb-monitor-device');$('usb-auto-label').textContent=(usbManualDevice?'Manual input: ':'Auto input: ')+(el.selectedOptions[0]?.text||'system default');if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(el.selectedOptions[0]?.text));}
 async function usbAutomaticChoice(){usbManualDevice=false;$('usb-monitor-device').value='';await usbDevices();}
-function preferredRadio(items){return items.find(d=>/\bUSB Audio CODEC\b/i.test(d.label)) || items.find(d=>/IC[- ]?7300/i.test(d.label)) || items.find(d=>/USB PnP/i.test(d.label));}
+function preferredRadio(items){return items.find(d=>/\bUSB Audio CODEC\b/i.test(d.name)) || items.find(d=>/IC[- ]?7300/i.test(d.name)) || items.find(d=>/USB PnP/i.test(d.name));}
+// Input devices come from the Python side; capture never touches the browser.
 async function usbDevices(force=false){
  const el=$('usb-monitor-device');
- if(!navigator.mediaDevices?.enumerateDevices){el.innerHTML='<option value="">Browser audio capture unavailable</option>';return;}
  if(!force && Date.now()-usbDevicesAt<5000 && el.options.length>1)return;
  const previous=el.value;
  try{
-  const items=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
+  const r=await api('/api/audio/devices');
+  const items=r.devices||[];
   el.innerHTML='';el.add(new Option('Auto-detect USB audio / system default',''));
-  for(const d of items)el.add(new Option(d.label||'Audio input (permission required)',d.deviceId));
+  for(const d of items)el.add(new Option(d.name,String(d.id)));
   const radio=preferredRadio(items);
   const saved=localStorage.getItem('ssbLastInputDevice');
-  if(usbManualDevice && items.some(d=>d.deviceId===previous))el.value=previous;
-  else {if(usbManualDevice && !items.some(d=>d.deviceId===previous))usbManualDevice=false;
-   el.value=(saved&&items.some(d=>d.deviceId===saved))?saved:(radio?.deviceId||'');
+  const has=id=>items.some(d=>String(d.id)===String(id));
+  if(usbManualDevice && has(previous))el.value=previous;
+  else {if(usbManualDevice && !has(previous))usbManualDevice=false;
+   el.value=(saved&&has(saved))?String(saved):String(radio?radio.id:'');
   }
   $('usb-auto-label').textContent=(usbManualDevice?'Manual input: ':'Auto input: ')+(el.selectedOptions[0]?.text||'system default');if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(el.selectedOptions[0]?.text));
   usbDevicesAt=Date.now();
@@ -1604,27 +2281,27 @@ async function usbStart(){
  if(live.playing)liveStop();
  try{await api('/api/digital/stop','POST');}catch(e){}
  const btn=$('usb-monitor-start');if(btn)btn.disabled=true;
- let stream=null;
+ let cap=null;
  try{
-  if(!navigator.mediaDevices?.getUserMedia)throw Error('Browser does not support audio input. Use current Safari or Chrome via http://localhost.');
-  const requested=$('usb-monitor-device').value||localStorage.getItem('ssbLastInputDevice')||'';
-  const options=(id)=>({audio:{...(id?{deviceId:{exact:id}}:{}),channelCount:{ideal:2},sampleRate:{ideal:48000},echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
-  $('usb-monitor-status').textContent='Requesting audio input…';
-  stream=await navigator.mediaDevices.getUserMedia(options(requested));
-  if($('usb-monitor-device').options.length<=1)await usbDevices(true);
-  else usbDevices(true).catch(()=>{});
-  // After the first permission grant, labels are visible. Prefer the radio's
-  // audio CODEC over the system microphone when no explicit ID was selected.
-  if(!requested && !usbManualDevice){
-   const chosen=$('usb-monitor-device').value;
-   const selectedTrack=stream.getAudioTracks()[0];
-   if(chosen && selectedTrack?.getSettings?.().deviceId!==chosen){
-    const radioStream=await navigator.mediaDevices.getUserMedia(options(chosen));
-    stream.getTracks().forEach(t=>t.stop());stream=radioStream;
-   }
+  let requested=$('usb-monitor-device').value||localStorage.getItem('ssbLastInputDevice')||'';
+  $('usb-monitor-status').textContent='Starting audio input…';
+  try{
+   cap=await api('/api/audio/start','POST',{device:requested===''?null:Number(requested)});
+  }catch(err){
+   // A remembered device outlives the hardware: never let that stop capture.
+   if(requested==='')throw err;
+   localStorage.removeItem('ssbLastInputDevice');
+   usbManualDevice=false;requested='';
+   $('usb-monitor-status').textContent='Remembered input unavailable ('+err.message+'); using the system default…';
+   cap=await api('/api/audio/start','POST',{device:null});
   }
-  await livePrepareAudio();await live.ctx.resume();
+  await usbDevices(true).catch(()=>{});
+  await livePrepareAudio();await resumeLiveContext();
   if($('live-engine').value!=='conventional')await neuralStart();
+  await live.ctx.audioWorklet.addModule('/pcm_source_worklet.js?v=1');
+  live.usbSource=new AudioWorkletNode(live.ctx,'pcm-source',{numberOfInputs:0,outputChannelCount:[1]});
+  live.capture={device:cap.device,name:cap.name,abort:null};
+  livePcmStart(live.usbSource);
   await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=3.29');
   live.ifNode=new AudioWorkletNode(live.ctx,'ssb-if-auto',{outputChannelCount:[1]});
   live.ifMode=live.preserveSolarRestart?(live.restartIfMode||'detecting'):'detecting';
@@ -1639,8 +2316,7 @@ async function usbStart(){
       setReceiverNotches([],$('solar_comb').checked);
     }
   };
-  live.usbSource=live.ctx.createMediaStreamSource(stream);live.usbStream=stream;live.inputTrack=stream.getAudioTracks()[0];
-  // Raw USB spectrum for IF carrier estimation (before demodulation).
+  // Raw input spectrum for IF carrier estimation (before demodulation).
   live.ifAnalyser=live.ctx.createAnalyser();live.ifAnalyser.fftSize=32768;live.ifAnalyser.smoothingTimeConstant=.5;live.ifCarrier=null;
   live.usbSource.connect(live.ifAnalyser);live.ifAnalyser.connect(live.silent);
   // The decoder is BEFORE both algorithms and BEFORE the analyser. Therefore
@@ -1651,25 +2327,60 @@ async function usbStart(){
   else {live.ifNode.connect(live.frontNode);live.frontNode.connect(live.node);live.node.connect(live.outputNode);}
   live.ifNode.connect(live.analyser);live.ifNode.connect(live.combAnalyser);
   if(live.neuralNode)live.neuralNode.port.postMessage({type:'activate'});
-  live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;
+  live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;shareStart();
   live.timer=setInterval(liveUpdateClock,100);live.scanTimer=setInterval(liveScan,100);
   if($('usb-monitor-stop'))$('usb-monitor-stop').disabled=false;stream=null;
   sendLiveSettings();
   if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,$('solar_comb').checked);
   live.preserveSolarRestart=false;live.restartIfMode=null;
-  const usedId=live.inputTrack?.getSettings?.().deviceId;if(usedId)localStorage.setItem('ssbLastInputDevice',usedId);
-  const label=live.inputTrack?.label||$('usb-monitor-device').selectedOptions[0]?.text||'Default input';currentLiveLabel=inputDeviceLabel(label);sourceLabel(currentLiveLabel);
+  if(cap.device!=null)localStorage.setItem('ssbLastInputDevice',String(cap.device));
+  const label=cap.name||$('usb-monitor-device').selectedOptions[0]?.text||'Default input';currentLiveLabel=inputDeviceLabel(label);sourceLabel(currentLiveLabel);
   $('usb-monitor-status').textContent='Monitoring '+label+' · AF/IF detection active. Use wired headphones.';
   if(appMode==='digital')digitalFeedStart();
   $('live-play').textContent='Ⅱ Pause';
   fadeLiveOutput(1,85);
-  liveSay('Monitoring '+$('live-engine').selectedOptions[0].text+'.');
+  if(live.ctx.state==='running')liveSay('Monitoring '+$('live-engine').selectedOptions[0].text+'.');
+  else {$('usb-monitor-status').textContent+=' · click the page to allow playback';liveSay('Live input is running; click anywhere on the page to allow audio playback.');}
  }catch(e){
-  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(live.capture){livePcmStop();api('/api/audio/stop','POST',{}).catch(()=>{});live.capture=null;}
   liveStop();
-  liveSay('USB monitor failed: '+e.message,true);
-  $('usb-monitor-status').textContent='Live input failed: '+e.message;
+  const why=(e?.name?e.name+(e?.message?': '+e.message:''):'')||e?.message||'the browser refused audio input; allow the microphone and check the radio device';
+  liveSay('USB monitor failed: '+why,true);
+  $('usb-monitor-status').textContent='Live input failed: '+why+(e?.name==='NotAllowedError'?' — allow the microphone for this page in the browser’s site permissions.':'');
  }finally{if(btn)btn.disabled=live.playing&&live.sourceMode==='usb';}
+}
+// Live PCM arrives from the Python capture as one chunked HTTP stream; blocks are
+// handed to the pcm-source worklet slightly ahead of the audio clock.
+async function livePcmStart(node){
+ livePcmStop();
+ const ac=new AbortController();
+ if(live.capture)live.capture.abort=ac;
+ let resp;
+ try{resp=await fetch('/api/audio/stream',{signal:ac.signal,cache:'no-store'});}
+ catch(e){if(!ac.signal.aborted)msg('Capture stream failed: '+e.message,true);return;}
+ if(!resp.ok||!resp.body){msg('Capture stream failed: HTTP '+resp.status,true);return;}
+ const reader=resp.body.getReader();
+ let tail=new Uint8Array(0);
+ try{
+  for(;;){
+   const chunk=await reader.read();
+   if(chunk.done)break;
+   const value=chunk.value;
+   const all=new Uint8Array(tail.length+value.length);
+   all.set(tail);all.set(value,tail.length);
+   const usable=all.length-(all.length%4096);
+   for(let o=0;o<usable;o+=4096){
+    const block=new Float32Array(1024);
+    block.set(new Float32Array(all.buffer,all.byteOffset+o,1024));
+    node.port.postMessage({type:'pcm',buffer:block.buffer},[block.buffer]);
+   }
+   tail=all.slice(usable);
+  }
+ }catch(e){/* aborted or the page is closing */}
+}
+function livePcmStop(){
+ const c=live.capture;
+ if(c&&c.abort){try{c.abort.abort();}catch(e){}c.abort=null;}
 }
 function usbStop(){if(live.sourceMode==='usb'){liveStop();liveSay('Live input stopped.');}}
 function liveElapsed(){if(live.sourceMode==='usb')return live.ctx?live.ctx.currentTime-live.started:0;return live.playing&&live.ctx&&live.buffer?Math.min(live.buffer.duration,live.position+live.ctx.currentTime-live.started):live.position;}
@@ -1679,10 +2390,10 @@ function audioDelayBreakdown(){
  if(dsp==null||!Number.isFinite(dsp))return null;
  const c=live.ctx;
  const output=1000*((Number(c.baseLatency)||0)+(Number(c.outputLatency)||0));
- const settings=live.sourceMode==='usb'?live.inputTrack?.getSettings?.():null;
- const rawCapture=settings?Number(settings.latency):0;
- const captureKnown=Number.isFinite(rawCapture);
- const capture=captureKnown?1000*rawCapture:0;
+ // Capture runs in the app process now; the page cannot see its latency.
+ const rawCapture=NaN;
+ const captureKnown=false;
+ const capture=0;
  const blankerDelay=$('enable_blanker').checked&&listeningMode!=='contest'&&$('blanker-mode').value==='v3'?12:0;
  return {dsp,blankerDelay,output,capture,captureKnown,
    total:Math.max(0,dsp+blankerDelay+output+capture),
@@ -1707,6 +2418,9 @@ function liveUpdateClock(){showAudioDelay();if(live.sourceMode==='usb')return;
  $('live-clock').textContent=fmtTime(now)+' / '+fmtTime(live.buffer.duration);
 }
 async function livePlay(){
+ // On a remote page Play is a transport command for the host pipeline; playing
+ // a local copy would bypass the processed radio audio entirely.
+ if(remoteCommand({type:'transport',action:hostPlaying?'stop':'play',prefer:'usb'})){if(!remoteOn)remoteStart();return;}
  if(live.sourceMode==='usb'){
   if(live.playing){toggleMute();return;}
   await usbStart();return;
@@ -1722,7 +2436,7 @@ async function livePlay(){
   if(live.neuralNode)live.source.connect(live.neuralNode);
   else {live.source.connect(live.frontNode);live.frontNode.connect(live.node);live.node.connect(live.outputNode);}
   live.source.connect(live.analyser);live.source.connect(live.combAnalyser);
-  live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;
+  live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;shareStart();
   let source=live.source;
   source.onended=()=>{if(live.source!==source)return;
    const manual=live.requestedStop;
@@ -1917,6 +2631,30 @@ function liveScan(){
  const an=live.analyser,N=an.fftSize,bins=an.frequencyBinCount,fftHz=live.ctx.sampleRate/N;
  const d=new Float32Array(bins);an.getFloatFrequencyData(d);
  liveSpectrum=Array.from({length:401},(_,i)=>d[Math.min(bins-1,Math.round((i*10)/fftHz))]);
+ // Raw capture before demodulation, 0 to Nyquist: the waterfall shows this so the
+ // IF carrier and both sidebands are visible instead of only the recovered audio.
+ live.ifSpectrum=null;
+ if(live.ifAnalyser&&live.sourceMode==='usb'){
+  const di=new Float32Array(live.ifAnalyser.frequencyBinCount);
+  live.ifAnalyser.getFloatFrequencyData(di);
+  live.ifSpectrum=di;
+ }
+ if(live.ifSpectrum){
+  // The radio may send demodulated AF (everything below ~4 kHz) or a 12 kHz IF
+  // with sidebands either side of it. Measure which, so the waterfall shows the
+  // real band instead of stretching an audio signal across 24 kHz.
+  const di=live.ifSpectrum,n=di.length,binHz=(live.ctx.sampleRate/2)/n;
+  let peak=-200;
+  for(let i=0;i<n;i++)if(di[i]>peak)peak=di[i];
+  const thr=Math.max(-100,peak-50);
+  let last=-1;
+  for(let i=n-1;i>=0;i--)if(di[i]>thr){last=i;break;}
+  const occupied=last<0?0:last*binHz;
+  wfWideVotes=occupied>4500?Math.min(3,wfWideVotes+1):Math.max(0,wfWideVotes-1);
+  const wide=wfWideVotes>=2;
+  wfSource={points:di,spanHz:wide?live.ctx.sampleRate/2:4000,binHz:binHz};
+ }
+ else wfSource=null;
  updateSnrMeter(d,bins,fftHz);
  if(live.sourceMode==='usb'&&live.ifMode==='if'&&live.ifNode){
   const est=estimateIfCarrier();
@@ -2013,7 +2751,33 @@ setBandPreset(3.0);
 
 loadIfCarrier();
 pollRig();setInterval(pollRig,1500);$('rig-band-track').addEventListener('pointerdown',rigDragStart);
+buildBandButtons();
+syncWaterfallView();
+syncSolarCombWithNotch();
+loadRadioOwner();
+loadRigMode();pollMeter();setInterval(pollMeter,3000);
+// A page load also brings the radio port up, matching the app's own startup.
+api('/api/rig/ensure','POST',{}).catch(()=>{});
+pollScope();setInterval(pollScope,250);
 updateIfSideband();
+
+/* A page whose last source was the live radio input restarts it on load, with
+   the chain left in place, instead of waiting for a click. The first ever load
+   still starts on the Audio file pane so no microphone is requested unasked. */
+function autoStartLiveInput(){
+ if(remotePage())return;
+ let last='',dev='';
+ try{last=localStorage.getItem('ssbLastSource')||'';dev=localStorage.getItem('ssbLastInputDevice')||'';}catch(e){}
+ // A remembered input device from before this flag existed also counts as
+ // prior live use; an explicit Audio file choice does not.
+ if(last!=='usb'&&!(last===''&&dev))return;
+ try{
+  const saved=localStorage.getItem(SESSION_STATE_KEY)||localStorage.getItem('ssb_user_preset_v39');
+  if(saved)applyPreset(JSON.parse(saved),true);
+ }catch(e){}
+ tab('usb');
+}
+autoStartLiveInput();
 
 const CALL_RE=/\b[A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:\/[A-Z0-9]{1,3})?\b/g;
 </script></body></html>

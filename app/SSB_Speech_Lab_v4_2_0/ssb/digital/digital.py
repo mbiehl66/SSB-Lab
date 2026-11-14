@@ -12,11 +12,14 @@ import os
 import re
 import queue
 import socket
-import subprocess
 import threading
 import time
 import xmlrpc.client
 from pathlib import Path
+
+from ssb.radio.flrig import FLRIG
+from ssb.radio.ic7300 import civ
+from ssb.support.tools import ensure_tool, find_tool, tools
 
 import numpy as np
 from scipy.signal import butter, sosfilt, sosfilt_zi, stft
@@ -37,6 +40,9 @@ REVERSE = {v: k for k, v in MORSE.items()}
 DIGITAL_MODES = ('cw', 'cw_builtin', 'cw_multi', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
 MODE_LABELS = {'cw': 'CW (fldigi)', 'cw_builtin': 'CW (built-in)', 'cw_multi': 'CW (multi, cw-dit)', 'rtty': 'RTTY',
                'psk31': 'PSK31', 'psk63': 'PSK63', 'olivia': 'Olivia', 'js8call': 'JS8Call'}
+# Modes decoded by fldigi itself; the app only reads its RX buffer.
+FLDIGI_MODES = ('cw', 'rtty', 'psk31', 'psk63', 'olivia')
+FLDIGI_MODE_NAMES = {'cw': 'CW', 'rtty': 'RTTY', 'psk31': 'PSK31', 'psk63': 'PSK63', 'olivia': 'Olivia'}
 
 
 def _ramp(n, sr, ms=5):
@@ -454,137 +460,6 @@ def find_cw_note(device=None, seconds=3.0, file_path=None, lo=None, hi=None):
     return _scan_cw_note(np.asarray(x, dtype=np.float64)[: int(seconds * sr)], sr, lo, hi)
 
 
-class PTT:
-    """flrig / hamlib PTT over XML-RPC."""
-
-    def __init__(self, host='127.0.0.1', port=12345, timeout=0.6):
-        self.url = f'http://{host}:{int(port)}/RPC2'
-        self.timeout = timeout
-        self._proxy = None
-        self.last_error = ''
-        self._status_cache = None
-        self._status_at = 0.0
-
-    def _client(self):
-        if self._proxy is None:
-            self._proxy = xmlrpc.client.ServerProxy(self.url, allow_none=True)
-        return self._proxy
-
-    def status(self):
-        now = time.monotonic()
-        if self._status_cache is not None and now - self._status_at < 2.0:
-            return self._status_cache
-        try:
-            info = self._client().rig.get_info()
-            result = {'available': True, 'host': self.url, 'info': str(info)}
-            try:
-                result['vfo_hz'] = float(self._client().rig.get_vfo())
-            except Exception:
-                pass
-        except Exception as e:
-            self._proxy = None
-            self.last_error = str(e)
-            result = {'available': False, 'host': self.url, 'error': str(e)}
-        self._status_cache = result
-        self._status_at = now
-        return result
-
-    def set_vfo(self, hz):
-        try:
-            self._client().rig.set_vfo(float(hz))
-            self._status_cache = None
-            return True
-        except Exception as e:
-            self._proxy = None
-            self.last_error = str(e)
-            return False
-
-    def key(self, on):
-        try:
-            self._client().rig.set_ptt(1 if on else 0)
-            return True
-        except Exception as e:
-            self._proxy = None
-            self.last_error = str(e)
-            return False
-
-
-FLRIG = PTT()
-
-
-APP_PATHS = {
-    'fldigi': ['fldigi', '/Applications/Media/fldigi-4.2.13.app/Contents/MacOS/fldigi',
-               '/Applications/Media/fldigi-4.2.06.app/Contents/MacOS/fldigi',
-               '/Applications/fldigi.app/Contents/MacOS/fldigi'],
-    'flrig': ['flrig', '/Applications/Media/flrig-2.0.12.app/Contents/MacOS/flrig',
-              '/Applications/Media/flrig-2.0.05.app/Contents/MacOS/flrig',
-              '/Applications/flrig.app/Contents/MacOS/flrig'],
-    'multimon-ng': ['multimon-ng', '/opt/homebrew/bin/multimon-ng'],
-    'wsjtx': ['wsjtx', '/Applications/Media/wsjtx.app/Contents/MacOS/wsjtx',
-              '/Applications/Media/WSJT-X.app/Contents/MacOS/wsjtx',
-              '/Applications/WSJT-X.app/Contents/MacOS/wsjtx'],
-    'js8call': ['js8call', '/Applications/Media/JS8Call.app/Contents/MacOS/js8call',
-                '/Applications/JS8Call.app/Contents/MacOS/js8call',
-                '/Applications/JS8Call.app/Contents/MacOS/JS8Call'],
-}
-
-
-def find_tool(name):
-    from shutil import which
-    for cand in APP_PATHS.get(name, [name]):
-        if '/' in cand:
-            if Path(cand).is_file():
-                return cand
-        else:
-            p = which(cand)
-            if p:
-                return p
-    if name in ('fldigi', 'flrig'):
-        import glob
-        for p in sorted(glob.glob(f'/Applications/Media/{name}*.app/Contents/MacOS/{name}'), reverse=True):
-            if Path(p).is_file():
-                return p
-    if name == 'wsjtx':
-        import glob
-        for p in sorted(glob.glob('/Applications/Media/[Ww][Ss][Jj][Tt]*.app/Contents/MacOS/wsjtx'), reverse=True):
-            if Path(p).is_file():
-                return p
-    return None
-
-
-def ensure_tool(name, status_fn, timeout=15.0):
-    """Start a companion app if needed and wait for its XML-RPC to answer."""
-    if status_fn().get('available'):
-        return
-    path = find_tool(name)
-    if not path:
-        raise RuntimeError(f'{name} is not installed (looked in /Applications/Media)')
-    import subprocess as sp
-    sp.Popen([path], stdout=sp.DEVNULL, stderr=sp.DEVNULL, start_new_session=True)
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        time.sleep(0.5)
-        if status_fn().get('available'):
-            return
-    raise RuntimeError(f'{name} was started but its XML-RPC did not answer; enable XML-RPC in {name} settings')
-
-
-def tools():
-    return {k.replace('-', '_'): find_tool(k) is not None for k in APP_PATHS}
-
-
-def launch_tool(name):
-    """Start a companion app (fldigi/flrig) that is installed but not running."""
-    if name not in ('fldigi', 'flrig'):
-        raise ValueError('Unknown tool')
-    path = find_tool(name)
-    if not path:
-        raise RuntimeError(f'{name} is not installed')
-    import subprocess as sp
-    sp.Popen([path], stdout=sp.DEVNULL, stderr=sp.DEVNULL, start_new_session=True)
-    return {'launched': True, 'tool': name, 'path': path}
-
-
 JS8CALL_DMG = 'https://github.com/JS8Call-improved/JS8Call-improved/releases/download/v3.0.3/JS8Call_3.0.3.dmg'
 
 
@@ -646,20 +521,16 @@ def preferred_input():
 
 def decoder_for(mode):
     t = tools()
-    if mode == 'cw':
-        return 'fldigi' if (t['fldigi'] and FLDIGI.status().get('available')) else 'not running (fldigi)'
+    if mode in FLDIGI_MODES:
+        return 'fldigi' if t['fldigi'] else 'not installed (fldigi)'
     if mode == 'cw_builtin':
         return 'built-in CW'
     if mode == 'cw_multi':
         try:
-            import cwdit as _cwdit
+            from . import cwdit as _cwdit
             return 'cw-dit' if _cwdit.available() else 'not installed (cw-dit)'
         except Exception:
             return 'not installed (cw-dit)'
-    if mode == 'rtty':
-        return 'multimon-ng' if t['multimon_ng'] else 'not installed (multimon-ng)'
-    if mode in ('psk31', 'psk63', 'olivia'):
-        return 'fldigi' if t['fldigi'] else 'not installed (fldigi)'
     if mode == 'js8call':
         return 'JS8Call' if t['js8call'] else 'not installed (JS8Call)'
     return 'unknown'
@@ -742,6 +613,40 @@ class DigitalSession:
         self._feed_q = None
         self._adapter = None
 
+    def _attach_fldigi(self, mode):
+        """Delegate decoding to fldigi, starting it (and flrig) when needed. Lock held."""
+        if find_tool('fldigi') is None:
+            raise RuntimeError('fldigi is not installed (looked in /Applications/Media)')
+        ensure_tool('fldigi', FLDIGI.status)
+        try:
+            # flrig must not take the serial port while CI-V drives the radio.
+            if not civ.STARTED.is_set():
+                ensure_tool('flrig', FLRIG.status, timeout=8.0)
+        except Exception:
+            pass
+        adapter = FldigiAdapter()
+        if not adapter.status().get('available'):
+            raise RuntimeError('fldigi is running but its XML-RPC did not answer; enable XML-RPC in fldigi settings')
+        adapter.set_mode(FLDIGI_MODE_NAMES.get(mode, mode))
+        self._adapter = adapter
+        self.decoder = None
+        self.stop_evt.clear()
+        self.status = 'running'
+
+        def poll():
+            while not self.stop_evt.is_set():
+                text = adapter.read()
+                if text:
+                    with self.lock:
+                        self.seq += 1
+                        self.entries.append({'seq': self.seq, 'text': text})
+                        if len(self.entries) > 2000:
+                            del self.entries[:500]
+                self.stop_evt.wait(0.2)
+
+        self._poll_thread = threading.Thread(target=poll, daemon=True)
+        self._poll_thread.start()
+
     def start(self, device_id, mode='cw', tone_hz=700, wpm=15):
         import sounddevice as sd
         if device_id in (None, '', -1):
@@ -760,65 +665,15 @@ class DigitalSession:
             self.seq = 0
             if mode == 'cw_multi':
                 raise RuntimeError('CW (multi, cw-dit) is file-only; use CW (built-in) or fldigi for live audio')
-            if mode in ('cw', 'cw_builtin'):
-                use_fldigi = mode == 'cw'
-                if use_fldigi:
-                    ensure_tool('fldigi', FLDIGI.status)
-                    try:
-                        ensure_tool('flrig', FLRIG.status, timeout=8.0)
-                    except Exception:
-                        pass
-                if use_fldigi:
-                    FLDIGI.set_mode('CW')
-                    self._adapter = FLDIGI
-                    self.decoder = None
-                    self.stop_evt.clear()
-                    self.status = 'running'
-
-                    def poll_cw():
-                        while not self.stop_evt.is_set():
-                            text = FLDIGI.read()
-                            if text:
-                                with self.lock:
-                                    self.seq += 1
-                                    self.entries.append({'seq': self.seq, 'text': text})
-                                    if len(self.entries) > 2000:
-                                        del self.entries[:500]
-                            self.stop_evt.wait(0.2)
-
-                    self._poll_thread = threading.Thread(target=poll_cw, daemon=True)
-                    self._poll_thread.start()
-                    return
+            if mode == 'cw_builtin':
                 self.decoder = CWDecoder(self.sample_rate, tone_hz, wpm)
+            elif mode in FLDIGI_MODES:
+                self._attach_fldigi(mode)
+                return
             else:
                 if mode == 'js8call':
                     raise RuntimeError('JS8Call integration is not implemented yet')
-                if find_tool('fldigi') is None:
-                    raise RuntimeError('fldigi is not installed')
-                adapter = FldigiAdapter()
-                st = adapter.status()
-                if not st.get('available'):
-                    raise RuntimeError('fldigi is installed but not running; start it and enable XML-RPC')
-                adapter.set_mode({'rtty': 'RTTY', 'psk31': 'PSK31', 'psk63': 'PSK63', 'olivia': 'Olivia'}.get(mode, mode))
-                self._adapter = adapter
-                self.decoder = None
-                self.stop_evt.clear()
-                self.status = 'running'
-
-                def poll():
-                    while not self.stop_evt.is_set():
-                        text = adapter.read()
-                        if text:
-                            with self.lock:
-                                self.seq += 1
-                                self.entries.append({'seq': self.seq, 'text': text})
-                                if len(self.entries) > 2000:
-                                    del self.entries[:500]
-                        self.stop_evt.wait(0.2)
-
-                self._poll_thread = threading.Thread(target=poll, daemon=True)
-                self._poll_thread.start()
-                return
+                raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} live decode is not implemented yet')
             sd.check_input_settings(device=self.device, channels=1,
                                     samplerate=self.sample_rate, dtype='float32')
             self.stop_evt.clear()
@@ -845,7 +700,7 @@ class DigitalSession:
         import soundfile as sf
         from scipy.signal import resample_poly
         if mode == 'cw_multi':
-            import cwdit as _cwdit
+            from . import cwdit as _cwdit
             with self.lock:
                 if self.stream is not None or self._poll_thread is not None:
                     raise RuntimeError('Digital decode is already running')
@@ -940,7 +795,7 @@ class DigitalSession:
             if self.stream is not None or self._feed_thread is not None:
                 raise RuntimeError('Digital decode is already running')
             if mode == 'cw_multi':
-                import cwdit as _cwdit
+                from . import cwdit as _cwdit
                 if not _cwdit.available():
                     raise RuntimeError('cw-dit is not installed')
                 self.mode = mode
@@ -1016,10 +871,18 @@ class DigitalSession:
                 self._feed_thread = threading.Thread(target=skim, daemon=True)
                 self._feed_thread.start()
                 return
-            if mode not in ('cw', 'cw_builtin'):
+            if mode in FLDIGI_MODES:
+                # fldigi decodes from the radio's own audio device; an app stream
+                # cannot be handed to it, so read its RX buffer instead.
+                self.mode = mode
+                self.device = 'stream'
+                self.error = ''
+                self.entries = []
+                self.seq = 0
+                self._attach_fldigi(mode)
+                return
+            if mode != 'cw_builtin':
                 raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} stream decode is not implemented yet')
-            if mode == 'cw':
-                raise RuntimeError('fldigi cannot decode the app stream; choose CW (built-in)')
             self.mode = mode
             self.device = 'stream'
             self.error = ''
@@ -1062,7 +925,7 @@ class DigitalSession:
                         audio = np.concatenate(buf)
                         import tempfile
                         import soundfile as sf
-                        import cwdit as _cwdit
+                        from . import cwdit as _cwdit
                         fd, tmp = tempfile.mkstemp(suffix='.wav')
                         os.close(fd)
                         try:

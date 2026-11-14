@@ -1,4 +1,5 @@
 /* Digital-mode UI subsystem. Adds to the base app. */
+let digitalLastFldigiRaw='';
 function renderDigitalText(){
  const safe=digitalTextRaw.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  const html=safe.replace(CALL_RE,m=>'<mark class="call">'+m+'</mark>');
@@ -55,6 +56,7 @@ async function setAppMode(mode){
 }
 function setBandEdges(a,b){
  a=Math.max(80,Math.min(3600,Math.round(a)));b=Math.max(a+10,Math.min(3800,Math.round(b)));
+ if(typeof remoteCommand==='function')remoteCommand({type:'band',low:a,high:b});
  $('band_low').value=a;$('band_high').value=b;
  updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();drawSpectrum();
 }
@@ -68,21 +70,24 @@ function setDigitalBand(w){
 }
 async function digitalLoad(){
  const s=await api('/api/digital/status');
+ const keep=$('digital-mode').value;
  $('digital-mode').innerHTML=s.modes.map(m=>`<option value="${m.id}">${m.label} — ${m.decoder}</option>`).join('');
- if(!digitalModeTouched)$('digital-mode').value='cw_builtin';
- $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running':'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · WSJT-X '+(s.tools.wsjtx?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
+ if(keep&&[...$('digital-mode').options].some(o=>o.value===keep))$('digital-mode').value=keep;
+ else if(!digitalModeTouched)$('digital-mode').value='cw_builtin';
+ $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running'+(s.fldigi.mode?' ['+s.fldigi.mode+']':''):'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · WSJT-X '+(s.tools.wsjtx?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
  const btns=[];
  if(!s.tools.js8call)btns.push('<button type="button" onclick="installTool(\'js8call\')">Install JS8Call</button>');
  $('digital-launch').innerHTML=btns.join(' ');
  digitalTxState(s.tx);
 }
 async function digitalStart(){
- if($('digital-mode').value==='cw'){
+ const mode=$('digital-mode').value,viaFldigi=fldigiMode(mode);
+ if(viaFldigi){
   $('digital-status').textContent='Starting fldigi…';
   try{await api('/api/digital/stop','POST');}catch(e){}
  }
- if(digitalFeedStreamWanted()){await digitalFeedStart();return;}
- if(live.playing&&$('digital-mode').value!=='cw_multi'){
+ if(!viaFldigi&&digitalFeedStreamWanted()){await digitalFeedStart();return;}
+ if(!viaFldigi&&live.playing&&mode!=='cw_multi'){
   digitalCursor=0;digitalTextRaw='';renderDigitalText();
   $('digital-status').textContent='Stop the live monitor first: the browser holds the audio device.';
   $('digital-input').textContent='Input: live audio (browser)';
@@ -116,8 +121,9 @@ async function launchTool(name){
   setTimeout(()=>{digitalLoad().catch(()=>{});},3000);
  }catch(e){$('digital-status').textContent='Launch failed: '+e.message;}
 }
+function fldigiMode(mode){return ['cw','rtty','psk31','psk63','olivia'].includes(mode);}
 function digitalFeedStreamWanted(){
- return appMode==='digital'&&live.playing&&$('digital-mode').value!=='cw'&&!!live.procAnalyser&&!!live.silent;
+ return appMode==='digital'&&live.playing&&!fldigiMode($('digital-mode').value)&&!!live.procAnalyser&&!!live.silent;
 }
 function digitalFeedAttach(){
  if(live.feedNode||!digitalFeedStreamWanted())return;
@@ -161,15 +167,16 @@ async function digitalReset(){
  digitalCursor=0;digitalTextRaw='';renderDigitalText();
  if(appMode==='digital')await digitalStart();
 }
-const FLDIGI_MODE_MAP={CW:'cw',BPSK31:'psk31',BPSK63:'psk63',RTTY:'rtty',OLIVIA:'olivia'};
+const FLDIGI_MODE_MAP={CW:'cw',CWR:'cw',BPSK31:'psk31',BPSK63:'psk63',RTTY:'rtty',OLIVIA:'olivia'};
 function fldigiModeToApp(name){
  const key=String(name||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(!key)return null;
  if(FLDIGI_MODE_MAP[key])return FLDIGI_MODE_MAP[key];
- if(key.startsWith('BPSK31'))return 'psk31';
- if(key.startsWith('BPSK63'))return 'psk63';
- if(key.startsWith('RTTY'))return 'rtty';
- if(key.startsWith('OLIVIA'))return 'olivia';
- if(key==='CW')return 'cw';
+ if(key.includes('OLIVIA'))return 'olivia';
+ if(key.includes('RTTY'))return 'rtty';
+ if(key.includes('PSK31'))return 'psk31';
+ if(key.includes('PSK63'))return 'psk63';
+ if(key.startsWith('CW'))return 'cw';
  return null;
 }
 async function digitalPollText(){
@@ -179,10 +186,14 @@ async function digitalPollText(){
   const s=await api('/api/digital/status');
   digitalTxState(s.tx);
   if(appMode==='digital'&&s.fldigi&&s.fldigi.available){
-   const target=fldigiModeToApp(s.fldigi.mode);
+   const raw=String(s.fldigi.mode||'');
+   const target=fldigiModeToApp(raw);
    if(target&&target!==$('digital-mode').value){
     $('digital-mode').value=target;digitalModeTouched=true;digitalReset();
+   }else if(!target&&raw&&raw!==digitalLastFldigiRaw){
+    $('digital-status').textContent='fldigi is in '+raw+'; the app has no matching mode.';
    }
+   digitalLastFldigiRaw=raw;
   }
   if(s.ptt&&s.ptt.vfo_hz&&!digitalFreqManual)$('digital-freq').value=(s.ptt.vfo_hz/1e6).toFixed(3);
   if(s.session&&s.session.wpm>0){

@@ -4,7 +4,7 @@
 
 ## Install and run (macOS)
 
-1. Extract the **entire** ZIP into a new writable directory. Leave the files and `modules/`, `processors/`, `models/` together.
+1. Extract the **entire** ZIP into a new writable directory. Leave the files and the `ssb/` package tree and `worklets/` together.
 2. Install Python 3.12 if your Mac does not already have a supported Python 3.10–3.13. Ensure internet access and sufficient disk space for PyTorch and neural model downloads.
 3. Double-click **`Update_or_Run_v4_2.command`**. If Gatekeeper blocks it, use Finder's context menu **Open**; if executable permission is missing, run `chmod +x Update_or_Run_v4_2.command` in Terminal.
 4. The launcher creates and maintains **only this folder's `.venv`**, installs core dependencies (including sounddevice for audio device capture), installs DPDFNet-8, optional WebRTC VAD, and downloads DPDFNet-8 8 kHz weights. Subsequent launches reuse the local environment.
@@ -12,11 +12,25 @@
 
 **What “update” means:** the launcher verifies and installs this release's *Python dependencies*, not updates of SSB Speech Lab's application source. It does not reuse other releases' `.venv` and does not require any earlier SSB Speech Lab folder. It does not bundle the Python interpreter, third-party packages, or neural weights: this is an **independently installable, online-first-setup distribution**, not an offline app bundle.
 
+## Access from another device on the local network
+
+Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_LAB_TLS=1` before `Update_or_Run_v4_2.command`). The desktop window keeps using `http://127.0.0.1:50029/`; a second listener is opened on all interfaces, HTTPS by default, and its key link is printed in Terminal.
+
+- Every non-loopback request needs the printed key (`?key=…`, also stored in `~/Music/SSB Speech Lab/access-key.txt`). Opening the link once sets a 30-day cookie; loopback requests stay unrestricted.
+- The certificate is self-signed and generated once in `~/Music/SSB Speech Lab/tls-cert.pem`. On iPad/iPhone, download `https://<host>:50030/tls-cert.crt`, install the profile, then trust it under **Settings › General › About › Certificate Trust Settings**. Safari only grants microphone access and AudioWorklet on a trusted HTTPS origin.
+- macOS must allow incoming connections for the app's Python interpreter: **System Settings › Network › Firewall**, or `sudo /usr/libexec/ApplicationFirewall/socketfilterfw --add /path/to/.venv/bin/python`. Stealth mode blocks connections until this is done.
+- **Hear audio** (Display box, remote page only) plays the audio processed on the host machine: the host browser publishes its final monitor mix as 16-bit 48 kHz PCM, and the remote device buffers ~0.35 s. The stream connects by itself and shows “Tap anywhere to start audio”; because browsers require a gesture, the first tap resumes playback and the display then reads “Receiving host audio”. The button stays as an explicit stop/start.
+- One localhost page holds a 9 s host lease and is the only writer of mirrored state and consumer of remote commands; commands reach it over a long-poll, so a backgrounded laptop tab still responds immediately. If no host page is connected the remote page says so instead of silently doing nothing.
+- Remote filter changes are **forwarded to the host**: engine selection, suppression steps, quick stage switches, bandwidth presets, selectivity and the band-edge/centre bars all apply to the host's audio graph, and the host mirrors its spectrum, notches and meters back every half second. Capture and processing still run on the host's audio hardware, so audio exists only while the host is playing.
+- This is LAN-only. Do not forward the port from the internet; the app has no user accounts and the key travels in the URL.
+
 ## Digital modes (4.3.01)
 
 - A **Digital** switch in the header replaces the speech workspace; the speech chain is bypassed.
 - **CW** is built in: streaming decoder (5-45 wpm hint, adaptive timing) and encoder. Sidetone 300-1200 Hz.
-- RTTY, PSK31, PSK63, Olivia and JS8Call are delegated to `multimon-ng`, `fldigi` or JS8Call when installed. The panel lists missing tools instead of pretending to decode.
+- RTTY, PSK31, PSK63 and Olivia are decoded by **fldigi**, which the app starts automatically (together with **flrig** for PTT) when one of those modes is selected; fldigi must have its XML-RPC server enabled. fldigi uses the radio's own audio device, so these modes keep working while the browser monitor is playing.
+- The app **follows fldigi's modem**: changing the operating mode in fldigi changes the app's mode within about half a second. fldigi modes with no app equivalent (Contestia, THOR, MFSK, …) leave the app mode unchanged and are named in the status line. The app never changes fldigi's mode itself.
+- JS8Call is detected and reported in the panel, but its integration is not implemented; the panel lists missing tools instead of pretending to decode.
 - **Transmit** uses flrig (hamlib) over XML-RPC: Enter sends, Esc stops. PTT is keyed around the audio; TX stops after 120 s hard or 5 s without audio being written. The TX indicator is red and pulsing while keyed.
 - **Logging**: one click sends a WSJT-X/N1MM-style QSO datagram to RumLogNG's UDP logging port.
 
@@ -106,6 +120,6 @@ restores the previous engine, buffer, and packet size.
 
 ## Files and maintenance
 
-`app.py` serves the interface and orchestrates processing. `engine.py`, `dsp.py`, and `broadband_chain.py` handle Python DSP. `modules/*.js` contains standalone algorithms; `processors/*.js` contains worklet controllers. The four generated `*_worklet.js` files must be retained because browsers load them directly. They can be verified or regenerated with `.venv/bin/python build_worklets.py --check` or `.venv/bin/python build_worklets.py`. See `PIPELINE.md` for the processing design.
+`app.py` only starts the server. All behaviour lives in the packages under `ssb/`: `server/` (transport and access), `interface/` (page, remote bridge, monitor), `audio/` (capture, recordings, imports, output stage), `radio/` and `radio/ic7300/` (rig ownership, CI-V, IF demodulation), `suppression/cf/` (conventional live and offline processing), `suppression/neural/` (neural engines and VAD), `interference/` (blankers and notch front end) and `digital/` (digital modes). Each package registers its own HTTP routes and assets. The generated bundles in `worklets/` must be retained because browsers load them directly; they are verified or regenerated with `.venv/bin/python build_worklets.py --check` or `.venv/bin/python build_worklets.py`. See `ARCHITECTURE.md` for the ownership rules and `PIPELINE.md` for the processing design.
 
 The evaluation datasets, development tests, historical launchers, retired diagnostic scripts and old release documentation are **not** included in this end-user package. This cleanup does not change DSP processing algorithms. External testing on radio audio hardware and true round-trip latency measurement remain necessary.

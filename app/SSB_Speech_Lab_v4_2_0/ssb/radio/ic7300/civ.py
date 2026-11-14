@@ -1,0 +1,412 @@
+"""Minimal Icom CI-V transport: VFO control and the radio's band-scope stream.
+
+The IC-7300 emits 475-point scope frames (CI-V 27 00) while its own scope screen
+is open. The same serial port carries CAT, so either this module or flrig drives
+the radio, never both.
+"""
+from __future__ import annotations
+
+import glob
+import os
+import select
+import termios
+import threading
+import time
+
+IC7300_ADDR = 0x94
+CONTROLLER = 0xE0
+# Set while this process owns the serial port; flrig must not be started then.
+STARTED = threading.Event()
+_INSTANCE = None
+
+
+def instance():
+    return _INSTANCE
+# IC-7300 scope levels run 0..160; the sweep header carries the real axis.
+LEVEL_MAX = 160
+
+# IC-7300 CI-V mode byte values (06 command).
+MODE_CODES = {'lsb': 0x00, 'usb': 0x01, 'am': 0x02, 'cw': 0x03, 'rtty': 0x04,
+              'fm': 0x05, 'cw-r': 0x07, 'rtty-r': 0x08, 'dv': 0x17}
+MODE_NAMES = {v: k for k, v in MODE_CODES.items()}
+
+
+def hz_to_bcd(hz):
+    """5 CI-V bytes, least significant decimal pair first."""
+    v = int(hz) & 0xFFFFFFFF
+    out = bytearray(5)
+    for i in range(5):
+        out[i] = ((v % 100) // 10 << 4) | (v % 10)
+        v //= 100
+    return bytes(out)
+
+
+def bcd_to_hz(b):
+    v = 0
+    for byte in reversed(bytes(b[:5])):
+        v = v * 100 + ((byte >> 4) * 10 + (byte & 0x0F))
+    return v
+
+
+def bcd_byte(b):
+    return ((b >> 4) & 0x0F) * 10 + (b & 0x0F)
+
+
+def bcd_freq(buf, off=0):
+    """5-byte Icom frequency; the IC-7300 marks a negative edge with F in the top nibble."""
+    hz, mul, negative = 0, 1, False
+    for i in range(5):
+        byte = buf[off + i]
+        hi, lo = (byte >> 4) & 0x0F, byte & 0x0F
+        if i == 4 and hi == 0x0F:
+            negative, hi = True, 0
+        hz += lo * mul + hi * mul * 10
+        mul *= 100
+    return -hz if negative else hz
+
+
+class CIV:
+    def __init__(self, addr=IC7300_ADDR):
+        global _INSTANCE
+        _INSTANCE = self
+        self.addr = addr
+        self.lock = threading.RLock()
+        self.fd = -1
+        self.path = ''
+        self.error = ''
+        self.vfo = None
+        self._sweep = {}
+        self.scope = {'ok': False, 'reason': 'CI-V not connected', 'vfo': None,
+                      'lo': None, 'hi': None, 'span_hz': None, 'points': [],
+                      'updated': 0.0}
+        self._buf = b''
+        self._stop = threading.Event()
+        self._thread = None
+
+    @property
+    def available(self):
+        return self.fd >= 0
+
+    # ---- port ----------------------------------------------------------
+    @staticmethod
+    def candidates():
+        return sorted(glob.glob('/dev/cu.usbserial-*')) + sorted(glob.glob('/dev/tty.usbserial-*'))
+
+    def open(self, path=None):
+        for dev in ([path] if path else []) + self.candidates():
+            if not dev or not os.path.exists(dev):
+                continue
+            try:
+                fd = os.open(dev, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+            except OSError as e:
+                self.error = str(e)
+                continue
+            try:
+                attr = termios.tcgetattr(fd)
+                attr[0] = 0
+                attr[1] = 0
+                attr[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+                attr[3] = 0
+                attr[4] = termios.B115200
+                attr[5] = termios.B115200
+                attr[6][termios.VMIN] = 0
+                attr[6][termios.VTIME] = 0
+                termios.tcsetattr(fd, termios.TCSANOW, attr)
+                termios.tcflush(fd, termios.TCIOFLUSH)
+            except termios.error as e:
+                os.close(fd)
+                self.error = str(e)
+                continue
+            self.fd = fd
+            self.path = dev
+            self.error = ''
+            return True
+        return False
+
+    def close(self):
+        STARTED.clear()
+        self._stop.set()
+        if self._thread:
+            self._thread.join(timeout=2)
+            self._thread = None
+        with self.lock:
+            if self.fd >= 0:
+                try:
+                    os.close(self.fd)
+                except OSError:
+                    pass
+            self.fd = -1
+
+    # ---- frames --------------------------------------------------------
+    def _take_frames(self):
+        frames = []
+        while True:
+            start = self._buf.find(b'\xfe\xfe')
+            if start < 0:
+                self._buf = b''
+                break
+            end = self._buf.find(b'\xfd', start + 2)
+            if end < 0:
+                self._buf = self._buf[start:]
+                break
+            frames.append(self._buf[start + 2:end])
+            self._buf = self._buf[end + 1:]
+        return frames
+
+    def _frames(self, timeout):
+        frames = []
+        end = time.monotonic() + timeout
+        while True:
+            remaining = end - time.monotonic()
+            if remaining <= 0 or self.fd < 0:
+                break
+            ready, _, _ = select.select([self.fd], [], [], remaining)
+            if not ready:
+                break
+            try:
+                chunk = os.read(self.fd, 8192)
+            except OSError:
+                break
+            if not chunk:
+                break
+            self._buf += chunk
+            frames.extend(self._take_frames())
+        return frames
+
+    def _ingest(self, f):
+        """Handle any frame, whoever read it: scope sweeps and VFO replies."""
+        if len(f) >= 5 and f[2] == 0x27 and f[3] == 0x00:
+            self._parse_scope(f[4:])
+        elif len(f) >= 9 and f[2] == 0x25 and f[3] == 0x00:
+            self.vfo = bcd_to_hz(f[4:9])
+
+    def request(self, payload, timeout=0.5, expect=None):
+        """Send one CI-V frame and return the replies (fe/fe and fd stripped).
+
+        Returns as soon as a frame matching `expect` arrives, and feeds every
+        frame through _ingest so a CAT poll never swallows a scope division.
+        """
+        with self.lock:
+            if self.fd < 0:
+                return []
+            try:
+                os.write(self.fd, b'\xfe\xfe' + bytes([self.addr, CONTROLLER]) + bytes(payload) + b'\xfd')
+            except OSError as e:
+                self.error = str(e)
+                return []
+            frames = []
+            end = time.monotonic() + timeout
+            while True:
+                remaining = end - time.monotonic()
+                if remaining <= 0:
+                    break
+                got = self._frames(min(0.05, remaining))
+                for f in got:
+                    self._ingest(f)
+                frames.extend(got)
+                if expect:
+                    codes, sub = expect if len(expect) == 2 else (expect, None)
+                    if not isinstance(codes, (tuple, list)):
+                        codes = (codes,)
+                    if any(len(f) > 2 and f[2] in codes and
+                           (sub is None or (len(f) > 3 and f[3] == sub)) for f in frames):
+                        break
+            return [f for f in frames if len(f) >= 3]
+
+    # ---- CAT -----------------------------------------------------------
+    def get_vfo(self):
+        for f in self.request([0x25, 0x00], 0.5, (0x25, 0x00)):
+            if len(f) >= 9 and f[2] == 0x25 and f[3] == 0x00:
+                self.vfo = bcd_to_hz(f[4:9])
+                return self.vfo
+        return self.vfo
+
+    def set_vfo(self, hz):
+        hz = int(hz)
+        # The scope stream can bury an acknowledgement, so a write is retried
+        # once before it is reported as failed.
+        for _ in range(2):
+            for f in self.request([0x25, 0x00] + list(hz_to_bcd(hz)), 0.9, ((0xFB, 0xFA), None)):
+                if f[2] == 0xFB:
+                    self.vfo = hz
+                    return True
+                if f[2] == 0xFA:
+                    self.error = 'radio rejected the frequency'
+                    return False
+        self.error = 'no acknowledgement from the radio'
+        return False
+
+    def get_mode(self):
+        for f in self.request([0x04], 0.6, (0x04, None)):
+            if len(f) >= 5 and f[2] == 0x04:
+                return {'mode': MODE_NAMES.get(f[3], 'mode-%02x' % f[3]), 'code': f[3], 'filter': f[4]}
+        return None
+
+    def set_mode(self, mode, filt=1):
+        code = MODE_CODES.get(str(mode).lower())
+        if code is None:
+            raise ValueError('unknown mode: ' + str(mode))
+        for f in self.request([0x06, code, max(1, min(3, int(filt)))], 0.9, ((0xFB, 0xFA), None)):
+            if f[2] == 0xFB:
+                self.mode = str(mode).lower()
+                return True
+            if f[2] == 0xFA:
+                self.error = 'radio rejected the mode'
+                return False
+        self.error = 'no acknowledgement from the radio'
+        return False
+
+    def get_data(self):
+        for f in self.request([0x1A, 0x06], 0.6, (0x1A, 0x06)):
+            if len(f) >= 5 and f[2] == 0x1A and f[3] == 0x06:
+                return bool(f[4])
+        return None
+
+    def set_data(self, on):
+        for f in self.request([0x1A, 0x06, 0x01 if on else 0x00], 0.8, ((0xFB, 0xFA), None)):
+            if f[2] == 0xFB:
+                return True
+            if f[2] == 0xFA:
+                return False
+        return False
+
+    def get_split(self):
+        for f in self.request([0x0F], 0.6, (0x0F, None)):
+            if len(f) >= 4 and f[2] == 0x0F:
+                return bool(f[3])
+        return None
+
+    def set_split(self, on):
+        for f in self.request([0x0F, 0x01 if on else 0x00], 0.8, ((0xFB, 0xFA), None)):
+            if f[2] == 0xFB:
+                return True
+            if f[2] == 0xFA:
+                return False
+        return False
+
+    def get_meter(self):
+        """S-meter reading: 120 counts is S9 on Icom, 2 counts per S-unit."""
+        for f in self.request([0x15, 0x02], 0.6, (0x15, 0x02)):
+            if len(f) >= 5 and f[2] == 0x15 and f[3] == 0x02:
+                raw = f[4]
+                return {'raw': raw, 's': round(raw / 13.33, 1),
+                        'over_s9': max(0, round((raw - 120) / 2.0, 1))}
+        return None
+
+    def set_ptt(self, on):
+        for f in self.request([0x1C, 0x00, 0x01 if on else 0x00], 0.8, ((0xFB, 0xFA), None)):
+            if f[2] in (0xFB, 0xFA):
+                return f[2] == 0xFB
+        return False
+
+    # ---- scope ---------------------------------------------------------
+    # Command 27, per Icom's CI-V reference and POTACAT's icom-scope.js:
+    #   27 00  waveform data, sent by the radio while 27 10 and 27 11 are ON
+    #   27 10  scope on/off
+    #   27 11  waveform data output on/off   <- without this nothing streams
+    #   27 14  mode  [id, 00 center | 01 fixed | ...]
+    #   27 15  span  [id, 5-byte BCD of HALF the span]
+    #   27 1A  sweep speed [id, 00 fast | 01 mid | 02 slow]
+    def read_span(self):
+        for f in self.request([0x27, 0x15, 0x00], 0.6, (0x27, 0x15)):
+            if len(f) >= 10 and f[2] == 0x27 and f[3] == 0x15:
+                return bcd_freq(f, 5) * 2          # radio sends half the span
+        return None
+
+    def set_span(self, full_hz):
+        half = max(2500, min(500000, int(full_hz) // 2))
+        for f in self.request([0x27, 0x15, 0x00] + list(hz_to_bcd(half)), 0.8, ((0xFB, 0xFA), None)):
+            if f[2] == 0xFB:
+                return True
+        return False
+
+    def _ensure_span(self, want_full=50_000):
+        span = self.read_span()
+        if span is None or span < 20_000:
+            self.set_span(want_full)
+
+    def _parse_scope(self, payload):
+        """One 27 00 payload: a header on division 1, then data divisions."""
+        if len(payload) < 3:
+            return
+        sid = payload[0]
+        division = bcd_byte(payload[1])
+        divisions = bcd_byte(payload[2])
+        if not division or not divisions or division > divisions:
+            return
+        if division == 1:
+            if len(payload) < 15:
+                return
+            mode = payload[3]
+            a = bcd_freq(payload, 4)
+            b = bcd_freq(payload, 9)
+            if mode == 0:                     # centre mode: centre and half span
+                center = a
+                span = b * 2
+                lo, hi = center - span / 2, center + span / 2
+            else:                             # fixed/scroll: lower and upper edges
+                lo, hi = a, b
+                span = hi - lo
+                center = lo + span / 2
+            self._sweep[sid] = {'header': {'mode': mode, 'center': center, 'span': span,
+                                           'lo': lo, 'hi': hi,
+                                           'out_of_range': payload[14] == 0x01},
+                                'parts': [], 'divisions': divisions, 'next': 2}
+            if len(payload) > 15:
+                self._sweep[sid]['parts'].append(bytes(payload[15:]))
+        else:
+            st = self._sweep.get(sid)
+            if not st or division != st['next'] or divisions != st['divisions']:
+                self._sweep.pop(sid, None)    # lost the header: wait for the next sweep
+                return
+            st['parts'].append(bytes(payload[3:]))
+            st['next'] = division + 1
+        if division != divisions:
+            return
+        st = self._sweep.pop(sid, None)
+        if not st or not st['parts']:
+            return
+        levels = b''.join(st['parts'])
+        h = st['header']
+        if h['out_of_range'] or not levels:
+            return
+        self.scope = {'ok': True, 'reason': '', 'vfo': self.vfo,
+                      'lo': h['lo'], 'hi': h['hi'], 'span_hz': h['span'],
+                      'points': list(levels), 'updated': time.monotonic()}
+
+    def _run(self):
+        last_vfo = 0.0
+        while not self._stop.is_set():
+            try:
+                # The same lock guards request/response, so the scope listener can
+                # never swallow the radio's reply to a CAT command.
+                with self.lock:
+                    frames = self._frames(0.2)
+            except Exception:
+                frames = []
+            for f in frames:
+                self._ingest(f)
+            now = time.monotonic()
+            if now - last_vfo > 2.0:
+                last_vfo = now
+                self.get_vfo()
+            if now - self.scope['updated'] > 3.0:
+                self.scope['ok'] = False
+                self.scope['reason'] = ('no scope data — the radio is not sending 27 00 frames; '
+                                        'check Set > Connectors > CI-V USB Port = Unlink from [REMOTE] '
+                                        'and CI-V Transceive = ON')
+
+    def start(self, path=None):
+        if self.available:
+            return True
+        if not self.open(path):
+            return False
+        self.request([0x27, 0x10, 0x01], 0.4)  # scope on
+        self.request([0x27, 0x11, 0x01], 0.4)  # waveform data output on
+        self._ensure_span()
+        self.get_vfo()
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+        STARTED.set()
+        return True

@@ -4,7 +4,7 @@ Code repository for the SSB Speech Lab project: a browser-based SSB audio proces
 
 ## Download the app only
 
-The application is published as its own release asset. Open **Releases** and download the latest `v*` ZIP: it contains only `app/SSB_Speech_Lab_v4_2_0/` — the browser app, worklets, modules, launcher, and requirements — with no experiments, data, tools, or research site. Extract it and run `Update_or_Run_v4_2.command` as described in the app's own `README.md`.
+The application is published as its own release asset. Open **Releases** and download the latest `v*` ZIP: it contains only `app/SSB_Speech_Lab_v4_2_0/` — the browser app, its `ssb/` packages, generated worklets, launcher, and requirements — with no experiments, data, tools, or research site. Extract it and run `Update_or_Run_v4_2.command` as described in the app's own `README.md`.
 
 The bundle is built by `.github/workflows/release-app.yml` on every `v*` tag, or manually from the Actions tab. Cloning the repository or using **Code → Download ZIP** still fetches the whole project.
 
@@ -18,7 +18,7 @@ Requires Python 3 and the macOS `unzip` utility. If macOS refuses to execute the
 
 ## Repository contents
 
-- `app/SSB_Speech_Lab_v4_2_0/` — complete v4.3.01 application snapshot (the directory keeps its v4.2.0 name to preserve links), including the worklets, modules, launch scripts, and requirements. The trained VAD checkpoint is not stored in this repository; provide it separately in the documented `models/` location when needed.
+- `app/SSB_Speech_Lab_v4_2_0/` — complete v4.3.01 application snapshot (the directory keeps its v4.2.0 name to preserve links), including the `ssb/` packages, generated worklets, launch scripts, and requirements. The trained VAD checkpoint is not stored in this repository; provide it separately in `app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/` when needed.
 - `tools/asr-evaluation/` — project-level offline ASR installation, verification, and batch WER evaluation tools.
 - `tools/asr-downloader/` — ASR model download and offline bundle preparation scripts.
 
