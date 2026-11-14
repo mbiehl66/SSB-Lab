@@ -4,7 +4,7 @@
 
 ## Install and run (macOS)
 
-1. Extract the **entire** ZIP into a new writable directory. Leave the files and `modules/`, `processors/`, `models/` together.
+1. Extract the **entire** ZIP into a new writable directory. Leave the files and the `ssb/` package tree and `worklets/` together.
 2. Install Python 3.12 if your Mac does not already have a supported Python 3.10–3.13. Ensure internet access and sufficient disk space for PyTorch and neural model downloads.
 3. Double-click **`Update_or_Run_v4_2.command`**. If Gatekeeper blocks it, use Finder's context menu **Open**; if executable permission is missing, run `chmod +x Update_or_Run_v4_2.command` in Terminal.
 4. The launcher creates and maintains **only this folder's `.venv`**, installs core dependencies (including sounddevice for audio device capture), installs DPDFNet-8, optional WebRTC VAD, and downloads DPDFNet-8 8 kHz weights. Subsequent launches reuse the local environment.
@@ -98,6 +98,6 @@ restores the previous engine, buffer, and packet size.
 
 ## Files and maintenance
 
-`app.py` serves the interface and orchestrates processing. `engine.py`, `dsp.py`, and `broadband_chain.py` handle Python DSP. `modules/*.js` contains standalone algorithms; `processors/*.js` contains worklet controllers. The four generated `*_worklet.js` files must be retained because browsers load them directly. They can be verified or regenerated with `.venv/bin/python build_worklets.py --check` or `.venv/bin/python build_worklets.py`. See `PIPELINE.md` for the processing design.
+`app.py` only starts the server. All behaviour lives in the packages under `ssb/`: `server/` (transport), `interface/` (page and status endpoints), `audio/` (recordings, imports, output stage), `radio/ic7300/` (IF detection and demodulation), `suppression/cf/` (conventional live and offline processing), `suppression/neural/` (neural engines and VAD) and `interference/` (blankers and notch front end). Each package registers its own HTTP routes and assets. The generated bundles in `worklets/` must be retained because browsers load them directly; they are verified or regenerated with `.venv/bin/python build_worklets.py --check` or `.venv/bin/python build_worklets.py`. See `ARCHITECTURE.md` for the ownership rules and `PIPELINE.md` for the processing design.
 
 The evaluation datasets, development tests, historical launchers, retired diagnostic scripts and old release documentation are **not** included in this end-user package. This cleanup does not change DSP processing algorithms. External testing on radio audio hardware and true round-trip latency measurement remain necessary.

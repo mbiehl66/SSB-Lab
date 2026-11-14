@@ -38,7 +38,7 @@ def installed_models():
 
 
 def radio_model_status():
-    from radio_rnnoise import available
+    from .radio_rnnoise import available
     ok, detail = available()
     return {'installed': ok, 'detail': detail}
 
@@ -69,7 +69,7 @@ class StreamBackend:
             self.model = dpdfnet.StreamEnhancer(model='dpdfnet8_8khz')
             self.model_name = 'DPDFNet-8 8 kHz'
         elif model_variant == 'radio':
-            from radio_rnnoise import RadioRNNoise
+            from .radio_rnnoise import RadioRNNoise
             self.model = RadioRNNoise()
             self.model_name = 'RNNoise radio-trained (external weights, 48 kHz)'
         else:
