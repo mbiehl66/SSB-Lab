@@ -173,7 +173,7 @@ def setup(mode: str) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description='Setup isolated SSB Speech Lab v4.5.4 environment')
+    parser = argparse.ArgumentParser(description='Setup isolated SSB Speech Lab v4.5.5 environment')
     parser.add_argument('--mode', choices=['launch', 'neural'], default='launch')
     args = parser.parse_args()
     if not (MIN_VERSION <= sys.version_info[:2] < MAX_VERSION_EXCLUSIVE):

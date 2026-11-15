@@ -17,6 +17,7 @@ from ssb import config
 from ssb.server import lan
 from ssb.server.http import Handler, Server
 from ssb.server.state import SERVERS
+from ssb.server.lifecycle import ACTIVITY
 
 # Route and asset registration happens on import.
 from ssb.audio import routes as audio_routes          # noqa: F401
@@ -90,6 +91,25 @@ def main():
 
     threading.Thread(target=lambda: RECORDER.devices(force=True), daemon=True).start()
     threading.Thread(target=ownership.radio_watch, daemon=True).start()
+
+    def activity_watchdog():
+        while True:
+            time.sleep(2.0)
+            if ACTIVITY.should_shutdown():
+                print('Browser window inactive; releasing devices and shutting down.', flush=True)
+                try:
+                    VOICE.stop()
+                except Exception:
+                    pass
+                try:
+                    AUDIO.stop()
+                except Exception:
+                    pass
+                for srv in SERVERS:
+                    srv.shutdown()
+                return
+
+    threading.Thread(target=activity_watchdog, daemon=True).start()
     try:
         server.serve_forever(poll_interval=0.3)
     except KeyboardInterrupt:

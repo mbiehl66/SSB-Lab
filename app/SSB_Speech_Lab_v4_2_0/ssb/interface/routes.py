@@ -17,6 +17,7 @@ from ssb.suppression.cf.job import JOB
 from ssb.suppression.neural import sessions as neural_sessions
 from ssb.suppression.neural.neural_stream import installed_models
 from ssb.support.router import ROUTER
+from ssb.server.lifecycle import ACTIVITY
 
 
 def _page_bytes():
@@ -52,6 +53,17 @@ def tls_cert(self, u):
     return self.wfile.write(cert)
 
 
+@ROUTER.post('/api/app/heartbeat')
+def app_heartbeat(self, u):
+    obj = self._read_json()
+    active = bool(obj.get('active'))
+    ACTIVITY.touch(active)
+    if not active:
+        from ssb.audio.voice import VOICE
+        VOICE.stop()
+    return self._respond_json({'ok': True, 'active': active})
+
+
 @ROUTER.get('/api/client-error')
 def client_error_get(self, u):
     obj = self._read_json()
@@ -80,7 +92,7 @@ def version(self, u):
             hashes[rel] = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
         except OSError:
             continue
-    return self._respond_json({'version': '4.5.4', 'app_directory': str(app),
+    return self._respond_json({'version': '4.5.5', 'app_directory': str(app),
                                'python': sys.executable, 'asset_hashes': hashes,
                                'lan': config.LAN_ENABLED, 'tls': config.TLS_ENABLED,
                                'ui_build': config.ui_build()})
