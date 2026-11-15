@@ -1,0 +1,4 @@
+cw-dit 0.1.0
+Source: https://github.com/swilcox/cw-dit
+License declared by the upstream project: MIT OR Apache-2.0
+Binary built from commit on 2026-11-15 for macOS arm64.

@@ -454,9 +454,32 @@ def find_cw_note(device=None, seconds=3.0, file_path=None, lo=None, hi=None):
             x = resample_poly(x, sr, fs).astype(np.float32)
         x = x[: int(seconds * sr)]
     else:
-        rec = sd.rec(int(seconds * sr), samplerate=sr, channels=1, dtype='float32', device=device)
-        sd.wait()
-        x = rec[:, 0]
+        # Prefer the already-running receiver capture. Opening a second
+        # InputStream on the same USB device can fail or produce an overflow
+        # when the live monitor owns it.
+        from ssb.audio.feed import AUDIO
+        if AUDIO.running:
+            sid, q = AUDIO.subscribe()
+            chunks = []
+            total = 0
+            deadline = time.monotonic() + seconds + 1.5
+            try:
+                while total < int(seconds * sr) and time.monotonic() < deadline:
+                    try:
+                        chunk = q.get(timeout=0.2)
+                    except queue.Empty:
+                        continue
+                    chunks.append(np.frombuffer(chunk, dtype=np.float32).copy())
+                    total += len(chunks[-1])
+            finally:
+                AUDIO.unsubscribe(sid)
+            x = np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32)
+        else:
+            if device in (None, '', -1):
+                device = preferred_input()
+            rec = sd.rec(int(seconds * sr), samplerate=sr, channels=1, dtype='float32', device=device)
+            sd.wait()
+            x = rec[:, 0]
     return _scan_cw_note(np.asarray(x, dtype=np.float64)[: int(seconds * sr)], sr, lo, hi)
 
 
