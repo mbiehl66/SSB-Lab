@@ -107,14 +107,14 @@ def rig_ensure(self, u):
 
 @ROUTER.get('/api/if/carrier')
 def if_carrier_get(self, u):
-    return self._respond_json({'hz': config.if_carrier()})
+    return self._respond_json({'hz': config.if_carrier(), 'manual': config.if_carrier_manual()})
 
 
 @ROUTER.post('/api/if/carrier')
 def if_carrier_post(self, u):
     obj = self._read_json()
-    hz = config.set_if_carrier(float(obj.get('hz', 12000)))
-    return self._respond_json({'hz': hz})
+    hz = config.set_if_carrier(float(obj.get('hz', 12000)), manual=obj.get('manual', True))
+    return self._respond_json({'hz': hz, 'manual': config.if_carrier_manual()})
 
 
 ROUTER.asset('/if_demod_worklet.js', Path(__file__).resolve().parent / 'ic7300' / 'if_demod_worklet.js')

@@ -74,10 +74,15 @@ def if_carrier():
     return min(high, max(low, hz))
 
 
-def set_if_carrier(hz):
+def if_carrier_manual():
+    """True when the operator set the carrier by hand instead of auto-tracking it."""
+    return bool(setting('if_carrier_manual', False))
+
+
+def set_if_carrier(hz, manual=True):
     hz = float(hz)
     low, high = IF_CARRIER_RANGE
     if not low <= hz <= high:
         raise ValueError('IF carrier must be between 8000 and 15500 Hz')
-    save_settings({'if_carrier': hz})
+    save_settings({'if_carrier': hz, 'if_carrier_manual': bool(manual)})
     return hz

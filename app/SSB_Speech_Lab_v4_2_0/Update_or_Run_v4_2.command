@@ -1,5 +1,5 @@
 #!/bin/zsh
-# SSB Speech Lab v4.3.01 — install/update local dependencies, then run.
+# SSB Speech Lab v4.4.0 — install/update local dependencies, then run.
 # The script never uses a Python environment from another installation.
 set -euo pipefail
 HERE="${0:A:h}"

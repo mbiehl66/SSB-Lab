@@ -47,11 +47,13 @@ async function setAppMode(mode){
   try{await usbDevices();}catch(e){}
   if(!digitalPoll)digitalPoll=setInterval(digitalPollText,400);
   if(digitalFeedStreamWanted())await digitalFeedStart();else await digitalStart();
+  if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
  }else{
   await digitalStop();
   if(digitalPoll){clearInterval(digitalPoll);digitalPoll=null;}
   if(savedNotch&&!$('enable_notch').checked){$('enable_notch').checked=true;toggleStage($('enable_notch'));}
   if(savedSolar&&!$('solar_comb').checked){$('solar_comb').checked=true;solarCombChanged();}
+  if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
  }
 }
 function setBandEdges(a,b){

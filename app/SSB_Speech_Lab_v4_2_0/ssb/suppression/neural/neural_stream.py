@@ -43,6 +43,77 @@ def radio_model_status():
     return {'installed': ok, 'detail': detail}
 
 
+class _FirRate:
+    """Integer-ratio 48 kHz converter with continuous FIR state.
+
+    A 255-tap Kaiser low-pass rejects content above the model Nyquist by more
+    than 40 dB.  The filter group delay is ~2.7 ms in each direction, far less
+    than a 60 ms high-quality soxr stream, and the state survives packets.
+    """
+    def __init__(self, native_sr):
+        from scipy.signal import firwin
+        self.native_sr = native_sr
+        self.factor = SAMPLE_RATE // native_sr
+        self.taps = firwin(255, 0.45 * SAMPLE_RATE / self.factor,
+                           fs=SAMPLE_RATE, window=('kaiser', 8.0)).astype(np.float32)
+        # Zero-stuffing attenuates by the interpolation factor; compensate it.
+        self.taps_up = self.taps * self.factor
+        self.zi_down = np.zeros(len(self.taps) - 1, dtype=np.float32)
+        self.zi_up = np.zeros(len(self.taps_up) - 1, dtype=np.float32)
+
+    def down(self, audio):
+        from scipy.signal import lfilter
+        y, self.zi_down = lfilter(self.taps, [1.0],
+                                  np.asarray(audio, dtype=np.float32),
+                                  zi=self.zi_down)
+        return y[::self.factor]
+
+    def up(self, audio):
+        from scipy.signal import lfilter
+        x = np.asarray(audio, dtype=np.float32)
+        if not len(x):
+            return x
+        stuffed = np.zeros(len(x) * self.factor, dtype=np.float32)
+        stuffed[::self.factor] = x
+        y, self.zi_up = lfilter(self.taps_up, [1.0], stuffed, zi=self.zi_up)
+        return y
+
+
+class StatefulDpdfStream:
+    """DPDFNet with continuous resampling instead of per-packet conversion.
+
+    dpdfnet.StreamEnhancer calls librosa.resample() on every process() chunk.
+    That filter has no cross-call state, so a 20 ms packet boundary creates a
+    discontinuity at 8 and 16 kHz.  Keep the converter state across packets on
+    both sides of the model; StreamEnhancer then runs at its native rate and
+    performs no resampling of its own.
+    """
+    def __init__(self, model_name):
+        import dpdfnet
+        self.model = dpdfnet.StreamEnhancer(model=model_name)
+        self.native_sr = int(getattr(self.model, '_model_sr'))
+        self.model_name = 'DPDFNet-8 16 kHz' if self.native_sr == 16000 else 'DPDFNet-8 8 kHz'
+        self.rate = _FirRate(self.native_sr)
+
+    def process(self, audio):
+        native_in = self.rate.down(audio)
+        if not len(native_in):
+            return np.zeros(0, dtype=np.float32)
+        native_out = self.model.process(np.ascontiguousarray(native_in, dtype=np.float32),
+                                        sample_rate=self.native_sr)
+        if not len(native_out):
+            return np.zeros(0, dtype=np.float32)
+        return self.rate.up(native_out)
+
+    def reset(self):
+        self.model.reset()
+
+    def close(self):
+        close = getattr(self.model, 'close', None)
+        if callable(close):
+            close()
+
+
 class StreamBackend:
     """Create a new independent RNN state for each uninterrupted playback."""
     def __init__(self, engine, packet_ms=DEFAULT_PACKET_MS, model_variant="pretrained"):
@@ -62,12 +133,11 @@ class StreamBackend:
         self.model_peak = 0.0
         self.model_above_one = 0
         if engine == 'dpdfnet':
-            import dpdfnet
-            # Speech communications are narrow-band. The 8 kHz DPDFNet-8 is
-            # intentionally selected, not the 48 kHz high-bandwidth variant.
-            # StreamEnhancer handles input/output resampling while retaining RNN state.
-            self.model = dpdfnet.StreamEnhancer(model='dpdfnet8_8khz')
-            self.model_name = 'DPDFNet-8 8 kHz'
+            # The 16 kHz DPDFNet-8 keeps the model's working band away from its
+            # Nyquist edge. StatefulDpdfStream removes the per-packet resampler
+            # discontinuity that produced the remaining >3 kHz artifacts.
+            self.model = StatefulDpdfStream('dpdfnet8')
+            self.model_name = self.model.model_name
         elif model_variant == 'radio':
             from .radio_rnnoise import RadioRNNoise
             self.model = RadioRNNoise()
@@ -82,13 +152,9 @@ class StreamBackend:
         if x.ndim != 1 or x.size != self.packet_size or not np.isfinite(x).all():
             raise ValueError(f'Expected {self.packet_size} finite mono float32 samples')
         if self.engine == 'dpdfnet':
-            # StreamEnhancer buffers internally and accepts arbitrary chunk
-            # sizes. Feed the transport packet whole: slicing it into 10-ms
-            # pieces forces librosa to resample every 480-sample piece without
-            # filter state, which measured -2.4 dB and lost 0.10 correlation
-            # against the native 20-ms path. Output is one hop per frame.
-            y = np.asarray(self.model.process(x, sample_rate=SAMPLE_RATE),
-                           dtype=np.float32).reshape(-1)
+            # StatefulDpdfStream converts 48 kHz to the model rate and back
+            # with continuous filter state; the model itself runs natively.
+            y = np.asarray(self.model.process(x), dtype=np.float32).reshape(-1)
         elif self.model_variant == 'radio':
             # Native RNNoise model state is carried across contiguous 10 ms frames.
             frames = [self.model.process(x[i:i+HOP_SIZE])

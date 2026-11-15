@@ -1,4 +1,4 @@
-# SSB Speech Lab 4.3.01 — distribution
+# SSB Speech Lab 4.4.0 — distribution
 
 **Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
 
@@ -7,7 +7,7 @@
 1. Extract the **entire** ZIP into a new writable directory. Leave the files and the `ssb/` package tree and `worklets/` together.
 2. Install Python 3.12 if your Mac does not already have a supported Python 3.10–3.13. Ensure internet access and sufficient disk space for PyTorch and neural model downloads.
 3. Double-click **`Update_or_Run_v4_2.command`**. If Gatekeeper blocks it, use Finder's context menu **Open**; if executable permission is missing, run `chmod +x Update_or_Run_v4_2.command` in Terminal.
-4. The launcher creates and maintains **only this folder's `.venv`**, installs core dependencies (including sounddevice for audio device capture), installs DPDFNet-8, optional WebRTC VAD, and downloads DPDFNet-8 8 kHz weights. Subsequent launches reuse the local environment.
+4. The launcher creates and maintains **only this folder's `.venv`**, installs core dependencies (including sounddevice for audio device capture), installs DPDFNet-8, optional WebRTC VAD, and downloads DPDFNet-8 16 kHz weights. Subsequent launches reuse the local environment.
 5. If a neural engine failed to install and internet access has been restored, run in Terminal from this directory: `./Update_or_Run_v4_2.command --retry-neural`. This retries the optional packages before opening the application. A failing optional package does not prevent the normal launcher from starting conventional DSP.
 
 **What “update” means:** the launcher verifies and installs this release's *Python dependencies*, not updates of SSB Speech Lab's application source. It does not reuse other releases' `.venv` and does not require any earlier SSB Speech Lab folder. It does not bundle the Python interpreter, third-party packages, or neural weights: this is an **independently installable, online-first-setup distribution**, not an offline app bundle.
@@ -24,7 +24,7 @@ Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_L
 - Remote filter changes are **forwarded to the host**: engine selection, suppression steps, quick stage switches, bandwidth presets, selectivity and the band-edge/centre bars all apply to the host's audio graph, and the host mirrors its spectrum, notches and meters back every half second. Capture and processing still run on the host's audio hardware, so audio exists only while the host is playing.
 - This is LAN-only. Do not forward the port from the internet; the app has no user accounts and the key travels in the URL.
 
-## Digital modes (4.3.01)
+## Digital modes (4.4.0)
 
 - A **Digital** switch in the header replaces the speech workspace; the speech chain is bypassed.
 - **CW** is built in: streaming decoder (5-45 wpm hint, adaptive timing) and encoder. Sidetone 300-1200 Hz.
@@ -71,7 +71,7 @@ Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_L
 - In-band S/N estimate (~2 s, 300-3100 Hz, -30 to +30 dB with 0 dB at centre, 1 dB steps, — when no speech is present), plus two RMS bars (input and speaker output) with their difference. Measurement only; they never change processing.
 - Conventional chain default order is **time-frequency mask → spectral → two-frame Wiener** with strengths mask 25 %, spectral 50 %, Wiener 10 % (suppression level 4); the W5/T30/S65 listening profile and the other presets are unchanged.
 - CNN-GRU v7 VAD supported; the checkpoint is distributed separately and is not included in this code repository.
-- DPDFNet-8 8 kHz in the live engine selector. RNNoise has been removed from the app: on real-noise speech it doubled WER, and on the validated German QSO it deleted 66 % of words at 100 % mix (WER 86 % vs 41 % unprocessed).
+- DPDFNet-8 16 kHz in the live engine selector. The 16 kHz model replaces the 8 kHz variant: the latter added broadband energy above 2.7 kHz that the 3 kHz receiver bandpass then had to remove, while the 16 kHz model measured cleaner in that band, about 0.5 dB better output SNR on synthetic SSB noise and 2–6 dB on fullband noise, at a similar real-time factor. RNNoise has been removed from the app: on real-noise speech it doubled WER, and on the validated German QSO it deleted 66 % of words at 100 % mix (WER 86 % vs 41 % unprocessed).
 
 ## Conventional chain and meters (v4.2.2)
 
@@ -90,6 +90,17 @@ receiver filters only, for A/B listening; Conventional runs the measured
 mask→spectral→Wiener chain; DPDFNet-8 runs the live neural stream. The 1–10
 suppression ladder applies to Conventional; DPDFNet uses the neural mix.
 
+## Output boost and distortion guard (v4.4.0)
+
+The output stage now applies a **2× (about +6 dB) default boost after the
+input/speaker level match and before the final safety limiter**. Placing it
+there raises the audible level without changing receiver gain, suppressor
+thresholds, AGC targets or the dry reference. A final analyser and the
+limiter's gain-reduction value watch for peak limiting; when either indicates
+distortion, the boost steps down in 0.1× increments toward 1× and the RMS
+activity line under the meters is replaced by a red, bold automatic-reduction
+message. The normal line reports the active boost factor.
+
 ## Neural blend default (v4.2.1)
 
 DPDFNet-8 runs at **95 % neural / 5 % filtered original** by default; the mix
@@ -107,16 +118,37 @@ the default neural streaming block is **20 ms** (measured best level and
 waveform match against the native model path; 30/40 ms trade a little accuracy
 for fewer HTTP round trips).
 
+## Neural resampling and model choice (v4.4.0)
+
+`dpdfnet.StreamEnhancer` resamples each `process()` chunk with
+`librosa.resample`, which has no state across calls. At 20 ms packets that puts
+a conversion discontinuity every packet. The app now wraps the model in a
+stateful 255-tap Kaiser FIR: 48 kHz is low-passed and decimated to the model's
+native rate, the model runs without its own resampling, and its output is
+zero-stuffed, filtered and returned to 48 kHz. The filter keeps more than
+40 dB of stopband rejection, so raw high-frequency energy cannot fold into the
+model band when the shared bandpass is off; its group delay is about 2.7 ms in
+each direction. On clean speech this cut the 16 kHz waveform error from 9.8 ms
+to 7.2 ms RMS and removed the remaining added energy above 4 kHz; the 8 kHz
+variant lost its 4–8 kHz resampling images as well.
+
+The 8 kHz variant was re-evaluated with the same stateful path. It is not
+retained: on the real-static low-SNR set it measured 5.9 dB output SNR at
+−5 dB and 9.6 dB at 0 dB, versus 6.8 dB and 10.3 dB for 16 kHz. Its 3–4 kHz
+band still adds energy while 16 kHz does not. The real-time factors are 0.191
+for 8 kHz and 0.221 for 16 kHz, both well inside real time.
+
 ## Contest mode and neural latency (v4.2.2)
 
 Contest is no longer conventional-only. When DPDFNet-8 is the selected engine,
 Contest keeps it and switches the playback/jitter buffer from the casual 120 ms
-to **40 ms**, with 20 ms packets. On this Mac that measured **~55 ms** estimated
-end-to-end and 0 late packets / 0 dropout intervals over a 30 s recording; casual
-reported ~135 ms. The model's algorithmic lookahead is fixed, so the buffer is
-the controllable part. 60/80 ms buffers are selectable as more conservative
-fallbacks if a machine or input device shows dropouts. Returning to Casual
-restores the previous engine, buffer, and packet size.
+to **60 ms**, with 20 ms packets. On this Mac that measured about **70–75 ms**
+estimated end-to-end; casual reported ~135 ms. The model's algorithmic lookahead
+is fixed, so the buffer is the controllable part. 80 ms and larger buffers are
+selectable as more conservative fallbacks if a machine or input device shows
+dropouts. Changing only the buffer reuses the running model; changing the packet
+size rebuilds it. Returning to Casual restores the previous engine, buffer, and
+packet size.
 
 ## Files and maintenance
 

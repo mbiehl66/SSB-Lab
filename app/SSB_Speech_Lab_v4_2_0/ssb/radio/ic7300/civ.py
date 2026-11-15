@@ -75,6 +75,8 @@ class CIV:
         self.path = ''
         self.error = ''
         self.vfo = None
+        self.mode = None
+        self.filter = 1
         self._sweep = {}
         self.scope = {'ok': False, 'reason': 'CI-V not connected', 'vfo': None,
                       'lo': None, 'hi': None, 'span_hz': None, 'points': [],
@@ -223,23 +225,35 @@ class CIV:
 
     def set_vfo(self, hz):
         hz = int(hz)
-        # The scope stream can bury an acknowledgement, so a write is retried
-        # once before it is reported as failed.
+        self.error = ''
+        for f in self.request([0x25, 0x00] + list(hz_to_bcd(hz)), 0.9, ((0xFB, 0xFA), None)):
+            if f[2] == 0xFB:
+                self.vfo = hz
+                return True
+            if f[2] == 0xFA:
+                self.error = 'radio rejected the frequency'
+                return False
+        # Some IC-7300 configurations apply a CAT write but do not acknowledge
+        # it. Read the VFO back before reporting a failure; the scope stream can
+        # also bury the acknowledgement frame.
         for _ in range(2):
-            for f in self.request([0x25, 0x00] + list(hz_to_bcd(hz)), 0.9, ((0xFB, 0xFA), None)):
-                if f[2] == 0xFB:
+            for f in self.request([0x25, 0x00], 0.4, (0x25, 0x00)):
+                if len(f) >= 9 and f[2] == 0x25 and f[3] == 0x00 and bcd_to_hz(f[4:9]) == hz:
                     self.vfo = hz
                     return True
-                if f[2] == 0xFA:
-                    self.error = 'radio rejected the frequency'
-                    return False
+            time.sleep(0.1)
         self.error = 'no acknowledgement from the radio'
         return False
 
     def get_mode(self):
         for f in self.request([0x04], 0.6, (0x04, None)):
             if len(f) >= 5 and f[2] == 0x04:
-                return {'mode': MODE_NAMES.get(f[3], 'mode-%02x' % f[3]), 'code': f[3], 'filter': f[4]}
+                self.mode = MODE_NAMES.get(f[3], 'mode-%02x' % f[3])
+                self.filter = f[4]
+                return {'mode': self.mode, 'code': f[3], 'filter': f[4]}
+        if self.mode:
+            return {'mode': self.mode, 'code': MODE_CODES.get(self.mode),
+                    'filter': self.filter, 'cached': True}
         return None
 
     def set_mode(self, mode, filt=1):
@@ -253,6 +267,16 @@ class CIV:
             if f[2] == 0xFA:
                 self.error = 'radio rejected the mode'
                 return False
+        # As with the frequency, some IC-7300 configurations apply a CAT write
+        # without acknowledging it. Read the mode back before failing; the scope
+        # stream can bury one reply, so give it a second chance.
+        for _ in range(2):
+            for f in self.request([0x04], 0.6, (0x04, None)):
+                if len(f) >= 5 and f[2] == 0x04 and f[3] == code:
+                    self.mode = str(mode).lower()
+                    self.filter = f[4]
+                    return True
+            time.sleep(0.1)
         self.error = 'no acknowledgement from the radio'
         return False
 
