@@ -21,3 +21,11 @@ interpreter finalized.
 - Verified in a headless browser with a real pointer drag: 125–3125 Hz
   (centre 1630 Hz) moved to 656–3656 Hz (centre 2160 Hz), width unchanged at
   3000 Hz, no console errors.
+
+## Inactivity no longer exits the app (same version)
+
+- The server-side inactivity watchdog from 4.5.5 is removed. An unfocused
+  browser still releases the microphone through the heartbeat/voice-stop path,
+  but the application keeps serving until Quit, a signal, or process exit.
+- Verified: active heartbeat, then `{"active":false}`; after 8 s the listener
+  and `/api/version` still answered. `/api/quit` then exited 0.

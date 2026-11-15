@@ -17,7 +17,6 @@ from ssb.suppression.cf.job import JOB
 from ssb.suppression.neural import sessions as neural_sessions
 from ssb.suppression.neural.neural_stream import installed_models
 from ssb.support.router import ROUTER
-from ssb.server.lifecycle import ACTIVITY
 
 
 def _page_bytes():
@@ -57,7 +56,8 @@ def tls_cert(self, u):
 def app_heartbeat(self, u):
     obj = self._read_json()
     active = bool(obj.get('active'))
-    ACTIVITY.touch(active)
+    # Heartbeats still release the microphone when the browser is unfocused,
+    # but an unfocused browser no longer terminates the application.
     if not active:
         from ssb.audio.voice import VOICE
         VOICE.stop()
