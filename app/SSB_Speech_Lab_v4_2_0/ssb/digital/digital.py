@@ -926,18 +926,26 @@ class DigitalSession:
                         import tempfile
                         import soundfile as sf
                         from . import cwdit as _cwdit
-                        fd, tmp = tempfile.mkstemp(suffix='.wav')
-                        os.close(fd)
-                        try:
-                            sf.write(tmp, audio, 48000, subtype='PCM_16')
-                            found = _cwdit.decode(tmp, wpm)
-                        except Exception:
-                            found = []
-                        finally:
+                        found = []
+                        if _cwdit.available():
+                            fd, tmp = tempfile.mkstemp(suffix='.wav')
+                            os.close(fd)
                             try:
-                                os.unlink(tmp)
-                            except OSError:
-                                pass
+                                sf.write(tmp, audio, 48000, subtype='PCM_16')
+                                found = _cwdit.decode(tmp, wpm)
+                            except Exception:
+                                found = []
+                            finally:
+                                try:
+                                    os.unlink(tmp)
+                                except OSError:
+                                    pass
+                        if not found:
+                            # cw-dit is optional; the built-in decoder must still
+                            # find its own note. Scan the same 4 s buffer.
+                            note = _scan_cw_note(audio, 48000)
+                            if note:
+                                found = [{'hz': note['tone_hz']}]
                         for st in found:
                             hz = st['hz']
                             if any(abs(hz - k) < 60 for k in decoders):

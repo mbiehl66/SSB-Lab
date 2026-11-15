@@ -80,7 +80,7 @@ def version(self, u):
             hashes[rel] = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
         except OSError:
             continue
-    return self._respond_json({'version': '4.5.2', 'app_directory': str(app),
+    return self._respond_json({'version': '4.5.3', 'app_directory': str(app),
                                'python': sys.executable, 'asset_hashes': hashes,
                                'lan': config.LAN_ENABLED, 'tls': config.TLS_ENABLED,
                                'ui_build': config.ui_build()})

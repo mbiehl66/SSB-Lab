@@ -42,6 +42,8 @@ class VoicePTT:
         self.level_db = -120.0
         self.threshold = self._clamp_threshold(config.setting('voice_vox_threshold', -38.0))
         self.error = ''
+        self.overflow_count = 0
+        self._idle_token = 0
         self._vox_last = 0.0
         self._keyed_at = 0.0
         self.input_device = self._saved_input()
@@ -186,13 +188,22 @@ class VoicePTT:
                 else:
                     outdata.fill(0)
                 if status:
-                    self.error = str(status)
+                    text = str(status)
+                    # PortAudio input overflow is a scheduling warning, not a
+                    # reason to report the transmitter as failed. The stream is
+                    # closed as soon as PTT/VOX goes idle.
+                    if 'overflow' in text.lower():
+                        self.overflow_count += 1
+                    else:
+                        self.error = text
 
             stream = sd.Stream(device=(self.input_device, self.output_device),
                                channels=1, samplerate=SAMPLE_RATE,
-                               dtype='float32', blocksize=BLOCK, callback=callback)
+                               dtype='float32', blocksize=2048,
+                               latency='high', callback=callback)
             stream.start()
             self.stream = stream
+            self.error = ''
             self.stop_event.clear()
             self.control = Thread(target=self._control_loop, daemon=True)
             self.control.start()
@@ -228,7 +239,21 @@ class VoicePTT:
                 self.manual = True
             else:
                 self.manual = False
+        if not on:
+            self._schedule_idle_close()
         return self.status()
+
+    def _schedule_idle_close(self):
+        self._idle_token += 1
+        token = self._idle_token
+
+        def close_if_idle():
+            time.sleep(0.6)
+            if token != self._idle_token or self.manual or self.vox:
+                return
+            self._close_stream()
+
+        Thread(target=close_if_idle, daemon=True).start()
 
     def set_vox(self, on):
         on = bool(on)
@@ -239,9 +264,11 @@ class VoicePTT:
         else:
             self.vox = False
             self.vox_active = False
+            self._schedule_idle_close()
         return self.status()
 
     def _close_stream(self):
+        self._idle_token += 1
         with self.lock:
             stream, self.stream = self.stream, None
             self.manual = False
@@ -287,6 +314,7 @@ class VoicePTT:
             'output': self.output_device,
             'output_name': self.output_name,
             'error': self.error,
+            'overflow_count': self.overflow_count,
         }
 
 
