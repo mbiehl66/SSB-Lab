@@ -17,6 +17,14 @@ from ssb.server import lan
 from ssb.support.router import ROUTER
 
 
+_LOGGING = True
+
+
+def set_logging(enabled):
+    global _LOGGING
+    _LOGGING = bool(enabled)
+
+
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -26,7 +34,7 @@ class Handler(BaseHTTPRequestHandler):
     # Reuse a single TCP connection for successive 20/30/40 ms packets instead
     # of creating 33-50 Python request threads/connections every second.
     protocol_version = 'HTTP/1.1'
-    server_version = 'SSBSpeechLab/4.5.6'
+    server_version = 'SSBSpeechLab/4.5.7'
 
     def setup(self):
         super().setup()
@@ -36,6 +44,8 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         # The successful neural stream can produce 50 requests/second.
         # Keep the Terminal readable; preserve HTTP failures for diagnostics.
+        if not _LOGGING:
+            return
         if (self.path.startswith('/api/neural/frame') or self.path.startswith('/api/vad/frame')) and len(args) > 1 and str(args[1]) == '200':
             return
         sys.stderr.write('[SSB] ' + fmt % args + '\n')

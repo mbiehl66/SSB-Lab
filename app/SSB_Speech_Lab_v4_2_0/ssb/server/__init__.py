@@ -15,9 +15,14 @@ import webbrowser
 
 from ssb import config
 from ssb.server import lan
+from ssb.server import http as http_transport
 from ssb.server.http import Handler, Server
 from ssb.server.state import SERVERS
 from ssb.server.lifecycle import ACTIVITY
+
+_shutdown_started = threading.Event()
+_shutdown_done = threading.Event()
+_shutdown_lock = threading.Lock()
 
 # Route and asset registration happens on import.
 from ssb.audio import routes as audio_routes          # noqa: F401
@@ -45,6 +50,50 @@ def _open_browser(url):
                 pass
         webbrowser.open(url)
     threading.Thread(target=launch, daemon=True).start()
+
+
+def _release_and_close():
+    """Release devices, stop both listeners, then let the process exit.
+
+    HTTP requests run in daemon threads.  Once we have stopped the audio
+    devices there is nothing left for them to do, but they can still be inside
+    ``sys.stderr.write`` when the interpreter finalizes, which aborts CPython
+    with ``_enter_buffered_busy``.  Stop request logging first, shut the
+    sockets down, and exit explicitly after cleanup.
+    """
+    if _shutdown_started.is_set():
+        return
+    with _shutdown_lock:
+        if _shutdown_started.is_set():
+            return
+        _shutdown_started.set()
+    try:
+        http_transport.set_logging(False)
+        try:
+            VOICE.stop()
+        except Exception:
+            pass
+        try:
+            AUDIO.stop()
+        except Exception:
+            pass
+        try:
+            if RECORDER.status()['active']:
+                RECORDER.stop()
+        except Exception:
+            pass
+        for srv in SERVERS:
+            try:
+                srv.shutdown()
+            except Exception:
+                pass
+        for srv in SERVERS:
+            try:
+                srv.server_close()
+            except Exception:
+                pass
+    finally:
+        _shutdown_done.set()
 
 
 def _start_network_listener():
@@ -97,16 +146,7 @@ def main():
             time.sleep(2.0)
             if ACTIVITY.should_shutdown():
                 print('Browser window inactive; releasing devices and shutting down.', flush=True)
-                try:
-                    VOICE.stop()
-                except Exception:
-                    pass
-                try:
-                    AUDIO.stop()
-                except Exception:
-                    pass
-                for srv in SERVERS:
-                    srv.shutdown()
+                _release_and_close()
                 return
 
     threading.Thread(target=activity_watchdog, daemon=True).start()
@@ -115,10 +155,11 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        if RECORDER.status()['active']:
-            RECORDER.stop()
-        if AUDIO.running:
-            AUDIO.stop()
-        VOICE.stop()
-        for srv in SERVERS:
-            srv.server_close()
+        _release_and_close()
+        _shutdown_done.wait(10)
+        try:
+            sys.stdout.flush()
+            sys.stderr.flush()
+        except Exception:
+            pass
+        os._exit(0)
