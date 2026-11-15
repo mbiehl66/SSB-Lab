@@ -88,7 +88,7 @@ main{max-width:1130px;margin:0 auto;padding:28px 22px 70px}h1{font-size:30px;let
 .band-bar:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 input.band-bar-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0;padding:0;border:0}
 .spectrum-wrap{border:1px solid #3e6376;border-radius:10px;background:#101d29;padding:12px;margin:14px 0 8px}
-#spectrum{display:block;width:100%;height:auto;max-height:238px;border-radius:7px;background:#101a27}
+#spectrum{display:block;width:100%;height:auto;max-height:238px;border-radius:7px;background:#101a27;touch-action:none}
 .waterfall-cap{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;color:var(--muted);margin:10px 2px 4px}
 .waterfall-cap>#waterfall-title,.waterfall-cap>#waterfall-span{white-space:nowrap}
 .wf-source{display:flex;gap:4px}
@@ -422,8 +422,8 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><div class="band-bar" id="band_high_bar" role="slider" tabindex="0" aria-label="Upper cutoff" aria-controls="band_high"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_high" min="100" max="3800" step="1" value="3000" aria-hidden="true" tabindex="-1" oninput="changeBand(this)"></div></div>
 <select id="band_order" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="4" selected>Standard</option><option value="8">Sharp</option></select>
 <div class="spectrum-wrap"><div class="rowjust"><strong>Receiver input vs actual audible output</strong><small id="spectrum-kind">Waiting for audio</small><button type="button" id="remote-listen" class="mini" hidden onclick="remoteListenToggle()" title="Play the audio processed on the host machine here">Hear audio</button></div>
-<canvas id="spectrum" width="760" height="235" role="img" aria-label="Audio frequency spectrum with bandpass edges and automatic or manual notch markers"></canvas>
-<div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Sent to speakers (after final filter)</span><span class="legend-band">Shared input/output band</span><span class="legend-notch">Notch</span></div>
+<canvas id="spectrum" width="760" height="235" role="img" aria-label="Audio frequency spectrum with bandpass edges and automatic or manual notch markers. Drag the highlighted passband to shift it."></canvas>
+<div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Sent to speakers (after final filter)</span><span class="legend-band">Shared input/output band · drag to shift</span><span class="legend-notch">Notch</span></div>
 <div class="scope-bar">
 <div class="wf-switch" role="group" aria-label="Waterfall source">
 <button type="button" id="wf-band" onclick="setWaterfallView('scope')">Band scope</button>
@@ -1018,15 +1018,25 @@ function drawSpectrum(){
  else paintWaterfall(raw,3000,10);
 }
 function bandCentreChanged(v){
+ setBandCentrePosition(Number(v));
+}
+function setBandCentrePosition(center){
  const lo=$('band_low'),hi=$('band_high');
- const w=Math.max(50,Number(hi.value)-Number(lo.value));
- let c=Number(v);
- c=Math.max(80+w/2,Math.min(3800-w/2,c));
- let a=c-w/2,b=c+w/2;
- lo.value=Math.round(a);hi.value=Math.round(b);
- remoteCommand({type:'band',low:lo.value,high:hi.value});
- updateControl(lo);updateControl(hi);syncBandCentre();drawSpectrum();
- if(appMode==='digital'&&$('digital-mode').value==='cw'&&w<=1000)$('digital-tone').value=Math.round((a+b)/2);
+ const width=Math.max(50,Math.round(Number(hi.value)-Number(lo.value)));
+ center=Math.max(80+width/2,Math.min(3800-width/2,Number(center)));
+ let a=Math.round(center-width/2),b=a+width;
+ if(b>3800){b=3800;a=b-width;}
+ if(a<80){a=80;b=a+width;}
+ if(a===Number(lo.value)&&b===Number(hi.value))return;
+ lo.value=a;hi.value=b;
+ $('band_low_out').textContent=formats.band_low(a);
+ $('band_high_out').textContent=formats.band_high(b);
+ syncBandCentre();
+ remoteCommand({type:'band',low:a,high:b});
+ if(typeof sendLiveSettings==='function')sendLiveSettings();
+ document.querySelectorAll('.band-presets button').forEach(btn=>btn.classList.remove('primary'));
+ drawSpectrum();
+ if(appMode==='digital'&&$('digital-mode').value==='cw'&&width<=1000)$('digital-tone').value=Math.round((a+b)/2);
 }
 function syncBandCentre(){
  const el=$('band_shift');if(!el)return;
@@ -1076,7 +1086,79 @@ function bandBarWire(barId){
   e.preventDefault();apply(Math.max(Number(inp.min),Math.min(Number(inp.max),v)));
  });
 }
-function bandBarsInit(){for(const id of ['band_shift_bar','band_low_bar','band_high_bar'])bandBarWire(id);bandBarSync();}
+function bandBarsInit(){for(const id of ['band_shift_bar','band_low_bar','band_high_bar'])bandBarWire(id);bandBarSync();spectrumBandInit();}
+let spectrumDrag=null,spectrumFrame=0,spectrumTarget=0;
+function spectrumFrequencyAt(e){
+ const cv=$('spectrum');if(!cv)return 0;
+ const r=cv.getBoundingClientRect();
+ const px=(e.clientX-r.left)*(cv.width/Math.max(1,r.width));
+ const left=58,right=cv.width-15;
+ return Math.max(0,Math.min(4000,(px-left)/Math.max(1,right-left)*4000));
+}
+function spectrumBandContains(freq){
+ const lo=Number($('band_low').value),hi=Number($('band_high').value);
+ return freq>=lo-8&&freq<=hi+8;
+}
+function queueBandCentre(center){
+ spectrumTarget=center;
+ if(spectrumFrame)return;
+ spectrumFrame=requestAnimationFrame(()=>{spectrumFrame=0;setBandCentrePosition(spectrumTarget);});
+}
+function flushBandCentre(center){
+ if(spectrumFrame){cancelAnimationFrame(spectrumFrame);spectrumFrame=0;}
+ setBandCentrePosition(center);
+}
+function spectrumPointerDown(e){
+ if(e.button!==0&&e.pointerType==='mouse')return;
+ const freq=spectrumFrequencyAt(e);
+ if(!spectrumBandContains(freq))return;
+ e.preventDefault();
+ const lo=Number($('band_low').value),hi=Number($('band_high').value);
+ spectrumDrag={id:e.pointerId,startFreq:freq,startCentre:(lo+hi)/2};
+ spectrumTarget=(lo+hi)/2;
+ bandDragging=true;
+ const cv=$('spectrum');cv.style.cursor='grabbing';
+ try{cv.setPointerCapture(e.pointerId);}catch(err){}
+}
+function spectrumPointerMove(e){
+ const cv=$('spectrum');
+ if(!spectrumDrag){
+  cv.style.cursor=spectrumBandContains(spectrumFrequencyAt(e))?'grab':'default';
+  return;
+ }
+ if(e.pointerId!==spectrumDrag.id)return;
+ e.preventDefault();
+ queueBandCentre(spectrumDrag.startCentre+(spectrumFrequencyAt(e)-spectrumDrag.startFreq));
+}
+function spectrumPointerEnd(e){
+ if(!spectrumDrag||e.pointerId!==spectrumDrag.id)return;
+ flushBandCentre(spectrumDrag.startCentre+(spectrumFrequencyAt(e)-spectrumDrag.startFreq));
+ spectrumDrag=null;bandDragging=false;
+ const cv=$('spectrum');cv.style.cursor=spectrumBandContains(spectrumFrequencyAt(e))?'grab':'default';
+ try{cv.releasePointerCapture(e.pointerId);}catch(err){}
+}
+function spectrumPointerCancel(e){
+ if(!spectrumDrag||e.pointerId!==spectrumDrag.id)return;
+ // A cancelled pointer has no meaningful clientX; keep the last valid drag
+ // position instead of snapping the band to zero.
+ flushBandCentre(spectrumTarget);
+ spectrumDrag=null;bandDragging=false;
+ $('spectrum').style.cursor='grab';
+}
+function spectrumBandInit(){
+ const cv=$('spectrum');if(!cv||cv.dataset.bandDrag)return;
+ cv.dataset.bandDrag='1';
+ cv.addEventListener('pointerdown',spectrumPointerDown);
+ cv.addEventListener('pointermove',spectrumPointerMove);
+ cv.addEventListener('pointerup',spectrumPointerEnd);
+ cv.addEventListener('pointercancel',spectrumPointerCancel);
+ cv.addEventListener('pointerleave',()=>{if(!spectrumDrag)cv.style.cursor='default';});
+ cv.addEventListener('lostpointercapture',()=>{
+  if(!spectrumDrag)return;
+  flushBandCentre(spectrumTarget);
+  spectrumDrag=null;bandDragging=false;cv.style.cursor='grab';
+ });
+}
 function changeBand(el){
  const lo=$('band_low'),hi=$('band_high');
  const minW=document.body.classList.contains('digital-mode')?50:400;

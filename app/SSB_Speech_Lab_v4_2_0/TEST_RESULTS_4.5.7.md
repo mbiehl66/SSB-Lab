@@ -11,3 +11,13 @@ interpreter finalized.
   `stdout`/`stderr`, and exits with status 0.
 - Verified on a test listener with `SSB_LAB_INACTIVE_TIMEOUT=3`: two active
   heartbeats, no further heartbeat, process exits 0, no traceback.
+
+## Passband drag (same version)
+
+- Dragging the highlighted passband in the spectrum shifts the lower and upper
+  cutoffs together, preserving the selected width. The drag uses pointer
+  capture, works with mouse and touch, clamps to 80–3800 Hz, and forwards the
+  new band to the remote page when applicable.
+- Verified in a headless browser with a real pointer drag: 125–3125 Hz
+  (centre 1630 Hz) moved to 656–3656 Hz (centre 2160 Hz), width unchanged at
+  3000 Hz, no console errors.
