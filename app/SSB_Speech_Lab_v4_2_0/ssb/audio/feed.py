@@ -53,13 +53,21 @@ class AudioFeed:
             except Exception:
                 pass
 
-    def start(self, device=None):
+    def start(self, device=None, name=None):
         import sounddevice as sd
         devices = self.devices()
         ids = [d['id'] for d in devices]
         if not ids:
             raise RuntimeError('No audio input devices are available on this computer')
         device = None if device in (None, '') else int(device)
+        # Device IDs change when USB devices are reconnected. Resolve a
+        # remembered name first, then fall back to the old ID only if its name
+        # still matches the radio.
+        by_name = next((d['id'] for d in devices if name and d['name'] == name), None)
+        if by_name in ids:
+            device = by_name
+        elif name:
+            device = None
         if device not in ids:
             radio = next((d['id'] for d in devices if 'USB Audio CODEC' in d['name']), None)
             if radio in ids:

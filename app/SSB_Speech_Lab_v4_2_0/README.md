@@ -1,4 +1,4 @@
-# SSB Speech Lab 4.4.0 — distribution
+# SSB Speech Lab 4.5.0 — distribution
 
 **Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
 
@@ -89,6 +89,16 @@ The enhancement row is **Off / Conventional / DPDFNet-8**. Off leaves the
 receiver filters only, for A/B listening; Conventional runs the measured
 mask→spectral→Wiener chain; DPDFNet-8 runs the live neural stream. The 1–10
 suppression ladder applies to Conventional; DPDFNet uses the neural mix.
+
+## Voice PTT and VOX (v4.5.0)
+
+A compact **Voice transmit** box sits under Inputs. PTT is press-and-hold and
+streams the selected computer microphone through the radio's USB audio output
+while keying PTT through CI-V/flrig. The microphone selection is remembered in
+`settings.json`; the radio output is selected automatically. VOX arms the same
+stream and keys on the input envelope, with a sensitivity control from −60 to
+−10 dBFS and a 450 ms syllable hold. The service releases PTT on VOX timeout,
+page unload, server shutdown, or the 120 s hard limit.
 
 ## Output boost and distortion guard (v4.4.0)
 

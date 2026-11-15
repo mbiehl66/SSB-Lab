@@ -22,6 +22,7 @@ from ssb.server.state import SERVERS
 from ssb.audio import routes as audio_routes          # noqa: F401
 from ssb.audio import sources as audio_sources        # noqa: F401
 from ssb.audio.feed import AUDIO
+from ssb.audio.voice import VOICE
 from ssb.audio.sources import RECORDER
 from ssb.digital import routes as digital_routes      # noqa: F401
 from ssb.interference import routes as interference_routes  # noqa: F401
@@ -98,5 +99,6 @@ def main():
             RECORDER.stop()
         if AUDIO.running:
             AUDIO.stop()
+        VOICE.stop()
         for srv in SERVERS:
             srv.server_close()

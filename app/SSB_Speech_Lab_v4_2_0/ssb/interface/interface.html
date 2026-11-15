@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SSB Speech Lab · v4.4.0</title>
+<title>SSB Speech Lab · v4.5.0</title>
 <style>
 :root {color-scheme:dark;--bg:#0d1119;--panel:#171e2a;--panel2:#1b2531;--line:#303d4f;--text:#e8eff6;--muted:#9daebf;--accent:#59b5d0;--warm:#f9be73}
 *{box-sizing:border-box}body{background:radial-gradient(circle at 10% 0%,#1a3040 0%,var(--bg) 45%);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;min-height:100vh}
@@ -134,6 +134,17 @@ input.band-bar-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity
 .source-compact .source-choice{padding:6px 10px;font-size:12px}.source-compact label{margin:5px 0}
 .source-compact .buttonrow{margin-top:8px}.source-compact #pane-file input{margin:5px 0}
 .source-compact .advanced{margin-top:9px}.source-compact .status{margin-top:6px}
+.voice-panel{padding:12px 16px}
+.voice-panel h2{font-size:14px;margin:0}
+#voice-status{font-size:11px;color:var(--muted);text-align:right;max-width:55%}
+#voice-status.error{color:#ff6b6b;font-weight:700}
+.voice-line{display:flex;align-items:center;gap:7px;margin-top:7px;min-height:29px}
+.voice-line button{min-width:62px;padding:6px 9px;font-size:12px;line-height:1.2;font-weight:700}
+.voice-line button.active{background:#3a0f12;border-color:#ff4d4d;color:#fff;box-shadow:0 0 10px #ff2d2d66}
+.voice-line select{flex:1;min-width:0;font-size:11px;padding:5px 7px}
+.voice-line input[type=range]{flex:1;min-width:60px}
+.voice-line output{min-width:58px;text-align:right;font-size:11px;color:var(--accent);font-variant-numeric:tabular-nums}
+.voice-ptt{touch-action:none;user-select:none}
 #neural-control{margin:0}#neural-control .control{padding:10px 0}
 .rms-meters{display:flex;flex-direction:column;gap:7px;margin:15px 0 4px}
 .rms-meters>div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;padding:8px 10px;background:#152b37;border:1px solid #375266;border-radius:9px;min-width:0}
@@ -261,7 +272,7 @@ header{margin-bottom:9px}
 .neural-more{margin:10px 0;border:1px solid #395165;border-radius:9px;padding:8px 11px}
 .neural-more>summary{cursor:pointer;font-weight:600;font-size:13px}
 @media(max-width:520px){.source-meta{max-width:100%}.input-title-row{flex-wrap:wrap}.source-current{max-width:170px}}
-/* v4.4.0 layout refinements */
+/* v4.5.0 layout refinements */
 #engine-quick-select{border-bottom:0;border-top:1px solid #293547}
 .control-inline{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .control-inline label{flex:0 0 auto;margin:0}
@@ -310,7 +321,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 .mode-switch button.active{background:#205c70;color:#fff}
 </style></head><body>
 <main>
-<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.4.0<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="tag" id="health">● Ready</div></header>
+<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.5.0<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="tag" id="health">● Ready</div></header>
 <div class="layout"><div class="stack">
 <section class="panel hero source-compact"><div class="rowjust input-title-row"><h2>Inputs</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
 <div class="source-row"><fieldset class="source-options"><legend>Select source</legend>
@@ -546,7 +557,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="fine" style="margin:0 0 10px">(C) 2026 Markus Biehl, VA3MQS</div>
 </main>
 <script src="/solar_comb.js?v=3.34"></script>
-<script src="/digital_ui.js?v=4.4.0"></script>
+<script src="/digital_ui.js?v=4.5.0"></script>
 <script>
 var usbDevicesAt=0;
 /* Network monitor/bridge state: declared before any control initialisation runs,
@@ -1508,11 +1519,11 @@ async function checkVersion(){
   const v=await api('/api/version');
   const verified=['app.py','ssb/suppression/cf/engine.py','ssb/interface/interface.html','worklets/live_worklet.js','ssb/suppression/cf/dsp.py','ssb/suppression/cf/broadband_chain.py','ssb/suppression/cf/speech_alc.py'].every(k=>v.asset_hashes?.[k]);
   el.textContent='Running backend v'+v.version+' from '+v.app_directory+' · DSP files '+(verified?'present':'INCOMPLETE');
-  if(v.version!=='4.4.0'||!verified)el.classList.add('error');
+  if(v.version!=='4.5.0'||!verified)el.classList.add('error');
   lanAudio=!!v.lan;
   if(lanAudio&&!isLocalHost())$('remote-listen').hidden=false;
   if(lanAudio){if(isLocalHost())hostBridgeStart();else remoteBridgeStart();}
- }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.4.0.';el.classList.add('error');}
+ }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.5.0.';el.classList.add('error');}
 }
 /* Network monitor: the host browser publishes its processed audio as int16 PCM;
    remote devices play that stream. Publishing needs the LAN listener, and both
@@ -1762,6 +1773,54 @@ function remoteBridgeStart(){
   else if(!remoteOn)remoteStart();
  });
 }
+let voiceState={ptt:false,vox:false,available:true,error:''},voiceSensitivityTimer=null;
+function voiceSetStatus(text,error=false){
+ const el=$('voice-status');if(!el)return;el.textContent=text;el.classList.toggle('error',!!error);
+}
+async function voicePoll(){
+ try{
+  const s=await api('/api/voice/status');voiceState=s;
+  const p=$('voice-ptt'),v=$('voice-vox');
+  if(p){p.classList.toggle('active',!!s.ptt);p.disabled=!s.available;}
+  if(v){v.classList.toggle('active',!!s.vox);v.disabled=!s.available;}
+  voiceSetStatus(s.error?('TX: '+s.error):(s.ptt?'Transmitting':(s.vox?'VOX armed':'Ready')),!!s.error);
+  const sens=$('voice-vox-sensitivity');
+  if(sens&&document.activeElement!==sens){sens.value=String(Math.round(s.vox_threshold));$('voice-vox-sensitivity-out').textContent=Math.round(s.vox_threshold)+' dBFS';}
+ }catch(e){voiceSetStatus('TX unavailable: '+e.message,true);}
+}
+async function voiceDevices(){
+ try{
+  const d=await api('/api/voice/devices'),sel=$('voice-input');if(!sel)return;
+  sel.innerHTML='';sel.add(new Option('Default input — '+(d.input_name||'system default'),''));
+  for(const dev of d.inputs)sel.add(new Option(dev.name+' · '+dev.rate+' Hz',String(dev.id)));
+  sel.value=d.input==null?'':String(d.input);
+  sel.title='Microphone → '+(d.input_name||'default')+' · radio output: '+(d.output_name||'not found');
+ }catch(e){voiceSetStatus('Input list failed: '+e.message,true);}
+}
+async function voiceInputChanged(){
+ const sel=$('voice-input');if(!sel)return;
+ try{await api('/api/voice/config','POST',{input_device:sel.value===''?null:Number(sel.value)});await voicePoll();}
+ catch(e){voiceSetStatus('Input selection failed: '+e.message,true);}
+}
+function voiceSensitivity(value){
+ const out=$('voice-vox-sensitivity-out');if(out)out.textContent=value+' dBFS';
+ clearTimeout(voiceSensitivityTimer);
+ voiceSensitivityTimer=setTimeout(()=>{api('/api/voice/config','POST',{vox_threshold:Number(value)}).catch(e=>voiceSetStatus('VOX sensitivity failed: '+e.message,true));},250);
+}
+async function voicePtt(on,event){
+ if(event){event.preventDefault();if(on&&event.pointerId!=null){try{event.currentTarget.setPointerCapture(event.pointerId);}catch(e){}}}
+ try{await api('/api/voice/ptt','POST',{on:!!on});await voicePoll();}
+ catch(e){voiceSetStatus('PTT failed: '+e.message,true);}
+}
+async function voiceVoxToggle(){
+ try{await api('/api/voice/vox','POST',{on:!voiceState.vox});await voicePoll();}
+ catch(e){voiceSetStatus('VOX failed: '+e.message,true);}
+}
+function voiceRelease(){
+ if(voiceState.ptt)api('/api/voice/ptt','POST',{on:false}).catch(()=>{});
+}
+window.addEventListener('blur',voiceRelease);
+window.addEventListener('beforeunload',()=>{try{navigator.sendBeacon('/api/voice/stop',new Blob(['{}'],{type:'application/json'}));}catch(e){}});
 /** A compact two-column receiver desk; reparenting preserves every existing control and handler. */
 let openStage=null;
 function toggleControlPanel(name){
@@ -1862,6 +1921,10 @@ function setupWorkspace(){
  const old=document.querySelector('main > .layout');
  const cols=old.querySelectorAll(':scope > .stack');
  const source=cols[0].querySelector('.source-compact'), liveSection=$('live-section');
+ const voice=document.createElement('section');voice.className='panel voice-panel';voice.id='voice-panel';
+ voice.innerHTML=`<div class="rowjust"><h2>Voice transmit</h2><small id="voice-status">Ready</small></div>
+ <div class="voice-line"><button type="button" id="voice-ptt" class="voice-ptt" onpointerdown="voicePtt(true,event)" onpointerup="voicePtt(false,event)" onpointercancel="voicePtt(false,event)" title="Push to talk through the radio">PTT</button><select id="voice-input" onchange="voiceInputChanged()" title="Microphone input"></select></div>
+ <div class="voice-line"><button type="button" id="voice-vox" onclick="voiceVoxToggle()" title="Voice-operated transmit">VOX</button><input id="voice-vox-sensitivity" type="range" min="-60" max="-10" step="1" value="-38" oninput="voiceSensitivity(this.value)" aria-label="VOX sensitivity"><output id="voice-vox-sensitivity-out">−38 dBFS</output></div>`;
  const receiver=$('front-end-control'), filterArea=receiver.querySelector('.control-area');
  const bandpass=$('bandpass-group'),conventional=$('conventional-control');
  const neural=$('neural-control'),finalOutput=$('final-output-control');
@@ -1892,7 +1955,7 @@ function setupWorkspace(){
   <button type="button" class="switch" id="quick-notch" aria-pressed="true" onclick="quickToggle('enable_notch')"><span>Interference suppression</span><span class="switch-state">On</span></button>
   <button type="button" class="switch" id="quick-solar" aria-pressed="true" onclick="quickToggle('solar_comb')"><span>Solar comb tracking</span><span class="switch-state">On</span></button>
  </div><div class="selected" id="suppression-summary">All off</div>`;
- left.append(source,switches,liveSection);
+ left.append(source,voice,switches,liveSection);
  bandSpectrum.insertBefore(bandPanel,bandSpectrum.querySelector('.scope-bar'));
  right.append(display);
  top.append(left,right);
@@ -1932,7 +1995,7 @@ function setupWorkspace(){
  drawSpectrum();
 }
 setupWorkspace();
-setInterval(poll,800);poll();checkNeural();checkVersion();drawSpectrum();usbDevices();
+setInterval(poll,800);poll();checkNeural();checkVersion();drawSpectrum();usbDevices();voiceDevices();voicePoll();setInterval(voicePoll,500);
 
 // Live Preview uses browser AudioWorklet DSP: settings are changed in-place.
 // State-preserving neural backend streams run alongside conventional live DSP.
@@ -2170,9 +2233,9 @@ async function livePrepareAudio(){
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
  if(live.ctx.sampleRate!==48000)throw Error('Neural preview requires a browser AudioContext at 48 kHz');
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
- await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.4.0-v3');
- await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.4.0-v3');
- await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.4.0');
+ await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.0-v3');
+ await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.5.0-v3');
+ await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.0');
  // A page loaded without a gesture starts the context suspended. Keep the
  // stream running and resume playback on the first interaction.
  if(!live.gestureArmed){
@@ -2241,7 +2304,7 @@ async function neuralStart(){
  if(engine==='conventional')return;
  live.neuralDiagnostics=[];
  $('neural-perf').textContent='Initializing '+engine+' (first use may download a model)…';
- if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.4.0-v4');live.neuralModuleLoaded=true;}
+ if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.5.0-v4');live.neuralModuleLoaded=true;}
  const packetMs=Number($('neural-block').value);
  const session=await api('/api/neural/open','POST',{engine,packet_ms:packetMs,model_variant:'pretrained'});
  const node=new AudioWorkletNode(live.ctx,'ssb-neural-monitor',{
@@ -2362,8 +2425,14 @@ async function neuralPump(ss,node){
  }finally{ss.active=false;}
 }
 let usbManualDevice = false;
-function usbManualChoice(){usbManualDevice=!!$('usb-monitor-device').value;const el=$('usb-monitor-device');$('usb-auto-label').textContent=(usbManualDevice?'Manual input: ':'Auto input: ')+(el.selectedOptions[0]?.text||'system default');if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(el.selectedOptions[0]?.text));}
-async function usbAutomaticChoice(){usbManualDevice=false;$('usb-monitor-device').value='';await usbDevices();}
+function usbManualChoice(){
+ usbManualDevice=!!$('usb-monitor-device').value;
+ const el=$('usb-monitor-device'),name=el.selectedOptions[0]?.text||'';
+ if(usbManualDevice){localStorage.setItem('ssbLastInputDevice',el.value);if(name)localStorage.setItem('ssbLastInputDeviceName',name);}
+ $('usb-auto-label').textContent=(usbManualDevice?'Manual input: ':'Auto input: ')+(name||'system default');
+ if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(name));
+}
+async function usbAutomaticChoice(){usbManualDevice=false;$('usb-monitor-device').value='';localStorage.removeItem('ssbLastInputDevice');localStorage.removeItem('ssbLastInputDeviceName');await usbDevices();}
 function preferredRadio(items){return items.find(d=>/\bUSB Audio CODEC\b/i.test(d.name)) || items.find(d=>/IC[- ]?7300/i.test(d.name)) || items.find(d=>/USB PnP/i.test(d.name));}
 // Input devices come from the Python side; capture never touches the browser.
 async function usbDevices(force=false){
@@ -2376,11 +2445,12 @@ async function usbDevices(force=false){
   el.innerHTML='';el.add(new Option('Auto-detect USB audio / system default',''));
   for(const d of items)el.add(new Option(d.name,String(d.id)));
   const radio=preferredRadio(items);
-  const saved=localStorage.getItem('ssbLastInputDevice');
+  const savedName=localStorage.getItem('ssbLastInputDeviceName');
+  const savedItem=savedName?items.find(d=>d.name===savedName):null;
   const has=id=>items.some(d=>String(d.id)===String(id));
   if(usbManualDevice && has(previous))el.value=previous;
   else {if(usbManualDevice && !has(previous))usbManualDevice=false;
-   el.value=(saved&&has(saved))?String(saved):String(radio?radio.id:'');
+   el.value=savedItem?String(savedItem.id):String(radio?radio.id:'');
   }
   $('usb-auto-label').textContent=(usbManualDevice?'Manual input: ':'Auto input: ')+(el.selectedOptions[0]?.text||'system default');if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(el.selectedOptions[0]?.text));
   usbDevicesAt=Date.now();
@@ -2390,6 +2460,8 @@ async function applyUsbDevice(){
  usbManualDevice=true;
  const id=$('usb-monitor-device').value;
  if(id)localStorage.setItem('ssbLastInputDevice',id);
+ const name=$('usb-monitor-device').selectedOptions[0]?.text||'';
+ if(name)localStorage.setItem('ssbLastInputDeviceName',name);
  if(live.playing){liveStop();await usbStart();}
  else usbManualChoice();
 }
@@ -2399,17 +2471,19 @@ async function usbStart(){
  const btn=$('usb-monitor-start');if(btn)btn.disabled=true;
  let cap=null;
  try{
-  let requested=$('usb-monitor-device').value||localStorage.getItem('ssbLastInputDevice')||'';
+  const selectedName=$('usb-monitor-device').selectedOptions[0]?.text||'';
+  let requested=usbManualDevice?$('usb-monitor-device').value:'';
+  let requestedName=usbManualDevice?selectedName:(localStorage.getItem('ssbLastInputDeviceName')||'');
   $('usb-monitor-status').textContent='Starting audio input…';
   try{
-   cap=await api('/api/audio/start','POST',{device:requested===''?null:Number(requested)});
+   cap=await api('/api/audio/start','POST',{device:requested===''?null:Number(requested),name:requestedName||null});
   }catch(err){
    // A remembered device outlives the hardware: never let that stop capture.
-   if(requested==='')throw err;
-   localStorage.removeItem('ssbLastInputDevice');
-   usbManualDevice=false;requested='';
+   if(requested===''&&!requestedName)throw err;
+   localStorage.removeItem('ssbLastInputDevice');localStorage.removeItem('ssbLastInputDeviceName');
+   usbManualDevice=false;requested='';requestedName='';
    $('usb-monitor-status').textContent='Remembered input unavailable ('+err.message+'); using the system default…';
-   cap=await api('/api/audio/start','POST',{device:null});
+   cap=await api('/api/audio/start','POST',{device:null,name:null});
   }
   await usbDevices(true).catch(()=>{});
   await livePrepareAudio();await resumeLiveContext();
@@ -2452,6 +2526,7 @@ async function usbStart(){
   if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,$('solar_comb').checked);
   live.preserveSolarRestart=false;live.restartIfMode=null;
   if(cap.device!=null)localStorage.setItem('ssbLastInputDevice',String(cap.device));
+  if(cap.name)localStorage.setItem('ssbLastInputDeviceName',String(cap.name));
   const label=cap.name||$('usb-monitor-device').selectedOptions[0]?.text||'Default input';currentLiveLabel=inputDeviceLabel(label);sourceLabel(currentLiveLabel);
   $('usb-monitor-status').textContent='Monitoring '+label+' · AF/IF detection active. Use wired headphones.';
   if(appMode==='digital')digitalFeedStart();
