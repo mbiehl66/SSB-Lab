@@ -1,4 +1,4 @@
-# SSB Speech Lab 4.5.1 — distribution
+# SSB Speech Lab 4.5.2 — distribution
 
 **Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
 
@@ -89,6 +89,17 @@ The enhancement row is **Off / Conventional / DPDFNet-8**. Off leaves the
 receiver filters only, for A/B listening; Conventional runs the measured
 mask→spectral→Wiener chain; DPDFNet-8 runs the live neural stream. The 1–10
 suppression ladder applies to Conventional; DPDFNet uses the neural mix.
+
+## Noise-only gate (v4.5.2)
+
+The output stage now recognizes a large processed/reference gap (more than
+12 dB) as stationary-noise suppression and closes a −30 dB noise-only gate
+after 450 ms, even if the energy detector mistakes blower modulation for
+speech. The gate reopens in about 12 ms at speech onset. The input/speaker
+level matcher is also held at unity while that suppression is active, so it
+cannot amplify the suppressed noise back to the input level. On the furnace
+recording this reduced the output by about 70 dB in the worklet test, while a
+speech-plus-noise test stayed at 2–3.5 dB suppression and did not gate.
 
 ## Voice PTT and VOX (v4.5.0)
 

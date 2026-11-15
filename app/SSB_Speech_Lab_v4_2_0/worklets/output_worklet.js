@@ -10,7 +10,7 @@ class SpeechAwareRMS {
     this.aModBase=1-Math.exp(-1/(fs*.75));
     this.gain=1;this.hang=0;this.quiet=0;this.seen=0;this.active=false;this.limited=false;
     this.highEvidenceSamples=0;this.trustedSpeech=false;this.pauseGain=1;
-    this.pauseAttenuationDb=0;this.snrProxy=0;
+    this.pauseAttenuationDb=0;this.snrProxy=0;this.suppressionDb=0;
     this.pauseOpen=1-Math.exp(-1/(fs*.012)); // reopen promptly at speech onset
     this.pauseClose=1-Math.exp(-1/(fs*.20));
     this.levels=[1e-7,1e-7,1e-7];
@@ -76,6 +76,10 @@ class SpeechAwareRMS {
       this.refPower+=(((hasPost12?post12:ref)**2)-this.refPower)*this.aSlow;
       this.procPower+=((proc*proc)-this.procPower)*this.aSlow;
     }
+    // A large processed/reference gap is the signature of a model that has
+    // removed stationary noise. Use it to close the noise-only gate even when
+    // the energy detector mistakes blower modulation for speech.
+    this.suppressionDb=10*Math.log10(Math.max(this.refPower,1e-12)/Math.max(this.procPower,1e-12));
     let target=1;
     if(enabled){
       target=Math.sqrt(Math.max(this.refPower,1e-12)/Math.max(this.procPower,1e-12));
@@ -112,8 +116,13 @@ class SpeechAwareRMS {
     // Moderate noise-only *pause* reduction after high-confidence speech,
     // using an attack/hold/release so uncertain or weak syllables remain audible.
     // A scalar output gain cannot remove noise under simultaneous speech.
-    const safePause=enabled && this.trustedSpeech && !this.active && this.quiet>this.fs*.45;
-    const pauseTarget=safePause?Math.pow(10,-10/20):1;
+    // A noise-only input never sets trustedSpeech, so the old pause gate did
+    // nothing for furnace/fan noise. After two seconds without speech evidence,
+    // close the gate much harder; speech onset reopens it in ~12 ms.
+    const suppressedNoise=!this.trustedSpeech && this.suppressionDb>12;
+    const noiseOnly=suppressedNoise && (this.quiet>this.fs*.45 || this.active);
+    const safePause=enabled && ((!this.active && this.quiet>this.fs*.45 && (this.trustedSpeech || this.quiet>this.fs*2.0)) || suppressedNoise);
+    const pauseTarget=safePause?Math.pow(10,(noiseOnly?-30:-10)/20):1;
     const aPause=pauseTarget<this.pauseGain?this.pauseClose:this.pauseOpen;
     this.pauseGain+=(pauseTarget-this.pauseGain)*aPause;
     this.pauseAttenuationDb=Math.round(200*Math.log10(Math.max(this.pauseGain,1e-8)))/10;
@@ -330,7 +339,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    this.port.postMessage({type:'meter',rms_speaker_db:this.alc.db(2),
     rms_gain_db:this.mode==='classic'?20*Math.log10(Math.max(1e-8,this.classicGain)):this.alc.gainDb(),
     rms_mode:this.mode,speech_active:this.alc.active,vad_enabled:this.vadEnabled,vad_gain_inhibit:this.mode==='speech'&&this.vadInhibitGain,vad_quiet_ms:Math.round(1000*this.vadQuietSamples/this.fs),vad_fraction:this.vadEnabled?this.vadScore:null,vad_age_ms:this.vadAge*1000/this.fs,matching_target_db:this.alc.targetDb,
-    modulation_db:Math.round(this.alc.modulationDb*10)/10,peak_guard_db:Math.round(200*Math.log10(this.peakGain))/10,pause_attenuation_db:this.mode==='speech'?this.alc.pauseAttenuationDb:0,snr_proxy_db:this.alc.snrProxy,limited_samples:this.softLimitCount,clipped_samples:0});
+    modulation_db:Math.round(this.alc.modulationDb*10)/10,peak_guard_db:Math.round(200*Math.log10(this.peakGain))/10,pause_attenuation_db:this.mode==='speech'?this.alc.pauseAttenuationDb:0,snr_proxy_db:this.alc.snrProxy,suppression_db:Math.round(this.alc.suppressionDb*10)/10,limited_samples:this.softLimitCount,clipped_samples:0});
   }
   return true;
  }

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SSB Speech Lab · v4.5.1</title>
+<title>SSB Speech Lab · v4.5.2</title>
 <style>
 :root {color-scheme:dark;--bg:#0d1119;--panel:#171e2a;--panel2:#1b2531;--line:#303d4f;--text:#e8eff6;--muted:#9daebf;--accent:#59b5d0;--warm:#f9be73}
 *{box-sizing:border-box}body{background:radial-gradient(circle at 10% 0%,#1a3040 0%,var(--bg) 45%);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;min-height:100vh}
@@ -272,7 +272,7 @@ header{margin-bottom:9px}
 .neural-more{margin:10px 0;border:1px solid #395165;border-radius:9px;padding:8px 11px}
 .neural-more>summary{cursor:pointer;font-weight:600;font-size:13px}
 @media(max-width:520px){.source-meta{max-width:100%}.input-title-row{flex-wrap:wrap}.source-current{max-width:170px}}
-/* v4.5.1 layout refinements */
+/* v4.5.2 layout refinements */
 #engine-quick-select{border-bottom:0;border-top:1px solid #293547}
 .control-inline{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .control-inline label{flex:0 0 auto;margin:0}
@@ -321,7 +321,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 .mode-switch button.active{background:#205c70;color:#fff}
 </style></head><body>
 <main>
-<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.5.1<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="tag" id="health">● Ready</div></header>
+<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.5.2<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="tag" id="health">● Ready</div></header>
 <div class="layout"><div class="stack">
 <section class="panel hero source-compact"><div class="rowjust input-title-row"><h2>Inputs</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
 <div class="source-row"><fieldset class="source-options"><legend>Select source</legend>
@@ -557,7 +557,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="fine" style="margin:0 0 10px">(C) 2026 Markus Biehl, VA3MQS</div>
 </main>
 <script src="/solar_comb.js?v=3.34"></script>
-<script src="/digital_ui.js?v=4.5.1"></script>
+<script src="/digital_ui.js?v=4.5.2"></script>
 <script>
 var usbDevicesAt=0;
 /* Network monitor/bridge state: declared before any control initialisation runs,
@@ -1371,7 +1371,11 @@ function showLiveMeters(m,neural=false){
  const inputDb=neural?m.rms_demod_db:(live.frontMeter?.rms_demod_db??m.rms_demod_db);
  const speakerDb=Number.isFinite(live.passbandSpeakerDb)?live.passbandSpeakerDb:live.outputMeter?.rms_speaker_db;
  if(live.matchGain&&Number.isFinite(inputDb)&&Number.isFinite(speakerDb)){
-  const target=Math.max(0.5,Math.min(8,Math.pow(10,(inputDb-speakerDb)/20)));
+  // Never boost the output to match the input during a noise-only interval;
+  // that would undo the suppressor and the new pause gate.
+  const speech=!!live.outputMeter?.speech_active;
+  const suppressed=Number(live.outputMeter?.suppression_db)>12;
+  const target=speech&&!suppressed?Math.max(0.5,Math.min(8,Math.pow(10,(inputDb-speakerDb)/20))):1;
   live.matchGain.gain.value+=(target-live.matchGain.gain.value)*0.05;
  }
  $('rms-demod').textContent=display(inputDb);
@@ -1519,11 +1523,11 @@ async function checkVersion(){
   const v=await api('/api/version');
   const verified=['app.py','ssb/suppression/cf/engine.py','ssb/interface/interface.html','worklets/live_worklet.js','ssb/suppression/cf/dsp.py','ssb/suppression/cf/broadband_chain.py','ssb/suppression/cf/speech_alc.py'].every(k=>v.asset_hashes?.[k]);
   el.textContent='Running backend v'+v.version+' from '+v.app_directory+' · DSP files '+(verified?'present':'INCOMPLETE');
-  if(v.version!=='4.5.1'||!verified)el.classList.add('error');
+  if(v.version!=='4.5.2'||!verified)el.classList.add('error');
   lanAudio=!!v.lan;
   if(lanAudio&&!isLocalHost())$('remote-listen').hidden=false;
   if(lanAudio){if(isLocalHost())hostBridgeStart();else remoteBridgeStart();}
- }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.5.1.';el.classList.add('error');}
+ }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.5.2.';el.classList.add('error');}
 }
 /* Network monitor: the host browser publishes its processed audio as int16 PCM;
    remote devices play that stream. Publishing needs the LAN listener, and both
@@ -2262,9 +2266,9 @@ async function livePrepareAudio(){
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
  if(live.ctx.sampleRate!==48000)throw Error('Neural preview requires a browser AudioContext at 48 kHz');
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
- await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.1-v3');
- await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.5.1-v3');
- await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.1');
+ await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.2-v3');
+ await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.5.2-v3');
+ await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.2');
  // A page loaded without a gesture starts the context suspended. Keep the
  // stream running and resume playback on the first interaction.
  if(!live.gestureArmed){
@@ -2333,7 +2337,7 @@ async function neuralStart(){
  if(engine==='conventional')return;
  live.neuralDiagnostics=[];
  $('neural-perf').textContent='Initializing '+engine+' (first use may download a model)…';
- if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.5.1-v4');live.neuralModuleLoaded=true;}
+ if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.5.2-v4');live.neuralModuleLoaded=true;}
  const packetMs=Number($('neural-block').value);
  const session=await api('/api/neural/open','POST',{engine,packet_ms:packetMs,model_variant:'pretrained'});
  const node=new AudioWorkletNode(live.ctx,'ssb-neural-monitor',{
