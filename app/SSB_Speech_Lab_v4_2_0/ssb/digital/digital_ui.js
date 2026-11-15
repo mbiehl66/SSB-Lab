@@ -39,6 +39,7 @@ async function setAppMode(mode){
  $('digital-panel').hidden=!digital;
  $('band-presets-ssb').classList.toggle('hidden',digital);
  $('band-presets-digital').classList.toggle('hidden',!digital);
+ if(typeof syncBandButtons==='function')syncBandButtons();
  if(digital){
   savedNotch=$('enable_notch').checked;savedSolar=$('solar_comb').checked;
   if($('enable_notch').checked){$('enable_notch').checked=false;toggleStage($('enable_notch'));}
@@ -60,7 +61,7 @@ function setBandEdges(a,b){
  a=Math.max(80,Math.min(3600,Math.round(a)));b=Math.max(a+10,Math.min(3800,Math.round(b)));
  if(typeof remoteCommand==='function')remoteCommand({type:'band',low:a,high:b});
  $('band_low').value=a;$('band_high').value=b;
- updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();drawSpectrum();
+ updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();if(typeof syncBandButtons==='function')syncBandButtons();drawSpectrum();
 }
 function setDigitalBand(w){
  const tone=Number($('digital-tone')?.value)||700;
@@ -68,7 +69,7 @@ function setDigitalBand(w){
  const c=Number.isFinite(cur)&&cur>0?cur:tone;
  const [a,b]=bandAround(c,w);
  $('band_low').value=a;$('band_high').value=b;
- updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();drawSpectrum();
+ updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();if(typeof syncBandButtons==='function')syncBandButtons();drawSpectrum();
 }
 async function digitalLoad(){
  const s=await api('/api/digital/status');

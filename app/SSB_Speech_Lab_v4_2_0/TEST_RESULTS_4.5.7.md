@@ -22,10 +22,20 @@ interpreter finalized.
   (centre 1630 Hz) moved to 656–3656 Hz (centre 2160 Hz), width unchanged at
   3000 Hz, no console errors.
 
-## Inactivity no longer exits the app (same version)
+## Inactivity lease is five minutes (same version)
 
-- The server-side inactivity watchdog from 4.5.5 is removed. An unfocused
-  browser still releases the microphone through the heartbeat/voice-stop path,
-  but the application keeps serving until Quit, a signal, or process exit.
-- Verified: active heartbeat, then `{"active":false}`; after 8 s the listener
-  and `/api/version` still answered. `/api/quit` then exited 0.
+- The browser-activity watchdog is back with a 300 s default instead of 20 s.
+  `SSB_LAB_INACTIVE_TIMEOUT` overrides it (minimum 5 s).
+- An unfocused browser still releases the microphone immediately, but the app
+  keeps serving for five minutes before releasing devices and exiting 0.
+- Verified with a 5 s override: active heartbeat, then `{"active":false}`;
+  the process exited 0 after the lease expired.
+
+## Selected bandpass preset stays highlighted (same version)
+
+- Preset buttons now carry their bandwidth and are marked from the current
+  low/high cutoffs, not only from the click that set them.
+- Dragging the passband or changing a cutoff recomputes the highlight; the
+  matching preset stays `primary` and `aria-pressed="true"`.
+- Verified in a headless browser: 3.0 kHz stayed highlighted after a drag;
+  clicking 2.4 kHz moved the highlight to 2.4 kHz with no console errors.
