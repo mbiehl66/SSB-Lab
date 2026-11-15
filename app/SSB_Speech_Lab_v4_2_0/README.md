@@ -1,4 +1,4 @@
-# SSB Speech Lab 4.5.0 — distribution
+# SSB Speech Lab 4.5.1 — distribution
 
 **Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
 
@@ -102,7 +102,7 @@ page unload, server shutdown, or the 120 s hard limit.
 
 ## Output boost and distortion guard (v4.4.0)
 
-The output stage now applies a **2× (about +6 dB) default boost after the
+The output stage now applies a **1.5× (about +3.5 dB) default boost after the
 input/speaker level match and before the final safety limiter**. Placing it
 there raises the audible level without changing receiver gain, suppressor
 thresholds, AGC targets or the dry reference. A final analyser and the

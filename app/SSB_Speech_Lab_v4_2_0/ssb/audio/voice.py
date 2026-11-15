@@ -31,6 +31,7 @@ class VoicePTT:
     def __init__(self, ptt):
         self.ptt_client = ptt
         self.lock = RLock()
+        self.ptt_lock = RLock()
         self.stream = None
         self.control = None
         self.stop_event = Event()
@@ -218,12 +219,15 @@ class VoicePTT:
 
     def ptt(self, on):
         on = bool(on)
-        if on:
-            self._ensure_stream()
-            self.error = ''
-            self.manual = True
-        else:
-            self.manual = False
+        # Serialize on/off: opening the stream can take a moment, and a fast
+        # release must not be overwritten by the earlier press completing.
+        with self.ptt_lock:
+            if on:
+                self._ensure_stream()
+                self.error = ''
+                self.manual = True
+            else:
+                self.manual = False
         return self.status()
 
     def set_vox(self, on):

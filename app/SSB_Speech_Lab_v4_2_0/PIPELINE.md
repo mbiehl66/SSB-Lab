@@ -1,4 +1,4 @@
-# SSB Speech Lab v4.5.0 — modular audio pipeline
+# SSB Speech Lab v4.5.1 — modular audio pipeline
 
 ## Design goal
 

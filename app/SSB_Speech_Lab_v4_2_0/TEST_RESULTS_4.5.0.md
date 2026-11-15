@@ -1,5 +1,7 @@
 # SSB Speech Lab 4.5.0 — voice PTT/VOX tests (2026-11-15)
 
+Output boost default: 1.5×.
+
 Objective tests only. No RF transmission was keyed and no listening test was
 performed.
 

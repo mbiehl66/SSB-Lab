@@ -62,8 +62,8 @@ real static and still adds energy in 3–3.4 kHz.
 
 ## Output boost and distortion guard
 
-- Default boost is 2.0×, inserted after the input/speaker level match and
-  before the final safety limiter.
+- Default boost was 2.0× when introduced; it is now 1.5× in 4.5.0, inserted
+  after the input/speaker level match and before the final safety limiter.
 - Distortion detection uses final peak > 0.97 or limiter reduction < −0.5 dB.
 - Mock detector test reduced the boost 2.0 → 1.9 → 1.8× and set the warning
   text; no live browser audio test was run for this stage.
