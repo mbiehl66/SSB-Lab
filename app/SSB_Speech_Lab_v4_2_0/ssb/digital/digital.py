@@ -828,7 +828,7 @@ class DigitalSession:
                 self.seq = 0
                 self.status = 'running'
                 self.stop_evt.clear()
-                self._feed_q = queue.Queue(maxsize=128)
+                self._feed_q = queue.Queue(maxsize=512)
                 self._multi_blocks = []
                 self._multi_samples = 0
                 self._multi_text = {}

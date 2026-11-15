@@ -75,7 +75,10 @@ async function digitalLoad(){
  const keep=$('digital-mode').value;
  $('digital-mode').innerHTML=s.modes.map(m=>`<option value="${m.id}">${m.label} — ${m.decoder}</option>`).join('');
  if(keep&&[...$('digital-mode').options].some(o=>o.value===keep))$('digital-mode').value=keep;
- else if(!digitalModeTouched)$('digital-mode').value='cw_builtin';
+ else if(!digitalModeTouched){
+  const multi=s.modes.find(m=>m.id==='cw_multi'&&m.decoder==='cw-dit');
+  $('digital-mode').value=multi?'cw_multi':'cw_builtin';
+ }
  $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running'+(s.fldigi.mode?' ['+s.fldigi.mode+']':''):'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · WSJT-X '+(s.tools.wsjtx?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
  const btns=[];
  if(!s.tools.js8call)btns.push('<button type="button" onclick="installTool(\'js8call\')">Install JS8Call</button>');
