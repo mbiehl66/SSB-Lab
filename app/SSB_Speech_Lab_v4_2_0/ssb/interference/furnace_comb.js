@@ -5,7 +5,8 @@
  * notches those teeth in the same analysis frame.  That last point matters:
  * furnace lines wander by tens of Hz between frames, so a nearest-neighbour
  * tracker with a narrow association window loses them.  This live version
- * therefore rebuilds the notch set from every 100 ms analyser scan.  There is
+ * therefore rebuilds the notch set from every analyser scan (8 ms in the
+ * live app).  There is
  * no persistent track state: every frame is detected and notched on its own.
  */
 'use strict';
@@ -67,7 +68,7 @@ class FurnaceCombTracker {
     }
     const notches=chosen.map(p=>({
       freq:Math.round(p.freq*100)/100,
-      // FWHM plus a small allowance for motion between 100 ms scans.
+      // FWHM plus a small allowance for motion between scans.
       width:Math.max(4,Math.min(60,p.width+4)),
       depth:Math.max(.25,Math.min(1,(p.score-1)/12))
     }));

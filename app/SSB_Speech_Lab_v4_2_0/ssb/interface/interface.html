@@ -3128,7 +3128,7 @@ function applyCombNotches(){
 function syncFurnaceTimer(){
  if(!window.__ssbLiveReady)return;
  const on=!!($('furnace_comb')?.checked&&live.playing&&!$('notch_manual').checked);
- if(on&&!live.furnaceTimer)live.furnaceTimer=setInterval(runFurnaceScan,33);
+ if(on&&!live.furnaceTimer)live.furnaceTimer=setInterval(runFurnaceScan,8);
  else if(!on&&live.furnaceTimer){clearInterval(live.furnaceTimer);live.furnaceTimer=null;}
 }
 function runFurnaceScan(){
@@ -3137,7 +3137,7 @@ function runFurnaceScan(){
  const result=live.furnaceTracker.update(hd,live.ctx.sampleRate/ca.fftSize,Number($('band_low').value),processingHighHz(),Number($('notch_threshold').value));
  live.furnaceNotches=result.notches;live.furnaceStatus=result.status;
  applyCombNotches();
- if((++live.furnaceUiTick%3)===0){
+ if((++live.furnaceUiTick%12)===0){
   $('furnace-comb-status').textContent=result.status;
   $('notch-status').textContent=[$('solar_comb').checked?live.solarStatus:null,result.status].filter(Boolean).join(' · ');
   updateSuppressionSummary($('solar_comb').checked?live.solarStatus:'Solar off',result.status);

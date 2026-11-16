@@ -102,3 +102,25 @@ interpreter finalized.
   notches on the current furnace set.
 - Both furnace files run through the new path; per-frame output is typically
   16-21 lines with the shorter window. No page errors after reload.
+
+## Furnace cadence tuning and prediction test
+
+Offline coverage test: for each frame, how often the previous frame's notch
+set (FWHM + 4 Hz) covers the current detected teeth, using the prototype's
+detection on both furnace recordings resampled to 48 kHz.
+
+| FFT | hop | coverage |
+|---:|---:|---:|
+| 4096 | 100 ms | 0.728 |
+| 4096 | 33 ms | 0.806 |
+| 4096 | 16 ms | 0.841 |
+| 4096 | 8 ms | 0.890 |
+
+- Shortening the hop improves tracking monotonically. 8 ms was chosen: it is
+  the best tested practical setting and keeps the 85 ms FFT window close to the
+  Python prototype's 64 ms. The UI redraw remains about 10 Hz.
+- Short-term velocity prediction was tested with the same metric and made
+  coverage worse (0.841 -> 0.822 at 16 ms, 0.806 -> 0.779 at 33 ms), so it was
+  not added. Furnace detection remains stateless per frame.
+- Both furnace recordings run at 8 ms with no page errors; the notch set
+  updates at about 125 Hz.
