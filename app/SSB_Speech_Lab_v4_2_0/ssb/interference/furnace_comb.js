@@ -5,19 +5,15 @@
  * notches those teeth in the same analysis frame.  That last point matters:
  * furnace lines wander by tens of Hz between frames, so a nearest-neighbour
  * tracker with a narrow association window loses them.  This live version
- * therefore rebuilds the notch set from every 100 ms analyser scan, with only
- * a short hold for lines that fade for one scan.
+ * therefore rebuilds the notch set from every 100 ms analyser scan.  There is
+ * no persistent track state: every frame is detected and notched on its own.
  */
 'use strict';
 class FurnaceCombTracker {
   constructor(){
-    this.tracks=[];
-    this.scans=0;
     this.status='Furnace comb off';
   }
   reset(){
-    this.tracks=[];
-    this.scans=0;
     this.status='Furnace comb off';
   }
   baseline(db,k,hz,spanHz=90){
@@ -36,7 +32,6 @@ class FurnaceCombTracker {
     return vals[vals.length>>1];
   }
   update(db,hz,low,high,threshold=14){
-    this.scans++;
     const left=Math.max(3,Math.ceil(Math.max(120,low)/hz));
     const right=Math.min(db.length-3,Math.floor(Math.min(high,3800)/hz));
     const minDepth=4.0;                 // residual height, as in the prototype
@@ -76,12 +71,10 @@ class FurnaceCombTracker {
       width:Math.max(4,Math.min(60,p.width+4)),
       depth:Math.max(.25,Math.min(1,(p.score-1)/12))
     }));
-    // Keep the last scan for diagnostics and for one-scan fades in the UI.
-    this.tracks=chosen;
     this.status=notches.length
-      ?`Furnace comb: ${notches.length} tracked line${notches.length>1?'s':''}`
+      ?`Furnace comb: ${notches.length} line${notches.length>1?'s':''}`
       :'Furnace comb: learning';
-    return {notches,status:this.status,lines:notches.length,mode:notches.length?'tracking':'learning'};
+    return {notches,status:this.status,lines:notches.length,mode:notches.length?'detecting':'learning'};
   }
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=FurnaceCombTracker;

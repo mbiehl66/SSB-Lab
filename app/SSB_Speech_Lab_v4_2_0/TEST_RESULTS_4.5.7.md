@@ -80,3 +80,12 @@ interpreter finalized.
   WAV. Verified with a 13.2 s download (`soundfile` read it back as 48 kHz).
 - Startup now forces the standard 3.0 kHz band (125-3125 Hz) and selects the
   3.0 kHz preset even when a saved session had a different centre/width.
+
+## Stateless furnace detection
+
+- Removed the furnace tracker's persistent state entirely. `update()` now keeps
+  only a status string and returns notches computed from the current analyser
+  frame; no track list, hit count, miss count or held frequencies survive
+  between scans. Verified `Object.keys(live.furnaceTracker)` is `['status']`.
+- Solar and furnace notches are overlaid when both checkmarks are active.
+- Both furnace recordings still produce 48 per-frame lines.
