@@ -63,3 +63,20 @@ interpreter finalized.
   lattice (29 observed, 13 held). With solar and furnace both enabled during
   playback, both trackers reported locks and the merged notch set was capped
   at 48, with no console errors.
+
+## Furnace tracking correction, file recording, default 3 kHz
+
+- Furnace lines drift substantially between 100 ms analyser scans: measured
+  nearest-line motion was 15.6 Hz median, 62.5 Hz p90 and 93.75 Hz maximum in
+  the 16 ms prototype frames. The previous JS tracker associated lines within
+  only 12 Hz and required three hits, so it lost wandering teeth.
+- The live tracker now rebuilds its notch set from every analyser scan using
+  the prototype's local median floor, 4 dB depth, 60 Hz maximum width and
+  20 Hz separation. It no longer waits for a stable track; this follows the
+  wander instead of holding stale frequencies. Both furnace files report 48
+  tracked lines.
+- The record button is visible for file playback. It captures the final
+  processed output after the matching limiter and downloads a 16-bit 48 kHz
+  WAV. Verified with a 13.2 s download (`soundfile` read it back as 48 kHz).
+- Startup now forces the standard 3.0 kHz band (125-3125 Hz) and selects the
+  3.0 kHz preset even when a saved session had a different centre/width.

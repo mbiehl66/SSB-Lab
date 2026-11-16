@@ -340,7 +340,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <section class="panel hero source-compact"><div class="rowjust input-title-row"><h2>Inputs</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
 <div class="source-row"><fieldset class="source-options"><legend>Select source</legend>
 <label class="source-choice"><input type="radio" name="input-source" id="tabfile" value="file" checked onchange="tab('file')"><span>Audio file</span></label>
-<label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio</span></label></fieldset><button class="primary" id="live-play" onclick="livePlay()">▶ Play</button><button id="live-record" class="warn" onclick="toggleRecord()" hidden>● Record</button></div>
+<label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio</span></label></fieldset><button class="primary" id="live-play" onclick="livePlay()">▶ Play</button><button id="live-record" class="warn" onclick="toggleRecord()">● Record</button></div>
 <div id="pane-file"><label for="source">Audio file (IF automatically demodulated)</label><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled></div></div>
 <div id="pane-usb" class="hidden"><div class="selected" id="usb-auto-label">Select an audio input device</div>
 <div class="rowjust" style="align-items:center;gap:12px;margin:8px 0 0">
@@ -1189,6 +1189,15 @@ function bandAround(c,w){
  a=Math.max(80,a);b=Math.min(3800,b);
  return [a,b];
 }
+function setDefaultBand(){
+ // A predictable 3.0 kHz passband at the usual speech centre, regardless of
+ // whatever band position was left in the saved session.
+ const lo=$('band_low'),hi=$('band_high');
+ lo.value=125;hi.value=3125;
+ $('band_low_out').textContent=formats.band_low(125);
+ $('band_high_out').textContent=formats.band_high(3125);
+ syncBandCentre();syncBandButtons();drawSpectrum();
+}
 function setBandPreset(widthKhz){
  if(remoteCommand({type:'preset',value:widthKhz}))return;
  const c=(Number($('band_low').value)+Number($('band_high').value))/2||1625;
@@ -1385,7 +1394,8 @@ function tab(which){
  }
  $('pane-file').classList.toggle('hidden',which!=='file');$('pane-usb').classList.toggle('hidden',which!=='usb');$('tabfile').checked=which==='file';$('tabusb').checked=which==='usb';$('live-play').disabled=false;
  try{localStorage.setItem('ssbLastSource',which);}catch(e){}
- $('live-record').hidden=which!=='usb';
+ $('live-record').hidden=false;
+ if(which!=='file'&&live.fileRec)stopFileRecord(true);
  if(which==='usb'){
   sourceLabel(currentLiveLabel||inputDeviceLabel($('usb-monitor-device').selectedOptions?.[0]?.text));
   usbDevices();
@@ -1434,6 +1444,45 @@ async function recordStart(){
  }catch(e){msg(e.message,true)}
 }
 async function recordStop(){if(!(live.playing&&live.sourceMode==='usb')&&typeof liveClose==='function')liveClose();try{let r=await api('/api/record/stop','POST',{});currentFileName=r.file;msg(r.dropped_frames?'Saved, but audio frames were dropped: '+r.dropped_frames:'Recording saved · '+(r.input_type||'AF')+(r.input_type==='IF'?' → demodulated':'')+'.');updateSpectrum();}catch(e){msg(e.message,true)}}
+function encodeWav(samples,rate){
+ const buffer=new ArrayBuffer(44+samples.length*2),v=new DataView(buffer);
+ const text=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+ text(0,'RIFF');v.setUint32(4,36+samples.length*2,true);text(8,'WAVE');text(12,'fmt ');
+ v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);
+ v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);text(36,'data');
+ v.setUint32(40,samples.length*2,true);
+ let o=44;for(let i=0;i<samples.length;i++){const x=Math.max(-1,Math.min(1,samples[i]));v.setInt16(o,x<0?x*0x8000:x*0x7fff,true);o+=2;}
+ return buffer;
+}
+function stopFileRecord(download=true){
+ const rec=live.fileRec;if(!rec)return null;
+ live.fileRec=null;
+ try{live.matchLimiter.disconnect(rec.node);}catch(e){}
+ try{rec.node.disconnect();}catch(e){}
+ const b=$('live-record');if(b){b.dataset.recording='0';b.textContent='● Record';}
+ if(!download)return null;
+ const total=rec.chunks.reduce((n,c)=>n+c.length,0),samples=new Float32Array(total);
+ let at=0;for(const c of rec.chunks){samples.set(c,at);at+=c.length;}
+ const blob=new Blob([encodeWav(samples,rec.rate)],{type:'audio/wav'});
+ const name='SSB_Speech_Lab_processed_'+new Date().toISOString().replace(/[:.]/g,'-')+'.wav';
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ msg('Processed audio downloaded as '+name);
+ return name;
+}
+function toggleFileRecord(){
+ const b=$('live-record');
+ if(live.fileRec){stopFileRecord(true);return;}
+ if(!live.playing||live.sourceMode!=='file'||!live.ctx||!live.matchLimiter||!live.silent){msg('Load and play an audio file first.',true);return;}
+ const node=live.ctx.createScriptProcessor(4096,1,1);
+ const rec={node,chunks:[],rate:live.ctx.sampleRate};
+ node.onaudioprocess=e=>{if(live.fileRec===rec)rec.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));};
+ live.matchLimiter.connect(node);node.connect(live.silent);
+ live.fileRec=rec;
+ b.dataset.recording='1';b.textContent='■ Stop record';
+ msg('Recording processed file playback…');
+}
 function options(){let x={};for(let k of Object.keys(defs))x[k]=Number($(k).value);x.nr_method='spectral';x.chain_order=chainOrder();x.chain_enabled=chainEnabled();x.chain_strength=chainStrength();x.adaptive_wide_noise=$('adaptive_wide_noise').checked;x.enable_gate=$('enable_gate').checked;x.ai=false;x.ai_alc=false;x.level_match=$('level_match').checked;x.suppression_level=suppressionLevel||4;
 for(const id of [...stages,'enable_bandpass'])x[id]=$(id).checked;x.notch_manual=$('notch_manual').checked;x.band_order=Number($('band_order').value);x.adjacent_enable=$('adjacent_enable').checked;x.fft=4096;x.max_notches=8;return x;}
 async function checkNeural(){
@@ -2212,7 +2261,7 @@ const live = {
   ctx:null, buffer:null, loaded:false,fileDuration:0,pendingSeekRatio:null,dspDelayMs:null,neuralDelayMs:null,delaySmoothedMs:null,delayTick:null,inputTrack:null,node:null, frontNode:null, frontMeter:null, source:null, analyser:null,combAnalyser:null,procAnalyser:null,
   silent:null, playing:false, position:0, started:0, requestedStop:false,
   timer:null, scanTimer:null, tracks:[], solarTracker:new SolarCombTracker(),furnaceTracker:new FurnaceCombTracker(),solarLog:[],solarLastLog:-1,preserveSolarRestart:false,restartIfMode:null,tick:0, info:'', sourceId:0,
-  outputNode:null,outputMeter:null,outputBoostGain:null,finalAnalyser:null,outputBoostCurrent:1.5,outputBoostNotice:'',boostCutAt:0,vadSession:null,vadStarting:false,vadGeneration:0,vadError:false,neuralNode:null, neuralStream:null, neuralDiagnostics:[], neuralModuleLoaded:false, usbSource:null, usbStream:null, ifNode:null, ifMode:null, sourceMode:null,
+  outputNode:null,outputMeter:null,outputBoostGain:null,finalAnalyser:null,outputBoostCurrent:1.5,outputBoostNotice:'',boostCutAt:0,vadSession:null,vadStarting:false,vadGeneration:0,vadError:false,neuralNode:null, neuralStream:null, neuralDiagnostics:[], neuralModuleLoaded:false, fileRec:null, usbSource:null, usbStream:null, ifNode:null, ifMode:null, sourceMode:null,
 };
 window.__ssbLiveReady=true;
 function liveSay(m,error=false){const el=$('live-status');if(!el)return;el.textContent=m;el.classList.toggle('error',error);}
@@ -2405,6 +2454,7 @@ function closeNeuralStream(){
  live.neuralStream=null;live.neuralNode=null;
 }
 function liveStop(){
+ if(live.fileRec)stopFileRecord(true);
  shareStop();
  if(appMode==='digital')digitalFeedStop();
  stopVad();closeNeuralStream();
@@ -2878,6 +2928,7 @@ function toggleMute(){
 }
 async function toggleRecord(){
  const b=$('live-record');
+ if(live.fileRec||live.sourceMode==='file'){toggleFileRecord();return;}
  if(b.dataset.recording==='1'){
   await recordStop();
   b.dataset.recording='0';b.textContent='● Record';
@@ -3200,7 +3251,7 @@ function liveScan(){
 let appMode='ssb',savedNotch=false,savedSolar=false,digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='',digitalModeTouched=false,digitalFeedStarted=false,digitalFeedAgc=0,digitalToneManual=false,digitalTunedFile='';
 
 refreshProcessingPanels();
-setBandPreset(3.0);
+setDefaultBand();
 
 loadIfCarrier();
 pollRig();setInterval(pollRig,1500);$('rig-band-track').addEventListener('pointerdown',rigDragStart);
@@ -3229,6 +3280,7 @@ function autoStartLiveInput(){
   const saved=localStorage.getItem(SESSION_STATE_KEY)||localStorage.getItem('ssb_user_preset_v39');
   if(saved)applyPreset(JSON.parse(saved),true);
  }catch(e){}
+ setDefaultBand();
  tab('usb');
 }
 autoStartLiveInput();

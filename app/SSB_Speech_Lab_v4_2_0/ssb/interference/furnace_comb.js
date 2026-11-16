@@ -2,34 +2,32 @@
  *
  * The source prototype (data/other/furnace_comb.py) measures a local spectral
  * baseline, finds narrow peaks above it, estimates each peak's width, and
- * notches only those teeth.  This is the real-time version used by the live
- * receiver: one spectrum scan every 100 ms, nearest-neighbour tracking across
- * scans, and a bounded set of notches handed to the existing notch stage.
- *
- * It deliberately does not infer a lattice.  Furnace lines are dense and drift
- * independently; the solar tracker's lattice test is the wrong model here.
+ * notches those teeth in the same analysis frame.  That last point matters:
+ * furnace lines wander by tens of Hz between frames, so a nearest-neighbour
+ * tracker with a narrow association window loses them.  This live version
+ * therefore rebuilds the notch set from every 100 ms analyser scan, with only
+ * a short hold for lines that fade for one scan.
  */
 'use strict';
 class FurnaceCombTracker {
   constructor(){
     this.tracks=[];
     this.scans=0;
-    this.serial=0;
     this.status='Furnace comb off';
   }
   reset(){
     this.tracks=[];
     this.scans=0;
-    this.serial=0;
     this.status='Furnace comb off';
   }
   baseline(db,k,hz,spanHz=90){
-    // Sparse median across the local band.  A dense median filter would be
-    // needlessly expensive at 100 ms cadence; 15 samples across +/-90 Hz give
-    // the same local-floor estimate without following a single tooth.
-    const step=Math.max(1,Math.round((spanHz*2/hz)/14));
+    // Dense-enough median across the local band.  The Python prototype uses a
+    // 180 Hz median filter; 31 samples across +/-90 Hz give the same floor
+    // without following one tooth or costing a full sort per FFT bin.
+    const half=Math.max(3,Math.round(spanHz/hz));
+    const step=Math.max(1,Math.round(half/15));
     const vals=[];
-    for(let j=-7;j<=7;j++){
+    for(let j=-15;j<=15;j++){
       const i=k+j*step;
       if(i>=0&&i<db.length&&Number.isFinite(db[i]))vals.push(db[i]);
     }
@@ -41,8 +39,7 @@ class FurnaceCombTracker {
     this.scans++;
     const left=Math.max(3,Math.ceil(Math.max(120,low)/hz));
     const right=Math.min(db.length-3,Math.floor(Math.min(high,3800)/hz));
-    const minProm=Math.max(2.5,Number(threshold)-10);
-    const minDepth=4.0;
+    const minDepth=4.0;                 // residual height, as in the prototype
     const maxWidthHz=60.0;
     const maxWidthBins=Math.max(2,Math.round(maxWidthHz/hz));
     const peaks=[];
@@ -50,10 +47,10 @@ class FurnaceCombTracker {
       const v=db[k];
       if(!Number.isFinite(v)||v<-110||v<=db[k-1]||v<db[k+1])continue;
       const floor=this.baseline(db,k,hz);
-      const prominence=v-floor;
-      if(prominence<minProm)continue;
-      // FWHM: walk out while the residual stays above half prominence.
-      const half=floor+prominence*.5;
+      const depth=v-floor;
+      if(depth<minDepth)continue;
+      // FWHM: walk out while the residual stays above half depth.
+      const half=floor+depth*.5;
       let a=k,b=k;
       while(a>1&&a>=k-maxWidthBins&&db[a-1]>=half)a--;
       while(b<db.length-2&&b<=k+maxWidthBins&&db[b+1]>=half)b++;
@@ -61,42 +58,26 @@ class FurnaceCombTracker {
       if(width>maxWidthHz)continue;
       const den=db[k-1]-2*v+db[k+1];
       const frac=Math.abs(den)>1e-6?Math.max(-.5,Math.min(.5,.5*(db[k-1]-db[k+1])/den)):0;
-      peaks.push({freq:(k+frac)*hz,width,score:prominence});
+      peaks.push({freq:(k+frac)*hz,width,score:depth});
     }
-    // Strongest first, then keep teeth separated enough that one line does not
-    // consume two adjacent FFT bins.
+    // The Python prototype rejects peaks whose prominence is under 2.5 dB.
+    // Our local-baseline residual is both the height and the prominence, so
+    // the 4 dB height test above already covers that.  Keep the strongest
+    // teeth, separated by at least 20 Hz, then cap the notch bank at 48.
     peaks.sort((a,b)=>b.score-a.score);
-    const candidates=[];
+    const chosen=[];
     for(const p of peaks){
-      if(candidates.every(x=>Math.abs(x.freq-p.freq)>Math.max(8,x.width*.5,p.width*.5)))candidates.push(p);
-      if(candidates.length>=80)break;
+      if(chosen.every(x=>Math.abs(x.freq-p.freq)>Math.max(18,x.width*.5,p.width*.5)))chosen.push(p);
+      if(chosen.length>=48)break;
     }
-    for(const t of this.tracks)t.seen=false;
-    for(const p of candidates){
-      let nearest=null,dist=12;
-      for(const t of this.tracks){
-        const d=Math.abs(t.freq-p.freq);
-        if(!t.seen&&d<dist){nearest=t;dist=d;}
-      }
-      if(nearest){
-        nearest.freq=.55*nearest.freq+.45*p.freq;
-        nearest.width=.7*nearest.width+.3*p.width;
-        nearest.score=.7*nearest.score+.3*p.score;
-        nearest.hits++;nearest.missed=0;nearest.seen=true;
-      }else{
-        this.tracks.push({...p,id:++this.serial,hits:1,missed:0,seen:true});
-      }
-    }
-    for(const t of this.tracks)if(!t.seen)t.missed++;
-    this.tracks=this.tracks.filter(t=>t.missed<=(t.hits>=4?4:1))
-      .sort((a,b)=>b.hits-a.hits).slice(0,80);
-    const ready=this.tracks.filter(t=>t.hits>=3&&t.missed<=2)
-      .sort((a,b)=>b.score-a.score).slice(0,48);
-    const notches=ready.map(t=>({
-      freq:Math.round(t.freq*100)/100,
-      width:Math.max(4,Math.min(60,t.width+3)),
-      depth:Math.max(.2,Math.min(1,(t.score-minProm+4)/14))
+    const notches=chosen.map(p=>({
+      freq:Math.round(p.freq*100)/100,
+      // FWHM plus a small allowance for motion between 100 ms scans.
+      width:Math.max(4,Math.min(60,p.width+4)),
+      depth:Math.max(.25,Math.min(1,(p.score-1)/12))
     }));
+    // Keep the last scan for diagnostics and for one-scan fades in the UI.
+    this.tracks=chosen;
     this.status=notches.length
       ?`Furnace comb: ${notches.length} tracked line${notches.length>1?'s':''}`
       :'Furnace comb: learning';
