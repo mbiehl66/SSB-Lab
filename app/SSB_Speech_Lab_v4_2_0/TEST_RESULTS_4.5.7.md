@@ -39,3 +39,27 @@ interpreter finalized.
   matching preset stays `primary` and `aria-pressed="true"`.
 - Verified in a headless browser: 3.0 kHz stayed highlighted after a drag;
   clicking 2.4 kHz moved the highlight to 2.4 kHz with no console errors.
+
+## Furnace comb and interference controls (same version)
+
+- The interference quick switch is now twice the width of the impulse-blanking
+  switch and contains two checkmark sub-switches: **Solar comb** and
+  **Furnace comb**. The old standalone solar-tracking button is gone.
+- `ssb/interference/furnace_comb.js` tracks dense, drifting furnace lines from
+  the live analyser, keeps up to 48 notches, and feeds the existing notch
+  stage. The advanced interference panel has the matching furnace checkbox and
+  status.
+- Python prototype `data/other/furnace_comb.py` was run on both furnace files:
+  - `Furnace 12.24.wav`: 62.6 s, 202,333 tooth detections, median width
+    46.9 Hz, median depth 6.26 dB; output RMS fell from -42.3 to -46.6 dBFS.
+  - `Furnace_2026-11-15_15-01-25_AF(1).wav`: 50.2 s, 160,293 detections,
+    median width 46.9 Hz, median depth 6.21 dB; output RMS fell from -28.3 to
+    -32.2 dBFS.
+- Live browser checks: both furnace files produced `Furnace comb: 48 tracked
+  lines`; `LiveAudio_solar.wav` locked the existing solar tracker at 43 lines
+  on a 60.0 Hz lattice. Toggling interference off clears both comb selections;
+  turning it back on does not silently re-enable either one.
+- Additional solar check: `Solar 12.22.wav` locked at 42 lines on the 60.0 Hz
+  lattice (29 observed, 13 held). With solar and furnace both enabled during
+  playback, both trackers reported locks and the merged notch set was capped
+  at 48, with no console errors.

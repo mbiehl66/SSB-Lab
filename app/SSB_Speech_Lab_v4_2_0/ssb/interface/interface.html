@@ -295,7 +295,16 @@ header{margin-bottom:9px}
 #output-group{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
 button.glyph{display:inline-flex;align-items:center;justify-content:center;width:auto;height:auto;min-width:52px;padding:9px 11px;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#e6f6fb;border:1px solid #4d7183;background:#1b3342;border-radius:10px}
 button.glyph:hover{border-color:#84d3e8;background:#204353}
-.switch-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+.switch-row{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.switch-cluster{border:1px solid #375266;border-radius:9px;overflow:hidden;background:#152b37;display:grid}
+.switch-cluster.on{border-color:#94d8ea}
+.switch-cluster .switch{border:0;border-radius:0;background:transparent;min-height:100%}
+.switch-cluster .switch[aria-pressed="true"]{background:#17414f}
+.switch-checks{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;border-top:1px solid #375266;background:#10232e}
+.switch-check{display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 4px;font-size:11px;line-height:1.2;border:1px solid #2f4b5c;background:#152b37;color:#cfe6ef;border-radius:6px}
+.switch-check .check-mark{color:#6b8795;font-weight:800}
+.switch-check[aria-pressed="true"]{border-color:#94d8ea;background:#17414f;color:#fff}
+.switch-check[aria-pressed="true"] .check-mark{color:#9ff0b8}
 .switch{flex-direction:column;align-items:flex-start;gap:3px;padding:9px 10px}
 .switch span{font-size:12px;line-height:1.25}
 .switch .switch-state{font-size:11px;min-width:0;text-align:left;color:#9fd8e8}
@@ -457,6 +466,8 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="control"><label class="check"><input type="checkbox" id="solar_comb" checked onchange="solarCombChanged()"> <strong>Solar comb: persistent-tone tracking (experimental)</strong></label>
 <small>Tracks stable comb frequencies automatically.</small></div>
 <div id="solar-comb-status" class="selected">Solar comb enabled · waiting for a signal</div>
+<div class="control"><label class="check"><input type="checkbox" id="furnace_comb" onchange="furnaceCombChanged()"> <strong>Furnace comb: dense drifting-line tracking (experimental)</strong></label><small>Tracks the blower's narrow, moving lines without assuming a fixed lattice.</small></div>
+<div id="furnace-comb-status" class="selected">Furnace comb off</div>
 <div class="rowjust" style="margin-top:8px;gap:8px;align-items:center"><small id="solar-summary" aria-live="polite">Solar tracking: learning</small><button type="button" onclick="saveSolarDiagnostics()" title="Download timestamped tracked line frequencies, widths, depths, and lock state">Export tracker CSV</button></div>
 <div class="control"><div class="control-top"><label for="solar-margin"><strong>Solar notch extra width</strong></label><output id="solar-margin-out">0 Hz</output></div><input id="solar-margin" type="range" min="0" max="16" step="1" value="0" oninput="solarMarginChanged()"></div>
 <div class="control"><label class="check"><input type="checkbox" id="notch_manual" onchange="manualNotchChanged()"> Manual notch position / detailed controls</label></div>
@@ -562,6 +573,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="fine" style="margin:0 0 10px">(C) 2026 Markus Biehl, VA3MQS</div>
 </main>
 <script src="/solar_comb.js?v=3.34"></script>
+<script src="/furnace_comb.js?v=1"></script>
 <script src="/digital_ui.js?v=4.5.7"></script>
 <script>
 var usbDevicesAt=0;
@@ -1189,21 +1201,28 @@ function setBandPreset(widthKhz){
 function solarMarginChanged(){const m=Number($('solar-margin').value);$('solar-margin-out').textContent=m+' Hz';live.solarTracker.marginHz=m;}
 // Solar notches are applied through the interference-suppression stage, so the
 // tracker follows it: off with suppression off, on whenever suppression is on.
+function combEnabled(){return !!($('solar_comb')?.checked||$('furnace_comb')?.checked);}
 function syncSolarCombWithNotch(){
- const on=$('enable_notch').checked,cb=$('solar_comb');
- if(!on){
-  cb.disabled=true;
-  if(cb.checked){cb.checked=false;solarCombChanged();}
- }else{
-  cb.disabled=false;
-  if(!cb.checked){cb.checked=true;solarCombChanged();}
+ const on=$('enable_notch').checked,solar=$('solar_comb'),furnace=$('furnace_comb');
+ for(const cb of [solar,furnace]){
+  if(!cb)continue;
+  cb.disabled=!on;
+  if(!on&&cb.checked){cb.checked=false;if(cb===solar)solarCombChanged();else furnaceCombChanged();}
  }
 }
 function solarCombChanged(){
  if(live.solarTracker)live.solarTracker.reset();live.solarLog=[];live.solarLastLog=-1;
  live.tracks=[];autoNotches=[];
- setReceiverNotches([],$('solar_comb').checked);
+ setReceiverNotches([],combEnabled());
  $('solar-comb-status').textContent=$('solar_comb').checked?'Learning stable interference lines (allow several seconds)':'Solar comb mode off';
+ sendLiveSettings();drawSpectrum();
+ if(typeof syncQuickSwitches==='function')syncQuickSwitches();
+}
+function furnaceCombChanged(){
+ if(live.furnaceTracker)live.furnaceTracker.reset();
+ autoNotches=[];
+ setReceiverNotches([],combEnabled());
+ $('furnace-comb-status').textContent=$('furnace_comb').checked?'Learning furnace lines (allow a few seconds)':'Furnace comb mode off';
  sendLiveSettings();drawSpectrum();
  if(typeof syncQuickSwitches==='function')syncQuickSwitches();
 }
@@ -1225,29 +1244,36 @@ function quickToggle(id){
   if(remoteCommand({type:'toggle',id}))return;
   const el=$(id);if(!el)return;
   el.checked=!el.checked;
-  // Solar notches are applied through the interference stage, so keep them in step.
-  if(id==='solar_comb'&&el.checked&&!$('enable_notch').checked){$('enable_notch').checked=true;toggleStage($('enable_notch'));}
-  if(id==='enable_notch'&&!el.checked&&$('solar_comb').checked){$('solar_comb').checked=false;solarCombChanged();}
-  if(id==='solar_comb')solarCombChanged();else toggleStage(el);
+  // Comb filters are applied through the interference stage, so keep them in step.
+  if((id==='solar_comb'||id==='furnace_comb')&&el.checked&&!$('enable_notch').checked){$('enable_notch').checked=true;toggleStage($('enable_notch'));}
+  if(id==='enable_notch'&&!el.checked){
+    for(const cb of [$('solar_comb'),$('furnace_comb')])if(cb&&cb.checked){cb.checked=false;if(cb.id==='solar_comb')solarCombChanged();else furnaceCombChanged();}
+  }
+  if(id==='solar_comb')solarCombChanged();else if(id==='furnace_comb')furnaceCombChanged();else toggleStage(el);
   syncQuickSwitches();
 }
-function updateSuppressionSummary(solarText){
-  const b=$('enable_blanker')?.checked,n=$('enable_notch')?.checked,sc=$('solar_comb')?.checked;
+function updateSuppressionSummary(solarText,furnaceText){
+  const b=$('enable_blanker')?.checked,n=$('enable_notch')?.checked,sc=$('solar_comb')?.checked,fc=$('furnace_comb')?.checked;
   const mode=$('blanker-mode')?.value==='v3'?'adaptive v3':'classic';
-  const parts=[b?'Blanking '+mode:'Blanking off',n?'Interference on':'Interference off',!sc?'Solar off':(solarText||'Solar learning')];
+  const parts=[b?'Blanking '+mode:'Blanking off',n?'Interference on':'Interference off',!sc?'Solar off':(solarText||'Solar learning'),!fc?'Furnace off':(furnaceText||'Furnace learning')];
   const el=$('suppression-summary');if(el)el.textContent=parts.join(' · ');
 }
 function syncQuickSwitches(){
-  for(const [btn,id] of [['quick-blanker','enable_blanker'],['quick-notch','enable_notch'],['quick-solar','solar_comb']]){
+  for(const [btn,id] of [['quick-blanker','enable_blanker'],['quick-notch','enable_notch']]){
     const b=$(btn),el=$(id);if(!b||!el)continue;
     b.setAttribute('aria-pressed',String(el.checked));
     const s=b.querySelector('.switch-state');if(s)s.textContent=el.checked?'On':'Off';
   }
+  for(const [btn,id] of [['quick-solar','solar_comb'],['quick-furnace','furnace_comb']]){
+    const b=$(btn),el=$(id);if(!b||!el)continue;
+    b.setAttribute('aria-pressed',String(el.checked));
+  }
+  const cluster=$('interference-cluster');if(cluster)cluster.classList.toggle('on',$('enable_notch')?.checked);
   updateSuppressionSummary();
 }
 function preset(){for(const [k,v] of Object.entries(defs)){$(k).value=v;updateControl($(k));}
   for(const id of [...stages,'enable_bandpass']){$(id).checked=true;toggleStage($(id));}
-  $('notch_manual').checked=false;$('adjacent_enable').checked=false;$('band_order').value='4';manualNotchChanged();
+  $('notch_manual').checked=false;$('adjacent_enable').checked=false;$('band_order').value='4';if($('solar_comb'))$('solar_comb').checked=true;if($('furnace_comb'))$('furnace_comb').checked=false;manualNotchChanged();
   $('level_match').checked=true;$('enable_gate').checked=false; for(const key of ['spectral','mask','multi'])$('chain_'+key).checked=(key==='spectral'); const list=$('chain-list'); for(const key of ['mask','spectral','multi'])list.appendChild(list.querySelector('[data-chain="'+key+'"]'));chainChanged();
   if(typeof sendLiveSettings==='function')sendLiveSettings();}
 preset();
@@ -2084,7 +2110,7 @@ function simplifyInterference(){
  const group=$('group-02').closest('section.controlgroup');
  const advanced=document.createElement('details');advanced.className='advanced';advanced.id='interference-advanced';
  const summary=document.createElement('summary');summary.textContent='Advanced tuning and diagnostics';advanced.append(summary);
- const keep=['solar-comb-status','solar-summary','solar-margin','notch_manual','notch-extra','adjacent_enable','adjacent_frequency','adjacent_width','notch-status'];
+ const keep=['solar-comb-status','furnace-comb-status','solar-summary','solar-margin','notch_manual','notch-extra','adjacent_enable','adjacent_frequency','adjacent_width','notch-status'];
  for(const id of keep){const el=$(id);if(!el)continue;
   const wrapper=id==='solar-summary'?el.closest('.rowjust'):el.closest('.control');
   advanced.append(wrapper||el);
@@ -2130,8 +2156,13 @@ function setupWorkspace(){
  const switches=document.createElement('section');switches.className='panel';switches.id='receiver-switches';
  switches.innerHTML=`<h2>Interference suppression</h2><div class="switch-row">
   <button type="button" class="switch" id="quick-blanker" aria-pressed="true" onclick="quickToggle('enable_blanker')"><span>Impulse blanking</span><span class="switch-state">On</span></button>
-  <button type="button" class="switch" id="quick-notch" aria-pressed="true" onclick="quickToggle('enable_notch')"><span>Interference suppression</span><span class="switch-state">On</span></button>
-  <button type="button" class="switch" id="quick-solar" aria-pressed="true" onclick="quickToggle('solar_comb')"><span>Solar comb tracking</span><span class="switch-state">On</span></button>
+  <div class="switch-cluster" id="interference-cluster">
+   <button type="button" class="switch" id="quick-notch" aria-pressed="true" onclick="quickToggle('enable_notch')"><span>Interference suppression</span><span class="switch-state">On</span></button>
+   <div class="switch-checks" role="group" aria-label="Comb filters">
+    <button type="button" class="switch-check" id="quick-solar" aria-pressed="true" onclick="quickToggle('solar_comb')"><span class="check-mark">✓</span><span>Solar comb</span></button>
+    <button type="button" class="switch-check" id="quick-furnace" aria-pressed="false" onclick="quickToggle('furnace_comb')"><span class="check-mark">✓</span><span>Furnace comb</span></button>
+   </div>
+  </div>
  </div><div class="selected" id="suppression-summary">All off</div>`;
  left.append(source,voice,digitalTx,switches,liveSection);
  bandSpectrum.insertBefore(bandPanel,bandSpectrum.querySelector('.scope-bar'));
@@ -2180,7 +2211,7 @@ setInterval(poll,800);poll();checkNeural();checkVersion();drawSpectrum();usbDevi
 const live = {
   ctx:null, buffer:null, loaded:false,fileDuration:0,pendingSeekRatio:null,dspDelayMs:null,neuralDelayMs:null,delaySmoothedMs:null,delayTick:null,inputTrack:null,node:null, frontNode:null, frontMeter:null, source:null, analyser:null,combAnalyser:null,procAnalyser:null,
   silent:null, playing:false, position:0, started:0, requestedStop:false,
-  timer:null, scanTimer:null, tracks:[], solarTracker:new SolarCombTracker(),solarLog:[],solarLastLog:-1,preserveSolarRestart:false,restartIfMode:null,tick:0, info:'', sourceId:0,
+  timer:null, scanTimer:null, tracks:[], solarTracker:new SolarCombTracker(),furnaceTracker:new FurnaceCombTracker(),solarLog:[],solarLastLog:-1,preserveSolarRestart:false,restartIfMode:null,tick:0, info:'', sourceId:0,
   outputNode:null,outputMeter:null,outputBoostGain:null,finalAnalyser:null,outputBoostCurrent:1.5,outputBoostNotice:'',boostCutAt:0,vadSession:null,vadStarting:false,vadGeneration:0,vadError:false,neuralNode:null, neuralStream:null, neuralDiagnostics:[], neuralModuleLoaded:false, usbSource:null, usbStream:null, ifNode:null, ifMode:null, sourceMode:null,
 };
 window.__ssbLiveReady=true;
@@ -2285,7 +2316,7 @@ function sendLiveSettings(){
  if(live.node){const params=liveParams();params.enable_bandpass=false;params.enable_blanker=false;params.enable_notch=false;params.fast_path=listeningMode==='contest';live.node.port.postMessage({type:'parameters',params,bypass:!suppressionOn()});
 
  }
- setReceiverNotches(autoNotches,$('solar_comb').checked);
+ setReceiverNotches(autoNotches,combEnabled());
  postOutputSettings();neuralSettings();drawSpectrum();}
 function postOutputSettings(){
  if(live.outputNode)live.outputNode.port.postMessage({type:'settings',match:$('level_match').checked,mode:$('output-rms-mode').value,gain:Number($('gain').value),bypass:!suppressionOn(),audibleTargetEnabled:$('audible-target-enable').checked,audibleTargetDb:Number($('audible-target-db').value),finalBandLimit:$('enable_bandpass').checked,finalBandHigh:Number($('band_high').value),finalBandLow:Number($('band_low').value),finalBandOrder:Number($('band_order').value)});
@@ -2385,8 +2416,8 @@ function liveStop(){
  if(live.capture){livePcmStop();api('/api/audio/stop','POST',{}).catch(()=>{});live.capture=null;}
  if(live.frontNode)try{live.frontNode.disconnect();}catch(e){}
  if(live.node)try{live.node.disconnect();}catch(e){}
- if(!live.preserveSolarRestart){live.solarTracker.reset();autoNotches=[];live.tracks=[];}
- liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],$('solar_comb').checked);
+ if(!live.preserveSolarRestart){live.solarTracker.reset();live.furnaceTracker?.reset();autoNotches=[];live.tracks=[];}
+ liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],combEnabled());
  wfSource=null;
  live.playing=false;live.sourceMode=null;live.activeEngine=null;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;$('input-delay').textContent='— ms';
  if($('usb-monitor-start')){$('usb-monitor-start').disabled=false;$('usb-monitor-stop').disabled=true;}
@@ -2398,7 +2429,7 @@ function liveStop(){
 }
 function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e){};if(live.outputNode)try{live.outputNode.disconnect();live.outputNode.port.close();}catch(e){};if(live.frontNode)try{live.frontNode.disconnect();live.frontNode.port.close();}catch(e){};if(live.analyser)try{live.analyser.disconnect();}catch(e){};if(live.combAnalyser)try{live.combAnalyser.disconnect();}catch(e){};if(live.procAnalyser)try{live.procAnalyser.disconnect();}catch(e){};
  if(live.silent)try{live.silent.disconnect();}catch(e){};
- if(live.ctx){let c=live.ctx;live.ctx=null;c.close().catch(()=>{});}live.buffer=null;live.loaded=false;live.node=null;live.frontNode=null;live.frontMeter=null;live.outputNode=null;live.outputMeter=null;live.ifCarrierLocked=false;live.ifEstimate=null;live.neuralModuleLoaded=false;live.tracks=[];live.solarTracker.reset();live.preserveSolarRestart=false;live.restartIfMode=null;live.position=0;live.fileDuration=0;live.pendingSeekRatio=null;
+ if(live.ctx){let c=live.ctx;live.ctx=null;c.close().catch(()=>{});}live.buffer=null;live.loaded=false;live.node=null;live.frontNode=null;live.frontMeter=null;live.outputNode=null;live.outputMeter=null;live.ifCarrierLocked=false;live.ifEstimate=null;live.neuralModuleLoaded=false;live.tracks=[];live.solarTracker.reset();live.furnaceTracker?.reset();live.preserveSolarRestart=false;live.restartIfMode=null;live.position=0;live.fileDuration=0;live.pendingSeekRatio=null;
  $('live-play').disabled=false;$('live-seek').value=0;$('live-seek').disabled=true;$('live-clock').textContent='00:00 / 00:00';liveSpectrum=null;liveProcessedSpectrum=null;autoNotches=[];drawSpectrum();
 }
 async function resumeLiveContext(){
@@ -2442,7 +2473,7 @@ async function livePrepareAudio(){
  live.frontNode=new AudioWorkletNode(live.ctx,'ssb-front-end',{outputChannelCount:[1]});
  live.frontNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.frontMeter=e.data;}};
  // Restore verified solar notches when a worklet is recreated by changing enhancement engine.
- if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,$('solar_comb').checked);
+ if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,combEnabled());
  // The conventional processor is connected only when it is the selected engine.
  live.node.port.onmessage=e=>{let m=e.data;if(m.type==='meter'){
  if($('live-engine').value!=='conventional')return;
@@ -2681,9 +2712,9 @@ async function usbStart(){
     if(['af','if'].includes(d.mode))live.ifMode=d.mode;
     if(changed && ['if','af'].includes(d.mode) && ['if','af'].includes(priorMode)){
       // An actual AF/IF mode change invalidates audio-frequency notch positions.
-      live.solarTracker.reset();live.tracks=[];autoNotches=[];
+      live.solarTracker.reset();live.furnaceTracker?.reset();live.tracks=[];autoNotches=[];
       live.snrValue=null;live.snrShown=null;live.snrHist=null;live.snrP=null;
-      setReceiverNotches([],$('solar_comb').checked);
+      setReceiverNotches([],combEnabled());
     }
   };
   // Raw input spectrum for IF carrier estimation (before demodulation).
@@ -2701,7 +2732,7 @@ async function usbStart(){
   live.timer=setInterval(liveUpdateClock,100);live.scanTimer=setInterval(liveScan,100);
   if($('usb-monitor-stop'))$('usb-monitor-stop').disabled=false;stream=null;
   sendLiveSettings();
-  if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,$('solar_comb').checked);
+  if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,combEnabled());
   live.preserveSolarRestart=false;live.restartIfMode=null;
   if(cap.device!=null)localStorage.setItem('ssbLastInputDevice',String(cap.device));
   if(cap.name)localStorage.setItem('ssbLastInputDeviceName',String(cap.name));
@@ -2815,7 +2846,7 @@ async function livePlay(){
    if(!manual){const wait=live.neuralNode?Number($('neural-buffer').value)+150:0;setTimeout(()=>{if(live.source===source){live.position=live.buffer.duration;liveStop();liveUpdateClock();$('live-play').textContent='▶ Play';}},wait);}
   };
   sendLiveSettings();
-  if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,$('solar_comb').checked);
+  if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,combEnabled());
   live.preserveSolarRestart=false;live.restartIfMode=null;
   if(live.neuralNode)live.neuralNode.port.postMessage({type:'activate'});
   live.source.start(0,live.position);
@@ -3027,6 +3058,14 @@ function ifSidebandChanged(){
  live.ifCarrier=null;live.ifCarrierLocked=false;live.ifEstimate=null;
  updateIfSideband();
 }
+function mergeCombNotches(list){
+ const out=[];
+ for(const n of list.slice().sort((a,b)=>(b.depth||0)-(a.depth||0))){
+  if(out.every(x=>Math.abs(x.freq-n.freq)>Math.max(6,Math.min(x.width||8,n.width||8)*0.6)))out.push(n);
+  if(out.length>=48)break;
+ }
+ return out;
+}
 function liveScan(){
  if(!live.playing||!live.analyser||!live.frontNode){liveProcessedSpectrum=null;updateSnrMeter(null);return;}
  checkOutputBoost();
@@ -3089,16 +3128,26 @@ function liveScan(){
   }
  }
  $('spectrum-kind').textContent='Live · radio AF vs speaker feed · '+$('live-engine').selectedOptions[0].text;
- if($('solar_comb').checked && !$('notch_manual').checked){
+ const solarOn=$('solar_comb').checked,furnaceOn=$('furnace_comb').checked;
+ if((solarOn||furnaceOn)&&!$('notch_manual').checked){
   const ca=live.combAnalyser||an;const hd=new Float32Array(ca.frequencyBinCount);ca.getFloatFrequencyData(hd);
-  const result=live.solarTracker.update(hd,live.ctx.sampleRate/ca.fftSize,Number($('band_low').value),processingHighHz(),Number($('notch_threshold').value));
-  autoNotches=result.notches;
+  let notches=[],solarStatus='Solar off',furnaceStatus='Furnace off';
+  if(solarOn){
+   const result=live.solarTracker.update(hd,live.ctx.sampleRate/ca.fftSize,Number($('band_low').value),processingHighHz(),Number($('notch_threshold').value));
+   notches.push(...result.notches);solarStatus=result.status;
+   $('solar-comb-status').textContent=result.status;
+   $('solar-summary').textContent=`${result.mode}: ${result.lines} verified tones, ${result.held||0} held · acquired ${result.events?.locks||0} / reacquired ${result.events?.reacquired||0} / expired ${result.events?.expired||0}`;
+   logSolarDiagnostics(result,result.notches);
+  }
+  if(furnaceOn&&live.furnaceTracker){
+   const result=live.furnaceTracker.update(hd,live.ctx.sampleRate/ca.fftSize,Number($('band_low').value),processingHighHz(),Number($('notch_threshold').value));
+   notches.push(...result.notches);furnaceStatus=result.status;
+   $('furnace-comb-status').textContent=result.status;
+  }
+  autoNotches=mergeCombNotches(notches);
   setReceiverNotches(autoNotches,true);
-  updateSuppressionSummary(result.status);
-  $('solar-comb-status').textContent=result.status;
-  $('solar-summary').textContent=`${result.mode}: ${result.lines} verified tones, ${result.held||0} held · acquired ${result.events?.locks||0} / reacquired ${result.events?.reacquired||0} / expired ${result.events?.expired||0}`;
-  logSolarDiagnostics(result, autoNotches);
-  $('notch-status').textContent=result.status;
+  updateSuppressionSummary(solarStatus,furnaceStatus);
+  $('notch-status').textContent=[solarOn?solarStatus:null,furnaceOn?furnaceStatus:null].filter(Boolean).join(' · ');
   drawSpectrum();
   return;
  }
