@@ -6,4 +6,5 @@
     interference_suppression.js  bandpass, notches, front-end core
     front_controller.js          registers the front-end AudioWorklet
     solar_comb.js                persistent-tone (comb) tracking for notches
+    furnace_comb.js              dense drifting-line (furnace) tracking for notches
 """
