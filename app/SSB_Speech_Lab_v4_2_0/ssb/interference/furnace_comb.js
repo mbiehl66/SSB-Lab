@@ -21,9 +21,9 @@ class FurnaceCombTracker {
     // 180 Hz median filter; 31 samples across +/-90 Hz give the same floor
     // without following one tooth or costing a full sort per FFT bin.
     const half=Math.max(3,Math.round(spanHz/hz));
-    const step=Math.max(1,Math.round(half/15));
+    const step=Math.max(1,Math.round(half/8));
     const vals=[];
-    for(let j=-15;j<=15;j++){
+    for(let j=-8;j<=8;j++){
       const i=k+j*step;
       if(i>=0&&i<db.length&&Number.isFinite(db[i]))vals.push(db[i]);
     }

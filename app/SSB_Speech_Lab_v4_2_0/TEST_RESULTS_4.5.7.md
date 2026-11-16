@@ -89,3 +89,16 @@ interpreter finalized.
   between scans. Verified `Object.keys(live.furnaceTracker)` is `['status']`.
 - Solar and furnace notches are overlaid when both checkmarks are active.
 - Both furnace recordings still produce 48 per-frame lines.
+
+## Furnace cadence: 33 ms, short analyser
+
+- Contest mode felt better because the furnace detector still ran from the
+  100 ms live scan and the 32768-bin solar analyser. That window is about
+  0.68 s long, so it averages away the wander the prototype sees in 64 ms.
+- Furnace now has its own 4096-bin analyser (85 ms window, smoothing 0.2) and
+  a 33 ms scan timer. The notch set updates about 30 times per second; the
+  status/spectrum redraw stays at about 10 Hz.
+- Solar still uses its 32768-bin analyser and 100 ms scan, then overlays its
+  notches on the current furnace set.
+- Both furnace files run through the new path; per-frame output is typically
+  16-21 lines with the shorter window. No page errors after reload.
