@@ -124,3 +124,10 @@ detection on both furnace recordings resampled to 48 kHz.
   not added. Furnace detection remains stateless per frame.
 - Both furnace recordings run at 8 ms with no page errors; the notch set
   updates at about 125 Hz.
+
+## 80 m tuning step
+
+- SSB band-tick drags now quantize to 1 kHz instead of 500 Hz. The IC-7300's
+  active tuning step is 1 kHz, so the old half-kHz request left the tick between
+  real radio steps. Verified `quantizeRigFrequency(3_600_500)` -> 3,601,000.
+- Digital mode keeps its 200 Hz step.

@@ -753,8 +753,10 @@ async function rigBandSelect(name){
  }catch(e){msg('Band switch failed: '+e.message,true);}
 }
 let rigLastSend=0;
-// The band slider tunes in 500 Hz steps for SSB and 200 Hz for digital modes.
-function rigStepHz(){return appMode==='digital'?200:500;}
+// The band slider tunes in 1 kHz steps for SSB and 200 Hz for digital modes.
+// The IC-7300's current tuning step is 1 kHz, so requesting 500 Hz left the
+// tick between the radio's real steps; snap SSB drags to full kHz instead.
+function rigStepHz(){return appMode==='digital'?200:1000;}
 function quantizeRigFrequency(hz){const step=rigStepHz();return Math.round(hz/step)*step;}
 function setRigFrequency(hz){
  api('/api/rig/set','POST',{hz:quantizeRigFrequency(hz)})
