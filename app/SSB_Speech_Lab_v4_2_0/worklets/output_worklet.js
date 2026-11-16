@@ -23,6 +23,11 @@ class SpeechAwareRMS {
     // 24 dB headroom can restore neural models whose output is much quieter
     // than the common receiver reference; peak control lives AFTER this AGC.
     this.maxBoost=Math.pow(10,24/20);this.minGain=1/this.maxBoost;
+    // Suppression knee for level restoration. Neural models lose level as well
+    // as noise, so the neural engine gets a wider knee and a nonzero floor
+    // (both set from the UI). The floor keeps weak speech audible after the
+    // model has attenuated it; the final limiter absorbs the extra peaks.
+    this.restoreTaperDb=12;this.restoreFloor=0;
     this.targetDb=0;this.modulationDb=0;
     this.audibleTargetEnabled=false;this.audibleTargetDb=-24;
     this.absoluteGainDb=0;
@@ -92,6 +97,10 @@ class SpeechAwareRMS {
         target=Math.max(target,Math.sqrt(speechPower/this.procPower));
       }
       target=Math.max(this.minGain,Math.min(this.audibleTargetEnabled?Math.pow(10,36/20):this.maxBoost,target));
+      // Do not restore what a strong suppressor removed.  Otherwise small
+      // suppression fluctuations swing the AGC by many dB (audible pumping).
+      const restore=Math.max(this.restoreFloor,Math.min(1,1-this.suppressionDb/this.restoreTaperDb));
+      target=1+(target-1)*restore;
       this.targetDb=20*Math.log10(target);
       this.absoluteGainDb=this.audibleTargetEnabled?this.targetDb:0;
     }
@@ -116,12 +125,14 @@ class SpeechAwareRMS {
     // Moderate noise-only *pause* reduction after high-confidence speech,
     // using an attack/hold/release so uncertain or weak syllables remain audible.
     // A scalar output gain cannot remove noise under simultaneous speech.
-    // A noise-only input never sets trustedSpeech, so the old pause gate did
-    // nothing for furnace/fan noise. After two seconds without speech evidence,
-    // close the gate much harder; speech onset reopens it in ~12 ms.
+    // Gate only after a real speech pause: at strong suppression the
+    // processed/reference gap stays high between syllables, and gating on that
+    // alone closed and reopened the output every syllable (audible pumping).
     const suppressedNoise=!this.trustedSpeech && this.suppressionDb>12;
-    const noiseOnly=suppressedNoise && (this.quiet>this.fs*.45 || this.active);
-    const safePause=enabled && ((!this.active && this.quiet>this.fs*.45 && (this.trustedSpeech || this.quiet>this.fs*2.0)) || suppressedNoise);
+    const quietEnough=!this.active && this.quiet>this.fs*.45;
+    const noiseOnly=suppressedNoise && !this.active && this.quiet>this.fs*2.0;
+    const safePause=enabled && quietEnough &&
+      (this.trustedSpeech || this.quiet>this.fs*2.0 || suppressedNoise);
     const pauseTarget=safePause?Math.pow(10,(noiseOnly?-30:-10)/20):1;
     const aPause=pauseTarget<this.pauseGain?this.pauseClose:this.pauseOpen;
     this.pauseGain+=(pauseTarget-this.pauseGain)*aPause;
@@ -251,6 +262,8 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
     if(Number.isFinite(m.gain))this.gain=Math.max(.2,Math.min(4,m.gain));
     if(typeof m.audibleTargetEnabled==='boolean')this.alc.audibleTargetEnabled=m.audibleTargetEnabled;
     if(Number.isFinite(m.audibleTargetDb))this.alc.audibleTargetDb=Math.max(-36,Math.min(-18,m.audibleTargetDb));
+    if(Number.isFinite(m.restoreTaperDb))this.alc.restoreTaperDb=Math.max(6,Math.min(36,m.restoreTaperDb));
+    if(Number.isFinite(m.restoreFloor))this.alc.restoreFloor=Math.max(0,Math.min(.9,m.restoreFloor));
    }
   };
  }

@@ -113,14 +113,24 @@ page unload, server shutdown, or the 120 s hard limit.
 
 ## Output boost and distortion guard (v4.4.0)
 
-The output stage now applies a **1.5× (about +3.5 dB) default boost after the
-input/speaker level match and before the final safety limiter**. Placing it
-there raises the audible level without changing receiver gain, suppressor
-thresholds, AGC targets or the dry reference. A final analyser and the
-limiter's gain-reduction value watch for peak limiting; when either indicates
+The output stage applies a **1.5× (about +3.5 dB) boost for conventional
+enhancement and a 2.0× (about +6 dB) boost for DPDFNet**, after the
+input/speaker level match and before the final safety limiter. Placing it there
+raises the audible level without changing receiver gain, suppressor thresholds,
+AGC targets or the dry reference. The boost resets to the selected engine's
+value when the engine changes. A final analyser and the limiter's
+gain-reduction value watch for peak limiting; when either indicates sustained
 distortion, the boost steps down in 0.1× increments toward 1× and the RMS
 activity line under the meters is replaced by a red, bold automatic-reduction
-message. The normal line reports the active boost factor.
+message. The neural path allows more limiting before stepping down. The red
+message clears 5 s after the last automatic reduction and the normal line,
+which reports the active boost factor, returns.
+
+The output ALC also restores level lost inside the neural model. Its
+suppression taper is 12 dB for conventional but 24 dB with a 0.6 floor for
+DPDFNet, so a weak signal attenuated by the model is not left inaudible; the
+final limiter handles the added peaks. This is level restoration, not an SNR
+estimate.
 
 ## Neural blend default (v4.2.1)
 

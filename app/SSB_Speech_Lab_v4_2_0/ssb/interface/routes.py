@@ -59,7 +59,7 @@ def app_heartbeat(self, u):
     active = bool(obj.get('active'))
     ACTIVITY.touch(active)
     # Heartbeats release the microphone when the browser is unfocused; the
-    # inactivity watchdog terminates the app after five minutes without focus.
+    # inactivity watchdog terminates the app after ten minutes without focus.
     if not active:
         from ssb.audio.voice import VOICE
         VOICE.stop()

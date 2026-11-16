@@ -15,8 +15,10 @@ async function digitalTune(){
   $('digital-tone').value=r.tone_hz;
   if(!(Number($('band_low').value)<=r.tone_hz&&r.tone_hz<=Number($('band_high').value))){
    $('band_low').value=Math.max(80,r.tone_hz-250);
-   $('band_high').value=Math.min(3800,r.tone_hz+250);
-   updateControl($('band_low'));updateControl($('band_high'));drawSpectrum();
+   $('band_high').value=Math.min(3000,r.tone_hz+250);
+   updateControl($('band_low'));updateControl($('band_high'));
+   if(typeof syncBandButtons==='function')syncBandButtons();
+   drawSpectrum();
   }
   $('digital-status').textContent='CW note '+r.tone_hz+' Hz · '+r.median_mark_ms+' ms marks · contrast '+r.contrast+':1';
  }catch(e){$('digital-status').textContent='Tune failed: '+e.message;}
@@ -58,7 +60,7 @@ async function setAppMode(mode){
  }
 }
 function setBandEdges(a,b){
- a=Math.max(80,Math.min(3600,Math.round(a)));b=Math.max(a+10,Math.min(3800,Math.round(b)));
+ a=Math.max(80,Math.min(2900,Math.round(a)));b=Math.max(a+10,Math.min(3000,Math.round(b)));
  if(typeof remoteCommand==='function')remoteCommand({type:'band',low:a,high:b});
  $('band_low').value=a;$('band_high').value=b;
  updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();if(typeof syncBandButtons==='function')syncBandButtons();drawSpectrum();
@@ -67,7 +69,8 @@ function setDigitalBand(w){
  const tone=Number($('digital-tone')?.value)||700;
  const cur=(Number($('band_low').value)+Number($('band_high').value))/2;
  const c=Number.isFinite(cur)&&cur>0?cur:tone;
- const [a,b]=bandAround(c,w);
+ let [a,b]=bandAround(c,w);
+ if(b>3000){b=3000;a=Math.max(80,b-w);}
  $('band_low').value=a;$('band_high').value=b;
  updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();if(typeof syncBandButtons==='function')syncBandButtons();drawSpectrum();
 }

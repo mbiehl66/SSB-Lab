@@ -59,7 +59,15 @@ main{max-width:1130px;margin:0 auto;padding:28px 22px 70px}h1{font-size:30px;let
 .bandpass-row .band-presets button{padding:3px 2px;font-size:12px;line-height:1.35;border-radius:7px;text-align:center;white-space:nowrap}
 .filter-type{flex:0 0 auto;padding:3px 12px;font-size:11px;font-weight:700;letter-spacing:.3px;border-radius:7px}
 .filter-type.active{border-color:#94d8ea;background:#205c70;color:#fff}
-.bandpass-field{margin:10px 0 2px;padding:10px 0 0;border-top:1px solid #2b3b4d}
+.bandpass-field{margin:0 0 2px;padding:0;border-top:0}
+#bandpass-panel .controlgroup{padding:0;margin:0;background:transparent;border:0}
+#bandpass-panel .control{padding:1px 0;border-bottom:0}
+#bandpass-panel .control-top{margin-bottom:2px}
+#bandpass-panel .control-top label,#bandpass-panel .control-top label strong{font-size:10.5px;line-height:1.25;color:#a4becd;font-weight:400}
+#bandpass-panel .control-top output{font-size:14px;font-weight:700;color:#e5f7ff;font-variant-numeric:tabular-nums}
+#bandpass-panel .band-bar{height:6px;margin-top:2px;border:0;border-radius:9px;background:#293e51}
+#bandpass-panel .band-bar-tick{top:-2px;bottom:-2px}
+#bandpass-panel .paired-sliders{gap:16px}
 .bandpass-field>.rowjust{margin-bottom:4px}
 .bandpass-field>.rowjust h2{font-size:14px;margin:0}
 .bandpass-field .controlgroup{background:transparent;border:0;padding:0;margin:0}
@@ -108,12 +116,14 @@ input.band-bar-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity
 .scope-remark:empty{display:none}
 @media(max-width:640px){.scope-bar{grid-template-columns:1fr;justify-items:center}.scope-bar .wf-switch,.scope-bar .scope-head,.scope-remark{justify-self:center;text-align:center}}
 .scope-freq{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.tune-arrow{padding:3px 8px;font-size:14px;line-height:1.1;border-radius:7px;color:#cfe6ef}
+.tune-arrow:disabled{opacity:.35}
 #panadapter{display:block;width:100%;height:128px;max-height:128px;border-radius:7px;background:#080f17;border:1px solid #2c4a59}
 .rig-band{margin-top:8px}
 .rig-band-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);letter-spacing:.02em;margin:6px 1.974% 0 7.632%}
-/* Same insets as the scope canvas plot area (58 and w-15 of 760), so a signal's
+/* Same insets as the scope canvas plot area (15 and w-15 of 760), so a signal's
    x position in the band scope is the same x position on the slider. */
-.rig-band-track{position:relative;height:10px;cursor:ew-resize;touch-action:none;margin:3px 1.974% 0 7.632%;border-radius:6px;background:#152b37;border:1px solid #2c4a59;overflow:hidden}
+.rig-band-track{position:relative;height:10px;cursor:ew-resize;touch-action:none;margin:3px 1.974% 0 1.974%;border-radius:6px;background:#152b37;border:1px solid #2c4a59;overflow:hidden}
 .rig-band-zone{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#1f4a5a,#2f6b7d);border-radius:6px}
 .rig-band-tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:#ffd166;box-shadow:0 0 4px rgba(255,209,102,.8)}
 .rig-band-row{display:flex;align-items:stretch;gap:14px;margin-top:7px}
@@ -127,8 +137,7 @@ input.band-bar-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity
 .scope-meta{justify-self:end;display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right}
 .scope-meta .rig-meter{font-size:13px;color:#e5f7ff}
 .spectrum-legend{font-size:11px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;margin-top:7px}
-.legend-band::before,.legend-notch::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px;background:#3b9abd}
-.legend-notch::before{background:#efa94c}.advanced-detail{border:1px solid #33485b;border-radius:10px;margin:7px 0;padding:0 12px;background:#172332}
+.legend-notch::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px;background:#efa94c}.advanced-detail{border:1px solid #33485b;border-radius:10px;margin:7px 0;padding:0 12px;background:#172332}
 
 .source-compact{padding-top:13px;padding-bottom:14px}.source-compact .source-options{margin:5px 0 12px;gap:7px}
 .source-compact .source-choice{padding:6px 10px;font-size:12px}.source-compact label{margin:5px 0}
@@ -191,6 +200,12 @@ header{margin-bottom:9px}
 .display-desk .grouphead{margin-bottom:0}
 .display-desk .spectrum-wrap{margin:10px 0 9px;padding:10px}
 .display-desk .spectrum-legend{margin-top:7px;gap:11px}
+#display-desk .spectrum-wrap{border:0;background:transparent;padding:0;margin:8px 0 0}
+.display-part{border:1px solid #2f4b5c;border-radius:10px;background:#0d1823;padding:10px 12px;min-width:0}
+.display-part+.display-part{margin-top:12px}
+.display-part-upper>.rowjust{margin-bottom:0}
+.display-part-lower .meters-row{margin-top:0}
+.display-part-lower #rms-activity{margin-top:8px}
 #spectrum{max-height:230px}
 .meters-row{display:grid;grid-template-columns:1fr;gap:9px;margin-top:10px}
 .meter-cell{min-width:0}
@@ -200,6 +215,7 @@ header{margin-bottom:9px}
 .snr-track{height:8px;border-radius:9px;overflow:hidden;background:#293e51;margin-top:5px;position:relative}
 .snr-track::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#0b1620;opacity:.55;z-index:2;pointer-events:none}
 #snr-bar{height:100%;width:0;transition:width .14s linear,background-color .15s;background:#69c6b0}
+#snr-bar[data-level=idle]{background:#3d5a6d}
 #snr-bar[data-level=low]{background:#ed7580}
 #snr-bar[data-level=mid]{background:#f1ba68}
 #snr-bar[data-level=high]{background:#69c6b0}
@@ -300,8 +316,10 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 .switch-cluster.on{border-color:#94d8ea}
 .switch-cluster .switch{border:0;border-radius:0;background:transparent;min-height:100%}
 .switch-cluster .switch[aria-pressed="true"]{background:#17414f}
-.switch-checks{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;border-top:1px solid #375266;background:#10232e}
+.switch-checks{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:5px;border-top:1px solid #375266;background:#10232e}
 .switch-check{display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 4px;font-size:11px;line-height:1.2;border:1px solid #2f4b5c;background:#152b37;color:#cfe6ef;border-radius:6px}
+.mini-check{display:inline-flex;align-items:center;gap:6px;margin:3px 0 0 22px;font-size:11px;color:var(--muted)}
+.mini-check input{width:12px;height:12px;accent-color:var(--accent)}
 .switch-check .check-mark{color:#6b8795;font-weight:800}
 .switch-check[aria-pressed="true"]{border-color:#94d8ea;background:#17414f;color:#fff}
 .switch-check[aria-pressed="true"] .check-mark{color:#9ff0b8}
@@ -418,27 +436,27 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </section>
 </div>
 <div class="stack"><section class="panel" id="front-end-control"><div class="rowjust"><h2><span class="sectionnum">2</span>Receiver filters</h2><span class="tag">Always in signal path</span></div>
-<div class="control-area"><section class="controlgroup" id="bandpass-group" aria-labelledby="group-00">
-<div class="grouphead"><span class="groupnum">00</span><div class="grouptext"><h3 id="group-00">Shared input/output speech bandpass</h3></div><label class="stage-toggle"><input type="checkbox" id="enable_bandpass" checked onchange="toggleStage(this)"><span>On</span></label></div>
+<div class="control-area"><section class="controlgroup" id="bandpass-group" aria-label="Bandpass filters">
+<input type="checkbox" id="enable_bandpass" checked hidden onchange="toggleStage(this)">
 <div class="bandpass-row">
-<div class="band-presets" id="band-presets-ssb" aria-label="SSB bandwidth presets"><button type="button" onclick="setBandPreset(2.0)" data-width="2000">2.0 kHz</button><button type="button" onclick="setBandPreset(2.4)" data-width="2400">2.4 kHz</button><button type="button" onclick="setBandPreset(2.7)" data-width="2700">2.7 kHz</button><button type="button" onclick="setBandPreset(3.0)" data-width="3000">3.0 kHz</button></div>
-<div class="band-presets hidden" id="band-presets-digital" aria-label="Digital bandwidth presets"><button type="button" onclick="setBandEdges(80,1200)" data-width="1120">80–1.2k</button><button type="button" onclick="setDigitalBand(100)" data-width="100">100 Hz</button><button type="button" onclick="setDigitalBand(200)" data-width="200">200 Hz</button><button type="button" onclick="setDigitalBand(500)" data-width="500">500 Hz</button><button type="button" onclick="setDigitalBand(1000)" data-width="1000">1 kHz</button><button type="button" onclick="setDigitalBand(3000)" data-width="3000">3 kHz</button></div>
+<div class="band-presets" id="band-presets-ssb" aria-label="SSB bandwidth presets"><button type="button" onclick="setBandEdges(500,2500)" data-low="500" data-high="2500">2.0 kHz</button><button type="button" onclick="setBandEdges(300,2700)" data-low="300" data-high="2700">2.4 kHz</button><button type="button" onclick="setBandEdges(150,2850)" data-low="150" data-high="2850">2.7 kHz</button><button type="button" onclick="setBandEdges(80,3000)" data-low="80" data-high="3000">3.0 kHz</button></div>
+<div class="band-presets hidden" id="band-presets-digital" aria-label="Digital bandwidth presets"><button type="button" onclick="setDigitalBand(100)" data-width="100">100 Hz</button><button type="button" onclick="setDigitalBand(200)" data-width="200">200 Hz</button><button type="button" onclick="setDigitalBand(500)" data-width="500">500 Hz</button><button type="button" onclick="setDigitalBand(1000)" data-width="1000">1 kHz</button><button type="button" onclick="setBandEdges(80,3000)" data-low="80" data-high="3000">3 kHz</button></div>
 <button type="button" id="filter-type" class="filter-type" onclick="toggleBandOrder()" aria-label="Bandpass filter type" aria-pressed="false">Filter type · Standard</button>
 </div>
 <div class="control"><div class="control-top"><label for="band_shift"><strong>Band centre</strong></label><output id="band_shift_out">1625 Hz</output></div><div class="band-bar" id="band_shift_bar" role="slider" tabindex="0" aria-label="Band centre" aria-controls="band_shift"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_shift" min="130" max="3750" step="10" value="1625" aria-hidden="true" tabindex="-1" oninput="bandCentreChanged(this.value)"></div>
 
-<div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><div class="band-bar" id="band_low_bar" role="slider" tabindex="0" aria-label="Lower cutoff" aria-controls="band_low"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_low" min="80" max="3600" step="1" value="250" aria-hidden="true" tabindex="-1" oninput="changeBand(this)"></div>
-<div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><div class="band-bar" id="band_high_bar" role="slider" tabindex="0" aria-label="Upper cutoff" aria-controls="band_high"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_high" min="100" max="3800" step="1" value="3000" aria-hidden="true" tabindex="-1" oninput="changeBand(this)"></div></div>
+<div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><div class="band-bar" id="band_low_bar" role="slider" tabindex="0" aria-label="Lower cutoff" aria-controls="band_low"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_low" min="80" max="3000" step="1" value="80" aria-hidden="true" tabindex="-1" oninput="changeBand(this)"></div>
+<div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><div class="band-bar" id="band_high_bar" role="slider" tabindex="0" aria-label="Upper cutoff" aria-controls="band_high"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_high" min="100" max="3000" step="1" value="3000" aria-hidden="true" tabindex="-1" oninput="changeBand(this)"></div></div>
 <select id="band_order" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="4" selected>Standard</option><option value="8">Sharp</option></select>
 <div class="spectrum-wrap"><div class="rowjust"><strong>Receiver input vs actual audible output</strong><small id="spectrum-kind">Waiting for audio</small><button type="button" id="remote-listen" class="mini" hidden onclick="remoteListenToggle()" title="Play the audio processed on the host machine here">Hear audio</button></div>
 <canvas id="spectrum" width="760" height="235" role="img" aria-label="Audio frequency spectrum with bandpass edges and automatic or manual notch markers. Drag the highlighted passband to shift it."></canvas>
-<div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Sent to speakers (after final filter)</span><span class="legend-band">Shared input/output band · drag to shift</span><span class="legend-notch">Notch</span></div>
+<div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Sent to speakers (after final filter)</span><span class="legend-notch">Notch</span></div>
 <div class="scope-bar">
 <div class="wf-switch" role="group" aria-label="Waterfall source">
 <button type="button" id="wf-band" onclick="setWaterfallView('scope')">Band scope</button>
 <button type="button" id="wf-audio" onclick="setWaterfallView('audio')">Audio</button></div>
-<div class="scope-head"><span class="scope-freq" id="scope-freq">—</span></div>
-<div class="scope-meta"><span id="rig-meter" class="rig-meter">S—</span><div class="scope-remark" id="scope-span"></div></div>
+<div class="scope-head"><button type="button" class="tune-arrow" id="tune-down" onclick="tuneRigBy(-100)" aria-label="Tune down 0.1 kHz" title="Tune down 0.1 kHz" disabled>◀</button><span class="scope-freq" id="scope-freq">—</span><button type="button" class="tune-arrow" id="tune-up" onclick="tuneRigBy(100)" aria-label="Tune up 0.1 kHz" title="Tune up 0.1 kHz" disabled>▶</button></div>
+<div class="scope-meta"><span id="rig-meter" class="rig-meter">S-units: —</span></div>
 </div>
 <canvas id="panadapter" width="760" height="128" role="img" aria-label="Radio band scope waterfall from the transceiver, newest row at the top" hidden></canvas>
 <div class="rig-band-track" id="rig-band-track" hidden><div class="rig-band-zone" id="rig-band-zone"></div><div class="rig-band-tick" id="rig-band-tick"></div></div>
@@ -456,17 +474,17 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </div>
 <div class="meters-row" role="group" aria-label="Receiver signal-to-noise meter">
  <div class="meter-cell">
-  <div class="rowjust"><span id="snr-label">In-band S/N (est., 10 s, 0 dB centre)</span><strong id="snr-text" aria-live="off">— dB</strong></div>
+  <div class="rowjust"><span id="snr-label">In-band S/N (est., 2 s, 0 dB centre)</span><strong id="snr-text" aria-live="off">— dB</strong></div>
   <div class="snr-track" role="progressbar" id="snr-track" aria-label="Estimated in-band signal-to-noise ratio" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="-30"><div id="snr-bar"></div></div>
  </div>
 </div></div>
 
 </section><section class="controlgroup" aria-labelledby="group-01"><div class="grouphead"><span class="groupnum">01</span><div class="grouptext"><h3 id="group-01">Impulse blanking</h3></div></div><input type="checkbox" id="enable_blanker" checked hidden><div class="control"><div class="control-top"><label for="blank_threshold"><strong>Detection threshold</strong></label><output id="blank_threshold_out" for="blank_threshold"></output></div><input type="range" id="blank_threshold" min="0" max="25" step="1" value="11" oninput="updateControl(this)"></div><div class="control"><div class="control-top"><label for="blank_max_ms"><strong>Maximum impulse duration</strong></label><output id="blank_max_ms_out" for="blank_max_ms"></output></div><input type="range" id="blank_max_ms" min="0.5" max="5" step="0.5" value="2" oninput="updateControl(this)"></div><div class="control"><label for="blanker-mode"><strong>Impulse blanker algorithm</strong></label><select id="blanker-mode" onchange="blankerAlgorithmChanged()"><option value="classic">Classic (zero lookahead; Contest default)</option><option value="v3" selected>Adaptive v3 (evaluated; 12 ms lookahead)</option></select></div></section><section class="controlgroup" aria-labelledby="group-02"><div class="grouphead"><span class="groupnum">02</span><div class="grouptext"><h3 id="group-02">Notch and comb filtering</h3><p>Automatic tracking of persistent interference.</p></div></div><input type="checkbox" id="enable_notch" checked hidden>
 <div class="control"><div class="control-top"><label for="notch"><strong>Interference suppression strength</strong></label><output id="notch_out"></output></div><input type="range" id="notch" min="0" max="1" step="0.05" value="0.95" oninput="updateControl(this)"></div>
-<div class="control"><label class="check"><input type="checkbox" id="solar_comb" checked onchange="solarCombChanged()"> <strong>Solar comb: persistent-tone tracking (experimental)</strong></label>
+<div class="control"><label class="check"><input type="checkbox" id="solar_comb" onchange="solarCombChanged()"> <strong>Solar comb: persistent-tone tracking (experimental)</strong></label>
 <small>Tracks stable comb frequencies automatically.</small></div>
-<div id="solar-comb-status" class="selected">Solar comb enabled · waiting for a signal</div>
-<div class="control"><label class="check"><input type="checkbox" id="furnace_comb" onchange="furnaceCombChanged()"> <strong>Furnace comb: dense drifting-line tracking (experimental)</strong></label><small>Tracks the blower's narrow, moving lines without assuming a fixed lattice.</small></div>
+<div id="solar-comb-status" class="selected">Solar comb off</div>
+<div class="control"><label class="check"><input type="checkbox" id="furnace_comb" onchange="furnaceCombChanged()"> <strong>Furnace comb: dense drifting-line tracking (experimental)</strong></label><small>Tracks the blower's narrow, moving lines without assuming a fixed lattice.</small><label class="mini-check"><input type="checkbox" id="furnace_filter_low" onchange="furnaceCombChanged()"> filter 0–800 Hz too</label></div>
 <div id="furnace-comb-status" class="selected">Furnace comb off</div>
 <div class="rowjust" style="margin-top:8px;gap:8px;align-items:center"><small id="solar-summary" aria-live="polite">Solar tracking: learning</small><button type="button" onclick="saveSolarDiagnostics()" title="Download timestamped tracked line frequencies, widths, depths, and lock state">Export tracker CSV</button></div>
 <div class="control"><div class="control-top"><label for="solar-margin"><strong>Solar notch extra width</strong></label><output id="solar-margin-out">0 Hz</output></div><input id="solar-margin" type="range" min="0" max="16" step="1" value="0" oninput="solarMarginChanged()"></div>
@@ -573,7 +591,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="fine" style="margin:0 0 10px">(C) 2026 Markus Biehl, VA3MQS</div>
 </main>
 <script src="/solar_comb.js?v=3.34"></script>
-<script src="/furnace_comb.js?v=1"></script>
+<script src="/furnace_comb.js?v=4"></script>
 <script src="/digital_ui.js?v=4.5.7"></script>
 <script>
 var usbDevicesAt=0;
@@ -603,7 +621,7 @@ let applyingSuppression=false;
 // speaker-disjoint development and confirmation sets (experiments/cf3-tuning-20261108):
 // no SNR-specific strength table or noise floor beat this setting, so none is offered.
 const suppressionLadder=[[0.02,0.18,0.28],[0.04,0.2,0.34],[0.06,0.22,0.39],[0.1,0.25,0.5],[0.1,0.3,0.54],[0.1,0.34,0.58],[0.1,0.42,0.67],[0.13,0.51,0.77],[0.16,0.6,0.87],[0.28,0.6,0.95]];
-const defs={band_low:250,band_high:3000,adjacent_frequency:3100,adjacent_width:300,notch_frequency:1200,blank_threshold:11,blank_max_ms:2,notch:.95,notch_width:8,notch_threshold:14,nr:.3,mask_strength:.3,multi_strength:.3,gate_threshold:-34,gate_depth:16,gate_hold:80,gate_release:140,gain:1};
+const defs={band_low:80,band_high:3000,adjacent_frequency:3100,adjacent_width:300,notch_frequency:1200,blank_threshold:11,blank_max_ms:2,notch:.95,notch_width:8,notch_threshold:14,nr:.3,mask_strength:.3,multi_strength:.3,gate_threshold:-34,gate_depth:16,gate_hold:80,gate_release:140,gain:1};
 const formats={band_low:v=>v+' Hz',band_high:v=>v+' Hz',adjacent_frequency:v=>v+' Hz',adjacent_width:v=>v+' Hz',notch_frequency:v=>(v/1000).toFixed(2)+' kHz',blank_threshold:v=>v==0?'Off':v+'×',blank_max_ms:v=>v+' ms',notch:v=>Math.round(v*100)+'%',notch_width:v=>v+' Hz',notch_threshold:v=>v+' dB',nr:v=>Math.round(v*100)+'%',mask_strength:v=>Math.round(v*100)+'%',multi_strength:v=>Math.round(v*100)+'%',gate_threshold:v=>v+' dBFS',gate_depth:v=>v+' dB',gate_hold:v=>v+' ms',gate_release:v=>v+' ms',gain:v=>v+'×'};
 function chainOrder(){return Array.from(document.querySelectorAll('#chain-list .chain-item')).map(x=>x.dataset.chain);}
 function chainEnabled(){return Object.fromEntries(['spectral','mask','multi'].map(x=>[x,$('chain_'+x).checked]));}
@@ -641,6 +659,7 @@ else if(dir>0&&card.nextElementSibling)box.insertBefore(card.nextElementSibling,
 
 function updateControl(el){if(['gate_threshold','gate_depth','gate_hold','gate_release'].includes(el.id))syncGateProfile();if(!applyingSuppression&&['multi_strength','mask_strength','nr'].includes(el.id))markCustomSuppression();$(el.id+'_out').textContent=formats[el.id](Number(el.value));if(typeof sendLiveSettings==='function')sendLiveSettings();if(el.id==='notch_frequency'&&$('notch_manual').checked)$('notch-status').textContent='Manual notch at '+(Number(el.value)/1000).toFixed(2)+' kHz';if(typeof drawSpectrum==='function')drawSpectrum();}
 // An averaged spectrum is delivered by the local Python server after loading.
+const SPECTRUM_MAX_HZ=3500;
 let spectrumData=null,liveSpectrum=null,liveProcessedSpectrum=null,autoNotches=[];
 const RIG_BANDS=[
  {name:'160 m',lo:1.800e6,hi:2.000e6},{name:'80 m',lo:3.500e6,hi:4.000e6},
@@ -676,8 +695,11 @@ function updateRigBar(hz){
   $('rig-band-tick').style.width='0';
   $('rig-band-tick').style.left='0';
   markBandButton(null);
+  syncTuneArrows();
   return;
  }
+ live.rigHz=hz;
+ syncTuneArrows();
  const b=rigBandFor(hz);
  setText('rig-freq',fmtMhz(hz)+' MHz');
  setText('scope-freq',fmtMhz(hz)+' MHz');
@@ -685,7 +707,7 @@ function updateRigBar(hz){
  const frac=Math.max(0,Math.min(1,(hz-b.lo)/(b.hi-b.lo)));
  const wPct=Math.max(0.5,Math.min(100,(3000/(b.hi-b.lo))*100));
  const left=Math.max(0,Math.min(100-wPct,frac*100-wPct/2));
- live.rigBand=b;live.rigHz=hz;
+ live.rigBand=b;
  live.rigBandName=b.name;
  setText('rig-band-name',b.name);
  setText('rig-band-range',(b.lo/1e6).toFixed(3)+'–'+(b.hi/1e6).toFixed(3)+' MHz');
@@ -693,6 +715,20 @@ function updateRigBar(hz){
  $('rig-band-tick').style.width=wPct+'%';
  $('rig-band-tick').style.left=left+'%';
  markBandButton(b.name);
+}
+function syncTuneArrows(){
+ const on=Number.isFinite(live.rigHz);
+ for(const id of ['tune-down','tune-up']){const b=$(id);if(b)b.disabled=!on;}
+}
+// The scope arrows tune in 100 Hz steps (0.1 kHz). CI-V accepts a 1 Hz
+// frequency even when the radio's dial step is 1 kHz, so do not quantize here.
+function tuneRigBy(deltaHz){
+ if(!Number.isFinite(live.rigHz)){msg('Radio frequency not available yet.',true);return;}
+ const hz=Math.round((live.rigHz+deltaHz)/100)*100;
+ if(hz===live.rigHz)return;
+ updateRigBar(hz);
+ api('/api/rig/set','POST',{hz})
+  .catch(e=>{msg('Tune failed: '+e.message,true);pollRig();});
 }
 const SWITCHABLE_BANDS=['80 m','60 m','40 m','30 m','20 m','17 m','15 m','12 m','10 m'];
 function markBandButton(name){
@@ -796,7 +832,7 @@ async function pollRig(){
  try{const r=await api('/api/rig');updateRigBar(r&&Number.isFinite(r.hz)?r.hz:null);}catch(e){}
 }
 async function updateSpectrum(){
- try{const d=await api('/api/spectrum');spectrumData=d.db; $('spectrum-kind').textContent='Recording · mean input level (approx.)';drawSpectrum();}
+ try{const d=await api('/api/spectrum');spectrumData=Array.isArray(d.db)?d.db.slice(0,SPECTRUM_MAX_HZ/10+1):d.db; $('spectrum-kind').textContent='Recording · mean input level (approx.)';drawSpectrum();}
  catch(e){spectrumData=null;drawSpectrum();}
 }
 function paintSpectrum(src={}){
@@ -805,26 +841,26 @@ function paintSpectrum(src={}){
  // Fixed absolute audio spectrum scale: changing the input gain moves the curve.
  const ymin=-120, ymax=0, y=db=>bottom-Math.max(0,Math.min(1,(db-ymin)/(ymax-ymin)))*(bottom-top);
  c.fillStyle='#101a27';c.fillRect(0,0,w,h);
- const x=f=>left+(right-left)*Math.max(0,Math.min(4000,f))/4000;
+ const x=f=>left+(right-left)*Math.max(0,Math.min(SPECTRUM_MAX_HZ,f))/SPECTRUM_MAX_HZ;
  for(let db=0;db>=-120;db-=20){c.strokeStyle='#294054';c.beginPath();c.moveTo(left,y(db));c.lineTo(right,y(db));c.stroke();c.fillStyle='#b2c5d0';c.font='12px sans-serif';c.textAlign='right';c.fillText(db+'',left-7,y(db)+4);}
- for(let f=0;f<=4000;f+=500){c.strokeStyle='#293d4f';c.beginPath();c.moveTo(x(f),top);c.lineTo(x(f),bottom);c.stroke();c.fillStyle='#a9c0cd';c.font='14px sans-serif';c.textAlign='center';c.fillText((f/1000).toFixed(1),x(f),h-8);}
+ for(let f=0;f<=SPECTRUM_MAX_HZ;f+=500){c.strokeStyle='#293d4f';c.beginPath();c.moveTo(x(f),top);c.lineTo(x(f),bottom);c.stroke();c.fillStyle='#a9c0cd';c.font='14px sans-serif';c.textAlign='center';c.fillText((f/1000).toFixed(1),x(f),h-8);}
  const low=src.low??Number($('band_low').value),high=src.high??Number($('band_high').value);
  c.fillStyle='rgba(33,48,61,.55)';c.fillRect(left,top,x(low)-left,bottom-top);c.fillRect(x(high),top,right-x(high),bottom-top);
  c.fillStyle='rgba(67,165,203,.12)';c.fillRect(x(low),top,x(high)-x(low),bottom-top);
  const raw=src.raw??(liveSpectrum||spectrumData);
- const rawStep=src.rawStep??(liveSpectrum?4000/Math.max(1,raw.length-1):10);
+ const rawStep=src.rawStep??(liveSpectrum?SPECTRUM_MAX_HZ/Math.max(1,raw.length-1):10);
  if(raw&&raw.length){
   c.strokeStyle='#a0dcec';c.lineWidth=1.4;c.beginPath();let started=false;
   for(let i=0;i<raw.length;i++){
    const f=i*rawStep,db=raw[i];
-   if(f>4000||!Number.isFinite(db))continue;
+   if(f>SPECTRUM_MAX_HZ||!Number.isFinite(db))continue;
    const yy=y(db);
    if(!started){c.moveTo(x(f),yy);started=true;}else c.lineTo(x(f),yy);
   }
   c.stroke();
  }
  const proc=src.proc??liveProcessedSpectrum;
- const procStep=src.procStep??(proc?4000/Math.max(1,proc.length-1):0);
+ const procStep=src.procStep??(proc?SPECTRUM_MAX_HZ/Math.max(1,proc.length-1):0);
  if(proc&&proc.length){
   c.strokeStyle='#83d3a1';c.lineWidth=1.6;c.beginPath();let started=false;
   for(let i=0;i<proc.length;i++){
@@ -867,7 +903,7 @@ function wfColour(db){
 }
 /* Radio band scope: the transceiver's own spectrum, read over CI-V. The operator
    picks which waterfall the panel shows; the choice is remembered. */
-let scopeStamp=0,scopeLive=false,scopeSpan='';
+let scopeStamp=0,scopeLive=false;
 let wfView=(()=>{try{return localStorage.getItem('ssbWaterfallView')==='audio'?'audio':'scope';}catch(e){return 'scope';}})();
 function setWaterfallView(view){
  wfView=view==='audio'?'audio':'scope';
@@ -887,8 +923,8 @@ function setWaterfallSource(src){
  wfFiltered=src!=='input';
  try{localStorage.setItem('ssbWaterfallFiltered',wfFiltered?'1':'0');}catch(e){}
  syncWaterfallSource();
- wfLast=null;wfSpan=0;
- const c=$('waterfall');if(c)try{c.getContext('2d').clearRect(0,0,c.width,c.height);}catch(e){}
+ // Keep the existing history: the next scan continues the same waterfall with
+ // the other measurement instead of blanking the display.
  drawSpectrum();
 }
 function syncWaterfallView(){
@@ -898,15 +934,13 @@ function syncWaterfallView(){
  $('wf-audio-block').hidden=scope;
  $('wf-band')?.classList.toggle('active',scope);
  $('wf-audio')?.classList.toggle('active',!scope);
- if(scope)$('scope-span').textContent=scopeLive?scopeSpan:'no scope frames yet — press SCOPE on the radio';
- else $('scope-span').textContent='audio waterfall';
 }
 function scopePaint(s){
  const c=$('panadapter');if(!c||!s.points||s.points.length<2)return;
  if(s.updated&&s.updated===scopeStamp)return;
  scopeStamp=s.updated||Date.now();
  scopeLive=true;
- const ctx=c.getContext('2d'),w=c.width,h=c.height,left=58,right=w-15,span=right-left,n=s.points.length;
+ const ctx=c.getContext('2d'),w=c.width,h=c.height,left=15,right=w-15,span=right-left,n=s.points.length;
  // Contrast against this sweep's own range: band noise and weak signals stay
  // visible instead of a near-black strip. The radio reports 0..160 levels.
  const sorted=s.points.slice().sort((a,b)=>a-b);
@@ -923,16 +957,19 @@ function scopePaint(s){
   d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=255;
  }
  ctx.putImageData(img,left,0);
- const axis=$('scope-axis');axis.textContent='';
- for(let k=0;k<5;k++){
-  const tick=document.createElement('span');
-  tick.textContent=fmtMhz(s.lo+(s.hi-s.lo)*k/4);
-  tick.style.left=((58+687*k/4)/760*100).toFixed(3)+'%';
-  axis.appendChild(tick);
+ const axis=$('scope-axis');
+ if(axis){
+  axis.textContent='';
+  // Edges plus five intermediate values; 1 kHz resolution (no 100 Hz digit).
+  for(let k=0;k<=6;k++){
+   const tick=document.createElement('span');
+   tick.textContent=(Number(s.lo+(s.hi-s.lo)*k/6)/1e6).toFixed(3);
+   tick.style.left=((left+(right-left)*k/6)/w*100).toFixed(3)+'%';
+   if(k===0)tick.style.transform='none';
+   else if(k===6)tick.style.transform='translateX(-100%)';
+   axis.appendChild(tick);
+  }
  }
- const width=s.hi-s.lo;
- scopeSpan=(width>=1000?(width/1000).toFixed(0)+' kHz':Math.round(width)+' Hz')+' wide · CI-V';
- if(empty)scopeSpan='0 levels · '+(width/1000).toFixed(0)+' kHz — open SCOPE on the radio';
  syncWaterfallView();
 }
 function updateFlrigButton(){
@@ -959,9 +996,12 @@ async function pollMeter(){
  try{
   const m=await api('/api/rig/meter'),el=$('rig-meter');
   if(!el)return;
-  if(m&&m.s!=null)el.textContent='S'+Number(m.s).toFixed(1)+(m.over_s9?' +'+m.over_s9:'');
-  else if(m&&m.sunits)el.textContent=m.sunits;
-  else el.textContent='S—';
+  if(m&&m.s!=null){
+   const s=Math.round(Number(m.s)*2)/2;
+   el.textContent='S-units: '+s.toFixed(1)+(m.over_s9?' +'+m.over_s9:'');
+  }
+  else if(m&&m.sunits)el.textContent='S-units: '+String(m.sunits).replace(/^S/,'');
+  else el.textContent='S-units: —';
  }catch(e){}
 }
 async function loadRadioOwner(){
@@ -1107,11 +1147,51 @@ function spectrumFrequencyAt(e){
  const r=cv.getBoundingClientRect();
  const px=(e.clientX-r.left)*(cv.width/Math.max(1,r.width));
  const left=58,right=cv.width-15;
- return Math.max(0,Math.min(4000,(px-left)/Math.max(1,right-left)*4000));
+ return Math.max(0,Math.min(SPECTRUM_MAX_HZ,(px-left)/Math.max(1,right-left)*SPECTRUM_MAX_HZ));
 }
 function spectrumBandContains(freq){
  const lo=Number($('band_low').value),hi=Number($('band_high').value);
  return freq>=lo-8&&freq<=hi+8;
+}
+let spectrumEdge=null,spectrumEdgeFrame=0;
+function spectrumEdgeAt(e){
+ const cv=$('spectrum');if(!cv)return null;
+ const r=cv.getBoundingClientRect();
+ const px=(e.clientX-r.left)*(cv.width/Math.max(1,r.width));
+ const left=58,right=cv.width-15;
+ const x=f=>left+(right-left)*Math.max(0,Math.min(SPECTRUM_MAX_HZ,f))/SPECTRUM_MAX_HZ;
+ const lo=Number($('band_low').value),hi=Number($('band_high').value);
+ const dl=Math.abs(px-x(lo)),dh=Math.abs(px-x(hi)),tol=10;
+ if(dl<=tol&&dl<=dh)return 'low';
+ if(dh<=tol)return 'high';
+ return null;
+}
+function applyBandEdge(mode,freq){
+ const lo=$('band_low'),hi=$('band_high');
+ const minW=document.body.classList.contains('digital-mode')?50:400;
+ if(mode==='low'){
+  const v=Math.max(Number(lo.min),Math.min(Number(hi.value)-minW,Math.round(freq)));
+  if(v===Number(lo.value))return;
+  lo.value=v;changeBand(lo);
+ }else{
+  const v=Math.min(Number(hi.max),Math.max(Number(lo.value)+minW,Math.round(freq)));
+  if(v===Number(hi.value))return;
+  hi.value=v;changeBand(hi);
+ }
+}
+function queueBandEdge(mode,freq){
+ spectrumEdge={mode,freq};
+ if(spectrumEdgeFrame)return;
+ spectrumEdgeFrame=requestAnimationFrame(()=>{spectrumEdgeFrame=0;if(spectrumEdge)applyBandEdge(spectrumEdge.mode,spectrumEdge.freq);});
+}
+function flushBandEdge(){
+ if(spectrumEdgeFrame){cancelAnimationFrame(spectrumEdgeFrame);spectrumEdgeFrame=0;}
+ if(spectrumEdge){const e=spectrumEdge;spectrumEdge=null;applyBandEdge(e.mode,e.freq);}
+}
+function spectrumCursorAt(e){
+ const edge=spectrumEdgeAt(e);
+ if(edge)return 'ew-resize';
+ return spectrumBandContains(spectrumFrequencyAt(e))?'grab':'default';
 }
 function queueBandCentre(center){
  spectrumTarget=center;
@@ -1124,40 +1204,50 @@ function flushBandCentre(center){
 }
 function spectrumPointerDown(e){
  if(e.button!==0&&e.pointerType==='mouse')return;
+ const edge=spectrumEdgeAt(e);
  const freq=spectrumFrequencyAt(e);
- if(!spectrumBandContains(freq))return;
+ if(!edge&&!spectrumBandContains(freq))return;
  e.preventDefault();
- const lo=Number($('band_low').value),hi=Number($('band_high').value);
- spectrumDrag={id:e.pointerId,startFreq:freq,startCentre:(lo+hi)/2};
- spectrumTarget=(lo+hi)/2;
+ if(edge){
+  spectrumDrag={id:e.pointerId,mode:edge};
+  spectrumEdge={mode:edge,freq};
+ }else{
+  const lo=Number($('band_low').value),hi=Number($('band_high').value);
+  spectrumDrag={id:e.pointerId,mode:'centre',startFreq:freq,startCentre:(lo+hi)/2};
+  spectrumTarget=(lo+hi)/2;
+ }
  bandDragging=true;
- const cv=$('spectrum');cv.style.cursor='grabbing';
+ const cv=$('spectrum');cv.style.cursor=edge?'ew-resize':'grabbing';
  try{cv.setPointerCapture(e.pointerId);}catch(err){}
 }
 function spectrumPointerMove(e){
  const cv=$('spectrum');
  if(!spectrumDrag){
-  cv.style.cursor=spectrumBandContains(spectrumFrequencyAt(e))?'grab':'default';
+  cv.style.cursor=spectrumCursorAt(e);
   return;
  }
  if(e.pointerId!==spectrumDrag.id)return;
  e.preventDefault();
- queueBandCentre(spectrumDrag.startCentre+(spectrumFrequencyAt(e)-spectrumDrag.startFreq));
+ if(spectrumDrag.mode==='centre')queueBandCentre(spectrumDrag.startCentre+(spectrumFrequencyAt(e)-spectrumDrag.startFreq));
+ else queueBandEdge(spectrumDrag.mode,spectrumFrequencyAt(e));
 }
 function spectrumPointerEnd(e){
  if(!spectrumDrag||e.pointerId!==spectrumDrag.id)return;
- flushBandCentre(spectrumDrag.startCentre+(spectrumFrequencyAt(e)-spectrumDrag.startFreq));
+ if(spectrumDrag.mode==='centre')flushBandCentre(spectrumDrag.startCentre+(spectrumFrequencyAt(e)-spectrumDrag.startFreq));
+ else{spectrumEdge={mode:spectrumDrag.mode,freq:spectrumFrequencyAt(e)};flushBandEdge();}
+ const wasEdge=spectrumDrag.mode!=='centre';
  spectrumDrag=null;bandDragging=false;
- const cv=$('spectrum');cv.style.cursor=spectrumBandContains(spectrumFrequencyAt(e))?'grab':'default';
+ const cv=$('spectrum');cv.style.cursor=wasEdge?'ew-resize':(spectrumBandContains(spectrumFrequencyAt(e))?'grab':'default');
  try{cv.releasePointerCapture(e.pointerId);}catch(err){}
 }
 function spectrumPointerCancel(e){
  if(!spectrumDrag||e.pointerId!==spectrumDrag.id)return;
  // A cancelled pointer has no meaningful clientX; keep the last valid drag
  // position instead of snapping the band to zero.
- flushBandCentre(spectrumTarget);
+ if(spectrumDrag.mode==='centre')flushBandCentre(spectrumTarget);else flushBandEdge();
+ const wasEdge=spectrumDrag.mode!=='centre';
  spectrumDrag=null;bandDragging=false;
- $('spectrum').style.cursor='grab';
+ $('spectrum').style.cursor=wasEdge?'ew-resize':'grab';
 }
 function spectrumBandInit(){
  const cv=$('spectrum');if(!cv||cv.dataset.bandDrag)return;
@@ -1192,18 +1282,20 @@ function bandAround(c,w){
  return [a,b];
 }
 function setDefaultBand(){
- // A predictable 3.0 kHz passband at the usual speech centre, regardless of
- // whatever band position was left in the saved session.
+ // A predictable 3.0 kHz ceiling at the usual speech band, regardless of
+ // whatever band position was left in the saved session.  No audio above
+ // 3 kHz: the receiver signal never extends past that here.
  const lo=$('band_low'),hi=$('band_high');
- lo.value=125;hi.value=3125;
- $('band_low_out').textContent=formats.band_low(125);
- $('band_high_out').textContent=formats.band_high(3125);
+ lo.value=80;hi.value=3000;
+ $('band_low_out').textContent=formats.band_low(80);
+ $('band_high_out').textContent=formats.band_high(3000);
  syncBandCentre();syncBandButtons();drawSpectrum();
 }
 function setBandPreset(widthKhz){
  if(remoteCommand({type:'preset',value:widthKhz}))return;
- const c=(Number($('band_low').value)+Number($('band_high').value))/2||1625;
- const [a,b]=bandAround(c,widthKhz*1000);
+ const w=Math.round(widthKhz*1000);
+ const edges={2000:[500,2500],2400:[300,2700],2700:[150,2850],3000:[80,3000]};
+ const [a,b]=edges[w]||[Math.max(80,3000-w),3000];
  $('band_low').value=a;$('band_high').value=b;
  updateControl($('band_low'));updateControl($('band_high'));
  syncBandCentre();syncBandButtons();
@@ -1230,6 +1322,7 @@ function solarCombChanged(){
  if(typeof syncQuickSwitches==='function')syncQuickSwitches();
 }
 function furnaceCombChanged(){
+ if($('furnace_comb').checked&&!$('enable_notch').checked){$('enable_notch').checked=true;toggleStage($('enable_notch'));}
  if(live.furnaceTracker)live.furnaceTracker.reset();
  live.furnaceNotches=[];live.furnaceStatus=$('furnace_comb').checked?'Learning furnace lines':'Furnace comb mode off';
  applyCombNotches();syncFurnaceTimer();
@@ -1280,12 +1373,13 @@ function syncQuickSwitches(){
     const b=$(btn),el=$(id);if(!b||!el)continue;
     b.setAttribute('aria-pressed',String(el.checked));
   }
+  const gen=$('quick-general');if(gen)gen.setAttribute('aria-pressed',String(!!$('enable_notch')?.checked));
   const cluster=$('interference-cluster');if(cluster)cluster.classList.toggle('on',$('enable_notch')?.checked);
   updateSuppressionSummary();
 }
 function preset(){for(const [k,v] of Object.entries(defs)){$(k).value=v;updateControl($(k));}
   for(const id of [...stages,'enable_bandpass']){$(id).checked=true;toggleStage($(id));}
-  $('notch_manual').checked=false;$('adjacent_enable').checked=false;$('band_order').value='4';if($('solar_comb'))$('solar_comb').checked=true;if($('furnace_comb'))$('furnace_comb').checked=false;manualNotchChanged();
+  $('notch_manual').checked=false;$('adjacent_enable').checked=false;$('band_order').value='4';if($('solar_comb'))$('solar_comb').checked=false;if($('furnace_comb'))$('furnace_comb').checked=false;manualNotchChanged();
   $('level_match').checked=true;$('enable_gate').checked=false; for(const key of ['spectral','mask','multi'])$('chain_'+key).checked=(key==='spectral'); const list=$('chain-list'); for(const key of ['mask','spectral','multi'])list.appendChild(list.querySelector('[data-chain="'+key+'"]'));chainChanged();
   if(typeof sendLiveSettings==='function')sendLiveSettings();}
 preset();
@@ -1364,7 +1458,21 @@ function applyPreset(v,quiet){
  }
  for(const key of v.order||[]){const row=$('chain-list').querySelector('[data-chain="'+key+'"]');if(row)$('chain-list').appendChild(row);}
  for(const id of [...stages,'enable_bandpass'])toggleStage($(id));
- chainChanged();markCustomSuppression();
+ chainChanged();
+ // Restore the level label too. A saved session stores the ladder level even
+ // when the strengths were customized, so only claim a level when the chain
+ // still matches that ladder; otherwise the accurate label is Custom.
+ const level=Number(v.options?.suppression_level);
+ const [multi,mask,spec]=level>=1&&level<=10?suppressionLadder[level-1]:[NaN,NaN,NaN];
+ const near=(a,b)=>Math.abs(Number(a)-b)<.006;
+ if(Number.isInteger(level)&&level>=1&&level<=10 &&
+    chainOrder().join(',')==='mask,spectral,multi' &&
+    near($('multi_strength').value,multi)&&near($('mask_strength').value,mask)&&near($('nr').value,spec)){
+  suppressionLevel=level;lastPresetLevel=level;
+  $('suppression-label').textContent=level+' / 10';
+  $('suppression-values').textContent='Mask '+(mask>0?Math.round(mask*100)+'%':'OFF')+' · Spectral '+Math.round(spec*100)+'% · Wiener '+(multi>0?Math.round(multi*100)+'%':'OFF');
+  updateSuppressionButtons();
+ }else markCustomSuppression();
  if(!quiet)msg('Restored your saved settings.');
 }
 function loadUserPreset(){
@@ -1506,8 +1614,29 @@ function setLevelBar(id,db){
  bar.style.width=pct.toFixed(1)+'%';
  bar.dataset.level=db>=-3?'clip':(db>=-18?'hot':(db>=-45?'normal':'weak'));
 }
+function outputBoostBase(){
+ // DPDFNet output is quieter than the shared receiver reference on weak
+ // signals. Give the neural path a little more fixed makeup, before the same
+ // safety limiter; the distortion guard still reduces it if it is squashed.
+ return suppressionOn()&&$('live-engine')?.value!=='conventional'?2.0:1.5;
+}
+function clearOutputBoostNotice(){
+ live.outputBoostNotice='';
+ if(live.outputBoostNoticeTimer){clearTimeout(live.outputBoostNoticeTimer);live.outputBoostNoticeTimer=null;}
+}
+function setOutputBoostNotice(text){
+ live.outputBoostNotice=text;
+ if(live.outputBoostNoticeTimer)clearTimeout(live.outputBoostNoticeTimer);
+ live.outputBoostNoticeTimer=setTimeout(clearOutputBoostNotice,5000);
+}
 function checkOutputBoost(){
  if(!live.outputBoostGain||!live.matchLimiter||!live.ctx)return;
+ const base=outputBoostBase();
+ if(live.outputBoostEngine!==live.activeEngine){
+  live.outputBoostEngine=live.activeEngine;
+  live.outputBoostCurrent=base;clearOutputBoostNotice();live.boostCutAt=0;live.boostHot=0;
+  live.outputBoostGain.gain.setTargetAtTime(base,live.ctx.currentTime,0.04);
+ }
  let peak=0;
  if(live.finalAnalyser){
   const b=new Float32Array(live.finalAnalyser.fftSize);
@@ -1516,17 +1645,25 @@ function checkOutputBoost(){
  }
  // The compressor's reduction is the earliest reliable sign that the boost
  // is being squashed; the final peak catches a guard overshoot as a fallback.
+ // The neural path runs a higher makeup gain, so accept more sustained limiting
+ // there before backing off; a single transient never cuts the boost.
+ const neural=suppressionOn()&&$('live-engine')?.value!=='conventional';
+ const peakLimit=neural?0.999:0.99;
+ const reductionLimit=neural?-4.0:-2.0;
+ const sustained=neural?3:2;
  const reduction=Number(live.matchLimiter.reduction)||0;
- if(!(peak>0.97 || reduction<-0.5))return;
+ if(!(peak>peakLimit || reduction<reductionLimit)){live.boostHot=0;return;}
+ live.boostHot=(live.boostHot||0)+1;
+ if(live.boostHot<sustained)return;
  const now=performance.now();
  if(now-(live.boostCutAt||0)<450)return;
  const next=Math.max(1,Math.round((live.outputBoostCurrent-0.1)*10)/10);
  if(next>=live.outputBoostCurrent)return;
  live.boostCutAt=now;live.outputBoostCurrent=next;
  live.outputBoostGain.gain.setTargetAtTime(next,live.ctx.currentTime,0.04);
- live.outputBoostNotice=next<=1.001
+ setOutputBoostNotice(next<=1.001
   ?'Distortion detected — output boost disabled automatically.'
-  :'Distortion detected — output boost reduced automatically to '+next.toFixed(1)+'×.';
+  :'Distortion detected — output boost reduced automatically to '+next.toFixed(1)+'×.');
 }
 function showLiveMeters(m,neural=false){
  const display=v=>Number.isFinite(v)?Number(v).toFixed(1)+' dBFS':'—';
@@ -1534,11 +1671,22 @@ function showLiveMeters(m,neural=false){
  const speakerDb=Number.isFinite(live.passbandSpeakerDb)?live.passbandSpeakerDb:live.outputMeter?.rms_speaker_db;
  if(live.matchGain&&Number.isFinite(inputDb)&&Number.isFinite(speakerDb)){
   // Never boost the output to match the input during a noise-only interval;
-  // that would undo the suppressor and the new pause gate.
+  // that would undo the suppressor and the new pause gate.  The checkbox is
+  // authoritative, and comb filters are excluded on purpose: restoring the
+  // input RMS would put back exactly the interference the notches removed,
+  // making Furnace/Solar comb inaudible.
   const speech=!!live.outputMeter?.speech_active;
-  const suppressed=Number(live.outputMeter?.suppression_db)>12;
-  const target=speech&&!suppressed?Math.max(0.5,Math.min(8,Math.pow(10,(inputDb-speakerDb)/20))):1;
-  live.matchGain.gain.value+=(target-live.matchGain.gain.value)*0.05;
+  const supp=Number(live.outputMeter?.suppression_db)||0;
+  const matchOn=$('level_match')?.checked && !combEnabled();
+  // Taper restoration out as suppression rises instead of switching off at a
+  // hard boundary; that boundary made the gain jump when a strong suppressor
+  // crossed it (audible pumping). The neural model loses level as well as
+  // noise, so allow more restoration before the taper reaches zero.
+  const taperDb=neural?24:12;
+  const taper=neural?Math.max(.6,Math.min(1,1-supp/taperDb)):Math.max(0,Math.min(1,1-supp/taperDb));
+  const wanted=Math.max(0.5,Math.min(8,Math.pow(10,(inputDb-speakerDb)/20)));
+  const target=matchOn&&speech?1+(wanted-1)*taper:1;
+  live.matchGain.gain.value+=(target-live.matchGain.gain.value)*0.03;
  }
  $('rms-demod').textContent=display(inputDb);
  $('rms-speaker').textContent=display(speakerDb);
@@ -1613,6 +1761,17 @@ function unlinkProcessingBranch(input,node){
 function linkConventionalBranch(input){
  if(!input||!live.frontNode||!live.node||!live.outputNode)throw Error('Conventional audio graph unavailable');
  input.connect(live.frontNode);live.frontNode.connect(live.node);live.node.connect(live.outputNode);
+}
+// Live capture and file playback must enter the receiver through exactly the
+// same graph.  Keeping this here means the furnace/solar analysers always tap
+// the same pre-front-end signal and the selected engine always feeds
+// outputNode, whichever source is playing; a test on a file is then a valid
+// test of the live chain.
+function attachProcessingSource(source){
+ if(!source)throw Error('No audio source to process');
+ if(live.neuralNode)source.connect(live.neuralNode);
+ else linkConventionalBranch(source);
+ source.connect(live.analyser);source.connect(live.combAnalyser);source.connect(live.furnaceAnalyser);
 }
 async function switchLiveEnhancement(){
  ++bypassRevision; // cancel pending bypass A/B transition
@@ -1828,9 +1987,9 @@ function publishHostState(){
   band:{low:Number($('band_low').value),high:Number($('band_high').value),order:Number($('band_order').value),centre:Number($('band_shift').value),bandpass:$('enable_bandpass').checked},
   meter:{demod:$('rms-demod').textContent,speaker:$('rms-speaker').textContent,snr:$('snr-text').textContent},
   status:$('live-status')?.textContent||'',
-  // Packed curves always span 0..4000 Hz regardless of the source bin spacing.
-  raw:packCurve(raw,160),rawStep:raw?4000/159:0,
-  proc:packCurve(proc,160),procStep:proc?4000/159:0,
+  // Packed curves always span 0..3500 Hz regardless of the source bin spacing.
+  raw:packCurve(raw,160),rawStep:raw?SPECTRUM_MAX_HZ/159:0,
+  proc:packCurve(proc,160),procStep:proc?SPECTRUM_MAX_HZ/159:0,
   levels:{demod:$('rms-demod-bar')?.style.width||'',speaker:$('rms-speaker-bar')?.style.width||'',
           snr:$('snr-bar')?.style.width||'',snrLevel:$('snr-bar')?.dataset.level||''},
   notches:autoNotches.map(n=>({freq:Math.round(n.freq),width:Math.round(n.width||8)})),
@@ -2151,9 +2310,12 @@ function syncBandButtons(){
  const box=$(digital?'band-presets-digital':'band-presets-ssb');
  if(!box)return;
  const width=Math.abs(Number($('band_high').value)-Number($('band_low').value));
+ const lo=Number($('band_low').value),hi=Number($('band_high').value);
  for(const btn of box.querySelectorAll('button')){
-  const target=Number(btn.dataset.width);
-  const active=Number.isFinite(target)&&Math.abs(width-target)<=10;
+  const target=Number(btn.dataset.width),blo=Number(btn.dataset.low),bhi=Number(btn.dataset.high);
+  const active=(Number.isFinite(blo)&&Number.isFinite(bhi))
+   ? Math.abs(lo-blo)<=10&&Math.abs(hi-bhi)<=10
+   : Number.isFinite(target)&&Math.abs(width-target)<=10;
   btn.classList.toggle('primary',active);
   btn.setAttribute('aria-pressed',String(active));
  }
@@ -2189,35 +2351,47 @@ function setupWorkspace(){
  const left=document.createElement('div');left.className='workspace-column';left.id='core-controls';
  const right=document.createElement('div');right.className='workspace-column';right.id='display-column';
  const display=document.createElement('section');display.className='panel display-desk';display.id='display-desk';
- // Display box: spectrum, SNR and the two level meters.
+ // Display box: three inner boxes — graph + bandpass, band scope, indicators.
  const bandSpectrum=bandpass.querySelector('.spectrum-wrap');
  display.append(bandSpectrum);
+ const upper=document.createElement('div');upper.className='display-part display-part-upper';upper.id='display-upper';
+ const middle=document.createElement('div');middle.className='display-part display-part-middle';middle.id='display-middle';
+ const lower=document.createElement('div');lower.className='display-part display-part-lower';lower.id='display-lower';
+ const graphTitle=bandSpectrum.querySelector(':scope > .rowjust');
+ // Query inside the detached wrap: getElementById cannot see it before the
+ // display panel is attached to the document.
+ for(const el of [graphTitle,bandSpectrum.querySelector('#spectrum'),bandSpectrum.querySelector('.spectrum-legend')])if(el)upper.append(el);
  const metersRow=bandSpectrum.querySelector('.meters-row');
  for(const row of Array.from(liveSection.querySelectorAll('.rms-meters .rms-row'))){row.classList.add('meter-cell');metersRow.append(row);}
  const rmsWrap=liveSection.querySelector('.rms-meters');if(rmsWrap)rmsWrap.remove();
- display.append(metersRow);
- const activity=liveSection.querySelector('#rms-activity');if(activity)display.append(activity);
- // Bandpass box: filters only, with the On toggle in the heading.
+ lower.append(metersRow);
+ const activity=liveSection.querySelector('#rms-activity');if(activity)lower.append(activity);
+ for(const sel of ['.scope-bar','#panadapter','#rig-band-track','#scope-axis','#wf-audio-block','#rig-band'])middle.append(bandSpectrum.querySelector(sel));
+ // Bandpass box: sliders first, no heading or on/off switch. The bandpass is
+ // always applied; the checkbox remains in the DOM for settings serialization.
  const bandPanel=document.createElement('section');bandPanel.className='bandpass-field';bandPanel.id='bandpass-panel';
- const bandHead=document.createElement('div');bandHead.className='rowjust';
- const bandTitle=document.createElement('h2');bandTitle.textContent='Bandpass filters';
- const bandToggle=bandpass.querySelector('.stage-toggle');
- bandHead.append(bandTitle,bandToggle);bandPanel.append(bandHead,bandpass);
- const bandGroupHead=bandpass.querySelector('.grouphead');if(bandGroupHead)bandGroupHead.remove();
- // Noise blanking: quick on/off for the stages that used to live in their panels.
+ bandPanel.append(bandpass);
+ // Band centre and the two cutoffs are used while watching the spectrum, so
+ // they sit directly under the graph; the preset row follows them.
+ const bandPresetRow=bandpass.querySelector('.bandpass-row');
+ if(bandPresetRow)bandpass.append(bandPresetRow);
+ // Interference switches stay in the left control column.
  const switches=document.createElement('section');switches.className='panel';switches.id='receiver-switches';
  switches.innerHTML=`<h2>Interference suppression</h2><div class="switch-row">
   <button type="button" class="switch" id="quick-blanker" aria-pressed="true" onclick="quickToggle('enable_blanker')"><span>Impulse blanking</span><span class="switch-state">On</span></button>
   <div class="switch-cluster" id="interference-cluster">
    <button type="button" class="switch" id="quick-notch" aria-pressed="true" onclick="quickToggle('enable_notch')"><span>Interference suppression</span><span class="switch-state">On</span></button>
    <div class="switch-checks" role="group" aria-label="Comb filters">
-    <button type="button" class="switch-check" id="quick-solar" aria-pressed="true" onclick="quickToggle('solar_comb')"><span class="check-mark">✓</span><span>Solar comb</span></button>
+    <button type="button" class="switch-check" id="quick-general" aria-pressed="true" onclick="quickToggle('enable_notch')" title="Toggle general interference suppression"><span class="check-mark">✓</span><span>General</span></button>
+    <button type="button" class="switch-check" id="quick-solar" aria-pressed="false" onclick="quickToggle('solar_comb')"><span class="check-mark">✓</span><span>Solar comb</span></button>
     <button type="button" class="switch-check" id="quick-furnace" aria-pressed="false" onclick="quickToggle('furnace_comb')"><span class="check-mark">✓</span><span>Furnace comb</span></button>
    </div>
   </div>
  </div><div class="selected" id="suppression-summary">All off</div>`;
  left.append(source,voice,digitalTx,switches,liveSection);
- bandSpectrum.insertBefore(bandPanel,bandSpectrum.querySelector('.scope-bar'));
+ upper.append(bandPanel);
+ bandSpectrum.append(upper,middle,lower);
+ display.append(bandSpectrum);
  right.append(display);
  top.append(left,right);
  const flow=document.createElement('section');flow.id='signal-path';flow.className='signal-path';
@@ -2264,7 +2438,7 @@ const live = {
   ctx:null, buffer:null, loaded:false,fileDuration:0,pendingSeekRatio:null,dspDelayMs:null,neuralDelayMs:null,delaySmoothedMs:null,delayTick:null,inputTrack:null,node:null, frontNode:null, frontMeter:null, source:null, analyser:null,combAnalyser:null,furnaceAnalyser:null,procAnalyser:null,
   silent:null, playing:false, position:0, started:0, requestedStop:false,
   timer:null, scanTimer:null, tracks:[], solarTracker:new SolarCombTracker(),furnaceTracker:new FurnaceCombTracker(),solarLog:[],solarLastLog:-1,preserveSolarRestart:false,restartIfMode:null,tick:0, info:'', sourceId:0,
-  outputNode:null,outputMeter:null,outputBoostGain:null,finalAnalyser:null,outputBoostCurrent:1.5,outputBoostNotice:'',boostCutAt:0,vadSession:null,vadStarting:false,vadGeneration:0,vadError:false,neuralNode:null, neuralStream:null, neuralDiagnostics:[], neuralModuleLoaded:false, fileRec:null, furnaceTimer:null, furnaceNotches:[], solarNotches:[], furnaceStatus:'Furnace comb off', solarStatus:'Solar off', furnaceUiTick:0, usbSource:null, usbStream:null, ifNode:null, ifMode:null, sourceMode:null,
+  outputNode:null,outputMeter:null,outputBoostGain:null,finalAnalyser:null,outputBoostCurrent:1.5,outputBoostNotice:'',outputBoostNoticeTimer:null,boostCutAt:0,vadSession:null,vadStarting:false,vadGeneration:0,vadError:false,neuralNode:null, neuralStream:null, neuralDiagnostics:[], neuralModuleLoaded:false, fileRec:null, furnaceTimer:null, furnaceNotches:[], solarNotches:[], furnaceStatus:'Furnace comb off', solarStatus:'Solar off', furnaceUiTick:0, usbSource:null, usbStream:null, ifNode:null, ifMode:null, sourceMode:null,
 };
 window.__ssbLiveReady=true;
 function liveSay(m,error=false){const el=$('live-status');if(!el)return;el.textContent=m;el.classList.toggle('error',error);}
@@ -2371,7 +2545,7 @@ function sendLiveSettings(){
  setReceiverNotches(autoNotches,combEnabled());
  postOutputSettings();neuralSettings();drawSpectrum();}
 function postOutputSettings(){
- if(live.outputNode)live.outputNode.port.postMessage({type:'settings',match:$('level_match').checked,mode:$('output-rms-mode').value,gain:Number($('gain').value),bypass:!suppressionOn(),audibleTargetEnabled:$('audible-target-enable').checked,audibleTargetDb:Number($('audible-target-db').value),finalBandLimit:$('enable_bandpass').checked,finalBandHigh:Number($('band_high').value),finalBandLow:Number($('band_low').value),finalBandOrder:Number($('band_order').value)});
+ if(live.outputNode)live.outputNode.port.postMessage({type:'settings',match:$('level_match').checked,mode:$('output-rms-mode').value,gain:Number($('gain').value),bypass:!suppressionOn(),audibleTargetEnabled:$('audible-target-enable').checked,audibleTargetDb:Number($('audible-target-db').value),restoreTaperDb:$('live-engine').value==='conventional'?12:24,restoreFloor:$('live-engine').value==='conventional'?0:.6,finalBandLimit:$('enable_bandpass').checked,finalBandHigh:Number($('band_high').value),finalBandLow:Number($('band_low').value),finalBandOrder:Number($('band_order').value)});
  if(listeningMode!=='contest' && $('vad-mode').value!=='off')startVad();else stopVad();
 }
 function vadStatus(message){$('vad-status').textContent='VAD: '+message;}
@@ -2499,7 +2673,7 @@ async function livePrepareAudio(){
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
  await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.7-v3');
  await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.5.7-v3');
- await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.7');
+ await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.7-v5');
  // A page loaded without a gesture starts the context suspended. Keep the
  // stream running and resume playback on the first interaction.
  if(!live.gestureArmed){
@@ -2521,7 +2695,7 @@ async function livePrepareAudio(){
  live.outputNode.connect(live.muteGain);live.matchGain=live.ctx.createGain();live.matchGain.gain.value=1;live.matchLimiter=live.ctx.createDynamicsCompressor();live.matchLimiter.threshold.value=-3;live.matchLimiter.knee.value=0;live.matchLimiter.ratio.value=20;live.matchLimiter.attack.value=0.003;live.matchLimiter.release.value=0.15;
  // The default 2x boost belongs after all matching and before the final
  // safety limiter: suppressors, AGC and the level match keep their settings.
- live.outputBoostGain=live.ctx.createGain();live.outputBoostGain.gain.value=1.5;live.outputBoostCurrent=1.5;live.outputBoostNotice='';live.boostCutAt=0;
+ live.outputBoostGain=live.ctx.createGain();live.outputBoostGain.gain.value=1.5;live.outputBoostCurrent=1.5;clearOutputBoostNotice();live.boostCutAt=0;live.boostHot=0;live.outputBoostEngine=null;
  live.muteGain.connect(live.matchGain);live.matchGain.connect(live.outputBoostGain);live.outputBoostGain.connect(live.matchLimiter);
  live.finalAnalyser=live.ctx.createAnalyser();live.finalAnalyser.fftSize=2048;
  live.matchLimiter.connect(live.finalAnalyser);live.finalAnalyser.connect(live.ctx.destination);
@@ -2769,7 +2943,7 @@ async function usbStart(){
     if(changed && ['if','af'].includes(d.mode) && ['if','af'].includes(priorMode)){
       // An actual AF/IF mode change invalidates audio-frequency notch positions.
       live.solarTracker.reset();live.furnaceTracker?.reset();live.tracks=[];live.solarNotches=[];live.furnaceNotches=[];autoNotches=[];
-      live.snrValue=null;live.snrShown=null;live.snrHist=null;live.snrP=null;
+      live.snrValue=null;live.snrShown=null;live.snrHist=null;live.snrP=null;live.snrLastAt=null;live.snrFlat=0;
       setReceiverNotches([],combEnabled());
     }
   };
@@ -2780,9 +2954,7 @@ async function usbStart(){
   // Original/Processed A/B refers to *demodulated* audio, not raw 12k IF.
   resetBlankerOnNewInput();
   live.usbSource.connect(live.ifNode);
-  if(live.neuralNode)live.ifNode.connect(live.neuralNode);
-  else {live.ifNode.connect(live.frontNode);live.frontNode.connect(live.node);live.node.connect(live.outputNode);}
-  live.ifNode.connect(live.analyser);live.ifNode.connect(live.combAnalyser);live.ifNode.connect(live.furnaceAnalyser);
+  attachProcessingSource(live.ifNode);
   if(live.neuralNode)live.neuralNode.port.postMessage({type:'activate'});
   live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;shareStart();syncFurnaceTimer();
   live.timer=setInterval(liveUpdateClock,100);live.scanTimer=setInterval(liveScan,100);
@@ -2892,9 +3064,7 @@ async function livePlay(){
   if(live.position>=live.buffer.duration-.04)live.position=0;
   resetBlankerOnNewInput();
   live.source=live.ctx.createBufferSource();live.source.buffer=live.buffer;
-  if(live.neuralNode)live.source.connect(live.neuralNode);
-  else {live.source.connect(live.frontNode);live.frontNode.connect(live.node);live.node.connect(live.outputNode);}
-  live.source.connect(live.analyser);live.source.connect(live.combAnalyser);live.source.connect(live.furnaceAnalyser);
+  attachProcessingSource(live.source);
   live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;shareStart();syncFurnaceTimer();
   let source=live.source;
   source.onended=()=>{if(live.source!==source)return;
@@ -2990,41 +3160,67 @@ function renderSnr(value,label){
  const txt=$('snr-text'),bar=$('snr-bar'),track=$('snr-track');
  if(!txt||!bar||!track)return;
  const clamped=Math.max(-30,Math.min(30,value));
- if(live.snrShown!=null&&Math.abs(clamped-live.snrShown)<1)return;
+ if(live.snrShown!=null&&Math.abs(clamped-live.snrShown)<0.5)return;
  live.snrShown=clamped;
  const shown=Math.abs(clamped)<0.05?0:clamped;
  txt.textContent=(shown>0?'+':'')+shown.toFixed(1)+' dB';
  bar.style.width=(((clamped+30)/60)*100).toFixed(1)+'%';
- bar.dataset.level=shown<0?'low':(shown<10?'mid':'high');
+ bar.dataset.level=shown<-6?'low':(shown<10?'mid':'high');
  track.setAttribute('aria-valuenow',clamped.toFixed(1));
  const el=$('snr-label');if(el&&el.textContent!==label)el.textContent=label;
 }
+function clearSnrMeter(){
+ live.snrP=null;live.snrHist=null;live.snrValue=null;live.snrShown=null;live.snrLastAt=null;live.snrFlat=0;
+ const txt=$('snr-text'),bar=$('snr-bar'),track=$('snr-track'),el=$('snr-label');
+ if(txt)txt.textContent='— dB';
+ if(bar){bar.style.width='0%';bar.dataset.level='idle';}
+ if(track)track.setAttribute('aria-valuenow','-30');
+ if(el)el.textContent='In-band S/N (no signal)';
+}
 function updateSnrMeter(d,bins,fftHz){
- if(!d){
-  live.snrP=null;live.snrHist=null;live.snrValue=null;live.snrShown=null;
-  const txt=$('snr-text'),bar=$('snr-bar'),track=$('snr-track');
-  if(txt)txt.textContent='— dB';if(bar)bar.style.width='0%';if(track)track.setAttribute('aria-valuenow','-30');
-  return;
- }
+ if(!d){clearSnrMeter();return;}
  const low=Math.max(120,Number($('band_low').value)),high=processingHighHz();
  const k0=Math.max(1,Math.ceil(low/fftHz)),k1=Math.min(bins-2,Math.floor(high/fftHz));
  let P=0;
  for(let k=k0;k<=k1;k++){const v=d[k];if(Number.isFinite(v))P+=Math.pow(10,v/10);}
- if(!(P>0))return;
- live.snrP=live.snrP==null?P:live.snrP+(P-live.snrP)*0.3;
+ if(!(P>0)){clearSnrMeter();return;}
+ // Digital silence or only the analyser floor is not a 0 dB S/N estimate.
+ // Gate on the absolute per-bin in-band level before computing peak-vs-floor.
+ const meanDb=10*Math.log10(P/Math.max(1,k1-k0+1));
+ if(meanDb<-100){clearSnrMeter();return;}
+ live.snrP=live.snrP==null?P:live.snrP+(P-live.snrP)*0.5;
  const pdb=10*Math.log10(live.snrP);
  live.snrHist=live.snrHist||[];
  live.snrHist.push(pdb);
- if(live.snrHist.length>100)live.snrHist.shift();
- // Speech peak over 2 s against the quietest 5% of the last 10 s. A 2 s floor
- // alone is fooled by continuous speech and reads far too low.
- const recent=live.snrHist.slice(-20).sort((a,b)=>a-b);
+ if(live.snrHist.length>20)live.snrHist.shift();   // 2 s at the 100 ms scan rate
+ if(live.snrHist.length<4)return;                  // keep — until the window fills
+ // Speech peak over the 2 s window against its quietest 5%.  This follows
+ // band and noise changes within about two seconds instead of ten.
+ const recent=live.snrHist.slice();
  const sorted=live.snrHist.slice().sort((a,b)=>a-b);
  const sig=recent[Math.floor((recent.length-1)*0.9)];
  const floor=sorted[Math.max(0,Math.floor(sorted.length*0.05))];
  const snr=sig-floor;
- live.snrValue=live.snrValue==null?snr:live.snrValue+(snr-live.snrValue)*0.35;
- renderSnr(live.snrValue,'In-band S/N (est., 10 s, 0 dB centre)');
+ // A stationary noise floor has a peak-to-floor spread well under 0.3 dB
+ // (measured 0.01-0.11 dB on the furnace/solar/static recordings). Speech
+ // modulates by more, so treat a flat 2 s window as no signal instead of
+ // reporting a false 0.0 dB S/N. Hold the last reading for 2.5 s first so a
+ // brief syllable gap does not drop the bar to no-signal and back.
+ if(snr<0.3){
+  live.snrFlat=(live.snrFlat||0)+1;
+  if(live.snrFlat>=25){clearSnrMeter();return;}
+  // Keep smoothing a prior reading through a short gap. With no prior
+  // reading (noise-only) stay at — instead of showing the low spread.
+  if(live.snrValue==null)return;
+ }else live.snrFlat=0;
+ // Time-based exponential smoothing: about a 2.5 s time constant at the
+ // 100 ms scan rate, instead of a fixed 0.6 step that made the bar jump.
+ const now=performance.now();
+ const dt=live.snrLastAt==null?.1:Math.max(.02,Math.min(.5,(now-live.snrLastAt)/1000));
+ live.snrLastAt=now;
+ const alpha=1-Math.exp(-dt/2.5);
+ live.snrValue=live.snrValue==null?snr:live.snrValue+(snr-live.snrValue)*alpha;
+ renderSnr(live.snrValue,'In-band S/N (est., 2 s, 0 dB centre)');
 }
 function estimateIfCarrier(){
  const an=live.ifAnalyser;if(!an||!live.ctx)return null;
@@ -3133,10 +3329,15 @@ function syncFurnaceTimer(){
  if(on&&!live.furnaceTimer)live.furnaceTimer=setInterval(runFurnaceScan,8);
  else if(!on&&live.furnaceTimer){clearInterval(live.furnaceTimer);live.furnaceTimer=null;}
 }
+const FURNACE_MODE_LOW_HZ={ssb:120,digital:200};
+function furnaceFloorHz(){
+ if($('furnace_filter_low')?.checked)return FURNACE_MODE_LOW_HZ[appMode==='digital'?'digital':'ssb'];
+ return 800;
+}
 function runFurnaceScan(){
  if(!live.playing||!live.furnaceAnalyser||!$('furnace_comb').checked||$('notch_manual').checked)return;
  const ca=live.furnaceAnalyser,hd=new Float32Array(ca.frequencyBinCount);ca.getFloatFrequencyData(hd);
- const result=live.furnaceTracker.update(hd,live.ctx.sampleRate/ca.fftSize,Number($('band_low').value),processingHighHz(),Number($('notch_threshold').value));
+ const result=live.furnaceTracker.update(hd,live.ctx.sampleRate/ca.fftSize,furnaceFloorHz(),processingHighHz());
  live.furnaceNotches=result.notches;live.furnaceStatus=result.status;
  applyCombNotches();
  if((++live.furnaceUiTick%12)===0){
@@ -3149,7 +3350,7 @@ function runFurnaceScan(){
 function mergeCombNotches(list){
  const out=[];
  for(const n of list.slice().sort((a,b)=>(b.depth||0)-(a.depth||0))){
-  if(out.every(x=>Math.abs(x.freq-n.freq)>Math.max(6,Math.min(x.width||8,n.width||8)*0.6)))out.push(n);
+  if(out.every(x=>Math.abs(x.freq-n.freq)>Math.max(6,Math.min(20,Math.min(x.width||8,n.width||8)*0.6))))out.push(n);
   if(out.length>=48)break;
  }
  return out;
@@ -3159,7 +3360,7 @@ function liveScan(){
  checkOutputBoost();
  const an=live.analyser,N=an.fftSize,bins=an.frequencyBinCount,fftHz=live.ctx.sampleRate/N;
  const d=new Float32Array(bins);an.getFloatFrequencyData(d);
- liveSpectrum=Array.from({length:401},(_,i)=>d[Math.min(bins-1,Math.round((i*10)/fftHz))]);
+ liveSpectrum=Array.from({length:SPECTRUM_MAX_HZ/10+1},(_,i)=>d[Math.min(bins-1,Math.round((i*10)/fftHz))]);
  // The audio waterfall is the demodulated audio band (AF, or IF after the
  // decoder), not the raw capture: 0-3 kHz is what the operator listens to.
  wfSource={points:liveSpectrum,spanHz:3000,binHz:10};
@@ -3202,7 +3403,7 @@ function liveScan(){
  if(live.procAnalyser){
   const out=new Float32Array(live.procAnalyser.frequencyBinCount);
   live.procAnalyser.getFloatFrequencyData(out);
-  liveProcessedSpectrum=Array.from({length:401},(_,i)=>out[Math.min(out.length-1,Math.round((i*10)/fftHz))]);
+  liveProcessedSpectrum=Array.from({length:SPECTRUM_MAX_HZ/10+1},(_,i)=>out[Math.min(out.length-1,Math.round((i*10)/fftHz))]);
   // The temporal monitor follows what reaches the speaker; the static graph
   // above still shows the input curve for tuning and diagnostics.
   wfSource={points:(wfFiltered&&liveProcessedSpectrum)?liveProcessedSpectrum:liveSpectrum,spanHz:3000,binHz:10};
@@ -3311,6 +3512,10 @@ function autoStartLiveInput(){
   const saved=localStorage.getItem(SESSION_STATE_KEY)||localStorage.getItem('ssb_user_preset_v39');
   if(saved)applyPreset(JSON.parse(saved),true);
  }catch(e){}
+ // Start the conventional chain at the measured 4/10 default. A saved session
+ // may contain custom strengths; those still load, but the startup state is
+ // predictable and the readout cannot say "Custom" before the user touches it.
+ applySuppressionLevel(4,true);
  setDefaultBand();
  tab('usb');
 }

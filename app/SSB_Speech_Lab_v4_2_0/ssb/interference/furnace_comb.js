@@ -8,6 +8,13 @@
  * therefore rebuilds the notch set from every analyser scan (8 ms in the
  * live app).  There is
  * no persistent track state: every frame is detected and notched on its own.
+ *
+ * The caller supplies the scan floor.  With the UI's protection band on, it
+ * is 800 Hz: the furnace recording's averaged spectrum is flat below ~800 Hz
+ * (no comb there, only speech fundamental/F1), so notching that band removes
+ * wanted signal and buys no suppression.  With protection off, callers pass
+ * the mode's lowest useful audio frequency (SSB 120 Hz, data 200 Hz).
+ * Check an averaged spectrum of the actual noise before lowering the floor.
  */
 'use strict';
 class FurnaceCombTracker {
@@ -32,9 +39,13 @@ class FurnaceCombTracker {
     vals.sort((a,b)=>a-b);
     return vals[vals.length>>1];
   }
-  update(db,hz,low,high,threshold=14){
-    const left=Math.max(3,Math.ceil(Math.max(120,low)/hz));
+  update(db,hz,low,high){
+    const floor=Number.isFinite(low)?low:0;
+    const left=Math.max(3,Math.ceil(floor/hz));
     const right=Math.min(db.length-3,Math.floor(Math.min(high,3800)/hz));
+    // The shared automatic-notch slider defaults to 14 dB, but these teeth
+    // run only ~5 dB above the local floor; applying that threshold here
+    // would detect nothing.  Keep the prototype's 4 dB height test.
     const minDepth=4.0;                 // residual height, as in the prototype
     const maxWidthHz=60.0;
     const maxWidthBins=Math.max(2,Math.round(maxWidthHz/hz));
@@ -68,9 +79,12 @@ class FurnaceCombTracker {
     }
     const notches=chosen.map(p=>({
       freq:Math.round(p.freq*100)/100,
-      // FWHM plus a small allowance for motion between scans.
-      width:Math.max(4,Math.min(60,p.width+4)),
-      depth:Math.max(.25,Math.min(1,(p.score-1)/12))
+      // The prototype attenuates the whole measured FWHM.  A biquad only
+      // reaches full depth at its centre, so ask for twice the FWHM plus the
+      // drift allowance; the -3 dB points then cover the tooth instead of
+      // just its peak.  Without this the comb removed ~1 dB and was inaudible.
+      width:Math.max(8,Math.min(80,p.width*2+4)),
+      depth:Math.max(.35,Math.min(1,p.score/8))
     }));
     this.status=notches.length
       ?`Furnace comb: ${notches.length} line${notches.length>1?'s':''}`

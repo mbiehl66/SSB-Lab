@@ -5,7 +5,7 @@ import os
 import time
 from threading import Lock
 
-INACTIVE_TIMEOUT = max(5.0, float(os.environ.get('SSB_LAB_INACTIVE_TIMEOUT', '300')))
+INACTIVE_TIMEOUT = max(5.0, float(os.environ.get('SSB_LAB_INACTIVE_TIMEOUT', '600')))
 
 
 class Activity:

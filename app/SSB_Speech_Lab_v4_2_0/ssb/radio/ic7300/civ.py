@@ -311,9 +311,11 @@ class CIV:
     def get_meter(self):
         """S-meter reading: 120 counts is S9 on Icom, 2 counts per S-unit."""
         for f in self.request([0x15, 0x02], 0.6, (0x15, 0x02)):
-            if len(f) >= 5 and f[2] == 0x15 and f[3] == 0x02:
-                raw = f[4]
-                return {'raw': raw, 's': round(raw / 13.33, 1),
+            if len(f) >= 6 and f[2] == 0x15 and f[3] == 0x02:
+                # The meter is two BCD bytes, e.g. 01 20 -> 0120 counts.
+                raw = bcd_byte(f[4]) * 100 + bcd_byte(f[5])
+                return {'raw': raw,
+                        's': round(raw / 13.33, 1) if raw < 120 else 9.0,
                         'over_s9': max(0, round((raw - 120) / 2.0, 1))}
         return None
 
