@@ -71,7 +71,7 @@ Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_L
 - In-band S/N estimate (~2 s, 300-3100 Hz, -30 to +30 dB with 0 dB at centre, 1 dB steps, — when no speech is present), plus two RMS bars (input and speaker output) with their difference. Measurement only; they never change processing.
 - Conventional chain default order is **time-frequency mask → spectral → two-frame Wiener** with strengths mask 25 %, spectral 50 %, Wiener 10 % (suppression level 4); the W5/T30/S65 listening profile and the other presets are unchanged.
 - CNN-GRU v7 VAD supported; the checkpoint is distributed separately and is not included in this code repository.
-- DPDFNet-8 16 kHz in the live engine selector. The 16 kHz model replaces the 8 kHz variant: the latter added broadband energy above 2.7 kHz that the 3 kHz receiver bandpass then had to remove, while the 16 kHz model measured cleaner in that band, about 0.5 dB better output SNR on synthetic SSB noise and 2–6 dB on fullband noise, at a similar real-time factor. RNNoise has been removed from the app: on real-noise speech it doubled WER, and on the validated German QSO it deleted 66 % of words at 100 % mix (WER 86 % vs 41 % unprocessed).
+- DPDFNet-8 16 kHz SSB fine-tune in the live engine selector. The 8 kHz variant preserved real SSB but added broadband energy above 2.7 kHz; the pretrained 16 kHz model measured cleaner in that band but muted real SSB, treating the empty 4–8 kHz band as noise. The bundled 16 kHz SSB fine-tune (step 1000, trained on 300–3100 Hz band-limited speech) preserves real SSB and matches the 8 kHz model's word recovery (58.5 vs 58.2 weighted WRR) while keeping the 16 kHz model's clean high band. If the fine-tune file is absent the backend falls back to `dpdfnet8_8khz`; `SSB_LAB_DPDF_MODEL` accepts `auto`, `16k-ssb`, `8k`, `16k`, or an explicit `.onnx` path. RNNoise has been removed from the app: on real-noise speech it doubled WER, and on the validated German QSO it deleted 66 % of words at 100 % mix (WER 86 % vs 41 % unprocessed).
 
 ## Conventional chain and meters (v4.2.2)
 
@@ -163,11 +163,17 @@ each direction. On clean speech this cut the 16 kHz waveform error from 9.8 ms
 to 7.2 ms RMS and removed the remaining added energy above 4 kHz; the 8 kHz
 variant lost its 4–8 kHz resampling images as well.
 
-The 8 kHz variant was re-evaluated with the same stateful path. It is not
-retained: on the real-static low-SNR set it measured 5.9 dB output SNR at
-−5 dB and 9.6 dB at 0 dB, versus 6.8 dB and 10.3 dB for 16 kHz. Its 3–4 kHz
-band still adds energy while 16 kHz does not. The real-time factors are 0.191
-for 8 kHz and 0.221 for 16 kHz, both well inside real time.
+The 8 kHz variant was re-evaluated with the same stateful path. It preserved
+real SSB but its 3–4 kHz band still added energy. The original 16 kHz
+comparison used clean, band-limited LibriSpeech plus stationary noise; the
+pretrained 16 kHz checkpoint later proved to mute real SSB (the validated
+German QSO and three other QSO recordings fell to −95…−101 dBFS), because the
+empty 4–8 kHz band is out of its training distribution. The bundled 16 kHz SSB
+fine-tune (step 1000) was trained on 300–3100 Hz band-limited speech and does
+not mute: it preserves the real QSOs and streams at 58.5 weighted WRR versus
+58.2 for the 8 kHz model. The real-time factors are 0.191 for 8 kHz and 0.221
+for 16 kHz, both well inside real time. See `TEST_RESULTS_4.5.7.md` for the
+streamed measurements and the `SSB_LAB_DPDF_MODEL` fallback switch.
 
 ## Contest mode and neural latency (v4.2.2)
 

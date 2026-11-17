@@ -358,3 +358,43 @@ detection on both furnace recordings resampled to 48 kHz.
   active tuning step is 1 kHz, so the old half-kHz request left the tick between
   real radio steps. Verified `quantizeRigFrequency(3_600_500)` -> 3,601,000.
 - Digital mode keeps its 200 Hz step.
+
+## DPDF model correction (same version)
+
+The pretrained 16 kHz DPDFNet-8 checkpoint mutes real SSB. The model must be
+evaluated through the live stream (48 kHz, 20 ms packets, stateful FIR and the
+shared 80–3000 Hz receiver front end), not whole-clip forwards.
+
+Streamed on `HAm_German_80m.wav`, 63–73 s:
+
+| Model | Output | Correlation with dry |
+|---|---:|---:|
+| 8 kHz `dpdfnet8_8khz` | −22.5 dBFS | 0.985 |
+| 16 kHz pretrained `dpdfnet8` | **−97.9 dBFS** | 0.197 |
+| 16 kHz SSB fine-tune (step 1000) | **−19.5 dBFS** | **0.994** |
+
+Over the whole 4:46 QSO in 5 s blocks, the pretrained 16 kHz model was below
+−30 dB in **55 of 57 blocks**; the 8 kHz model was below −30 dB in **0 of 57**.
+The same pretrained-16 kHz mute reproduced on the French 40 m, UK 40 m and
+VA2AM recordings (−95…−101 dBFS). The step-1000 fine-tune preserved all four
+(−19.4…−30.6 dBFS, correlation 0.99…1.00).
+
+Why not return to 8 kHz: it preserves SSB but adds broadband energy above
+2.7 kHz, the band the operator objected to. A 2.7 kHz post-filter and the
+`mild`/`strong` softening modes reduce that error but also remove speech in
+the same band; they do not remove the 8 kHz model's band-edge artefacts. The
+16 kHz fine-tune keeps the 16 kHz Nyquist and was trained on 300–3100 Hz
+band-limited speech, so it preserves SSB without the 8 kHz high-band penalty.
+Its streaming weighted WRR is 58.5 versus 58.2 for the 8 kHz model (see
+`experiments/dpdfnet-ssb-finetune-20261109/README.md`).
+
+Implementation:
+
+- `StatefulDpdfStream` accepts an optional `onnx_path`.
+- `StreamBackend` selects `dpdfnet8_ssb_step1000.onnx` from
+  `ssb/suppression/neural/models/` by default. Missing weights fall back to
+  `dpdfnet8_8khz`, never to the pretrained 16 kHz model.
+- `SSB_LAB_DPDF_MODEL` selects `auto` (default), `16k-ssb`, `8k`, `16k`, or an
+  explicit `.onnx` path.
+- No worklet rebuild is required; `python3 build_worklets.py --check` remains
+  clean. A server restart is required to load the new backend.
