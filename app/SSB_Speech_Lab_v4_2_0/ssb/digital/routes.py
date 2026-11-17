@@ -25,6 +25,7 @@ def digital_status(self, u):
                                'session': {'status': DIGITAL.status, 'mode': DIGITAL.mode,
                                            'device': DIGITAL.device, 'error': DIGITAL.error,
                                            'wpm': DIGITAL.wpm},
+                               'channels': DIGITAL.channels(),
                                'modes': [{'id': m, 'label': digital.MODE_LABELS[m],
                                           'decoder': digital.decoder_for(m)}
                                          for m in digital.DIGITAL_MODES]})
@@ -63,8 +64,9 @@ def digital_wpm(self, u):
 def digital_start(self, u):
     obj = self._read_json()
     if obj.get('stream'):
-        DIGITAL.start_stream(str(obj.get('mode', 'cw_builtin')),
-                             float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)))
+        DIGITAL.start_stream(str(obj.get('mode', 'cw_deepcw')),
+                             float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)),
+                             obj.get('lo'), obj.get('hi'))
         return self._respond_json({'started': True, 'stream': True, 'mode': DIGITAL.mode,
                                    'decoder': digital.decoder_for(DIGITAL.mode)})
     fname = str(obj.get('file') or '')
@@ -76,13 +78,14 @@ def digital_start(self, u):
             src = cand if cand.exists() else None
         if src is None:
             raise ValueError('Load a file before decoding it')
-        DIGITAL.start_file(src, str(obj.get('mode', 'cw_builtin')),
+        DIGITAL.start_file(src, str(obj.get('mode', 'cw_deepcw')),
                            float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)),
                            obj.get('lo'), obj.get('hi'))
         return self._respond_json({'started': True, 'mode': DIGITAL.mode, 'file': str(src),
                                    'decoder': digital.decoder_for(DIGITAL.mode)})
-    DIGITAL.start(obj.get('device'), str(obj.get('mode', 'cw')),
-                  float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)))
+    DIGITAL.start(obj.get('device'), str(obj.get('mode', 'cw_deepcw')),
+                  float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)),
+                  obj.get('lo'), obj.get('hi'))
     return self._respond_json({'started': True, 'mode': DIGITAL.mode,
                                'decoder': digital.decoder_for(DIGITAL.mode)})
 

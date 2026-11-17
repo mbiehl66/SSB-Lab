@@ -1,9 +1,10 @@
 """Digital-mode support for SSB Speech Lab.
 
-CW encode/decode is self-contained. RTTY/PSK/Olivia/JS8 are delegated to
-external decoders when installed; the module reports their availability rather
-than pretending to decode them. PTT uses flrig's XML-RPC interface (hamlib
-underneath), and QSOs are logged to RumLogNG over its UDP logging port.
+CW decode is the bundled DeepCW CNN+CTC engine (single and multi-channel);
+RTTY/PSK/Olivia/JS8 are delegated to external decoders when installed. The
+module reports availability rather than pretending to decode. PTT uses flrig's
+XML-RPC interface (hamlib underneath), and QSOs are logged to RumLogNG over its
+UDP logging port.
 """
 from __future__ import annotations
 
@@ -21,8 +22,10 @@ from ssb.radio.flrig import FLRIG
 from ssb.radio.ic7300 import civ
 from ssb.support.tools import ensure_tool, find_tool, tools
 
+from .deepcw import DeepCwDecoder, available as deepcw_available
+
 import numpy as np
-from scipy.signal import butter, sosfilt, sosfilt_zi, stft
+from scipy.signal import stft
 
 MORSE = {
     'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.',
@@ -37,9 +40,13 @@ MORSE = {
     '&': '.-...', ';': '-.-.-.', '_': '..--.-', '"': '.-..-.', '$': '...-..-',
 }
 REVERSE = {v: k for k, v in MORSE.items()}
-DIGITAL_MODES = ('cw', 'cw_builtin', 'cw_multi', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
-MODE_LABELS = {'cw': 'CW (fldigi)', 'cw_builtin': 'CW (built-in)', 'cw_multi': 'CW (multi, cw-dit)', 'rtty': 'RTTY',
-               'psk31': 'PSK31', 'psk63': 'PSK63', 'olivia': 'Olivia', 'js8call': 'JS8Call'}
+DIGITAL_MODES = ('cw', 'cw_deepcw', 'cw_deepcw_multi', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
+MODE_LABELS = {'cw': 'CW (fldigi)',
+               'cw_deepcw': 'CW (DeepCW single - built in)',
+               'cw_deepcw_multi': 'CW (DeepCW multi - built in)',
+               'rtty': 'RTTY', 'psk31': 'PSK31', 'psk63': 'PSK63',
+               'olivia': 'Olivia', 'js8call': 'JS8Call'}
+DEEPCW_MODES = ('cw_deepcw', 'cw_deepcw_multi')
 # Modes decoded by fldigi itself; the app only reads its RX buffer.
 FLDIGI_MODES = ('cw', 'rtty', 'psk31', 'psk63', 'olivia')
 FLDIGI_MODE_NAMES = {'cw': 'CW', 'rtty': 'RTTY', 'psk31': 'PSK31', 'psk63': 'PSK63', 'olivia': 'Olivia'}
@@ -83,238 +90,7 @@ def cw_encode(text, wpm=20, tone_hz=700, sample_rate=16000):
     return np.concatenate([gap(0.10)] + parts + [gap(7 * unit)])
 
 
-class CWDecoder:
-    """Streaming CW decoder.
 
-    Envelope: 4th-order +/-40 Hz band-pass, rectify, 3 ms smoothing.
-    Threshold: 20th/99th percentile over the last 10 s, 45 % mid-point.
-    Timing: robust two-component mixture on log key-down durations gives the
-    dit and dah lengths; the three key-up populations (intra-character,
-    character, word) are learned separately instead of assuming 1:3:7.
-    """
-
-    def __init__(self, sample_rate=48000, tone_hz=700.0, wpm=15, bandwidth=50.0):
-        self.sr = int(sample_rate)
-        self.tone = float(tone_hz)
-        self._sos = butter(4, [max(30, tone_hz - bandwidth), min(self.sr / 2 - 100, tone_hz + bandwidth)],
-                           btype='bandpass', fs=self.sr, output='sos')
-        self._zi = np.zeros((self._sos.shape[0], 2), dtype=np.float64)
-        self._hist = []
-        self._hist_at = 0
-        self._floor = 1e-5
-        self._peak = 1e-2
-        self._on = False
-        self._run = 0
-        self._pend = 0
-        self._marks = []
-        self._spaces = []
-        self._letters = []
-        self._text = []
-        self._unit = float(np.clip(1200.0 / max(5.0, float(wpm)), 20, 240))
-        self._dot = float(self._unit)
-        self._dash = float(3.0 * self._unit)
-        self._gaps_intra = []
-        self._gaps_letter = []
-        self._gaps_word = []
-        self._gap_letter_thr = float(2.0 * self._unit)
-        self._gap_word_thr = float(4.5 * self._unit)
-        self._hint_unit = None
-        self._hint_until = 0.0
-        self._sum = 0.0
-        self._sumsq = 0.0
-        self._cnt = 0
-
-    def set_hint(self, wpm):
-        try:
-            w = float(wpm)
-        except (TypeError, ValueError):
-            return
-        if w <= 0:
-            self._hint_unit = None
-            return
-        self._hint_unit = float(np.clip(1200.0 / w, 20, 240))
-        self._dot = 0.8 * self._dot + 0.2 * self._hint_unit
-        self._dash = 0.8 * self._dash + 0.2 * 3.0 * self._hint_unit
-        self._unit = self._dot if abs(self._dot - self._unit) < 0.6 * self._unit else self._hint_unit
-        self._hint_until = time.monotonic() + 8.0
-
-    @property
-    def wpm(self):
-        return float(np.clip(1200.0 / max(1e-6, self._dot), 5, 60))
-
-    def _env1k(self, block):
-        x = np.asarray(block, dtype=np.float64)
-        if not x.size:
-            return np.zeros(0)
-        filt, self._zi = sosfilt(self._sos, x, zi=self._zi)
-        e = np.abs(filt)
-        k = max(1, int(0.003 * self.sr))
-        e = np.convolve(e, np.ones(k) / k, mode='same')
-        step = max(1, self.sr // 1000)
-        m = (e.size // step) * step
-        if not m:
-            return np.zeros(0)
-        return e[:m].reshape(-1, step).mean(axis=1)
-
-    def _fit_marks(self):
-        """Two-component mixture on log key-down durations -> dit, dah."""
-        marks = [m for m in self._marks[-40:] if m >= 8]
-        if self._dot >= 8:
-            marks = [m for m in marks if m <= 6.0 * self._dot]
-        if len(marks) < 16:
-            return
-        logs = np.log(np.asarray(marks, dtype=np.float64))
-        a = float(np.percentile(logs, 25))
-        b = float(np.percentile(logs, 75))
-        for _ in range(10):
-            da = np.abs(logs - a)
-            db = np.abs(logs - b)
-            sa = logs[da <= db]
-            sb = logs[da > db]
-            if not sa.size or not sb.size:
-                return
-            na, nb = float(np.mean(sa)), float(np.mean(sb))
-            if abs(na - a) < 1e-4 and abs(nb - b) < 1e-4:
-                a, b = na, nb
-                break
-            a, b = na, nb
-        if b - a < 0.25:
-            return
-        dot = float(np.exp(a))
-        dash = float(np.exp(b))
-        if not (8 <= dot <= 250 and 1.6 <= dash / dot <= 5.5):
-            return
-        # Outlier rejection: fold very long marks into the dah cluster only.
-        if self._hint_unit is not None and time.monotonic() < self._hint_until:
-            dot = float(np.clip(dot, self._hint_unit * 0.85, self._hint_unit * 1.15))
-            dash = float(np.clip(dash, self._hint_unit * 2.55, self._hint_unit * 3.45))
-        if self._hint_unit is None:
-            dot = float(np.clip(dot, 48.0, 120.0))
-            dash = float(np.clip(dash, 3.0 * dot * 0.8, 3.0 * dot * 1.25))
-        newdot = 0.8 * self._dot + 0.2 * dot
-        newdot = float(np.clip(newdot, self._dot - 4.0, self._dot + 4.0))
-        self._dot = newdot
-        self._dash = 0.8 * self._dash + 0.2 * dash
-        intra = [g for g in self._gaps_intra if 8 <= g <= 3.0 * dot]
-        base = float(np.median(intra)) if len(intra) >= 3 else dot
-        cand = float(np.clip(0.5 * self._dot + 0.5 * base, 20, 240))
-        self._unit = cand
-        self._gap_letter_thr = float(np.clip(2.0 * self._unit, 0.9 * self._gap_letter_thr + 0.1 * 2.0 * self._unit, 9.0 * self._unit))
-        self._gap_word_thr = float(np.clip(4.5 * self._unit, 0.9 * self._gap_word_thr + 0.1 * 4.5 * self._unit, 12.0 * self._unit))
-
-    def _classify(self, keep=False):
-        if not self._letters:
-            return ''
-        code = ''.join(self._letters)
-        ch = REVERSE.get(code)
-        if not ch and keep and len(code) < 8:
-            return ''
-        self._letters = []
-        if ch:
-            self._text.append(ch)
-        return ch or ''
-
-    def _finalize_mark(self, dur):
-        if dur < 12:
-            return
-        mean = self._sum / max(1, self._cnt)
-        var = max(0.0, self._sumsq / max(1, self._cnt) - mean * mean)
-        cv = (var ** 0.5) / mean if mean > 1e-9 else 9.0
-        if cv > 0.45:
-            return
-        mid = float(np.sqrt(self._dot * self._dash))
-        self._marks.append(dur)
-        if len(self._marks) > 40:
-            self._marks.pop(0)
-        self._letters.append('.' if dur < mid else '-')
-        if len(self._marks) % 8 == 0:
-            self._fit_marks()
-        if self._hint_unit is not None and time.monotonic() < self._hint_until:
-            self._unit = float(np.clip(self._unit, self._hint_unit * 0.85, self._hint_unit * 1.15))
-
-    def _learn_gap(self, g):
-        if g < self._gap_letter_thr:
-            self._gaps_intra.append(g)
-            if len(self._gaps_intra) > 15:
-                self._gaps_intra.pop(0)
-        elif g < self._gap_word_thr:
-            self._gaps_letter.append(g)
-            if len(self._gaps_letter) > 15:
-                self._gaps_letter.pop(0)
-        else:
-            self._gaps_word.append(g)
-            if len(self._gaps_word) > 15:
-                self._gaps_word.pop(0)
-        if len(self._gaps_intra) >= 3 and len(self._gaps_letter) >= 3:
-            a = float(np.median(self._gaps_intra))
-            b = float(np.median(self._gaps_letter))
-            if a < b:
-                self._gap_letter_thr = float(np.clip(np.sqrt(a * b), 1.5 * self._unit, 6.0 * self._unit))
-        if len(self._gaps_letter) >= 3 and len(self._gaps_word) >= 2:
-            a = float(np.median(self._gaps_letter))
-            b = float(np.median(self._gaps_word))
-            if a < b:
-                self._gap_word_thr = float(np.clip(np.sqrt(a * b), 3.0 * self._unit, 12.0 * self._unit))
-
-    def process(self, block):
-        out = []
-        for v in self._env1k(block):
-            self._hist.append(v)
-            if len(self._hist) > 10000:
-                self._hist.pop(0)
-            self._hist_at += 1
-            if self._hist_at >= 200 and len(self._hist) >= 1000:
-                self._floor = float(np.percentile(self._hist, 20))
-                self._peak = float(np.percentile(self._hist, 99))
-                self._hist_at = 0
-            if self._peak < 2e-3 or self._peak < 6.0 * self._floor:
-                self._on = False
-                self._run = 0
-                self._pend = 0
-                self._letters = []
-                continue
-            thr = self._floor + 0.45 * (self._peak - self._floor)
-            want = v > thr * 1.25 if not self._on else v > thr * 0.65
-            self._run += 1
-            if want != self._on:
-                self._pend += 1
-                if self._pend < 5:
-                    continue
-                dur = self._run
-                self._run = 0
-                self._pend = 0
-                if self._on:
-                    self._finalize_mark(dur)
-                else:
-                    self._learn_gap(dur)
-                    self._spaces.append(dur)
-                    if len(self._spaces) > 40:
-                        self._spaces.pop(0)
-                    if dur >= self._gap_word_thr:
-                        ch = self._classify()
-                        if ch:
-                            out.append(ch + ' ')
-                    elif dur >= self._gap_letter_thr:
-                        ch = self._classify(True)
-                        if ch:
-                            out.append(ch)
-                    self._sum = self._sumsq = 0.0
-                    self._cnt = 0
-                self._on = want
-            else:
-                self._pend = 0
-                if self._on:
-                    self._sum += v
-                    self._sumsq += v * v
-                    self._cnt += 1
-        if not self._on and self._letters and self._run > 7 * self._unit:
-            ch = self._classify()
-            if ch:
-                out.append(ch + ' ')
-        return ''.join(out)
-
-    def pending_text(self):
-        return ''.join(self._text)
 
 
 def _scan_cw_note(x, sr=48000, lo=None, hi=None):
@@ -382,62 +158,7 @@ def _scan_cw_note(x, sr=48000, lo=None, hi=None):
     return best
 
 
-def _scan_cw_notes(x, sr=48000, maxn=3):
-    """Return up to maxn keyed tones, separated by at least 50 Hz."""
-    x = np.asarray(x, dtype=np.float64)
-    if x.size < sr:
-        return []
-    freqs, _, Z = stft(x, fs=sr, nperseg=2048, noverlap=1536,
-                       boundary=None, padded=False)
-    power = np.abs(Z) ** 2
-    if power.size == 0:
-        return []
-    frames_per_s = sr / 512.0
-    cands = []
-    for tone in range(200, 3201, 10):
-        bins = (freqs >= tone - 40) & (freqs <= tone + 40)
-        if not bins.any():
-            continue
-        env = power[bins].sum(axis=0)
-        floor = float(np.percentile(env, 20))
-        peak = float(np.percentile(env, 99))
-        if peak < 3 * floor or peak < 1e-12:
-            continue
-        thr = floor + 0.45 * (peak - floor)
-        on = env > thr
-        tr = int(np.sum(on[1:] != on[:-1]))
-        rate = tr / (env.size / frames_per_s)
-        if not (1.2 <= rate <= 22.0):
-            continue
-        runs = []
-        cur = on[0]
-        n = 0
-        for v in on:
-            if v == cur:
-                n += 1
-            else:
-                runs.append((bool(cur), n))
-                cur = v
-                n = 1
-        runs.append((bool(cur), n))
-        marks = [n for st, n in runs if st]
-        if len(marks) < 10:
-            continue
-        med = float(np.median(marks)) * 1000.0 / frames_per_s
-        if not (20 <= med <= 350):
-            continue
-        contrast = peak / max(floor, 1e-12)
-        cands.append({'tone_hz': tone, 'score': contrast * min(rate, 5),
-                      'transitions_per_s': round(rate, 2), 'median_mark_ms': med,
-                      'contrast': round(contrast, 1)})
-    cands.sort(key=lambda c: c['score'], reverse=True)
-    picked = []
-    for c in cands:
-        if all(abs(c['tone_hz'] - p['tone_hz']) >= 50 for p in picked):
-            picked.append(c)
-        if len(picked) >= maxn:
-            break
-    return picked
+
 
 
 def find_cw_note(device=None, seconds=3.0, file_path=None, lo=None, hi=None):
@@ -546,14 +267,10 @@ def decoder_for(mode):
     t = tools()
     if mode in FLDIGI_MODES:
         return 'fldigi' if t['fldigi'] else 'not installed (fldigi)'
-    if mode == 'cw_builtin':
-        return 'built-in CW'
-    if mode == 'cw_multi':
-        try:
-            from . import cwdit as _cwdit
-            return 'cw-dit' if _cwdit.available() else 'not installed (cw-dit)'
-        except Exception:
-            return 'not installed (cw-dit)'
+    if mode in DEEPCW_MODES:
+        if not deepcw_available():
+            return 'not available (DeepCW)'
+        return 'DeepCW multi' if mode == 'cw_deepcw_multi' else 'DeepCW single'
     if mode == 'js8call':
         return 'JS8Call' if t['js8call'] else 'not installed (JS8Call)'
     return 'unknown'
@@ -635,6 +352,147 @@ class DigitalSession:
         self._feed_thread = None
         self._feed_q = None
         self._adapter = None
+        self._multi_text = {}
+        self._multi_started = set()
+        self._multi_any = False
+
+    def _append_text(self, text):
+        if not text:
+            return
+        with self.lock:
+            self.seq += 1
+            self.entries.append({'seq': self.seq, 'text': text})
+            if len(self.entries) > 2000:
+                del self.entries[:500]
+
+    def _deepcw_channel_text(self, hz, text):
+        if not text.strip():
+            return
+        self._multi_any = True
+        key = next((k for k in self._multi_text if abs(k - hz) <= 30), hz)
+        self._multi_text[key] = (self._multi_text.get(key, '') + text)[-4000:]
+        if key not in self._multi_started:
+            self._multi_started.add(key)
+            chunk = f"\n[{key} Hz] {text.strip()}"
+        else:
+            chunk = text
+        self._append_text(chunk)
+
+    def _deepcw_decoder(self, mode, tone_hz, wpm, lo=None, hi=None):
+        multi = mode == 'cw_deepcw_multi'
+        return DeepCwDecoder(
+            mode='multi' if multi else 'single',
+            tone_hz=tone_hz, wpm=wpm, input_rate=self.sample_rate,
+            lo_hz=lo if lo else 100.0, hi_hz=hi if hi else 3000.0,
+            auto_tone=not multi,
+            on_text=None if multi else self._append_text,
+            on_channel_text=self._deepcw_channel_text if multi else None,
+            on_status=lambda message: setattr(self, 'error', message),
+        )
+
+    def _reset_deepcw_state(self, mode):
+        self.mode = mode
+        self.error = ''
+        self.entries = []
+        self.seq = 0
+        self._multi_text = {}
+        self._multi_started = set()
+        self._multi_any = False
+
+    def _deepcw_queue_worker(self, decoder):
+        try:
+            while not self.stop_evt.is_set():
+                try:
+                    block = self._feed_q.get(timeout=0.1)
+                except queue.Empty:
+                    continue
+                decoder.feed(block, time.monotonic() * 1000)
+            decoder.finish()
+        except Exception as error:
+            self.error = str(error)
+        finally:
+            with self.lock:
+                if not self.stop_evt.is_set():
+                    self.status = 'stopped'
+
+    def _start_deepcw_live(self, device_id, mode, tone_hz, wpm, lo=None, hi=None):
+        import sounddevice as sd
+        self._reset_deepcw_state(mode)
+        self.device = device_id
+        self.decoder = self._deepcw_decoder(mode, tone_hz, wpm, lo, hi)
+        self.wpm = 0.0
+        sd.check_input_settings(device=self.device, channels=1,
+                                samplerate=self.sample_rate, dtype='float32')
+        self.stop_evt.clear()
+        self.status = 'running'
+        self._feed_q = queue.Queue(maxsize=256)
+
+        def callback(indata, frames, time_info, status):
+            if self.stop_evt.is_set():
+                return
+            try:
+                self._feed_q.put_nowait(indata[:, 0].copy())
+            except queue.Full:
+                pass
+
+        self._poll_thread = threading.Thread(target=self._deepcw_queue_worker,
+                                             args=(self.decoder,), daemon=True)
+        self._poll_thread.start()
+        self.stream = sd.InputStream(device=self.device, channels=1,
+                                     samplerate=self.sample_rate, dtype='float32',
+                                     blocksize=2048, callback=callback)
+        self.stream.start()
+
+    def _start_deepcw_file(self, path, mode, tone_hz, wpm, lo=None, hi=None):
+        import soundfile as sf
+        from scipy.signal import resample_poly
+        self._reset_deepcw_state(mode)
+        self.device = str(path)
+        self.decoder = self._deepcw_decoder(mode, tone_hz, wpm, lo, hi)
+        self.wpm = 0.0
+        x, fs = sf.read(str(path), dtype='float32', always_2d=True)
+        x = x[:, 0]
+        if fs != self.sample_rate:
+            x = resample_poly(x, self.sample_rate, int(fs)).astype(np.float32)
+        rms = float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) if x.size else 0.0
+        if rms > 1e-7:
+            x = np.clip(x * (0.1 / rms), -1.0, 1.0).astype(np.float32)
+        self.stop_evt.clear()
+        self.status = 'running'
+
+        def worker():
+            try:
+                step = self.sample_rate // 10
+                for index in range(0, x.size, step):
+                    if self.stop_evt.is_set():
+                        break
+                    self.decoder.feed(x[index:index + step],
+                                      index / self.sample_rate * 1000)
+                if not self.stop_evt.is_set():
+                    self.decoder.finish()
+                    if mode == 'cw_deepcw_multi' and not self._multi_any:
+                        self._append_text('\n(no keyed CW stream found)')
+            except Exception as error:
+                self.error = str(error)
+            finally:
+                with self.lock:
+                    if not self.stop_evt.is_set():
+                        self.status = 'stopped'
+
+        self._poll_thread = threading.Thread(target=worker, daemon=True)
+        self._poll_thread.start()
+
+    def _start_deepcw_stream(self, mode, tone_hz, wpm, lo=None, hi=None):
+        self._reset_deepcw_state(mode)
+        self.device = 'stream'
+        self.decoder = self._deepcw_decoder(mode, tone_hz, wpm, lo, hi)
+        self.wpm = 0.0
+        self.stop_evt.clear()
+        self.status = 'running'
+        self._feed_q = queue.Queue(maxsize=512)
+        self._feed_thread = threading.Thread(target=self._deepcw_queue_worker,
+                                              args=(self.decoder,), daemon=True)
+        self._feed_thread.start()
 
     def _attach_fldigi(self, mode):
         """Delegate decoding to fldigi, starting it (and flrig) when needed. Lock held."""
@@ -670,8 +528,7 @@ class DigitalSession:
         self._poll_thread = threading.Thread(target=poll, daemon=True)
         self._poll_thread.start()
 
-    def start(self, device_id, mode='cw', tone_hz=700, wpm=15):
-        import sounddevice as sd
+    def start(self, device_id, mode='cw_deepcw', tone_hz=700, wpm=15, lo=None, hi=None):
         if device_id in (None, '', -1):
             device_id = preferred_input()
         with self.lock:
@@ -679,327 +536,53 @@ class DigitalSession:
                 self._feed_thread = None
             if self._poll_thread is not None and not self._poll_thread.is_alive():
                 self._poll_thread = None
-            if self.stream is not None or self._feed_thread is not None:
+            if self.stream is not None or self._feed_thread is not None or self._poll_thread is not None:
                 raise RuntimeError('Digital decode is already running')
+            if mode in DEEPCW_MODES:
+                self._start_deepcw_live(device_id, mode, tone_hz, wpm, lo, hi)
+                return
             self.mode = mode
             self.device = device_id
             self.error = ''
             self.entries = []
             self.seq = 0
-            if mode == 'cw_multi':
-                raise RuntimeError('CW (multi, cw-dit) is file-only; use CW (built-in) or fldigi for live audio')
-            if mode == 'cw_builtin':
-                self.decoder = CWDecoder(self.sample_rate, tone_hz, wpm)
-            elif mode in FLDIGI_MODES:
+            if mode in FLDIGI_MODES:
                 self._attach_fldigi(mode)
                 return
-            else:
-                if mode == 'js8call':
-                    raise RuntimeError('JS8Call integration is not implemented yet')
-                raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} live decode is not implemented yet')
-            sd.check_input_settings(device=self.device, channels=1,
-                                    samplerate=self.sample_rate, dtype='float32')
-            self.stop_evt.clear()
-            self.status = 'running'
+            if mode == 'js8call':
+                raise RuntimeError('JS8Call integration is not implemented yet')
+            raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} live decode is not implemented yet')
 
-            def cb(indata, frames, time_info, status):
-                if self.stop_evt.is_set() or self.decoder is None:
-                    return
-                text = self.decoder.process(indata[:, 0])
-                self.wpm = self.decoder.wpm
-                if text:
-                    with self.lock:
-                        self.seq += 1
-                        self.entries.append({'seq': self.seq, 'text': text})
-                        if len(self.entries) > 2000:
-                            del self.entries[:500]
-
-            self.stream = sd.InputStream(device=self.device, channels=1,
-                                         samplerate=self.sample_rate, dtype='float32',
-                                         blocksize=2048, callback=cb)
-            self.stream.start()
-
-    def start_file(self, path, mode='cw_builtin', tone_hz=700.0, wpm=15.0, lo=None, hi=None):
-        import soundfile as sf
-        from scipy.signal import resample_poly
-        if mode == 'cw_multi':
-            from . import cwdit as _cwdit
+    def start_file(self, path, mode='cw_deepcw', tone_hz=700.0, wpm=15.0, lo=None, hi=None):
+        if mode in DEEPCW_MODES:
             with self.lock:
                 if self.stream is not None or self._poll_thread is not None:
                     raise RuntimeError('Digital decode is already running')
-                self.mode = mode
-                self.error = ''
-                self.entries = []
-                self.seq = 0
-                self.device = str(path)
-            streams = _cwdit.decode(path, wpm)
-
-            def stream_label(st):
-                m = re.findall(r'\bDE\s+([A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:/[A-Z0-9]{1,3})?)\b',
-                               st['text'].upper())
-                return f"[{m[-1]}]" if m else f"[{st['hz']} Hz]"
-
-            text = '\n'.join(f"{stream_label(st)} {st['text']}" for st in streams) or '(no keyed CW stream found)'
-            with self.lock:
-                self.seq = 1
-                self.entries.append({'seq': 1, 'text': text})
-                self.status = 'stopped'
-                if streams:
-                    self.wpm = float(streams[0].get('wpm') or wpm)
+            self._start_deepcw_file(path, mode, tone_hz, wpm, lo, hi)
             return
-        if mode not in ('cw', 'cw_builtin'):
-            raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} file decode is not implemented yet')
-        if mode == 'cw':
-            raise RuntimeError('fldigi cannot decode the app stream; choose CW (built-in)')
+        if mode in FLDIGI_MODES:
+            raise RuntimeError('fldigi cannot decode the app stream; choose a DeepCW mode')
+        raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} file decode is not implemented yet')
+
+    def start_stream(self, mode='cw_deepcw', tone_hz=700.0, wpm=15.0, lo=None, hi=None):
+        """Decode a stream fed with feed(); used for live captures and tests."""
         with self.lock:
-            if self._poll_thread is not None and not self._poll_thread.is_alive():
-                self._poll_thread = None
-            if self._feed_thread is not None and not self._feed_thread.is_alive():
-                self._feed_thread = None
-            if self.stream is not None or self._poll_thread is not None:
+            if self.stream is not None or self._feed_thread is not None or self._poll_thread is not None:
                 raise RuntimeError('Digital decode is already running')
-            self.mode = mode
-            self.error = ''
-            self.entries = []
-            self.seq = 0
-        x, fs = sf.read(str(path), dtype='float32', always_2d=True)
-        x = x[:, 0]
-        if fs != 48000:
-            x = resample_poly(x, 48000, int(fs)).astype(np.float32)
-        rms = float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) if x.size else 0.0
-        if rms > 1e-7:
-            x = np.clip(x * (0.1 / rms), -1.0, 1.0).astype(np.float32)
-        self.device = str(path)
-        self.stop_evt.clear()
-        self.status = 'running'
-
-        def worker():
-            last_tone = float(tone_hz)
-            seg = 48000 * 20
-            step = 48000
-            try:
-                for i in range(0, x.size, seg):
-                    if self.stop_evt.is_set():
-                        break
-                    part = x[i:i + seg]
-                    note = _scan_cw_note(part, lo=lo, hi=hi) if part.size >= 48000 else None
-                    sim = (min([last_tone, float(tone_hz)]) /
-                           (max([last_tone, float(tone_hz)]) + 1e-9))
-                    tone = last_tone
-                    if note and (sim < 0.96 or note['median_mark_ms'] >= 20):
-                        tone = float(note['tone_hz'])
-                    last_tone = tone
-                    dec = CWDecoder(48000, tone, wpm)
-                    for k in range(0, part.size, step):
-                        if self.stop_evt.is_set():
-                            break
-                        text = dec.process(part[k:k + step])
-                        self.wpm = dec.wpm
-                        if text:
-                            with self.lock:
-                                self.seq += 1
-                                self.entries.append({'seq': self.seq, 'text': text})
-                                if len(self.entries) > 2000:
-                                    del self.entries[:500]
-            except Exception as e:
-                with self.lock:
-                    self.error = str(e)
-            finally:
-                with self.lock:
-                    if not self.stop_evt.is_set():
-                        self.status = 'stopped'
-
-        self._poll_thread = threading.Thread(target=worker, daemon=True)
-        self._poll_thread.start()
-
-    def start_stream(self, mode='cw_builtin', tone_hz=700.0, wpm=15.0):
-        """Decode a stream fed with feed(); used for test files and captures."""
-        with self.lock:
-            if self.stream is not None or self._feed_thread is not None:
-                raise RuntimeError('Digital decode is already running')
-            if mode == 'cw_multi':
-                from . import cwdit as _cwdit
-                if not _cwdit.available():
-                    raise RuntimeError('cw-dit is not installed')
-                self.mode = mode
-                self.device = 'stream'
-                self.error = ''
-                self.entries = []
-                self.seq = 0
-                self.status = 'running'
-                self.stop_evt.clear()
-                self._feed_q = queue.Queue(maxsize=512)
-                self._multi_blocks = []
-                self._multi_samples = 0
-                self._multi_text = {}
-                self._multi_started = set()
-                self._multi_label = {}
-                self._multi_last = 0.0
-
-                def skim():
-                    import tempfile
-                    import soundfile as sf
-                    while not self.stop_evt.is_set():
-                        try:
-                            block = self._feed_q.get(timeout=0.2)
-                        except queue.Empty:
-                            continue
-                        self._multi_blocks.append(np.asarray(block, dtype=np.float32))
-                        self._multi_samples += len(block)
-                        while self._multi_samples > 48000 * 6 and self._multi_blocks:
-                            drop = self._multi_blocks.pop(0)
-                            self._multi_samples -= len(drop)
-                        now = time.monotonic()
-                        if now - self._multi_last < 2.0 or self._multi_samples < 48000 * 4.0:
-                            continue
-                        self._multi_last = now
-                        audio = np.concatenate(self._multi_blocks)
-                        fd, tmp = tempfile.mkstemp(suffix='.wav')
-                        os.close(fd)
-                        try:
-                            sf.write(tmp, audio, 48000, subtype='PCM_16')
-                            streams = _cwdit.decode(tmp, self.wpm or 15)
-                        except Exception as e:
-                            self.error = str(e)
-                            continue
-                        finally:
-                            try:
-                                os.unlink(tmp)
-                            except OSError:
-                                pass
-                        for st in streams:
-                            text = st['text'].strip()
-                            if not text:
-                                continue
-                            hz = st['hz']
-                            key = next((k for k in self._multi_text if abs(k - hz) <= 30), hz)
-                            prev = self._multi_text.get(key, '')
-                            new = text[len(prev):] if text.startswith(prev) else text
-                            self._multi_text[key] = text
-                            if not new.strip():
-                                continue
-                            m = re.findall(r'\bDE\s+([A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:/[A-Z0-9]{1,3})?)\b', text.upper())
-                            label = m[-1] if m else f"{key} Hz"
-                            if key not in self._multi_started or label != self._multi_label.get(key):
-                                self._multi_started.add(key)
-                                self._multi_label[key] = label
-                                chunk = f"\n[{label}] {new.strip()}"
-                            else:
-                                chunk = new
-                            with self.lock:
-                                self.seq += 1
-                                self.entries.append({'seq': self.seq, 'text': chunk})
-                                if len(self.entries) > 2000:
-                                    del self.entries[:500]
-                self._feed_thread = threading.Thread(target=skim, daemon=True)
-                self._feed_thread.start()
-                return
-            if mode in FLDIGI_MODES:
-                # fldigi decodes from the radio's own audio device; an app stream
-                # cannot be handed to it, so read its RX buffer instead.
-                self.mode = mode
-                self.device = 'stream'
-                self.error = ''
-                self.entries = []
-                self.seq = 0
-                self._attach_fldigi(mode)
-                return
-            if mode != 'cw_builtin':
-                raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} stream decode is not implemented yet')
+        if mode in DEEPCW_MODES:
+            self._start_deepcw_stream(mode, tone_hz, wpm, lo, hi)
+            return
+        if mode in FLDIGI_MODES:
+            # fldigi decodes from the radio's own audio device; an app stream
+            # cannot be handed to it, so read its RX buffer instead.
             self.mode = mode
             self.device = 'stream'
             self.error = ''
             self.entries = []
             self.seq = 0
-            self.status = 'running'
-            self.stop_evt.clear()
-            self._feed_q = queue.Queue(maxsize=128)
-            self._agc = 0.0
-            decoders = {}
-            texts = {}
-            started = set()
-            labels = {}
-            buf = []
-            buf_samples = 0
-            last_scan = 0.0
-
-            def label_for(hz):
-                m = re.findall(r'\bDE\s+([A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:/[A-Z0-9]{1,3})?)\b',
-                               texts.get(hz, '').upper())
-                return m[-1] if m else f"{hz} Hz"
-
-            def worker():
-                nonlocal buf_samples, last_scan
-                while not self.stop_evt.is_set():
-                    try:
-                        block = self._feed_q.get(timeout=0.2)
-                    except queue.Empty:
-                        continue
-                    if self.stop_evt.is_set():
-                        break
-                    block = np.asarray(block, dtype=np.float32)
-                    buf.append(block)
-                    buf_samples += len(block)
-                    while buf_samples > 48000 * 6 and buf:
-                        buf_samples -= len(buf.pop(0))
-                    now = time.monotonic()
-                    if (not decoders or now - last_scan > 2.5) and buf_samples >= 48000 * 4.0:
-                        last_scan = now
-                        audio = np.concatenate(buf)
-                        import tempfile
-                        import soundfile as sf
-                        from . import cwdit as _cwdit
-                        found = []
-                        if _cwdit.available():
-                            fd, tmp = tempfile.mkstemp(suffix='.wav')
-                            os.close(fd)
-                            try:
-                                sf.write(tmp, audio, 48000, subtype='PCM_16')
-                                found = _cwdit.decode(tmp, wpm)
-                            except Exception:
-                                found = []
-                            finally:
-                                try:
-                                    os.unlink(tmp)
-                                except OSError:
-                                    pass
-                        if not found:
-                            # cw-dit is optional; the built-in decoder must still
-                            # find its own note. Scan the same 4 s buffer.
-                            note = _scan_cw_note(audio, 48000)
-                            if note:
-                                found = [{'hz': note['tone_hz']}]
-                        for st in found:
-                            hz = st['hz']
-                            if any(abs(hz - k) < 60 for k in decoders):
-                                continue
-                            bw = max(50.0, min(75.0, 1.5 * (float(wpm) / 1.2)))
-                            dec = CWDecoder(48000, hz, wpm, bandwidth=bw)
-                            dec.process(audio)
-                            decoders[hz] = dec
-                            texts[hz] = ''
-                    for hz, dec in list(decoders.items()):
-                        text = dec.process(block)
-                        self.wpm = dec.wpm
-                        if text:
-                            texts[hz] = (texts.get(hz, '') + text)[-4000:]
-                            label = label_for(hz)
-                            if hz not in started or label != labels.get(hz):
-                                started.add(hz)
-                                labels[hz] = label
-                                chunk = f"\n[{label}] {text}"
-                            else:
-                                chunk = text
-                            with self.lock:
-                                self.seq += 1
-                                self.entries.append({'seq': self.seq, 'text': chunk})
-                                if len(self.entries) > 2000:
-                                    del self.entries[:500]
-                with self.lock:
-                    self.status = 'stopped'
-
-            self._feed_thread = threading.Thread(target=worker, daemon=True)
-            self._feed_thread.start()
+            self._attach_fldigi(mode)
+            return
+        raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} stream decode is not implemented yet')
 
     def feed(self, block):
         with self.lock:
@@ -1007,12 +590,6 @@ class DigitalSession:
         if q is None:
             raise RuntimeError('Digital stream feed is not running')
         x = np.asarray(block, dtype=np.float32)
-        if self.mode != 'cw_multi':
-            rms = float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) if x.size else 0.0
-            if rms > 1e-7:
-                self._agc = max(rms, getattr(self, '_agc', 0.0) * 0.999)
-                gain = min(20.0, 0.1 / max(self._agc, 1e-7))
-                x = np.clip(x * gain, -1.0, 1.0).astype(np.float32)
         try:
             q.put_nowait(x)
         except queue.Full:
@@ -1020,31 +597,37 @@ class DigitalSession:
 
     def stop(self):
         self.stop_evt.set()
+        if self.stream is not None:
+            try:
+                self.stream.stop()
+                self.stream.close()
+            except Exception:
+                pass
+            self.stream = None
         if self._poll_thread is not None:
-            self._poll_thread.join(timeout=1.0)
+            self._poll_thread.join(timeout=3.0)
             self._poll_thread = None
         if self._feed_thread is not None:
-            self._feed_thread.join(timeout=1.0)
+            self._feed_thread.join(timeout=3.0)
             self._feed_thread = None
             self._feed_q = None
         self._adapter = None
         with self.lock:
-            if self.stream is not None:
-                self.stop_evt.set()
-                try:
-                    self.stream.stop()
-                    self.stream.close()
-                finally:
-                    self.stream = None
             self.status = 'stopped'
 
     def set_wpm(self, wpm):
-        if isinstance(self.decoder, CWDecoder):
-            self.decoder.set_hint(wpm)
+        with self.lock:
+            if self.decoder is not None:
+                self.decoder.wpm = float(wpm or 0.0)
 
     def text_since(self, since=0):
         with self.lock:
             return [e for e in self.entries if e['seq'] > int(since)]
+
+    def channels(self):
+        with self.lock:
+            return [{'hz': int(hz), 'text': self._multi_text[hz]}
+                    for hz in sorted(self._multi_text)]
 
 
 class Transmitter:

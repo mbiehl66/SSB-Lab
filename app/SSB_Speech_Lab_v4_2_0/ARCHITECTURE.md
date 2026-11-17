@@ -15,7 +15,7 @@ owns the function; do not edit another package's internals for a local change.
 | `ssb/suppression/cf/` | conventional/spectral suppression, live worklet chain, offline pipeline and job state, self-test | conventional NR, offline processing, level handling |
 | `ssb/suppression/neural/` | DPDFNet/RNNoise stream backends, neural worklet, VAD, session transport | neural engines, VAD, inference protocol |
 | `ssb/interference/` | impulse blankers, notch/bandpass front end, solar-comb tracker | blanking, notches, band edges, front-end worklet |
-| `ssb/digital/` | CW, fldigi bridge, RTTY/PSK/Olivia, transmit, RumLogNG logging, cw-dit | digital modes only |
+| `ssb/digital/` | DeepCW CW, fldigi bridge, RTTY/PSK/Olivia, transmit, RumLogNG logging | digital modes only |
 | `ssb/support/` | URL router, external application discovery/launch | shared plumbing |
 
 `ssb/config.py` holds paths, environment switches and the settings file. It

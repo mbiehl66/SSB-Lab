@@ -1,28 +1,20 @@
 /* Digital-mode UI subsystem. Adds to the base app. */
 let digitalLastFldigiRaw='';
+let digitalChannels={};
+function digitalIsMulti(){return String($('digital-mode')?.value||'').endsWith('_multi');}
 function renderDigitalText(){
- const safe=digitalTextRaw.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ const el=$('digital-text');if(!el)return;
+ let raw=digitalTextRaw;
+ if(digitalIsMulti()){
+  raw=Object.keys(digitalChannels).sort((a,b)=>Number(a)-Number(b))
+   .map(hz=>`[${hz} Hz] ${digitalChannels[hz]}`).join('\n');
+ }
+ const safe=raw.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  const html=safe.replace(CALL_RE,m=>'<mark class="call">'+m+'</mark>');
- const el=$('digital-text');if(!el)return;el.innerHTML=html;el.scrollTop=el.scrollHeight;
+ el.innerHTML=html;el.scrollTop=el.scrollHeight;
 }
 let digitalWpmTimer=null;
 function digitalWpmHint(v){clearTimeout(digitalWpmTimer);digitalWpmTimer=setTimeout(()=>{api('/api/digital/wpm','POST',{wpm:Number(v)}).catch(()=>{});},350);}
-function digitalWpmAuto(){digitalWpmManual=false;api('/api/digital/wpm','POST',{wpm:0}).catch(()=>{});}
-async function digitalTune(){
- $('digital-status').textContent='Scanning 200-3200 Hz for a keyed note…';
- try{
-  const r=await api('/api/digital/tune','POST',{seconds:3,file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||localStorage.getItem('ssbLastInputDevice')||null),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
-  $('digital-tone').value=r.tone_hz;
-  if(!(Number($('band_low').value)<=r.tone_hz&&r.tone_hz<=Number($('band_high').value))){
-   $('band_low').value=Math.max(80,r.tone_hz-250);
-   $('band_high').value=Math.min(3000,r.tone_hz+250);
-   updateControl($('band_low'));updateControl($('band_high'));
-   if(typeof syncBandButtons==='function')syncBandButtons();
-   drawSpectrum();
-  }
-  $('digital-status').textContent='CW note '+r.tone_hz+' Hz · '+r.median_mark_ms+' ms marks · contrast '+r.contrast+':1';
- }catch(e){$('digital-status').textContent='Tune failed: '+e.message;}
-}
 function shiftBand(d){
  const lo=$('band_low'),hi=$('band_high');
  let a=Number(lo.value)+d,b=Number(hi.value)+d;
@@ -30,7 +22,6 @@ function shiftBand(d){
  if(b>3800){a-=b-3800;b=3800;}
  lo.value=Math.max(80,Math.round(a));hi.value=Math.min(3800,Math.round(b));
  updateControl(lo);updateControl(hi);drawSpectrum();
- if(appMode==='digital'&&$('digital-mode').value==='cw'&&(Number(hi.value)-Number(lo.value))<=1000)$('digital-tone').value=Math.round((Number(lo.value)+Number(hi.value))/2);
 }
 async function setAppMode(mode){
  if(mode===appMode)return;
@@ -66,9 +57,8 @@ function setBandEdges(a,b){
  updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();if(typeof syncBandButtons==='function')syncBandButtons();drawSpectrum();
 }
 function setDigitalBand(w){
- const tone=Number($('digital-tone')?.value)||700;
  const cur=(Number($('band_low').value)+Number($('band_high').value))/2;
- const c=Number.isFinite(cur)&&cur>0?cur:tone;
+ const c=Number.isFinite(cur)&&cur>0?cur:700;
  let [a,b]=bandAround(c,w);
  if(b>3000){b=3000;a=Math.max(80,b-w);}
  $('band_low').value=a;$('band_high').value=b;
@@ -77,11 +67,14 @@ function setDigitalBand(w){
 async function digitalLoad(){
  const s=await api('/api/digital/status');
  const keep=$('digital-mode').value;
- $('digital-mode').innerHTML=s.modes.map(m=>`<option value="${m.id}">${m.label} — ${m.decoder}</option>`).join('');
+ $('digital-mode').innerHTML=s.modes.map(m=>{
+  const missing=/^not /.test(m.decoder||'');
+  return `<option value="${m.id}">${m.label}${missing?' — '+m.decoder:''}</option>`;
+ }).join('');
  if(keep&&[...$('digital-mode').options].some(o=>o.value===keep))$('digital-mode').value=keep;
  else if(!digitalModeTouched){
-  const multi=s.modes.find(m=>m.id==='cw_multi'&&m.decoder==='cw-dit');
-  $('digital-mode').value=multi?'cw_multi':'cw_builtin';
+  const multi=s.modes.find(m=>m.id==='cw_deepcw_multi'&&m.decoder==='DeepCW multi');
+  $('digital-mode').value=multi?'cw_deepcw_multi':'cw_deepcw';
  }
  $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running'+(s.fldigi.mode?' ['+s.fldigi.mode+']':''):'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · WSJT-X '+(s.tools.wsjtx?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
  const btns=[];
@@ -96,18 +89,18 @@ async function digitalStart(){
   try{await api('/api/digital/stop','POST');}catch(e){}
  }
  if(!viaFldigi&&digitalFeedStreamWanted()){await digitalFeedStart();return;}
- if(!viaFldigi&&live.playing&&mode!=='cw_multi'){
-  digitalCursor=0;digitalTextRaw='';renderDigitalText();
+ if(!viaFldigi&&live.playing){
+  digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();
   $('digital-status').textContent='Stop the live monitor first: the browser holds the audio device.';
   $('digital-input').textContent='Input: live audio (browser)';
   return;
  }
  try{
-  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
-  $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+' via '+(r0.decoder||'built-in CW')+'…';
+  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  $('digital-status').textContent='Decoding '+digitalModeLabel()+' via '+(r0.decoder||'DeepCW')+'…';
   digitalLoad().catch(()=>{});
   $('digital-input').textContent='Input: '+(currentFileName?currentFileName+' (file)':(($('usb-monitor-device').selectedOptions[0]?.text)||'system default'));
-  digitalCursor=0;digitalTextRaw='';renderDigitalText();
+  digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();
  }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
 }
 async function digitalStop(){
@@ -131,6 +124,10 @@ async function launchTool(name){
  }catch(e){$('digital-status').textContent='Launch failed: '+e.message;}
 }
 function fldigiMode(mode){return ['cw','rtty','psk31','psk63','olivia'].includes(mode);}
+function digitalModeLabel(){
+ const option=$('digital-mode').selectedOptions[0];
+ return option?option.textContent:$('digital-mode').value;
+}
 function digitalFeedStreamWanted(){
  return appMode==='digital'&&live.playing&&!fldigiMode($('digital-mode').value)&&!!live.procAnalyser&&!!live.silent;
 }
@@ -155,12 +152,11 @@ async function digitalFeedStart(){
  if(digitalFeedStarted)return;
  if(!digitalFeedStreamWanted())return;
  digitalFeedAttach();
- if(currentFileName&&!digitalToneManual)await digitalTune();
  try{
   await api('/api/digital/stop','POST').catch(()=>{});
-  const rs=await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
-  $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+' via '+(rs.decoder||'built-in CW')+'…';
-  digitalFeedStarted=true;digitalCursor=0;digitalTextRaw='';renderDigitalText();
+  const rs=await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  $('digital-status').textContent='Decoding '+digitalModeLabel()+' via '+(rs.decoder||'DeepCW')+'…';
+  digitalFeedStarted=true;digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();
  }catch(e){digitalFeedDetach();$('digital-status').textContent='Feed start failed: '+e.message;}
 }
 function digitalFeedStop(){
@@ -173,7 +169,7 @@ function digitalFeedStop(){
 async function digitalReset(){
  digitalFeedStop();
  try{await api('/api/digital/stop','POST');}catch(e){}
- digitalCursor=0;digitalTextRaw='';renderDigitalText();
+ digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();
  if(appMode==='digital')await digitalStart();
 }
 const FLDIGI_MODE_MAP={CW:'cw',CWR:'cw',BPSK31:'psk31',BPSK63:'psk63',RTTY:'rtty',OLIVIA:'olivia'};
@@ -191,8 +187,13 @@ function fldigiModeToApp(name){
 async function digitalPollText(){
  try{
   const r=await api('/api/digital/text?since='+digitalCursor);
-  if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   const s=await api('/api/digital/status');
+  if(digitalIsMulti()){
+   digitalChannels={};
+   (s.channels||[]).forEach(c=>{digitalChannels[c.hz]=c.text;});
+   digitalCursor=r.seq;
+   renderDigitalText();
+  }else if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   digitalTxState(s.tx);
   if(appMode==='digital'&&s.fldigi&&s.fldigi.available){
    const raw=String(s.fldigi.mode||'');
@@ -205,11 +206,6 @@ async function digitalPollText(){
    digitalLastFldigiRaw=raw;
   }
   if(s.ptt&&s.ptt.vfo_hz&&!digitalFreqManual)$('digital-freq').value=(s.ptt.vfo_hz/1e6).toFixed(3);
-  if(s.session&&s.session.wpm>0){
-   const w=Math.round(s.session.wpm);
-   if(!digitalWpmManual)$('digital-wpm').value=w;
-   $('digital-wpm-auto').textContent='Auto '+w;
-  }
  }catch(e){}
 }
 function digitalTxState(tx){
@@ -220,7 +216,7 @@ function digitalTxState(tx){
 async function digitalSend(){
  const text=$('digital-tx-text').value.trim();if(!text)return;
  try{
-  await api('/api/digital/tx','POST',{text,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),tone_hz:Number($('digital-tone').value),ptt:$('digital-ptt').checked});
+  await api('/api/digital/tx','POST',{text,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),ptt:$('digital-ptt').checked});
   digitalTextRaw+='\nTX ▸ '+text+'\n';
   renderDigitalText();
   $('digital-tx-text').value='';

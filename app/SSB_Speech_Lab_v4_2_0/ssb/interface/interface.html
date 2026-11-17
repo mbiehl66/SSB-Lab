@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SSB Speech Lab · v4.5.7</title>
+<title>SSB Speech Lab · v4.5.8</title>
 <style>
 :root {color-scheme:dark;--bg:#0d1119;--panel:#171e2a;--panel2:#1b2531;--line:#303d4f;--text:#e8eff6;--muted:#9daebf;--accent:#59b5d0;--warm:#f9be73}
 *{box-sizing:border-box}body{background:radial-gradient(circle at 10% 0%,#1a3040 0%,var(--bg) 45%);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;min-height:100vh}
@@ -264,6 +264,11 @@ header{margin-bottom:9px}
 .selectivity-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
 .selectivity-buttons button{font-size:12.5px;padding:5px 8px;line-height:1.2}
 .paired-sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.digital-mode-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.digital-mode-row .control-inline{display:flex;align-items:center;justify-content:flex-start;gap:8px}
+.digital-mode-row .control-inline label{white-space:nowrap}
+.digital-mode-row .control-inline select{flex:0 1 auto;min-width:230px}
+.digital-mode-row input[type=number]{width:76px}
 .paired-sliders .control{min-width:0}
 .neural-settings-grid{display:grid;grid-template-columns:1fr;gap:11px;margin-top:8px}
 .neural-settings-grid>.control{padding:10px 12px;border:1px solid #395165;background:#182838;border-radius:10px;min-width:0}
@@ -353,7 +358,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 .mode-switch button.active{background:#205c70;color:#fff}
 </style></head><body>
 <main>
-<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.5.7<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="tag" id="health">● Ready</div></header>
+<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.5.8<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="tag" id="health">● Ready</div></header>
 <div class="layout"><div class="stack">
 <section class="panel hero source-compact"><div class="rowjust input-title-row"><h2>Inputs</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
 <div class="source-row"><fieldset class="source-options"><legend>Select source</legend>
@@ -558,13 +563,10 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </div></div>
 
 <section class="panel" id="digital-panel" hidden>
-<div class="rowjust"><h2><span class="sectionnum">D</span>Digital modes</h2><span class="tag">Receive unless PTT is available</span></div>
+<div class="rowjust"><h2>Digital modes</h2><span class="tag">Receive unless PTT is available</span></div>
+<div class="digital-mode-row">
 <div class="control-inline"><label for="digital-mode"><strong>Mode</strong></label><select id="digital-mode" onchange="digitalModeTouched=true;if(appMode==='digital')digitalReset();"></select></div>
-<div class="paired-sliders">
-<div class="control control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="15" min="5" max="45" step="1" oninput="digitalWpmManual=true;digitalWpmHint(this.value)"><button type="button" id="digital-wpm-auto" onclick="digitalWpmAuto()" title="Follow the received CW speed">Auto</button></div>
-<div class="control control-inline"><label for="digital-tone"><strong>CW tone</strong></label><input type="number" id="digital-tone" value="700" min="150" max="3200" step="5" oninput="digitalToneManual=true"><button type="button" onclick="digitalTune()" title="Find the CW note and centre the band on it">Auto-tune</button></div>
-</div>
-<div class="rowjust" style="margin-top:10px">
+<div class="control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="15" min="5" max="45" step="1" oninput="digitalWpmHint(this.value)"></div>
 <button type="button" onclick="digitalReset()">Reset decode</button>
 </div>
 <pre id="digital-text" class="digital-text" aria-live="polite"></pre>
@@ -592,7 +594,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </main>
 <script src="/solar_comb.js?v=3.34"></script>
 <script src="/furnace_comb.js?v=4"></script>
-<script src="/digital_ui.js?v=4.5.7"></script>
+<script src="/digital_ui.js?v=4.5.8-v4"></script>
 <script>
 var usbDevicesAt=0;
 /* Network monitor/bridge state: declared before any control initialisation runs,
@@ -1090,7 +1092,6 @@ function setBandCentrePosition(center){
  if(typeof sendLiveSettings==='function')sendLiveSettings();
  syncBandButtons();
  drawSpectrum();
- if(appMode==='digital'&&$('digital-mode').value==='cw'&&width<=1000)$('digital-tone').value=Math.round((a+b)/2);
 }
 function syncBandCentre(){
  const el=$('band_shift');if(!el)return;
@@ -1538,7 +1539,7 @@ async function upload(){
  msg('Importing and decoding '+f.name+' …');
  try{
    let r=await api('/api/upload?name='+encodeURIComponent(f.name),'POST',f);
-   currentFileName=r.source_name||f.name;digitalTunedFile='';sourceLabel(currentFileName);
+   currentFileName=r.source_name||f.name;sourceLabel(currentFileName);
    live.fileDuration=Number(r.duration)||0;live.pendingSeekRatio=0;$('live-seek').disabled=!live.fileDuration;$('live-seek').value=0;$('live-clock').textContent='00:00 / '+fmtTime(live.fileDuration);$('file-position-row').hidden=false;
    $('message').classList.add('hidden'); // Source name is already displayed above.
    updateSpectrum();
@@ -1844,11 +1845,11 @@ async function checkVersion(){
   const v=await api('/api/version');
   const verified=['app.py','ssb/suppression/cf/engine.py','ssb/interface/interface.html','worklets/live_worklet.js','ssb/suppression/cf/dsp.py','ssb/suppression/cf/broadband_chain.py','ssb/suppression/cf/speech_alc.py'].every(k=>v.asset_hashes?.[k]);
   el.textContent='Running backend v'+v.version+' from '+v.app_directory+' · DSP files '+(verified?'present':'INCOMPLETE');
-  if(v.version!=='4.5.7'||!verified)el.classList.add('error');
+  if(v.version!=='4.5.8'||!verified)el.classList.add('error');
   lanAudio=!!v.lan;
   if(lanAudio&&!isLocalHost())$('remote-listen').hidden=false;
   if(lanAudio){if(isLocalHost())hostBridgeStart();else remoteBridgeStart();}
- }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.5.7.';el.classList.add('error');}
+ }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.5.8.';el.classList.add('error');}
 }
 /* Network monitor: the host browser publishes its processed audio as int16 PCM;
    remote devices play that stream. Publishing needs the LAN listener, and both
@@ -2671,9 +2672,9 @@ async function livePrepareAudio(){
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
  if(live.ctx.sampleRate!==48000)throw Error('Neural preview requires a browser AudioContext at 48 kHz');
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
- await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.7-v3');
- await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.5.7-v3');
- await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.7-v5');
+ await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.8-v3');
+ await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.5.8-v3');
+ await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.8-v5');
  // A page loaded without a gesture starts the context suspended. Keep the
  // stream running and resume playback on the first interaction.
  if(!live.gestureArmed){
@@ -2743,7 +2744,7 @@ async function neuralStart(){
  if(engine==='conventional')return;
  live.neuralDiagnostics=[];
  $('neural-perf').textContent='Initializing '+engine+' (first use may download a model)…';
- if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.5.7-v4');live.neuralModuleLoaded=true;}
+ if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.5.8-v4');live.neuralModuleLoaded=true;}
  const packetMs=Number($('neural-block').value);
  const session=await api('/api/neural/open','POST',{engine,packet_ms:packetMs,model_variant:'pretrained'});
  const node=new AudioWorkletNode(live.ctx,'ssb-neural-monitor',{
@@ -3181,45 +3182,84 @@ function updateSnrMeter(d,bins,fftHz){
  if(!d){clearSnrMeter();return;}
  const low=Math.max(120,Number($('band_low').value)),high=processingHighHz();
  const k0=Math.max(1,Math.ceil(low/fftHz)),k1=Math.min(bins-2,Math.floor(high/fftHz));
+ if(k1<=k0){clearSnrMeter();return;}
+ const bandKey=low+'|'+high;
+ if(live.snrBandKey!==bandKey){
+  live.snrBandKey=bandKey;live.snrHist=null;live.snrP=null;live.snrValue=null;
+  live.snrShown=null;live.snrLastAt=null;live.snrFlat=0;live.snrMethod=null;
+  const txt=$('snr-text');if(txt)txt.textContent='— dB';
+ }
  let P=0;
  for(let k=k0;k<=k1;k++){const v=d[k];if(Number.isFinite(v))P+=Math.pow(10,v/10);}
  if(!(P>0)){clearSnrMeter();return;}
  // Digital silence or only the analyser floor is not a 0 dB S/N estimate.
- // Gate on the absolute per-bin in-band level before computing peak-vs-floor.
  const meanDb=10*Math.log10(P/Math.max(1,k1-k0+1));
  if(meanDb<-100){clearSnrMeter();return;}
- live.snrP=live.snrP==null?P:live.snrP+(P-live.snrP)*0.5;
- const pdb=10*Math.log10(live.snrP);
- live.snrHist=live.snrHist||[];
- live.snrHist.push(pdb);
- if(live.snrHist.length>20)live.snrHist.shift();   // 2 s at the 100 ms scan rate
- if(live.snrHist.length<4)return;                  // keep — until the window fills
- // Speech peak over the 2 s window against its quietest 5%.  This follows
- // band and noise changes within about two seconds instead of ten.
- const recent=live.snrHist.slice();
- const sorted=live.snrHist.slice().sort((a,b)=>a-b);
- const sig=recent[Math.floor((recent.length-1)*0.9)];
- const floor=sorted[Math.max(0,Math.floor(sorted.length*0.05))];
- const snr=sig-floor;
- // A stationary noise floor has a peak-to-floor spread well under 0.3 dB
- // (measured 0.01-0.11 dB on the furnace/solar/static recordings). Speech
- // modulates by more, so treat a flat 2 s window as no signal instead of
- // reporting a false 0.0 dB S/N. Hold the last reading for 2.5 s first so a
- // brief syllable gap does not drop the bar to no-signal and back.
- if(snr<0.3){
+ // Noise density from guard bands adjacent to the selected passband. This
+ // avoids using the signal itself as the noise floor, which made narrowing a
+ // CW filter change the keying envelope but not the displayed S/N.
+ const guardHz=Math.max(200,Math.round((high-low)*0.5));
+ const gLo0=Math.max(1,Math.ceil(Math.max(80,low-guardHz)/fftHz));
+ const gLo1=Math.min(bins-2,Math.ceil(low/fftHz)-1);
+ const gHi0=Math.max(1,Math.floor(high/fftHz)+1);
+ const gHi1=Math.min(bins-2,Math.floor(Math.min(3000,high+guardHz)/fftHz));
+ const guard=[];
+ for(let k=gLo0;k<=gLo1;k++){const v=d[k];if(Number.isFinite(v))guard.push(Math.pow(10,v/10));}
+ for(let k=gHi0;k<=gHi1;k++){const v=d[k];if(Number.isFinite(v))guard.push(Math.pow(10,v/10));}
+ const useGuard=guard.length>=50;
+ if(useGuard!==live.snrMethod){
+  live.snrMethod=useGuard;live.snrHist=null;live.snrP=null;live.snrValue=null;
+  live.snrShown=null;live.snrLastAt=null;live.snrFlat=0;
+ }
+ let frameSnr=null;
+ if(useGuard){
+  let nf=0;for(const v of guard)nf+=v;nf/=guard.length;
+  const N=nf*(k1-k0+1);
+  if(N>0){
+   const S=P-N;
+   // A stationary noise floor leaves S at the statistical wobble of the
+   // guard estimate; require at least 1 dB before calling it a signal.
+   if(S>0){const e=10*Math.log10(S/N);if(e>=1.0)frameSnr=e;}
+  }
+ }else{
+  // Wide passband: no room for a guard. Keep the 2 s peak-vs-floor estimate
+  // but require a full 1 dB spread before reporting a signal.
+  live.snrP=live.snrP==null?P:live.snrP+(P-live.snrP)*0.5;
+  const pdb=10*Math.log10(live.snrP);
+  live.snrHist=live.snrHist||[];
+  live.snrHist.push(pdb);
+  if(live.snrHist.length>20)live.snrHist.shift();
+  if(live.snrHist.length<4)return;
+  const recent=live.snrHist.slice();
+  const sorted=live.snrHist.slice().sort((a,b)=>a-b);
+  const sig=recent[Math.floor((recent.length-1)*0.9)];
+  const floor=sorted[Math.max(0,Math.floor(sorted.length*0.05))];
+  const spread=sig-floor;
+  if(spread>=1.0)frameSnr=spread;
+ }
+ if(frameSnr==null){
+  // A previously rendered 0.x dB reading is noise, not a held signal.
+  if(live.snrValue!=null&&Math.abs(live.snrValue)<1.0){live.snrValue=null;clearSnrMeter();return;}
   live.snrFlat=(live.snrFlat||0)+1;
-  if(live.snrFlat>=25){clearSnrMeter();return;}
-  // Keep smoothing a prior reading through a short gap. With no prior
-  // reading (noise-only) stay at — instead of showing the low spread.
+  if(live.snrFlat>=20){clearSnrMeter();return;}
   if(live.snrValue==null)return;
- }else live.snrFlat=0;
- // Time-based exponential smoothing: about a 2.5 s time constant at the
- // 100 ms scan rate, instead of a fixed 0.6 step that made the bar jump.
+  return; // hold the last reading through a short gap
+ }
+ live.snrFlat=0;
+ if(useGuard){
+  live.snrHist=live.snrHist||[];
+  live.snrHist.push(frameSnr);
+  if(live.snrHist.length>20)live.snrHist.shift();
+  if(live.snrHist.length<4)return;
+  const sorted=live.snrHist.slice().sort((a,b)=>a-b);
+  frameSnr=sorted[Math.floor((sorted.length-1)*0.5)];
+ }
+ // Time-based exponential smoothing: about a 2.5 s time constant at 100 ms.
  const now=performance.now();
  const dt=live.snrLastAt==null?.1:Math.max(.02,Math.min(.5,(now-live.snrLastAt)/1000));
  live.snrLastAt=now;
  const alpha=1-Math.exp(-dt/2.5);
- live.snrValue=live.snrValue==null?snr:live.snrValue+(snr-live.snrValue)*alpha;
+ live.snrValue=live.snrValue==null?frameSnr:live.snrValue+(frameSnr-live.snrValue)*alpha;
  renderSnr(live.snrValue,'In-band S/N (est., 2 s, 0 dB centre)');
 }
 function estimateIfCarrier(){
@@ -3480,7 +3520,7 @@ function liveScan(){
  drawSpectrum();
 }
 
-let appMode='ssb',savedNotch=false,savedSolar=false,digitalCursor=0,digitalPoll=null,digitalWpmManual=false,digitalFreqManual=false,digitalTextRaw='',digitalModeTouched=false,digitalFeedStarted=false,digitalFeedAgc=0,digitalToneManual=false,digitalTunedFile='';
+let appMode='ssb',savedNotch=false,savedSolar=false,digitalCursor=0,digitalPoll=null,digitalFreqManual=false,digitalTextRaw='',digitalModeTouched=false,digitalFeedStarted=false,digitalFeedAgc=0;
 
 refreshProcessingPanels();
 setDefaultBand();

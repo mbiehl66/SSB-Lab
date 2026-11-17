@@ -1,4 +1,4 @@
-# SSB Speech Lab 4.5.7 — distribution
+# SSB Speech Lab 4.5.8 — distribution
 
 **Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
 
@@ -27,7 +27,7 @@ Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_L
 ## Digital modes (4.4.0)
 
 - A **Digital** switch in the header replaces the speech workspace; the speech chain is bypassed.
-- **CW** is built in: streaming decoder (5-45 wpm hint, adaptive timing) and encoder. Sidetone 300-1200 Hz.
+- **CW** is built in with the DeepCW CNN+CTC engine: single-channel (wide 400-1200 Hz model) and multi-channel (automatic carrier detection, one narrow decoder per channel), plus the encoder. The 48 kHz front end keeps the model's 12.5 Hz / 15 ms tiling, so tones anywhere in the 150-3000 Hz passband decode without resampling.
 - RTTY, PSK31, PSK63 and Olivia are decoded by **fldigi**, which the app starts automatically (together with **flrig** for PTT) when one of those modes is selected; fldigi must have its XML-RPC server enabled. fldigi uses the radio's own audio device, so these modes keep working while the browser monitor is playing.
 - The app **follows fldigi's modem**: changing the operating mode in fldigi changes the app's mode within about half a second. fldigi modes with no app equivalent (Contestia, THOR, MFSK, …) leave the app mode unchanged and are named in the status line. The app never changes fldigi's mode itself.
 - JS8Call is detected and reported in the panel, but its integration is not implemented; the panel lists missing tools instead of pretending to decode.
@@ -172,7 +172,7 @@ empty 4–8 kHz band is out of its training distribution. The bundled 16 kHz SSB
 fine-tune (step 1000) was trained on 300–3100 Hz band-limited speech and does
 not mute: it preserves the real QSOs and streams at 58.5 weighted WRR versus
 58.2 for the 8 kHz model. The real-time factors are 0.191 for 8 kHz and 0.221
-for 16 kHz, both well inside real time. See `TEST_RESULTS_4.5.7.md` for the
+for 16 kHz, both well inside real time. See `TEST_RESULTS_4.5.8.md` for the
 streamed measurements and the `SSB_LAB_DPDF_MODEL` fallback switch.
 
 ## Contest mode and neural latency (v4.2.2)
