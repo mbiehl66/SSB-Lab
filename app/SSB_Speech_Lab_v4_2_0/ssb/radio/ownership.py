@@ -1,37 +1,88 @@
 """Which side owns the radio's serial port, and how the app hands it over.
 
-Neither side can share it: two readers corrupt each other's frames. CI-V
-releases the port the moment flrig appears, and takes it back when flrig
-exits and the saved preference is not flrig.
+Only one process can read a serial port. CI-V keeps the IC-7300 port for band
+scope; flrig and Hamlib are the alternatives for rigs without that path. The
+Hamlib profiles are ``kx2`` and ``kx3``.
 """
 from __future__ import annotations
 
 import time
+from threading import Lock
 
 from ssb import config
-from ssb.radio import flrig
+from ssb.radio import flrig, hamlib
 from ssb.radio.ic7300 import civ
 
 # CI-V owns the serial port when it is free; flrig is the fallback when it is not.
 CIV = civ.CIV()
+HAMLIB_PROFILES = ('kx2', 'kx3')
+_SWITCH_LOCK = Lock()
+
+
+def _open_civ(retries=4):
+    """Reopen CI-V, allowing the serial port a moment to be released."""
+    for _ in range(retries):
+        if CIV.start():
+            return True
+        time.sleep(0.25)
+    return False
 
 
 def radio_owner():
     """Which side holds the radio's serial port right now."""
-    return 'civ' if CIV.available else 'flrig'
+    pref = str(config.setting('radio_owner', 'auto'))
+    if pref in HAMLIB_PROFILES:
+        return pref
+    if CIV.available:
+        return 'civ'
+    if hamlib.HAMLIB.running():
+        status = hamlib.HAMLIB.status()
+        return str(status.get('selected') or 'hamlib')
+    return 'flrig'
 
 
-def set_radio_owner(owner):
-    """Hand the serial port to CI-V, or release it and start flrig."""
-    if owner == 'civ':
-        if flrig.flrig_process_running() and not flrig.quit_flrig():
-            raise RuntimeError('flrig would not quit; close it and try again')
-        if not CIV.available and not CIV.start():
-            raise RuntimeError('Cannot open the CI-V port: ' + (CIV.error or 'no serial device'))
-    else:
-        CIV.close()
-        flrig.ensure_flrig()
-    config.save_settings({'radio_owner': owner})
+def set_radio_owner(owner, device=None):
+    """Hand the serial port to CI-V, flrig, or a Hamlib profile."""
+    if owner not in ('civ', 'flrig') + HAMLIB_PROFILES:
+        raise ValueError('owner must be civ, flrig, kx2 or kx3')
+    previous = str(config.setting('radio_owner', 'auto'))
+    # Save first and hold the switch lock: radio_watch reads the preference every
+    # 3 s and would otherwise close or reopen the port during the transition.
+    with _SWITCH_LOCK:
+        config.save_settings({'radio_owner': owner})
+        try:
+            if owner == 'civ':
+                if hamlib.HAMLIB.running():
+                    hamlib.HAMLIB.stop()
+                if flrig.flrig_process_running() and not flrig.quit_flrig():
+                    raise RuntimeError('flrig would not quit; close it and try again')
+                if not CIV.available and not _open_civ():
+                    raise RuntimeError('Cannot open the CI-V port: ' + (CIV.error or 'no serial device'))
+            elif owner in HAMLIB_PROFILES:
+                CIV.close()
+                flrig_was_running = flrig.flrig_process_running()
+                if flrig_was_running and not flrig.quit_flrig():
+                    raise RuntimeError('flrig would not quit; close it and try again')
+                hamlib.HAMLIB.start(owner, device)
+            else:
+                if hamlib.HAMLIB.running():
+                    hamlib.HAMLIB.stop()
+                CIV.close()
+                flrig.ensure_flrig()
+        except Exception:
+            # A failed switch must not leave the radio with no transport.
+            config.save_settings({'radio_owner': previous})
+            CIV.close()
+            if previous == 'civ':
+                _open_civ()
+            elif previous in HAMLIB_PROFILES:
+                try:
+                    hamlib.HAMLIB.start(previous)
+                except Exception:
+                    pass
+            elif previous == 'flrig':
+                flrig.ensure_flrig()
+            raise
     return owner
 
 
@@ -40,14 +91,20 @@ def radio_watch():
     while True:
         time.sleep(3.0)
         try:
-            pref = str(config.setting('radio_owner', 'auto'))
-            running = flrig.flrig_process_running()
-            if CIV.available and running:
-                print('[rig] flrig started; releasing the serial port to it', flush=True)
-                CIV.close()
-            elif not CIV.available and not running and pref != 'flrig':
-                if CIV.start():
-                    print('[rig] CI-V reconnected on', CIV.path, '· band scope enabled', flush=True)
+            with _SWITCH_LOCK:
+                pref = str(config.setting('radio_owner', 'auto'))
+                if pref in HAMLIB_PROFILES:
+                    # CI-V must never grab the shared port while a KX profile is selected.
+                    if CIV.available:
+                        CIV.close()
+                    continue
+                running = flrig.flrig_process_running()
+                if CIV.available and running:
+                    print('[rig] flrig started; releasing the serial port to it', flush=True)
+                    CIV.close()
+                elif not CIV.available and not running and pref != 'flrig':
+                    if _open_civ():
+                        print('[rig] CI-V reconnected on', CIV.path, '· band scope enabled', flush=True)
         except Exception as e:
             print('[rig] watch failed:', e, flush=True)
 
@@ -55,6 +112,20 @@ def radio_watch():
 def rig_status():
     if CIV.available:
         return {'available': True, 'hz': CIV.vfo, 'source': 'ci-v', 'port': CIV.path}
+    if hamlib.HAMLIB.running():
+        hz = None
+        try:
+            hz = hamlib.HAMLIB.vfo()
+        except Exception as e:
+            hamlib.HAMLIB.last_error = str(e)
+        status = hamlib.HAMLIB.status()
+        return {'available': True, 'hz': hz,
+                'source': str(status.get('selected') or 'hamlib'),
+                'error': hamlib.HAMLIB.last_error}
+    pref = str(config.setting('radio_owner', 'auto'))
+    if pref in HAMLIB_PROFILES:
+        return {'available': False, 'hz': None, 'source': pref,
+                'error': hamlib.HAMLIB.last_error or 'Hamlib is not running'}
     st = flrig.FLRIG.status()
     return {'available': bool(st.get('available')), 'hz': st.get('vfo_hz'), 'source': 'flrig'}
 
@@ -62,6 +133,14 @@ def rig_status():
 def startup():
     """Pick the initial serial-port owner; called once when the server starts."""
     pref = str(config.setting('radio_owner', 'auto'))
+    if pref in HAMLIB_PROFILES:
+        CIV.close()
+        try:
+            hamlib.HAMLIB.start(pref)
+            print('Radio port: Hamlib', pref, flush=True)
+        except Exception as e:
+            print('[hamlib]', e, flush=True)
+        return
     if pref == 'civ':
         if flrig.flrig_process_running():
             flrig.quit_flrig()

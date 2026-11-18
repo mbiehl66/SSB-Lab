@@ -131,8 +131,7 @@ input.band-bar-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity
 .rig-band-buttons{display:grid;gap:5px}
 .rig-band-buttons button{width:100%;padding:3px 2px;font-size:12px;line-height:1.35;border-radius:7px;text-align:center;white-space:nowrap}
 .rig-band-buttons button.active{border-color:#53c5df;color:#a0dcec;background:#1b3444}
-.rig-flrig{flex:0 0 auto;padding:3px 12px;font-size:11px;font-weight:700;letter-spacing:.3px;border-radius:7px}
-.rig-flrig.active{border-color:#94d8ea;background:#205c70;color:#fff}
+.rig-owner{flex:0 0 auto;padding:3px 8px;font-size:11px;font-weight:700;letter-spacing:.3px;border-radius:7px;border:1px solid #395467;background:#172230;color:var(--text)}
 .rig-meter{font-variant-numeric:tabular-nums;color:var(--text)}
 .scope-meta{justify-self:end;display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right}
 .scope-meta .rig-meter{font-size:13px;color:#e5f7ff}
@@ -474,7 +473,12 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="rig-band" id="rig-band" hidden>
 <div class="rig-band-row">
 <div class="rig-band-buttons" id="rig-band-buttons" role="group" aria-label="Switch band"></div>
-<button type="button" id="rig-flrig" class="rig-flrig" onclick="toggleFlrig()" title="Switch the radio port to flrig">flrig</button>
+<select id="rig-owner" class="rig-owner" onchange="setRadioOwner(this.value)" title="Radio control transport">
+<option value="civ">CI-V · IC-7300</option>
+<option value="flrig">flrig</option>
+<option value="kx2">Hamlib · KX2</option>
+<option value="kx3">Hamlib · KX3</option>
+</select>
 </div>
 </div>
 <div class="meters-row" role="group" aria-label="Receiver signal-to-noise meter">
@@ -575,7 +579,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="rowjust" style="margin-top:8px">
 <button id="digital-send" class="primary" onclick="digitalSend()">Send (Enter)</button>
 <button id="digital-abort" class="warn" onclick="digitalAbort()">Stop (Esc)</button>
-<label class="check"><input type="checkbox" id="digital-ptt" checked> Key PTT (flrig)</label>
+<label class="check"><input type="checkbox" id="digital-ptt" checked> Key PTT (rig)</label>
 <span id="digital-tx" class="tx-indicator">TX</span>
 </div></div>
 <div class="fine" id="digital-status">Idle.</div>
@@ -974,22 +978,32 @@ function scopePaint(s){
  }
  syncWaterfallView();
 }
-function updateFlrigButton(){
- const b=$('rig-flrig');if(!b)return;
- const flrig=live.radioOwner==='flrig';
- b.classList.toggle('active',flrig);
- b.setAttribute('aria-pressed',flrig?'true':'false');
- b.title=flrig?'flrig owns the radio port — click for direct CI-V':'Switch the radio port to flrig';
+function updateRigOwner(){
+ const el=$('rig-owner');if(!el)return;
+ const owner=live.radioOwner||'civ';
+ el.value=['civ','flrig','kx2','kx3'].includes(owner)?owner:'civ';
+ el.title=owner==='civ'?'CI-V owns the IC-7300 port · band scope available'
+  :owner==='flrig'?'flrig owns the radio port · band scope unavailable'
+  :'Hamlib '+owner.toUpperCase()+' · band scope unavailable';
 }
-function toggleFlrig(){setRadioOwner(live.radioOwner==='flrig'?'civ':'flrig');}
 async function setRadioOwner(owner){
+ const previous=live.radioOwner||'civ';
  try{
-  const r=await api('/api/radio/owner','POST',{owner});
-  live.radioOwner=r.owner||owner;updateFlrigButton();
+  const body={owner};
+  if(owner==='kx2'||owner==='kx3'){
+   const saved=localStorage.getItem('ssbHamlibDevice')||'';
+   const dev=prompt('Serial device for '+owner.toUpperCase()+' (for example /dev/cu.usbserial-XXXX)',saved);
+   if(dev===null){updateRigOwner();return;}
+   if(dev.trim()){body.device=dev.trim();localStorage.setItem('ssbHamlibDevice',body.device);}
+  }
+  const r=await api('/api/radio/owner','POST',body);
+  live.radioOwner=r.owner||owner;updateRigOwner();
   msg(owner==='civ'?'Radio port: direct CI-V · band scope available.'
-                   :'Radio port: flrig · band scope unavailable while flrig owns the port.');
+      :owner==='flrig'?'Radio port: flrig · band scope unavailable while flrig owns the port.'
+      :'Radio port: Hamlib '+owner.toUpperCase()+' · band scope unavailable.');
   pollRig();
  }catch(e){
+  live.radioOwner=previous;updateRigOwner();
   msg('Radio port switch failed: '+e.message,true);
   loadRadioOwner();
  }
@@ -1007,7 +1021,7 @@ async function pollMeter(){
  }catch(e){}
 }
 async function loadRadioOwner(){
- try{const r=await api('/api/radio/owner');live.radioOwner=r.owner;updateFlrigButton();}catch(e){}
+ try{const r=await api('/api/radio/owner');live.radioOwner=r.owner;updateRigOwner();}catch(e){}
 }
 async function pollScope(){
  try{
@@ -2342,7 +2356,7 @@ function setupWorkspace(){
  <div class="voice-line"><button type="button" id="voice-vox" onclick="voiceVoxToggle()" title="Voice-operated transmit">VOX</button><input id="voice-vox-sensitivity" type="range" min="-60" max="-10" step="1" value="-38" oninput="voiceSensitivity(this.value)" aria-label="VOX sensitivity"><output id="voice-vox-sensitivity-out">−38 dBFS</output></div>`;
  const digitalTx=document.createElement('section');digitalTx.className='panel voice-panel';digitalTx.id='digital-tx-panel';
  digitalTx.innerHTML=`<div class="rowjust"><h2>Data transmit</h2><small id="digital-tx-status">Ready</small></div>
- <div class="voice-line"><button type="button" id="digital-tx-button" class="digital-tx-btn" onclick="digitalPttToggle()" title="Key PTT for data transmit">TX</button><span class="fine" id="digital-tx-note">PTT via flrig / CI-V</span></div>
+ <div class="voice-line"><button type="button" id="digital-tx-button" class="digital-tx-btn" onclick="digitalPttToggle()" title="Key PTT for data transmit">TX</button><span class="fine" id="digital-tx-note">PTT via CI-V / flrig / Hamlib</span></div>
  <div class="voice-line"><label for="digital-tx-volume" class="fine">Output</label><input id="digital-tx-volume" type="range" min="0.2" max="4" step="0.1" value="1.5" oninput="digitalVolumeChanged(this.value)" aria-label="Data output volume"><output id="digital-tx-volume-out">1.5×</output></div>`;
  const receiver=$('front-end-control'), filterArea=receiver.querySelector('.control-area');
  const bandpass=$('bandpass-group'),conventional=$('conventional-control');

@@ -19,6 +19,15 @@ def _ci_v():
     return civ.instance() if civ.STARTED.is_set() else None
 
 
+def _hamlib():
+    """The Hamlib backend when its rigctld daemon is running, else None."""
+    try:
+        from ssb.radio import hamlib
+        return hamlib.HAMLIB if hamlib.HAMLIB.running() else None
+    except Exception:
+        return None
+
+
 class PTT:
     """flrig / hamlib PTT over XML-RPC."""
 
@@ -39,8 +48,20 @@ class PTT:
         ci = _ci_v()
         if ci is not None:
             return {'available': True, 'host': 'ci-v', 'info': 'Icom CI-V', 'vfo_hz': ci.vfo}
+        hm = _hamlib()
+        if hm is not None:
+            result = {'available': True, 'host': 'hamlib', 'info': 'Hamlib'}
+            try:
+                result['info'] = 'Hamlib ' + str(hm.status().get('selected') or '')
+                result['vfo_hz'] = hm.vfo()
+            except Exception:
+                pass
+            self._status_cache = result
+            self._status_at = time.monotonic()
+            return result
         now = time.monotonic()
-        if self._status_cache is not None and now - self._status_at < 2.0:
+        if (self._status_cache is not None and now - self._status_at < 2.0
+                and self._status_cache.get('host') != 'hamlib'):
             return self._status_cache
         try:
             info = self._client().rig.get_info()
@@ -61,6 +82,15 @@ class PTT:
         ci = _ci_v()
         if ci is not None:
             return ci.set_vfo(hz)
+        hm = _hamlib()
+        if hm is not None:
+            try:
+                hm.set_vfo(hz)
+                self._status_cache = None
+                return True
+            except Exception as e:
+                self.last_error = str(e)
+                return False
         try:
             self._client().rig.set_vfo(float(hz))
             self._status_cache = None
@@ -74,6 +104,14 @@ class PTT:
         ci = _ci_v()
         if ci is not None:
             return ci.set_ptt(on)
+        hm = _hamlib()
+        if hm is not None:
+            try:
+                hm.ptt(on)
+                return True
+            except Exception as e:
+                self.last_error = str(e)
+                return False
         try:
             self._client().rig.set_ptt(1 if on else 0)
             return True

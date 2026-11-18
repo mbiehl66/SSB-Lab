@@ -29,6 +29,13 @@ profile while CI-V owns the port; use CI-V for that radio, or point Hamlib at a
 second CAT transport (CI-V remote jack) if one exists. KX2/KX3 have no CI-V
 scope stream, so Hamlib owns their serial port.
 
+## Selection
+
+The header **Rig** selector offers `CI-V · IC-7300`, `flrig`, `Hamlib · KX2`
+and `Hamlib · KX3`. Selecting a KX profile starts the bundled `rigctld` and
+prompts once for the serial device. The existing rig endpoints and PTT path
+then use Hamlib; CI-V remains the IC-7300 owner.
+
 ## API
 
 The backend lives in `ssb/radio/hamlib.py` and talks to `rigctld` over TCP.
@@ -39,6 +46,8 @@ The backend lives in `ssb/radio/hamlib.py` and talks to `rigctld` over TCP.
 - `POST /api/radio/hamlib/start` `{"profile":"kx3","device":"/dev/cu.usbserial-XXXX"}`
   — start `rigctld` for that rig (IC-7300 refused while CI-V owns its port).
 - `POST /api/radio/hamlib/stop` — stop the daemon.
+- `POST /api/radio/owner` `{"owner":"kx3","device":"/dev/cu.usbserial-…"}` —
+  the normal owner switch (also `civ` and `flrig`).
 
 The adapter exposes VFO, mode, PTT and meter over the standard `rigctld`
 protocol. Band scope, IF filter and IC-7300 CI-V specifics remain in

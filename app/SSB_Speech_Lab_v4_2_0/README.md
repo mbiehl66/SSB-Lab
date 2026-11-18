@@ -44,11 +44,14 @@ Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_L
   current stream, closes the input and rebuilds PortAudio's device map, then
   restarts the same input and the browser stream. This clears stale USB device
   ids and a device held by a failed open.
-- A **Hamlib** backend is available for rigs without CI-V control. Profiles for
-  the Icom IC-7300 (model 3073), Elecraft KX2 (2044) and KX3 (2045) live in
-  `hamlib/profiles/`; `rigctld` is used over TCP. CI-V keeps the IC-7300 port
-  for band-scope frames, so the Hamlib IC-7300 profile refuses to start while
-  CI-V owns that port. See `hamlib/README.md` and `TEST_RESULTS_4.5.10.md`.
+- The header **Rig** selector offers `CI-V · IC-7300`, `flrig`,
+  `Hamlib · KX2` and `Hamlib · KX3`. KX2/KX3 run through the bundled
+  `rigctld` (model 2044/2045) and use the existing VFO, mode, meter and PTT
+  paths; selecting one asks for the serial device once. Profiles live in
+  `hamlib/profiles/`; platform binaries in `hamlib/bin/<os>-<arch>/`, with
+  `PATH` as fallback. CI-V keeps the IC-7300 port for band-scope frames and
+  remains its transport. See `hamlib/README.md` and
+  `TEST_RESULTS_4.5.10.md`.
 
 ## Changes in 4.5.9
 

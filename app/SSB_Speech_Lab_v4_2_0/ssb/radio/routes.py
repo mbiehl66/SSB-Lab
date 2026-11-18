@@ -24,9 +24,9 @@ def radio_owner_get(self, u):
 def radio_owner_post(self, u):
     obj = self._read_json()
     owner = str(obj.get('owner', '')).lower()
-    if owner not in ('civ', 'flrig'):
-        raise ValueError('owner must be civ or flrig')
-    ownership.set_radio_owner(owner)
+    if owner not in ('civ', 'flrig', 'kx2', 'kx3'):
+        raise ValueError('owner must be civ, flrig, kx2 or kx3')
+    ownership.set_radio_owner(owner, obj.get('device'))
     return self._respond_json({'owner': ownership.radio_owner(), 'rig': rig_status()})
 
 
@@ -37,13 +37,18 @@ def scope(self, u):
                                'vfo': s['vfo'], 'lo': s['lo'], 'hi': s['hi'],
                                'span_hz': s['span_hz'], 'points': s['points'],
                                'updated': s['updated'],
-                               'source': 'ci-v' if CIV.available else 'flrig'})
+                               'source': 'ci-v' if CIV.available else ownership.radio_owner()})
 
 
 @ROUTER.get('/api/rig/mode')
 def rig_mode_get(self, u):
     if CIV.available:
         return self._respond_json(CIV.get_mode() or {'mode': None})
+    if hamlib.HAMLIB.running():
+        try:
+            return self._respond_json(hamlib.HAMLIB.mode())
+        except Exception as e:
+            return self._respond_json({'mode': None, 'error': str(e)})
     try:
         return self._respond_json({'mode': str(flrig.FLRIG._client().rig.get_mode())})
     except Exception:
@@ -58,6 +63,11 @@ def rig_mode_post(self, u):
     if CIV.available:
         if not CIV.set_mode(mode, filt):
             raise RuntimeError('CI-V did not accept the mode: ' + CIV.error)
+    elif hamlib.HAMLIB.running():
+        try:
+            hamlib.HAMLIB.set_mode(mode)
+        except Exception as e:
+            raise RuntimeError('Hamlib did not accept the mode: ' + str(e))
     else:
         try:
             flrig.FLRIG._client().rig.set_mode(mode)
@@ -70,6 +80,15 @@ def rig_mode_post(self, u):
 def rig_meter(self, u):
     if CIV.available:
         return self._respond_json(CIV.get_meter() or {'raw': None})
+    if hamlib.HAMLIB.running():
+        try:
+            raw = float(hamlib.HAMLIB.meter('STRENGTH'))
+        except Exception:
+            return self._respond_json({'raw': None})
+        # Hamlib STRENGTH is dB relative to S9; 6 dB per S unit is the usual dial.
+        return self._respond_json({'raw': raw, 's': round(9 + raw / 6.0, 2),
+                                   'over_s9': raw if raw > 0 else 0,
+                                   'source': 'hamlib'})
     try:
         return self._respond_json({'sunits': str(flrig.FLRIG._client().rig.get_Sunits())})
     except Exception:
@@ -85,6 +104,11 @@ def rig_set(self, u):
     if CIV.available:
         if not CIV.set_vfo(hz):
             raise RuntimeError('CI-V did not accept the frequency: ' + CIV.error)
+    elif hamlib.HAMLIB.running():
+        try:
+            hamlib.HAMLIB.set_vfo(hz)
+        except Exception as e:
+            raise RuntimeError('Hamlib did not accept the frequency: ' + str(e))
     elif not flrig.FLRIG.set_vfo(hz):
         raise RuntimeError('flrig did not accept the frequency: ' + flrig.FLRIG.last_error)
     return self._respond_json({'hz': hz})
@@ -96,6 +120,14 @@ def rig_ensure(self, u):
     if CIV.available:
         return self._respond_json({'available': True, 'starting': False, 'error': '', 'source': 'ci-v'})
     pref = str(config.setting('radio_owner', 'auto'))
+    if pref in ownership.HAMLIB_PROFILES:
+        try:
+            hamlib.HAMLIB.start(pref)
+        except Exception as e:
+            return self._respond_json({'available': False, 'starting': False,
+                                       'error': str(e), 'source': pref})
+        return self._respond_json({'available': True, 'starting': False, 'error': '',
+                                   'source': pref})
     if pref != 'flrig' and not flrig.flrig_process_running() and CIV.start():
         return self._respond_json({'available': True, 'starting': False, 'error': '', 'source': 'ci-v'})
     flrig.ensure_flrig()

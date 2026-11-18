@@ -63,3 +63,44 @@ used with Hamlib if available.
 - `get_mode` → `fm/15000`; `set_mode usb 2400` → `usb/2400`.
 - `set_ptt 1` → `1`; `set_ptt 0` → `0`; meter returned the dummy level.
 - Profile loading reports models 3073/2044/2045 and Hamlib 4.7.2.
+
+## Rig-owner selector
+
+The header's single flrig toggle is replaced by a **Rig** selector:
+
+- `CI-V · IC-7300` — the current CI-V transport and band scope.
+- `flrig` — the existing XML-RPC path.
+- `Hamlib · KX2` / `Hamlib · KX3` — starts the bundled `rigctld` with the
+  KX2/KX3 profile and asks for the serial device once, remembering it in
+  `localStorage` and `settings.json`.
+
+`/api/radio/owner` now accepts `civ`, `flrig`, `kx2` and `kx3` plus an optional
+`device`. Existing controls follow the active backend: `/api/rig/set`,
+`/api/rig/mode` and `/api/rig/meter` use Hamlib when its daemon is running;
+`FLRIG.set_vfo`, `FLRIG.key` and `FLRIG.status` do the same, so voice/data PTT
+works without a code change in those callers. CI-V still wins for the IC-7300.
+
+Switching saves the preference before touching the port and holds a lock that
+`radio_watch` also takes, so the 3 s watchdog cannot close or reopen the port
+mid-switch. A failed switch restores the previous owner and reopens its
+transport (CI-V retries for up to 1 s).
+
+Verified with the select in the browser and a dummy `rigctld`:
+
+- Selecting `Hamlib · KX3` → `/api/rig` source `kx3`; VFO set/get 7.1005 MHz;
+  mode `cw`; meter returned; voice PTT set the dummy's `t` to 1 and back to 0.
+- Selecting `CI-V · IC-7300` → source `ci-v` immediately, 7.1192 MHz.
+- Selecting KX2 with a missing device returns HTTP 400 and restores CI-V and
+  the selector to `civ`.
+
+## Bundled rigctld
+
+`hamlib/bin/darwin-arm64/` contains Hamlib 4.7.2 `rigctld`/`rigctl` plus
+`libhamlib.4.dylib` and `libusb-1.0.0.dylib`, with `@loader_path` install names
+and ad-hoc signatures. `ssb/radio/hamlib.py` prefers
+`hamlib/bin/<os>-<arch>/`, then `hamlib/bin/`, then `PATH`. Verified with
+`env -i PATH=/usr/bin:/bin ./rigctld -m 1 -t 4534`: listened, returned
+145000000, and accepted `F 7100500`. Empty `linux-x86_64/`, `linux-aarch64/`
+and `windows-x86_64/` folders accept drop-in binaries. This is a relocatable
+bundle, not a static link (macOS has no portable static Hamlib build); licence
+texts are in `hamlib/bin/licenses/`.

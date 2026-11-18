@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform as platform_module
 import shutil
 import socket
 import subprocess
@@ -23,6 +24,8 @@ from ssb.radio.ic7300 import civ
 APP_DIR = config.APP_DIR
 PROFILE_DIR = APP_DIR / 'hamlib' / 'profiles'
 LOG_FILE = APP_DIR / 'hamlib' / 'rigctld.log'
+BIN_DIR = APP_DIR / 'hamlib' / 'bin'
+PLATFORM = '%s-%s' % (platform_module.system().lower(), platform_module.machine().lower())
 HOST = '127.0.0.1'
 PORT = 4532
 
@@ -43,9 +46,11 @@ class HamlibRig:
     # -- installation and profiles -----------------------------------------
     @staticmethod
     def _binary(name):
-        local = APP_DIR / 'hamlib' / 'bin' / name
-        if local.is_file() and os.access(local, os.X_OK):
-            return str(local)
+        suffix = '.exe' if os.name == 'nt' else ''
+        for base in (BIN_DIR / PLATFORM, BIN_DIR):
+            local = base / (name + suffix)
+            if local.is_file() and os.access(local, os.X_OK):
+                return str(local)
         return shutil.which(name)
 
     @property
@@ -136,7 +141,16 @@ class HamlibRig:
             raise HamlibError('Set the serial device for %s' % profile.get('name', name))
         with self.lock:
             if self.running():
+                try:
+                    answer = self._cmd('f')
+                except Exception as e:
+                    self.last_error = 'rigctld is listening but cannot reach %s: %s' % (dev, e)
+                    raise HamlibError(self.last_error)
+                if not answer:
+                    self.last_error = 'rigctld is listening but %s did not answer' % dev
+                    raise HamlibError(self.last_error)
                 self.last_error = ''
+                config.save_settings({'hamlib_profile': name, 'hamlib_device': str(dev)})
                 return self.status()
             cmd = [self._binary('rigctld'), '-m', str(int(profile['model'])),
                    '-r', str(dev), '-s', str(int(profile.get('baud', 38400))),
@@ -153,15 +167,29 @@ class HamlibRig:
             deadline = time.monotonic() + 5.0
             while time.monotonic() < deadline:
                 if self.running():
-                    self.last_error = ''
-                    config.save_settings({'hamlib_profile': name, 'hamlib_device': str(dev)})
-                    return self.status()
+                    break
                 if self._proc.poll() is not None:
                     break
                 time.sleep(0.1)
-            self.last_error = 'rigctld did not open %s (model %s, %s)' % (dev, profile['model'], name)
-            self._stop_process()
-            raise HamlibError(self.last_error)
+            else:
+                self.last_error = 'rigctld did not listen on %s:%s' % (self.host, self.port)
+                self._stop_process()
+                raise HamlibError(self.last_error)
+            # A listening rigctld can still have failed to open the serial port;
+            # ask for the frequency before declaring the switch successful.
+            try:
+                answer = self._cmd('f')
+            except Exception as e:
+                self.last_error = 'rigctld cannot reach %s: %s' % (dev, e)
+                self._stop_process()
+                raise HamlibError(self.last_error)
+            if not answer:
+                self.last_error = 'rigctld is running but %s did not answer' % dev
+                self._stop_process()
+                raise HamlibError(self.last_error)
+            self.last_error = ''
+            config.save_settings({'hamlib_profile': name, 'hamlib_device': str(dev)})
+            return self.status()
 
     def _stop_process(self):
         proc, self._proc = self._proc, None
