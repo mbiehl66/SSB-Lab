@@ -2912,6 +2912,7 @@ async function applyUsbDevice(){
  if(id)localStorage.setItem('ssbLastInputDevice',id);
  const name=$('usb-monitor-device').selectedOptions[0]?.text||'';
  if(name)localStorage.setItem('ssbLastInputDeviceName',name);
+ const details=$('usb-device-details');if(details)details.open=false;
  if(live.playing){liveStop();await usbStart();}
  else usbManualChoice();
 }

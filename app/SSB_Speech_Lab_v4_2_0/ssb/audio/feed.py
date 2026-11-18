@@ -6,7 +6,7 @@ stale device IDs and autoplay suspension are out of the picture.
 from __future__ import annotations
 
 import queue
-from threading import RLock
+from threading import Lock, RLock
 
 import numpy as np
 
@@ -20,6 +20,7 @@ class AudioFeed:
 
     def __init__(self):
         self.lock = RLock()
+        self.start_lock = Lock()
         self.stream = None
         self.device = None
         self.rate = 48000
@@ -55,10 +56,43 @@ class AudioFeed:
 
     def start(self, device=None, name=None):
         import sounddevice as sd
-        devices = self.devices()
+        with self.start_lock:
+            devices = self.devices()
+            if not devices:
+                raise RuntimeError('No audio input devices are available on this computer')
+            resolved = self._resolve_device(sd, devices, device, name)
+            with self.lock:
+                if self.stream is not None and self.device == resolved:
+                    return self.state()
+                self._close_stream()
+            try:
+                return self._open_stream(sd, resolved)
+            except Exception as exc:
+                text = str(exc)
+                if not any(code in text for code in ('-9986', '-10851')):
+                    raise
+                # PortAudio enumerates devices once per process. After a USB
+                # re-enumeration its cached ids can point at a dead endpoint
+                # while a fresh process opens the same device fine. Rebuild the
+                # cache and resolve the requested name again, but never while
+                # the recorder or voice PTT owns a PortAudio stream.
+                if self._other_streams_active():
+                    raise
+                try:
+                    sd._terminate()
+                    sd._initialize()
+                except Exception:
+                    raise exc
+                devices = self.devices()
+                if not devices:
+                    raise
+                resolved = self._resolve_device(sd, devices, device, name)
+                with self.lock:
+                    self._close_stream()
+                return self._open_stream(sd, resolved)
+
+    def _resolve_device(self, sd, devices, device, name):
         ids = [d['id'] for d in devices]
-        if not ids:
-            raise RuntimeError('No audio input devices are available on this computer')
         device = None if device in (None, '') else int(device)
         # Device IDs change when USB devices are reconnected. Resolve a
         # remembered name first, then fall back to the old ID only if its name
@@ -79,12 +113,9 @@ class AudioFeed:
                     device = ids[0]
                 if device not in ids:
                     device = ids[0]
-        with self.lock:
-            if self.stream is not None and self.device == device:
-                return self.state()
-            self._close_stream()
-        # Device I/O happens outside the lock: a slow or busy device must never
-        # block /api/audio/status or the streaming readers.
+        return device
+
+    def _open_stream(self, sd, device):
         info = sd.query_devices(device, 'input')
 
         def callback(indata, frames, time_info, status):
@@ -102,9 +133,23 @@ class AudioFeed:
                 except queue.Full:
                     self.dropped += int(block.size)
 
-        stream = sd.InputStream(device=device, channels=1, samplerate=48000,
-                                blocksize=self.BLOCK, dtype='float32', callback=callback)
-        stream.start()
+        stream = None
+        try:
+            stream = sd.InputStream(device=device, channels=1, samplerate=48000,
+                                    blocksize=self.BLOCK, dtype='float32',
+                                    callback=callback)
+            stream.start()
+        except Exception:
+            if stream is not None:
+                try:
+                    stream.stop()
+                except Exception:
+                    pass
+                try:
+                    stream.close()
+                except Exception:
+                    pass
+            raise
         with self.lock:
             self.stream = stream
             self.device = int(device)
@@ -114,6 +159,23 @@ class AudioFeed:
             self.rms = 0.0
             self.dropped = 0
         return self.state()
+
+    @staticmethod
+    def _other_streams_active():
+        try:
+            from ssb.audio.sources import RECORDER
+            if RECORDER.status().get('active'):
+                return True
+        except Exception:
+            pass
+        try:
+            from ssb.audio.voice import VOICE
+            status = VOICE.status()
+            if status.get('ptt') or status.get('vox'):
+                return True
+        except Exception:
+            pass
+        return False
 
     def stop(self):
         with self.lock:
