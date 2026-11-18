@@ -18,11 +18,11 @@ Requires Python 3 and the macOS `unzip` utility. If macOS refuses to execute the
 
 ## Repository contents
 
-- `app/SSB_Speech_Lab_v4_2_0/` — complete v4.5.10 application snapshot (the directory keeps its v4.2.0 name to preserve links), including the `ssb/` packages, generated worklets, launch scripts, requirements, and the vendored DeepCW CW models. The trained VAD checkpoint is not stored in this repository; provide it separately in `app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/` when needed.
+- `app/SSB_Speech_Lab_v4_2_0/` — complete v4.5.11 application snapshot (the directory keeps its v4.2.0 name to preserve links), including the `ssb/` packages, generated worklets, launch scripts, requirements, and the vendored DeepCW CW models. The trained VAD checkpoint is not stored in this repository; provide it separately in `app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/` when needed.
 - `tools/asr-evaluation/` — project-level offline ASR installation, verification, and batch WER evaluation tools.
 - `tools/asr-downloader/` — ASR model download and offline bundle preparation scripts.
 
-The source archives for this snapshot were supplied on 2 November 2026; the application snapshot is now v4.5.10 (17 November 2026), and v4.5.8 replaced the cw-dit CW wrapper with the DeepCW CNN+CTC engine. The application’s own `README.md` and `PIPELINE.md` document its installation and processing chain, and `TEST_RESULTS_4.5.8.md` documents the DeepCW integration. The ASR evaluation directory has its own usage guide.
+The source archives for this snapshot were supplied on 2 November 2026; the application snapshot is now v4.5.11 (17 November 2026), and v4.5.8 replaced the cw-dit CW wrapper with the DeepCW CNN+CTC engine. The application’s own `README.md` and `PIPELINE.md` document its installation and processing chain, and `TEST_RESULTS_4.5.8.md` documents the DeepCW integration. The ASR evaluation directory has its own usage guide.
 
 ## Research and experimental results
 

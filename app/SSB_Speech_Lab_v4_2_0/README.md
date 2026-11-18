@@ -1,4 +1,4 @@
-# SSB Speech Lab 4.5.10 — distribution
+# SSB Speech Lab 4.5.11 — distribution
 
 **Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
 
@@ -37,6 +37,11 @@ Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_L
 - JS8Call is detected and reported in the panel, but its integration is not implemented; the panel lists missing tools instead of pretending to decode.
 - **Transmit** uses flrig (hamlib) over XML-RPC: Enter sends, Esc stops. PTT is keyed around the audio; TX stops after 120 s hard or 5 s without audio being written. The TX indicator is red and pulsing while keyed.
 - **Logging**: one click sends a WSJT-X/N1MM-style QSO datagram to RumLogNG's UDP logging port.
+
+## Changes in 4.5.11
+
+- The **Interface** selector moved from under the band scope into the Inputs panel as a compact field, so the band buttons use the full row again.
+- **Reset decode** now keeps the decoded text (and multi-channel lines) while restarting the decoder; changing mode or source still starts a fresh transcript. See `TEST_RESULTS_4.5.11.md`.
 
 ## Changes in 4.5.10
 

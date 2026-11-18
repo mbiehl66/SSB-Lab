@@ -82,15 +82,15 @@ async function digitalLoad(){
  $('digital-launch').innerHTML=btns.join(' ');
  digitalTxState(s.tx);
 }
-async function digitalStart(){
+async function digitalStart(preserveText=false){
  const mode=$('digital-mode').value,viaFldigi=fldigiMode(mode);
  if(viaFldigi){
   $('digital-status').textContent='Starting fldigi…';
   try{await api('/api/digital/stop','POST');}catch(e){}
  }
- if(!viaFldigi&&digitalFeedStreamWanted()){await digitalFeedStart();return;}
+ if(!viaFldigi&&digitalFeedStreamWanted()){await digitalFeedStart(preserveText);return;}
  if(!viaFldigi&&live.playing){
-  digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();
+  if(!preserveText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
   $('digital-status').textContent='Stop the live monitor first: the browser holds the audio device.';
   $('digital-input').textContent='Input: live audio (browser)';
   return;
@@ -100,7 +100,7 @@ async function digitalStart(){
   $('digital-status').textContent='Decoding '+digitalModeLabel()+' via '+(r0.decoder||'DeepCW')+'…';
   digitalLoad().catch(()=>{});
   $('digital-input').textContent='Input: '+(currentFileName?currentFileName+' (file)':(($('usb-monitor-device').selectedOptions[0]?.text)||'system default'));
-  digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();
+  if(!preserveText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
  }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
 }
 async function digitalStop(){
@@ -148,7 +148,7 @@ function digitalFeedDetach(){
  try{live.feedNode.disconnect();}catch(e){}
  live.feedNode.onaudioprocess=null;live.feedNode=null;
 }
-async function digitalFeedStart(){
+async function digitalFeedStart(preserveText=false){
  if(digitalFeedStarted)return;
  if(!digitalFeedStreamWanted())return;
  digitalFeedAttach();
@@ -156,7 +156,7 @@ async function digitalFeedStart(){
   await api('/api/digital/stop','POST').catch(()=>{});
   const rs=await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-status').textContent='Decoding '+digitalModeLabel()+' via '+(rs.decoder||'DeepCW')+'…';
-  digitalFeedStarted=true;digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();
+  digitalFeedStarted=true;if(!preserveText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
  }catch(e){digitalFeedDetach();$('digital-status').textContent='Feed start failed: '+e.message;}
 }
 function digitalFeedStop(){
@@ -166,11 +166,14 @@ function digitalFeedStop(){
  }
  digitalFeedDetach();
 }
-async function digitalReset(){
+async function digitalReset(clearText=false){
  digitalFeedStop();
  try{await api('/api/digital/stop','POST');}catch(e){}
- digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();
- if(appMode==='digital')await digitalStart();
+ if(clearText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
+ if(appMode==='digital')await digitalStart(!clearText);
+ // Skip anything the new decoder instance already emitted, so a preserved
+ // transcript is not appended twice.
+ try{const r=await api('/api/digital/text?since=0');digitalCursor=r.seq;}catch(e){}
 }
 const FLDIGI_MODE_MAP={CW:'cw',CWR:'cw',BPSK31:'psk31',BPSK63:'psk63',RTTY:'rtty',OLIVIA:'olivia'};
 function fldigiModeToApp(name){
@@ -199,7 +202,7 @@ async function digitalPollText(){
    const raw=String(s.fldigi.mode||'');
    const target=fldigiModeToApp(raw);
    if(target&&target!==$('digital-mode').value){
-    $('digital-mode').value=target;digitalModeTouched=true;digitalReset();
+    $('digital-mode').value=target;digitalModeTouched=true;digitalReset(true);
    }else if(!target&&raw&&raw!==digitalLastFldigiRaw){
     $('digital-status').textContent='fldigi is in '+raw+'; the app has no matching mode.';
    }
