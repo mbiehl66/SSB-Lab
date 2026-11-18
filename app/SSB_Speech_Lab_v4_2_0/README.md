@@ -24,10 +24,14 @@ Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_L
 - Remote filter changes are **forwarded to the host**: engine selection, suppression steps, quick stage switches, bandwidth presets, selectivity and the band-edge/centre bars all apply to the host's audio graph, and the host mirrors its spectrum, notches and meters back every half second. Capture and processing still run on the host's audio hardware, so audio exists only while the host is playing.
 - This is LAN-only. Do not forward the port from the internet; the app has no user accounts and the key travels in the URL.
 
-## Digital modes (4.4.0)
+## Digital modes (4.5.8)
 
 - A **Digital** switch in the header replaces the speech workspace; the speech chain is bypassed.
 - **CW** is built in with the DeepCW CNN+CTC engine: single-channel (wide 400-1200 Hz model) and multi-channel (automatic carrier detection, one narrow decoder per channel), plus the encoder. The 48 kHz front end keeps the model's 12.5 Hz / 15 ms tiling, so tones anywhere in the 150-3000 Hz passband decode without resampling.
+- The mode list offers **CW (DeepCW single - built in)**, **CW (DeepCW multi - built in)** and **CW (fldigi)**. The 4.5.8 release removed the former `cw-dit` wrapper, its bundled binary and the duplicate `label — decoder` option text; the vendored models live in `ssb/digital/models/deepcw/` (MIT).
+- Single-channel uses the wide model across 400-1200 Hz and the narrow model for carriers outside that band. Multi-channel opens one narrow decoder per tracked carrier (capped at five, about 2 s of audio before the first channel appears) and labels each transcript line with its carrier frequency.
+- The digital panel places **Mode**, **CW speed** and **Reset decode** on one row. The CW speed field sets transmit timing only — the CTC decoder does not estimate WPM — and the former CW tone / auto-tune controls are gone because carriers are detected automatically.
+- Engine contract, verification runs and limits are in `TEST_RESULTS_4.5.8.md`.
 - RTTY, PSK31, PSK63 and Olivia are decoded by **fldigi**, which the app starts automatically (together with **flrig** for PTT) when one of those modes is selected; fldigi must have its XML-RPC server enabled. fldigi uses the radio's own audio device, so these modes keep working while the browser monitor is playing.
 - The app **follows fldigi's modem**: changing the operating mode in fldigi changes the app's mode within about half a second. fldigi modes with no app equivalent (Contestia, THOR, MFSK, …) leave the app mode unchanged and are named in the status line. The app never changes fldigi's mode itself.
 - JS8Call is detected and reported in the panel, but its integration is not implemented; the panel lists missing tools instead of pretending to decode.
