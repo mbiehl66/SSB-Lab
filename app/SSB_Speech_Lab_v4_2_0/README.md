@@ -46,6 +46,9 @@ Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_L
   status line is removed; transient messages remain in the message bar.
 - **Interface** is the rig transport selector in that stack. The band-scope row
   below the waterfall is buttons only again.
+- The live input shows the device name without a prefix; Play/Mute and Record
+  sit at the right edge, and the sideband button reads `SSB`, then `USB`, then
+  `LSB` on successive clicks (no separate AUTO label).
 
 ## Changes in 4.5.11
 

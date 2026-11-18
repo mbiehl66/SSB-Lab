@@ -26,6 +26,19 @@ Measured in the browser (1280 px viewport): panel height **177 px** for the
 three rows, source row 24.5 px, Interface select 25 px. At 390 px the panel
 wraps to **260 px** with no horizontal overflow (`scrollWidth == innerWidth`).
 
+Input-row details:
+
+- The current device shows its name only — no `Auto input:` / `Manual input:`
+  prefix.
+- The sideband button reads `SSB` in auto mode and cycles `SSB → USB → LSB →
+  SSB`; the separate `AUTO` hint is gone. It stays at the right edge of the
+  input row.
+- Mute/Play and Record are grouped and pushed right (`margin-left: auto`), so a
+  gap opens after the Live audio choice.
+
 Verified: `#rig-owner` is in the Inputs stack; `#live-status` computes
 `display: none`; band row still renders nine buttons; file and live panes both
-fit; no console errors.
+fit; no console errors. Device label is `USB Audio CODEC`; the sideband button
+reports `SSB/USB/LSB` in that order; the Live-audio-to-Mute gap measures
+~200 px on the desktop layout; the sideband button's right edge matches the
+panel's right edge.
