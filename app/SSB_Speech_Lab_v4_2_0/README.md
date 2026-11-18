@@ -1,4 +1,4 @@
-# SSB Speech Lab 4.5.8 — distribution
+# SSB Speech Lab 4.5.9 — distribution
 
 **Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
 
@@ -37,6 +37,13 @@ Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_L
 - JS8Call is detected and reported in the panel, but its integration is not implemented; the panel lists missing tools instead of pretending to decode.
 - **Transmit** uses flrig (hamlib) over XML-RPC: Enter sends, Esc stops. PTT is keyed around the audio; TX stops after 120 s hard or 5 s without audio being written. The TX indicator is red and pulsing while keyed.
 - **Logging**: one click sends a WSJT-X/N1MM-style QSO datagram to RumLogNG's UDP logging port.
+
+## Changes in 4.5.9
+
+- The **Live audio device** list has a **Rescan** button left of **OK**. It
+  re-enumerates the server-side capture devices immediately and keeps the
+  current manual device when it is still present; the status line reports the
+  device count or an enumeration error. See `TEST_RESULTS_4.5.9.md`.
 
 ## Changes in 4.2.4
 
