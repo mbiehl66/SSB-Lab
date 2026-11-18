@@ -30,6 +30,7 @@ The `experiments/` directories contain versioned DSP/neural evaluation scripts, 
 
 Additional archived results:
 
+- `experiments/furnace-solar-comb-20261115/README.md` — implementation and test evidence for the solar and furnace comb notchers: detection statistics on both furnace recordings, the 8 ms hop-coverage study, live tracker checks, app A/B-gain results, and audio-only MP4 listening excerpts.
 - `experiments/rnnoise-real-noise-20261107/REPORT.md` — stock/trained RNNoise and onset variants tested against Gaussian-free uploaded solar/furnace noise, with and without soft receiver band-pass; full report, but the original private run workspace is not bundled.
 - `experiments/rnnoise-fresh-gaussian-20261107/RESULTS.md` — a separate two-clip Gaussian holdout summary; full per-clip outputs not available at synchronization.
 - `experiments/rnnoise-expanded-qsb-20261108/REPORT.md` — **RETRACTED:** two-second-reset training did not satisfy the required 20-second settling/QSB context. Historical tables must not be used for model selection or training-effect claims.

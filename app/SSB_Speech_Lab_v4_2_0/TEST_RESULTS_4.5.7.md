@@ -63,6 +63,9 @@ interpreter finalized.
   lattice (29 observed, 13 held). With solar and furnace both enabled during
   playback, both trackers reported locks and the merged notch set was capped
   at 48, with no console errors.
+- Listening evidence and the consolidated test note:
+  `experiments/furnace-solar-comb-20261115/` (app A/B 6 s captures, prototype
+  comb outputs for both recordings, detector summaries).
 
 ## Furnace tracking correction, file recording, default 3 kHz
 
