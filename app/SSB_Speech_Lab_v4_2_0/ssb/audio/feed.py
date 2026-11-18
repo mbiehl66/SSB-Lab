@@ -177,6 +177,30 @@ class AudioFeed:
             pass
         return False
 
+    def reset(self):
+        """Drop the capture and rebuild PortAudio's device map.
+
+        Called by Rescan so stale device ids and a device held by a failed
+        stream are released. The previous input is restarted when it was
+        running and no recorder or voice stream owns PortAudio.
+        """
+        import sounddevice as sd
+        with self.start_lock:
+            device, name = self.device, self.name
+            was_running = self.stream is not None
+            with self.lock:
+                self._close_stream()
+            if not self._other_streams_active():
+                try:
+                    sd._terminate()
+                    sd._initialize()
+                except Exception:
+                    pass
+            Recorder._devices_cache = {'at': 0.0, 'list': None}
+        if was_running and device is not None:
+            self.start(device, name or None)
+        return self.state()
+
     def stop(self):
         with self.lock:
             self._close_stream()

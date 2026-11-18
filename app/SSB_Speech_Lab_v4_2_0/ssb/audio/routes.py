@@ -64,6 +64,13 @@ def audio_stop(self, u):
     return self._respond_json(AUDIO.stop())
 
 
+@ROUTER.post('/api/audio/reset')
+def audio_reset(self, u):
+    self._read_json()
+    state = AUDIO.reset()
+    return self._respond_json({'state': state, 'devices': AUDIO.devices()})
+
+
 @ROUTER.get('/api/voice/devices')
 def voice_devices(self, u):
     return self._respond_json(VOICE.devices())

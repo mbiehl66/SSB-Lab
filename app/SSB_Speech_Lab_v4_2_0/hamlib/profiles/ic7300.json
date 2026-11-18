@@ -1,0 +1,11 @@
+{
+  "name": "Icom IC-7300",
+  "profile": "ic7300",
+  "model": 3073,
+  "backend": "icom",
+  "device": "/dev/cu.usbserial-113110",
+  "baud": 115200,
+  "civ_address": 148,
+  "capabilities": {"vfo": true, "mode": true, "ptt": true, "meter": true, "scope": false},
+  "notes": "CI-V keeps this port for band-scope frames; Hamlib refuses to start while CI-V owns the serial port."
+}

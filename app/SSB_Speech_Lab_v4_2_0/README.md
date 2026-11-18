@@ -1,4 +1,4 @@
-# SSB Speech Lab 4.5.9 — distribution
+# SSB Speech Lab 4.5.10 — distribution
 
 **Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
 
@@ -37,6 +37,18 @@ Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_L
 - JS8Call is detected and reported in the panel, but its integration is not implemented; the panel lists missing tools instead of pretending to decode.
 - **Transmit** uses flrig (hamlib) over XML-RPC: Enter sends, Esc stops. PTT is keyed around the audio; TX stops after 120 s hard or 5 s without audio being written. The TX indicator is red and pulsing while keyed.
 - **Logging**: one click sends a WSJT-X/N1MM-style QSO datagram to RumLogNG's UDP logging port.
+
+## Changes in 4.5.10
+
+- **Rescan** now resets the capture path as well as the list: it stops the
+  current stream, closes the input and rebuilds PortAudio's device map, then
+  restarts the same input and the browser stream. This clears stale USB device
+  ids and a device held by a failed open.
+- A **Hamlib** backend is available for rigs without CI-V control. Profiles for
+  the Icom IC-7300 (model 3073), Elecraft KX2 (2044) and KX3 (2045) live in
+  `hamlib/profiles/`; `rigctld` is used over TCP. CI-V keeps the IC-7300 port
+  for band-scope frames, so the Hamlib IC-7300 profile refuses to start while
+  CI-V owns that port. See `hamlib/README.md` and `TEST_RESULTS_4.5.10.md`.
 
 ## Changes in 4.5.9
 

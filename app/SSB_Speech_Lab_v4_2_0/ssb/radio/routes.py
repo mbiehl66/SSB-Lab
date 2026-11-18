@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ssb import config
-from ssb.radio import flrig, ownership
+from ssb.radio import flrig, hamlib, ownership
 from ssb.radio.ownership import CIV, rig_status
 from ssb.support.router import ROUTER
 
@@ -103,6 +103,33 @@ def rig_ensure(self, u):
     return self._respond_json({'available': bool(st.get('available')),
                                'starting': flrig.FLRIG_START['active'],
                                'error': flrig.FLRIG_START['error'], 'source': 'flrig'})
+
+
+@ROUTER.get('/api/radio/hamlib')
+def hamlib_status(self, u):
+    return self._respond_json({'hamlib': hamlib.HAMLIB.status()})
+
+
+@ROUTER.post('/api/radio/hamlib/select')
+def hamlib_select(self, u):
+    obj = self._read_json()
+    name = str(obj.get('profile', ''))
+    return self._respond_json({'selected': hamlib.HAMLIB.select(name)})
+
+
+@ROUTER.post('/api/radio/hamlib/start')
+def hamlib_start(self, u):
+    obj = self._read_json()
+    name = str(obj.get('profile', '') or '') or None
+    device = str(obj.get('device', '') or '') or None
+    hamlib.HAMLIB.start(name, device)
+    return self._respond_json({'hamlib': hamlib.HAMLIB.status()})
+
+
+@ROUTER.post('/api/radio/hamlib/stop')
+def hamlib_stop(self, u):
+    self._read_json()
+    return self._respond_json({'hamlib': hamlib.HAMLIB.stop()})
 
 
 @ROUTER.get('/api/if/carrier')
