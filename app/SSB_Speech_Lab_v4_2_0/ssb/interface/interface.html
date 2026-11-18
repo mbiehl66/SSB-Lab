@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SSB Speech Lab · v4.5.11</title>
+<title>SSB Speech Lab · v4.5.12</title>
 <style>
 :root {color-scheme:dark;--bg:#0d1119;--panel:#171e2a;--panel2:#1b2531;--line:#303d4f;--text:#e8eff6;--muted:#9daebf;--accent:#59b5d0;--warm:#f9be73}
 *{box-sizing:border-box}body{background:radial-gradient(circle at 10% 0%,#1a3040 0%,var(--bg) 45%);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;min-height:100vh}
@@ -140,10 +140,26 @@ input.band-bar-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity
 .spectrum-legend{font-size:11px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;margin-top:7px}
 .legend-notch::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px;background:#efa94c}.advanced-detail{border:1px solid #33485b;border-radius:10px;margin:7px 0;padding:0 12px;background:#172332}
 
-.source-compact{padding-top:13px;padding-bottom:14px}.source-compact .source-options{margin:5px 0 12px;gap:7px}
-.source-compact .source-choice{padding:6px 10px;font-size:12px}.source-compact label{margin:5px 0}
-.source-compact .buttonrow{margin-top:8px}.source-compact #pane-file input{margin:5px 0}
-.source-compact .advanced{margin-top:9px}.source-compact .status{margin-top:6px}
+.source-compact{padding:12px 16px 13px}
+.source-compact h2{margin:0}
+.source-compact .source-options{margin:0;padding:0;border:0;gap:5px;flex-wrap:nowrap}
+.source-compact .source-choice{padding:3px 8px;font-size:11px;font-weight:600;gap:6px}
+.source-compact .source-choice input{width:13px;height:13px}
+.source-compact label{margin:0}
+.source-compact #pane-file input{margin:0}
+.source-compact .advanced{margin-top:0}
+.input-stack{gap:6px;margin-top:7px}
+.input-stack .live-row{grid-template-columns:72px minmax(0,1fr);gap:8px}
+.input-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.input-line button{padding:4px 8px;font-size:11px;line-height:1.3;min-height:0}
+.input-line select{flex:1 1 150px;min-width:0;padding:4px 7px;font-size:11px}
+.input-line details.advanced{flex:1 1 auto;margin:0}
+.input-line details.advanced summary{padding:4px 8px;font-size:11px}
+.input-line details.advanced[open]{flex-basis:100%}
+.input-line details.advanced select{width:100%;margin:5px 0}
+#usb-auto-label{font-size:11px;color:var(--muted);font-weight:600;min-width:0}
+#live-status[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .voice-panel{padding:12px 16px}
 .voice-panel h2{font-size:14px;margin:0}
 #voice-status{font-size:11px;color:var(--muted);text-align:right;max-width:55%}
@@ -359,24 +375,28 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 .mode-switch button.active{background:#205c70;color:#fff}
 </style></head><body>
 <main>
-<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.5.11<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="tag" id="health">● Ready</div></header>
+<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.5.12<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="tag" id="health">● Ready</div></header>
 <div class="layout"><div class="stack">
-<section class="panel hero source-compact"><div class="rowjust input-title-row"><h2>Inputs</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
-<div class="source-row"><fieldset class="source-options"><legend>Select source</legend>
+<section class="panel source-compact"><div class="rowjust input-title-row"><h2>Inputs</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
+<div class="live-stack input-stack">
+<div class="live-row"><span class="live-label">Source</span><div class="input-line">
+<fieldset class="source-options"><legend class="sr-only">Select source</legend>
 <label class="source-choice"><input type="radio" name="input-source" id="tabfile" value="file" checked onchange="tab('file')"><span>Audio file</span></label>
-<label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio</span></label></fieldset><button class="primary" id="live-play" onclick="livePlay()">▶ Play</button><button id="live-record" class="warn" onclick="toggleRecord()">● Record</button></div>
-<div class="control input-interface"><label for="rig-owner"><strong>Interface</strong></label><select id="rig-owner" onchange="setRadioOwner(this.value)" title="Radio control transport">
+<label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio</span></label></fieldset>
+<button class="primary" id="live-play" onclick="livePlay()">▶ Play</button><button id="live-record" class="warn" onclick="toggleRecord()">● Record</button></div></div>
+<div class="live-row"><label for="rig-owner" class="live-label">Interface</label><select id="rig-owner" onchange="setRadioOwner(this.value)" title="Radio control transport">
 <option value="civ">CI-V · IC-7300</option>
 <option value="flrig">flrig</option>
 <option value="kx2">Hamlib · KX2</option>
 <option value="kx3">Hamlib · KX3</option>
 </select></div>
-<div id="pane-file"><label for="source">Audio file (IF automatically demodulated)</label><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled></div></div>
-<div id="pane-usb" class="hidden"><div class="selected" id="usb-auto-label">Select an audio input device</div>
-<div class="rowjust" style="align-items:center;gap:12px;margin:8px 0 0">
-<details class="advanced" id="usb-device-details" style="margin:0"><summary>Choose a different audio input</summary><label for="usb-monitor-device">Live audio device</label><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select><button type="button" id="usb-rescan" onclick="rescanAudioInputs()" title="Re-scan the capture devices reported by the server">Rescan</button><button type="button" onclick="applyUsbDevice()">OK</button></details><button type="button" id="if-carrier-toggle" onclick="toggleIfCarrier()" title="Set the IF carrier">Set IF</button>
-<div class="control control-inline" style="margin:0;display:flex;align-items:center;gap:6px"><button type="button" id="if-sideband-btn" onclick="cycleIfSideband()" title="Sideband (click to cycle)">Sideband</button><span class="hint" id="if-sideband-state">AUTO</span></div>
-</div>
+<div id="pane-file"><div class="live-row"><label for="source" class="live-label">File</label><div class="input-line"><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"></div></div><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled></div></div>
+<div id="pane-usb" class="hidden"><div class="live-row"><span class="live-label">Input</span><div class="input-line">
+<span id="usb-auto-label">Select an audio input device</span>
+<details class="advanced" id="usb-device-details"><summary>Change device</summary><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select><button type="button" id="usb-rescan" onclick="rescanAudioInputs()" title="Re-scan the capture devices reported by the server">Rescan</button><button type="button" onclick="applyUsbDevice()">OK</button></details>
+<button type="button" id="if-carrier-toggle" onclick="toggleIfCarrier()" title="Set the IF carrier">Set IF</button>
+<button type="button" id="if-sideband-btn" onclick="cycleIfSideband()" title="Sideband (click to cycle)">Sideband</button><span class="hint" id="if-sideband-state">AUTO</span>
+</div></div>
 <select id="if-sideband" hidden><option value="auto" selected>Auto</option><option value="usb">USB</option><option value="lsb">LSB</option></select>
 <div hidden>
 <details class="advanced" id="usb-capture-options" ontoggle="syncRecordToggle()"><summary>Recording options</summary>
@@ -386,9 +406,10 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </details>
 <div class="fine" id="usb-monitor-status"></div></div>
 
-<div class="control control-inline gone" id="if-carrier-box" style="margin:8px 0 0"><label for="if-carrier"><strong>IF carrier</strong></label><input type="number" id="if-carrier" value="12000" min="8000" max="15500" step="10"> Hz <button type="button" onclick="setIfCarrier()">Save</button></div>
+<div class="control control-inline gone" id="if-carrier-box" style="margin:6px 0 0"><label for="if-carrier"><strong>IF carrier</strong></label><input type="number" id="if-carrier" value="12000" min="8000" max="15500" step="10"> Hz <button type="button" onclick="setIfCarrier()">Save</button></div>
 </div>
-<div class="status hidden" id="message"></div><div class="fine" id="live-status" aria-live="polite"></div></section>
+</div>
+<div class="status hidden" id="message"></div><div class="fine" id="live-status" aria-live="polite" hidden></div></section>
 <section class="panel" id="live-section">
 <div class="rowjust"><h2>Noise filters</h2><span class="tag">Immediate slider response</span></div>
 
@@ -600,7 +621,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </main>
 <script src="/solar_comb.js?v=3.34"></script>
 <script src="/furnace_comb.js?v=4"></script>
-<script src="/digital_ui.js?v=4.5.11-v4"></script>
+<script src="/digital_ui.js?v=4.5.12-v4"></script>
 <script>
 var usbDevicesAt=0;
 /* Network monitor/bridge state: declared before any control initialisation runs,
@@ -1861,11 +1882,11 @@ async function checkVersion(){
   const v=await api('/api/version');
   const verified=['app.py','ssb/suppression/cf/engine.py','ssb/interface/interface.html','worklets/live_worklet.js','ssb/suppression/cf/dsp.py','ssb/suppression/cf/broadband_chain.py','ssb/suppression/cf/speech_alc.py'].every(k=>v.asset_hashes?.[k]);
   el.textContent='Running backend v'+v.version+' from '+v.app_directory+' · DSP files '+(verified?'present':'INCOMPLETE');
-  if(v.version!=='4.5.11'||!verified)el.classList.add('error');
+  if(v.version!=='4.5.12'||!verified)el.classList.add('error');
   lanAudio=!!v.lan;
   if(lanAudio&&!isLocalHost())$('remote-listen').hidden=false;
   if(lanAudio){if(isLocalHost())hostBridgeStart();else remoteBridgeStart();}
- }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.5.11.';el.classList.add('error');}
+ }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.5.12.';el.classList.add('error');}
 }
 /* Network monitor: the host browser publishes its processed audio as int16 PCM;
    remote devices play that stream. Publishing needs the LAN listener, and both
@@ -2688,9 +2709,9 @@ async function livePrepareAudio(){
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
  if(live.ctx.sampleRate!==48000)throw Error('Neural preview requires a browser AudioContext at 48 kHz');
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
- await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.11-v3');
- await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.5.11-v3');
- await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.11-v5');
+ await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.12-v3');
+ await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.5.12-v3');
+ await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.12-v5');
  // A page loaded without a gesture starts the context suspended. Keep the
  // stream running and resume playback on the first interaction.
  if(!live.gestureArmed){
@@ -2760,7 +2781,7 @@ async function neuralStart(){
  if(engine==='conventional')return;
  live.neuralDiagnostics=[];
  $('neural-perf').textContent='Initializing '+engine+' (first use may download a model)…';
- if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.5.11-v4');live.neuralModuleLoaded=true;}
+ if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.5.12-v4');live.neuralModuleLoaded=true;}
  const packetMs=Number($('neural-block').value);
  const session=await api('/api/neural/open','POST',{engine,packet_ms:packetMs,model_variant:'pretrained'});
  const node=new AudioWorkletNode(live.ctx,'ssb-neural-monitor',{
