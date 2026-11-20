@@ -260,5 +260,25 @@ class HamlibRig:
     def meter(self, level='STRENGTH'):
         return self._cmd('l %s' % str(level).upper())
 
+    def power(self):
+        """RF power as a percentage (rigctl level RFPOWER is 0..1)."""
+        return round(float(self._cmd('l RFPOWER').splitlines()[0]) * 100)
+
+    def set_power(self, percent):
+        self._cmd('L RFPOWER %.4f' % (max(0, min(100, float(percent))) / 100.0))
+        return self.power()
+
+    def tuner(self):
+        """0 off, 1 on (rigctl function TUNER)."""
+        text = self._cmd('u TUNER').splitlines()[0].strip()
+        return 1 if text == '1' else 0
+
+    def swr(self):
+        return round(float(self._cmd('l SWR').splitlines()[0]), 2)
+
+    def set_tuner(self, on):
+        self._cmd('U TUNER %d' % (1 if on else 0))
+        return self.tuner()
+
 
 HAMLIB = HamlibRig()

@@ -111,23 +111,52 @@ def radio_watch():
 
 def rig_status():
     if CIV.available:
-        return {'available': True, 'hz': CIV.vfo, 'source': 'ci-v', 'port': CIV.path}
+        try:
+            power = CIV.get_power()
+        except Exception:
+            power = CIV.power
+        try:
+            tuner = CIV.get_tuner()
+        except Exception:
+            tuner = CIV.tuner
+        try:
+            swr = CIV.get_swr()
+        except Exception:
+            swr = CIV.swr
+        return {'available': True, 'hz': CIV.vfo, 'source': 'ci-v', 'port': CIV.path,
+                'power': power, 'tuner': tuner, 'swr': swr}
     if hamlib.HAMLIB.running():
         hz = None
         try:
             hz = hamlib.HAMLIB.vfo()
         except Exception as e:
             hamlib.HAMLIB.last_error = str(e)
+        try:
+            power = hamlib.HAMLIB.power()
+        except Exception:
+            power = None
+        try:
+            tuner = hamlib.HAMLIB.tuner()
+        except Exception:
+            tuner = None
+        try:
+            swr = hamlib.HAMLIB.swr()
+        except Exception:
+            swr = None
         status = hamlib.HAMLIB.status()
         return {'available': True, 'hz': hz,
                 'source': str(status.get('selected') or 'hamlib'),
-                'error': hamlib.HAMLIB.last_error}
+                'error': hamlib.HAMLIB.last_error,
+                'power': power, 'tuner': tuner, 'swr': swr}
     pref = str(config.setting('radio_owner', 'auto'))
     if pref in HAMLIB_PROFILES:
         return {'available': False, 'hz': None, 'source': pref,
                 'error': hamlib.HAMLIB.last_error or 'Hamlib is not running'}
     st = flrig.FLRIG.status()
-    return {'available': bool(st.get('available')), 'hz': st.get('vfo_hz'), 'source': 'flrig'}
+    return {'available': bool(st.get('available')), 'hz': st.get('vfo_hz'), 'source': 'flrig',
+            'power': flrig.FLRIG.power() if st.get('available') else None,
+            'tuner': flrig.FLRIG.tuner() if st.get('available') else None,
+            'swr': flrig.FLRIG.swr() if st.get('available') else None}
 
 
 def startup():

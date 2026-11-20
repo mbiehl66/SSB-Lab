@@ -15,6 +15,16 @@ class Activity:
         self.active = False
         self.first_seen = 0.0
         self.last_active = 0.0
+        self.timeout = INACTIVE_TIMEOUT
+
+    def set_timeout(self, seconds):
+        """Set the idle shutdown timeout; one minute to one day."""
+        with self.lock:
+            self.timeout = max(60.0, min(86400.0, float(seconds)))
+
+    def timeout_minutes(self):
+        with self.lock:
+            return round(self.timeout / 60.0, 1)
 
     def touch(self, active):
         now = time.monotonic()
@@ -33,7 +43,7 @@ class Activity:
             # A page that has never been focused still gets one full timeout
             # after its first heartbeat.
             anchor = self.last_active or self.first_seen
-            return time.monotonic() - anchor > INACTIVE_TIMEOUT
+            return time.monotonic() - anchor > self.timeout
 
 
 ACTIVITY = Activity()

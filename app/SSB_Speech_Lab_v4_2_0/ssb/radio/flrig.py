@@ -120,6 +120,46 @@ class PTT:
             self.last_error = str(e)
             return False
 
+    def power(self):
+        try:
+            return round(float(self._client().rig.get_power()))
+        except Exception as e:
+            self.last_error = str(e)
+            return None
+
+    def set_power(self, percent):
+        value = max(0, min(100, float(percent)))
+        try:
+            self._client().rig.set_power(value)
+            return self.power()
+        except Exception as e:
+            self._proxy = None
+            self.last_error = str(e)
+            return None
+
+    def tuner(self):
+        try:
+            return int(self._client().rig.get_tuner())
+        except Exception as e:
+            self.last_error = str(e)
+            return None
+
+    def swr(self):
+        try:
+            return round(float(self._client().rig.get_swr()), 2)
+        except Exception as e:
+            self.last_error = str(e)
+            return None
+
+    def set_tuner(self, on, start=False):
+        try:
+            self._client().rig.set_tuner(1 if on else 0)
+            return self.tuner()
+        except Exception as e:
+            self._proxy = None
+            self.last_error = str(e)
+            return None
+
 
 FLRIG = PTT()
 

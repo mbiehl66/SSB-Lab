@@ -57,6 +57,7 @@ function setBandEdges(a,b){
  updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();if(typeof syncBandButtons==='function')syncBandButtons();drawSpectrum();
 }
 function setDigitalBand(w){
+ if(typeof remoteCommand==='function'&&remoteCommand({type:'digital_band',value:w}))return;
  const cur=(Number($('band_low').value)+Number($('band_high').value))/2;
  const c=Number.isFinite(cur)&&cur>0?cur:700;
  let [a,b]=bandAround(c,w);
@@ -198,7 +199,10 @@ async function digitalPollText(){
    renderDigitalText();
   }else if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   digitalTxState(s.tx);
-  if(appMode==='digital'&&s.fldigi&&s.fldigi.available){
+  // Follow fldigi only while a fldigi-backed mode is selected. A user who
+  // picked DeepCW keeps the built-in decoder even when fldigi is open and is
+  // itself sitting in CW.
+  if(appMode==='digital'&&s.fldigi&&s.fldigi.available&&fldigiMode($('digital-mode').value)){
    const raw=String(s.fldigi.mode||'');
    const target=fldigiModeToApp(raw);
    if(target&&target!==$('digital-mode').value){

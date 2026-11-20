@@ -23,10 +23,11 @@ for _directory in (USER_DATA, UPLOAD_DIR, CAPTURE_DIR, RESULTS_DIR):
 
 SETTINGS_FILE = USER_DATA / 'settings.json'
 
-# Localhost-only unless the operator asks for network access. The LAN listener
-# is a separate HTTPS server; the loopback listener stays plain HTTP so the
-# desktop browser keeps working without installing a certificate.
-LAN_ENABLED = str(os.environ.get('SSB_LAB_LAN', '')).strip().lower() in ('1', 'true', 'yes', 'on')
+# The LAN listener starts with the app by default; set SSB_LAB_LAN=0 to keep it
+# off until the Network button is pressed. It is a separate listener; the
+# loopback listener stays plain HTTP so the desktop browser keeps working
+# without installing a certificate.
+LAN_ENABLED = str(os.environ.get('SSB_LAB_LAN', '1')).strip().lower() not in ('0', 'false', 'no', 'off')
 TLS_ENABLED = str(os.environ.get('SSB_LAB_TLS', '')).strip().lower() in ('1', 'true', 'yes', 'on')
 LAN_PORT = int(os.environ.get('SSB_LAB_LAN_PORT', '50030'))
 

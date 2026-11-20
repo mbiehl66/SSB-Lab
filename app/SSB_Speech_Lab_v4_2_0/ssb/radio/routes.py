@@ -14,6 +14,47 @@ def rig(self, u):
     return self._respond_json(rig_status())
 
 
+@ROUTER.post('/api/rig/power')
+def rig_power(self, u):
+    obj = self._read_json()
+    try:
+        percent = float(obj.get('percent'))
+    except (TypeError, ValueError):
+        raise ValueError('Power must be a percentage')
+    percent = max(0.0, min(100.0, percent))
+    if CIV.available:
+        result = CIV.set_power(percent)
+    elif hamlib.HAMLIB.running():
+        try:
+            result = hamlib.HAMLIB.set_power(percent)
+        except Exception as e:
+            raise RuntimeError('Hamlib did not accept power: ' + str(e))
+    else:
+        result = flrig.FLRIG.set_power(percent)
+    if result is None:
+        raise RuntimeError('The radio did not report RF power')
+    return self._respond_json({'power': result})
+
+
+@ROUTER.post('/api/rig/tuner')
+def rig_tuner(self, u):
+    obj = self._read_json()
+    on = bool(obj.get('on'))
+    start = bool(obj.get('start', on))
+    if CIV.available:
+        result = CIV.set_tuner(on, start=start)
+    elif hamlib.HAMLIB.running():
+        try:
+            result = hamlib.HAMLIB.set_tuner(on)
+        except Exception as e:
+            raise RuntimeError('Hamlib did not accept the tuner command: ' + str(e))
+    else:
+        result = flrig.FLRIG.set_tuner(on, start=start)
+    if result is None:
+        raise RuntimeError('The radio did not report tuner state')
+    return self._respond_json({'tuner': result, 'on': result != 0})
+
+
 @ROUTER.get('/api/radio/owner')
 def radio_owner_get(self, u):
     return self._respond_json({'owner': ownership.radio_owner(),

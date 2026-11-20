@@ -1,4 +1,4 @@
-# SSB Speech Lab 4.5.12 — distribution
+# SSB Speech Lab 4.5.13 — distribution
 
 **Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
 
@@ -14,12 +14,12 @@
 
 ## Access from another device on the local network
 
-Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_LAB_TLS=1` before `Update_or_Run_v4_2.command`). The desktop window keeps using `http://127.0.0.1:50029/`; a second listener is opened on all interfaces, HTTPS by default, and its key link is printed in Terminal.
+Network access starts automatically with the app: the desktop window keeps using `http://127.0.0.1:50029/`, and a second listener opens on all interfaces on port 50030, HTTPS by default. Set `SSB_LAB_LAN=0` before launching to keep it off until the button is pressed. The **Network** button under **Ready** is a toggle: it is highlighted while the listener is on, and clicking it stops or restarts the listener without restarting the app. The key link is also printed in Terminal. The footer, directly above the copyright line, shows the keyed address using the numeric LAN address first. The `<Mac-name>.local` name is still printed in Terminal as a secondary option, but macOS may advertise it with IPv6 loopback entries that a browser tries before the reachable IPv4 address, so the numeric link is the reliable one. The access key is persisted in `~/Music/SSB Speech Lab/access-key.txt`, so the key stays the same across launches; give the Mac a DHCP reservation if the IP must never change.
 
 - Every non-loopback request needs the printed key (`?key=…`, also stored in `~/Music/SSB Speech Lab/access-key.txt`). Opening the link once sets a 30-day cookie; loopback requests stay unrestricted.
 - The certificate is self-signed and generated once in `~/Music/SSB Speech Lab/tls-cert.pem`. On iPad/iPhone, download `https://<host>:50030/tls-cert.crt`, install the profile, then trust it under **Settings › General › About › Certificate Trust Settings**. Safari only grants microphone access and AudioWorklet on a trusted HTTPS origin.
 - macOS must allow incoming connections for the app's Python interpreter: **System Settings › Network › Firewall**, or `sudo /usr/libexec/ApplicationFirewall/socketfilterfw --add /path/to/.venv/bin/python`. Stealth mode blocks connections until this is done.
-- **Hear audio** (Display box, remote page only) plays the audio processed on the host machine: the host browser publishes its final monitor mix as 16-bit 48 kHz PCM, and the remote device buffers ~0.35 s. The stream connects by itself and shows “Tap anywhere to start audio”; because browsers require a gesture, the first tap resumes playback and the display then reads “Receiving host audio”. The button stays as an explicit stop/start.
+- **Hear audio** (Display box, remote page only) plays the audio processed on the host machine: the host browser publishes its final monitor mix as 16-bit 48 kHz PCM, and the remote device buffers ~0.35 s. Nothing opens until the first tap, because iPad Safari otherwise leaves the audio context suspended; that tap starts playback and the display then reads “Receiving host audio”. The button stays as an explicit stop/start. The laptop **Mute** is local-only: the monitor feed is tapped before it. The remote **Mute** attenuates only the remote playback, so either side can be silenced independently.
 - One localhost page holds a 9 s host lease and is the only writer of mirrored state and consumer of remote commands; commands reach it over a long-poll, so a backgrounded laptop tab still responds immediately. If no host page is connected the remote page says so instead of silently doing nothing.
 - Remote filter changes are **forwarded to the host**: engine selection, suppression steps, quick stage switches, bandwidth presets, selectivity and the band-edge/centre bars all apply to the host's audio graph, and the host mirrors its spectrum, notches and meters back every half second. Capture and processing still run on the host's audio hardware, so audio exists only while the host is playing.
 - This is LAN-only. Do not forward the port from the internet; the app has no user accounts and the key travels in the URL.
@@ -33,10 +33,23 @@ Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_L
 - The digital panel places **Mode**, **CW speed** and **Reset decode** on one row. The CW speed field sets transmit timing only — the CTC decoder does not estimate WPM — and the former CW tone / auto-tune controls are gone because carriers are detected automatically.
 - Engine contract, verification runs and limits are in `TEST_RESULTS_4.5.8.md`.
 - RTTY, PSK31, PSK63 and Olivia are decoded by **fldigi**, which the app starts automatically (together with **flrig** for PTT) when one of those modes is selected; fldigi must have its XML-RPC server enabled. fldigi uses the radio's own audio device, so these modes keep working while the browser monitor is playing.
-- The app **follows fldigi's modem**: changing the operating mode in fldigi changes the app's mode within about half a second. fldigi modes with no app equivalent (Contestia, THOR, MFSK, …) leave the app mode unchanged and are named in the status line. The app never changes fldigi's mode itself.
+- The app **follows fldigi's modem** only while a fldigi-backed mode is selected: changing the operating mode in fldigi changes the app's mode within about half a second. Selecting either built-in **DeepCW** decoder is not overridden, so CW can stay on the built-in decoder while fldigi is open in CW. fldigi modes with no app equivalent (Contestia, THOR, MFSK, …) leave the app mode unchanged and are named in the status line. The app never changes fldigi's mode itself.
 - JS8Call is detected and reported in the panel, but its integration is not implemented; the panel lists missing tools instead of pretending to decode.
 - **Transmit** uses flrig (hamlib) over XML-RPC: Enter sends, Esc stops. PTT is keyed around the audio; TX stops after 120 s hard or 5 s without audio being written. The TX indicator is red and pulsing while keyed.
 - **Logging**: one click sends a WSJT-X/N1MM-style QSO datagram to RumLogNG's UDP logging port.
+
+## Changes in 4.5.13
+
+- The IF decoder selects a real sideband: a Hilbert transformer rejects the
+  unwanted sideband, so USB and LSB are no longer identical. The demodulation
+  carrier is held at the radio's 12.0 kHz IF.
+- The IF/AF control is a single button showing the mode actually in use; click
+  it to switch. The redundant carrier text beside SSB was removed. Carrier
+  adjustment steps in 100 Hz.
+- The `Input → speaker` delay includes the live PCM queue between the server
+  capture stream and the AudioWorklet, not just DSP and browser output.
+- The spectrum plot uses a -20 dBFS top with a -120 dBFS floor, so normal radio
+  SSB levels use the display instead of the top half sitting empty.
 
 ## Changes in 4.5.12
 
@@ -97,7 +110,7 @@ Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_L
 - The optional time-gate selector sits beside its label, and the bandpass On/Off switch sits in its heading.
 - Live audio input starts automatically when selected. **Play / Pause** mutes and unmutes the live stream; **Record / Stop record** sits beside it. The redundant monitor, stop, selection and refresh buttons and the "Load a recording…" status box were removed.
 - The default upper cutoff is **3.0 kHz**.
-- The IF decoder estimates the IF carrier from the raw USB spectrum (occupied-band edges, 8.5-15.5 kHz) and mixes at it instead of assuming 12 kHz. Sideband is selectable: USB, LSB or Auto (the last explicit choice). LSB uses the upper band edge as the carrier. Estimates snap to a 100 Hz grid because radio IFs are round numbers; double-sideband IF uses the band centre.
+- The IF decoder estimates the IF carrier from the raw USB spectrum (occupied-band edges, 8.5-15.5 kHz) and mixes at it instead of assuming 12 kHz. Sideband is selectable: USB, LSB or Auto (the last explicit choice). LSB uses the upper band edge as the carrier, USB the lower edge. Estimates snap to a 100 Hz grid because radio IFs are round numbers; double-sideband IF uses the band centre.
 - The backend version line moved to the bottom, with the copyright notice.
 - Removed the listening-mode description, the neural-engine placeholder status and the Input-to-speaker delta readout.
 - Impulse blanking defaults to the adaptive v3 algorithm in Casual; Contest still forces the classic zero-lookahead blanker.
@@ -115,8 +128,9 @@ Start with **`Run_with_Network_Access.command`** (or export `SSB_LAB_LAN=1 SSB_L
 ## Features retained
 
 - Modular receiver chain with conventional noise reduction, live audio/file input, browser real-time audio, and Contest/Casual modes.
+- **Auto-off** beside the Quit button sets how many minutes the app may run without an active window before it releases the radio and audio devices and exits. The value is saved in `~/Music/SSB Speech Lab/settings.json`.
 - Exact evaluated adaptive blanker v3 (12 ms lookahead) in Casual, plus classic zero-lookahead blanker in Contest; blanking precedes bandpass filtering.
-- In-band S/N estimate (~2 s, 300-3100 Hz, -30 to +30 dB with 0 dB at centre, 1 dB steps, — when no speech is present), plus two RMS bars (input and speaker output) with their difference. Measurement only; they never change processing.
+- In-band S/N estimate (~0.3 s, 300-3100 Hz, -30 to +30 dB with 0 dB at centre, 0.1 dB display steps), measured on the filtered signal after blanking, bandpass, notches and enhancement, plus two RMS bars (input and speaker output) with their difference. Noise-only audio reads at the -30 dB floor instead of blanking. Measurement only; these meters never change processing.
 - Conventional chain default order is **time-frequency mask → spectral → two-frame Wiener** with strengths mask 25 %, spectral 50 %, Wiener 10 % (suppression level 4); the W5/T30/S65 listening profile and the other presets are unchanged.
 - CNN-GRU v7 VAD supported; the checkpoint is distributed separately and is not included in this code repository.
 - DPDFNet-8 16 kHz SSB fine-tune in the live engine selector. The 8 kHz variant preserved real SSB but added broadband energy above 2.7 kHz; the pretrained 16 kHz model measured cleaner in that band but muted real SSB, treating the empty 4–8 kHz band as noise. The bundled 16 kHz SSB fine-tune (step 1000, trained on 300–3100 Hz band-limited speech) preserves real SSB and matches the 8 kHz model's word recovery (58.5 vs 58.2 weighted WRR) while keeping the 16 kHz model's clean high band. If the fine-tune file is absent the backend falls back to `dpdfnet8_8khz`; `SSB_LAB_DPDF_MODEL` accepts `auto`, `16k-ssb`, `8k`, `16k`, or an explicit `.onnx` path. RNNoise has been removed from the app: on real-noise speech it doubled WER, and on the validated German QSO it deleted 66 % of words at 100 % mix (WER 86 % vs 41 % unprocessed).
@@ -129,7 +143,7 @@ The conventional chain default is **time-frequency mask → spectral → two-fra
 - Strengths: sweeping each axis at ±0.05 and ±0.10, and a noise-floor study from -10 to +5 dB, found nothing that beat 50/25/10 reliably; every apparent gain failed on a second split or fresh noise seeds.
 - The previous experimental SNR-calibrated profile has been **removed**. Its anchors (mask 0.60 at -10 dB, 0.80 at -5 dB) measured 126.9 vs 91.3 WER and far worse word recovery than level 4. The receiver does not estimate SNR for the purpose of changing the chain.
 
-An **in-band S/N estimate** (-30…+30 dB, 0 dB centred, 2 s time constant, 1 dB display steps, blanking to — without speech) sits under the spectrum. Below it are two RMS bars, input and speaker output, on a -60…0 dBFS scale, with their difference. All are display-only.
+An **in-band S/N estimate** (-30…+30 dB, 0 dB centred, ~0.3 s response, 0.1 dB display steps) sits under the spectrum. It is computed from the processed analyser, so it reflects the signal after blanking, bandpass, notches and the selected enhancement; it reports negative values and the -30 dB floor for noise-only audio instead of blanking. Below it are two RMS bars, input and speaker output, on a -60…0 dBFS scale, with their difference. All are display-only.
 
 ## Engine selector (v4.2.2)
 
@@ -157,7 +171,13 @@ while keying PTT through CI-V/flrig. The microphone selection is remembered in
 `settings.json`; the radio output is selected automatically. VOX arms the same
 stream and keys on the input envelope, with a sensitivity control from −60 to
 −10 dBFS and a 450 ms syllable hold. The service releases PTT on VOX timeout,
-page unload, server shutdown, or the 120 s hard limit.
+page unload, server shutdown, or the 120 s hard limit. A **Tune** button sits
+between PTT and VOX, with an **SWR** meter beside it (scale 1, 2, 3, 5, ∞).
+Tune starts the ATU tune cycle (CI-V 1C 01) and is highlighted while the tuner
+is on or tuning; clicking it again turns the tuner off. The VOX row also has a
+narrow RF **Power** slider (0–100 %). Power uses CI-V 14 0A on the IC-7300, the
+flrig power level, or Hamlib `RFPOWER`; SWR uses CI-V 15 12, flrig, or Hamlib.
+Both controls are shared with the remote page.
 
 ## Output boost and distortion guard (v4.4.0)
 
@@ -234,6 +254,14 @@ selectable as more conservative fallbacks if a machine or input device shows
 dropouts. Changing only the buffer reuses the running model; changing the packet
 size rebuilds it. Returning to Casual restores the previous engine, buffer, and
 packet size.
+
+Contest no longer skips conventional suppression. With the conventional engine,
+the ordered spectral/mask/multi-frame chain and the optional time gate run in a
+**1024-sample STFT (21 ms)** instead of the casual 2048-sample window (43 ms).
+Bandpass, blanking and notching remain zero-latency in the shared front end.
+Measured DSP latency in Contest is 21 ms; with typical browser output latency the
+input-to-speaker estimate stays below 50 ms. If every conventional stage is
+switched off, Contest returns to the zero-delay fast path.
 
 ## Files and maintenance
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import socket
+import ssl
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -28,13 +29,38 @@ def set_logging(enabled):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    tls_context = None
+
+    def get_request(self):
+        """Accept TLS or plain HTTP on one port.
+
+        A browser given a bare IP starts with ``http://``. Closing that
+        connection makes the page look unreachable for a long time, so detect
+        a TLS record (first byte 0x16) and wrap only those connections.
+        """
+        sock, addr = self.socket.accept()
+        if self.tls_context is None:
+            return sock, addr
+        sock.settimeout(5.0)
+        try:
+            first = sock.recv(1, socket.MSG_PEEK)
+            if first == b'\x16':
+                sock = self.tls_context.wrap_socket(sock, server_side=True)
+            sock.settimeout(None)
+        except Exception:
+            try:
+                sock.close()
+            except OSError:
+                pass
+            raise
+        return sock, addr
 
 
 class Handler(BaseHTTPRequestHandler):
     # Reuse a single TCP connection for successive 20/30/40 ms packets instead
     # of creating 33-50 Python request threads/connections every second.
     protocol_version = 'HTTP/1.1'
-    server_version = 'SSBSpeechLab/4.5.12'
+    server_version = 'SSBSpeechLab/4.5.13'
 
     def setup(self):
         super().setup()
@@ -163,7 +189,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send_html_with_cookie(self, data: bytes):
         cookie = f'ssbkey={lan.access_key()}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000'
-        if config.TLS_ENABLED:
+        if isinstance(self.connection, ssl.SSLSocket):
             cookie += '; Secure'
         self.send_response(200)
         self.send_header('Content-Type', 'text/html; charset=utf-8')

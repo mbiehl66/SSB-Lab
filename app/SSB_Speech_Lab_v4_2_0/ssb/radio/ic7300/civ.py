@@ -77,6 +77,10 @@ class CIV:
         self.vfo = None
         self.mode = None
         self.filter = 1
+        self.power = None
+        self.tuner = None
+        self.swr = None
+        self.swr_raw = None
         self._sweep = {}
         self.scope = {'ok': False, 'reason': 'CI-V not connected', 'vfo': None,
                       'lo': None, 'hi': None, 'span_hz': None, 'points': [],
@@ -324,6 +328,70 @@ class CIV:
             if f[2] in (0xFB, 0xFA):
                 return f[2] == 0xFB
         return False
+
+    def get_power(self):
+        """RF power output as a percentage (CI-V 14 0A, two-byte BCD 000-255)."""
+        for f in self.request([0x14, 0x0A], 0.6, (0x14, 0x0A)):
+            if len(f) >= 6 and f[2] == 0x14 and f[3] == 0x0A:
+                raw = bcd_byte(f[4]) * 100 + bcd_byte(f[5])
+                self.power = round(raw * 100 / 255)
+                return self.power
+        return self.power
+
+    def set_power(self, percent):
+        value = max(0, min(100, int(round(float(percent)))))
+        raw = max(0, min(255, int(round(value * 255 / 100))))
+        # The IC-7300 uses two BCD data bytes: 00 00 to 02 55 (0-255).
+        hundred, rest = divmod(raw, 100)
+        self.request([0x14, 0x0A, hundred, ((rest // 10) << 4) | (rest % 10)],
+                     0.8, ((0xFB, 0xFA), None))
+        for _ in range(2):
+            got = self.get_power()
+            if got is not None and abs(got - value) <= 1:
+                return got
+            time.sleep(0.08)
+        self.error = 'no RF-power acknowledgement from the radio'
+        return self.power
+
+    def get_swr(self):
+        """SWR meter (CI-V 15 12). 00 00 is SWR 1.0 while receiving."""
+        for f in self.request([0x15, 0x12], 0.5, (0x15, 0x12)):
+            if len(f) >= 6 and f[2] == 0x15 and f[3] == 0x12:
+                raw = bcd_byte(f[4]) * 100 + bcd_byte(f[5])
+                self.swr_raw = raw
+                if raw <= 0:
+                    self.swr = 1.0
+                elif raw <= 48:
+                    self.swr = 1.0 + raw / 48.0 * 0.5
+                elif raw <= 80:
+                    self.swr = 1.5 + (raw - 48) / 32.0 * 0.5
+                elif raw <= 120:
+                    self.swr = 2.0 + (raw - 80) / 40.0
+                else:
+                    self.swr = min(99.0, 3.0 + (raw - 120) / 135.0 * 7.0)
+                return round(self.swr, 2)
+        return self.swr
+
+    def get_tuner(self):
+        """0 off, 1 on, 2 tuning (CI-V 1C 01)."""
+        for f in self.request([0x1C, 0x01], 0.6, (0x1C, 0x01)):
+            if len(f) >= 5 and f[2] == 0x1C and f[3] == 0x01:
+                self.tuner = f[4]
+                return self.tuner
+        return self.tuner
+
+    def set_tuner(self, on, start=False):
+        # 0 off, 1 on, 2 start a tune cycle. Turning on from the UI starts a
+        # cycle directly; the status then reports 1 when the ATU is engaged.
+        raw = 0 if not on else (2 if start else 1)
+        self.request([0x1C, 0x01, raw], 0.8, ((0xFB, 0xFA), None))
+        for _ in range(3):
+            got = self.get_tuner()
+            if got is not None and (got != 0) == bool(on):
+                return got
+            time.sleep(0.2)
+        self.error = 'no tuner acknowledgement from the radio'
+        return self.tuner
 
     # ---- scope ---------------------------------------------------------
     # Command 27, per Icom's CI-V reference and POTACAT's icom-scope.js:

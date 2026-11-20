@@ -26,7 +26,7 @@ class IfAutoClassifier {
     this.ih=qs.map(q=>new IfAutoBiquad(fs,'hp',8400,q));
     this.il=qs.map(q=>new IfAutoBiquad(fs,'lp',15800,q));
     this.afEnergy=0;this.ifEnergy=0;this.samples=0;
-    this.mode='detecting';this.db=0;this.votes=0;this.proposed='';this.updateAt=0;
+    this.mode='detecting';this.db=0;this.votes=0;this.proposed='';this.updateAt=0;this.manual=null;
     this.smoothing=1-Math.exp(-1/(fs*.09));
   }
   step(x){
@@ -40,6 +40,7 @@ class IfAutoClassifier {
     if(this.samples-this.updateAt < Math.round(this.fs*.10)) return null;
     this.updateAt=this.samples;
     this.db=10*Math.log10(Math.max(this.ifEnergy,1e-16)/Math.max(this.afEnergy,1e-16));
+    if(this.manual){this.mode=this.manual;return {mode:this.mode,db:this.db,changed:false,signalPresent:true};}
     const loud=Math.max(this.ifEnergy,this.afEnergy)>1e-11; // ~ -110 dBFS in power
     const proposed= !loud?null : this.db>13?'if':this.db < -13?'af':null;
     if(proposed && proposed===this.proposed)this.votes++;
@@ -52,6 +53,27 @@ class IfAutoClassifier {
       this.mode=proposed;changed=true;
     }
     return {mode:this.mode,db:this.db,changed,signalPresent:loud};
+  }
+}
+class IfHilbert {
+  constructor(n=127){
+    this.n=n;this.mid=(n-1)>>1;this.i=0;this.hOut=0;this.xOut=0;
+    this.buf=new Float32Array(n);this.h=new Float32Array(n);
+    for(let k=0;k<n;k++){
+      const m=k-this.mid;
+      let v=(m&1)?2/(Math.PI*m):0;
+      v*=0.54-0.46*Math.cos(2*Math.PI*k/(n-1));
+      this.h[k]=v;
+    }
+  }
+  tick(x){
+    const n=this.n,buf=this.buf,h=this.h;
+    buf[this.i]=x;
+    let idx=this.i,y=0;
+    for(let k=0;k<n;k++){y+=h[k]*buf[idx];idx=idx===0?n-1:idx-1;}
+    let c=this.i-this.mid;if(c<0)c+=n;
+    this.xOut=buf[c];this.hOut=y;
+    this.i=this.i+1===n?0:this.i+1;
   }
 }
 class SsbIfAuto extends AudioWorkletProcessor {
@@ -67,11 +89,17 @@ class SsbIfAuto extends AudioWorkletProcessor {
     this.clock=0;this.state='detecting';this.mix=0;this.outputPeak=0;
     // Carrier is estimated by the host from the raw USB spectrum (300-2700 Hz
     // audio window search); 12 kHz is only the initial guess.
-    this.carrier=12000;this.phase=0;
+    this.carrier=12000;this.phase=0;this.omega=2*Math.PI*this.carrier/this.fs;
+    this.side='usb';this.hilbert=new IfHilbert(127);
     this.port.onmessage=e=>{
       const d=e.data;
       if(d?.type==='reset'){this.detect=new IfAutoClassifier(this.fs);this.state='detecting';this.mix=0;}
-      else if(d?.type==='carrier'&&Number.isFinite(d.hz)){this.carrier=Math.max(8000,Math.min(16000,d.hz));}
+      else if(d?.type==='carrier'&&Number.isFinite(d.hz)){this.carrier=Math.max(8000,Math.min(16000,d.hz));this.omega=2*Math.PI*this.carrier/this.fs;}
+      else if(d?.type==='sideband'&&['usb','lsb','auto'].includes(d.side)){this.side=d.side==='auto'?'usb':d.side;}
+      else if(d?.type==='mode'&&['auto','if','af'].includes(d.mode)){
+        this.detect.manual=d.mode==='auto'?null:d.mode;
+        if(d.mode!=='auto')this.detect.mode=d.mode;
+      }
     };
   }
   process(inputs,outputs){
@@ -84,9 +112,18 @@ class SsbIfAuto extends AudioWorkletProcessor {
       if(state && (state.changed || this.detect.samples%24000<128)){
         this.port.postMessage({type:'input-mode',mode:state.mode,confidenceDb:+state.db.toFixed(1),present:state.signalPresent,carrierHz:+this.carrier.toFixed(0)});
       }
-      this.phase+=2*Math.PI*this.carrier/this.fs;
+      this.phase+=this.omega;
       if(this.phase>2*Math.PI)this.phase-=2*Math.PI;
-      let bb=x*(2*Math.cos(this.phase));
+      let bb;
+      if(this.side==='usb'||this.side==='lsb'){
+        this.hilbert.tick(x);
+        const theta=this.phase-this.hilbert.mid*this.omega;
+        const c=Math.cos(theta),s=Math.sin(theta);
+        bb=this.hilbert.xOut*c+(this.side==='lsb'?-1:1)*this.hilbert.hOut*s;
+        if(this.side==='lsb')bb=-bb;
+      }else{
+        bb=x*(2*Math.cos(this.phase));
+      }
       for(const f of this.baseLP)bb=f.tick(bb);
       for(const f of this.baseHP)bb=f.tick(bb);
       // For AF, preserve original samples exactly; for IF, output decoded AF.

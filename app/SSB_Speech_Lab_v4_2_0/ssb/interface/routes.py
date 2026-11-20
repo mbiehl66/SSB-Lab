@@ -12,6 +12,7 @@ from ssb import config
 from ssb.audio.sources import RECORDER
 from ssb.interface import monitor  # registers /api/monitor/*
 from ssb.interface.bridge import BRIDGE, host_claim, host_free, host_touch
+from ssb.server import lan
 from ssb.server.state import SERVERS
 from ssb.suppression.cf.job import JOB
 from ssb.suppression.neural import sessions as neural_sessions
@@ -66,6 +67,27 @@ def app_heartbeat(self, u):
     return self._respond_json({'ok': True, 'active': active})
 
 
+@ROUTER.get('/api/app/timeout')
+def app_timeout_get(self, u):
+    return self._respond_json({'minutes': ACTIVITY.timeout_minutes(), 'active': ACTIVITY.active})
+
+
+@ROUTER.post('/api/app/timeout')
+def app_timeout_post(self, u):
+    if not self._is_local():
+        raise PermissionError('Only the local window can change auto-off')
+    obj = self._read_json()
+    try:
+        minutes = float(obj.get('minutes'))
+    except (TypeError, ValueError):
+        raise ValueError('Auto-off must be a number of minutes')
+    if not 1 <= minutes <= 1440:
+        raise ValueError('Auto-off must be between 1 and 1440 minutes')
+    ACTIVITY.set_timeout(minutes * 60)
+    config.save_settings({'auto_off_minutes': minutes})
+    return self._respond_json({'minutes': ACTIVITY.timeout_minutes()})
+
+
 @ROUTER.get('/api/client-error')
 def client_error_get(self, u):
     obj = self._read_json()
@@ -94,10 +116,29 @@ def version(self, u):
             hashes[rel] = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
         except OSError:
             continue
-    return self._respond_json({'version': '4.5.12', 'app_directory': str(app),
+    return self._respond_json({'version': '4.5.13', 'app_directory': str(app),
                                'python': sys.executable, 'asset_hashes': hashes,
-                               'lan': config.LAN_ENABLED, 'tls': config.TLS_ENABLED,
-                               'ui_build': config.ui_build()})
+                               **lan.state(), 'ui_build': config.ui_build()})
+
+
+@ROUTER.post('/api/lan/start')
+def lan_start(self, u):
+    """Open the LAN listener from the local window, once, on the fixed port."""
+    if not self._is_local():
+        raise PermissionError('Only the local window can enable network access')
+    from ssb.server import start_network_listener
+    start_network_listener(tls=True)
+    return self._respond_json(lan.state())
+
+
+@ROUTER.post('/api/lan/stop')
+def lan_stop(self, u):
+    """Close the LAN listener; the local window keeps running."""
+    if not self._is_local():
+        raise PermissionError('Only the local window can disable network access')
+    from ssb.server import stop_network_listener
+    stop_network_listener()
+    return self._respond_json(lan.state())
 
 
 @ROUTER.get('/api/capabilities')
