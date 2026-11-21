@@ -94,3 +94,39 @@ calibrated DCD sensitivity or SNR estimate.
 The existing 80-character in-window caution notes remain conservative
 until longer independently recorded QSOs are compared with a
 reference decoder and a ground-truth transcript.
+
+## Results from the 192-second genuine HF recording
+
+GitHub Actions workflow run `44868184236` downloaded the original
+CC0 WAV from
+https://commons.wikimedia.org/wiki/File:BPSK31_DEMO.wav
+and decoded it using the **actual 48 kHz streaming adapter**, tuned
+after identifying the strongest narrow spectral candidate.
+
+- Source sample rate: **44.1 kHz**, mono; duration **192.35 s**.
+- Candidate audio carriers: **1503.42, 1542.48, 1461.43 and
+  3006.35 Hz** (Welch spectral peaks, not necessarily independent stations).
+- At **1503.42 Hz**, the corrected receiver with phase-quality squelch
+  recovered **163 characters during the first 35 seconds** and **942
+  characters in the entire 192-second recording**, including coherent
+  paragraphs explicitly identifying Psalm 23:1–6 and later Psalm 118.
+  Errors remain in the weak/faded text (e.g. corrupted characters
+  around the phrase `still water...`).
+- With squelch disabled at 1503.42 Hz, the first 35 seconds emitted
+  **169** characters including an additional nonsensical prefix.
+- At the three off-frequency candidates, phase-quality squelch
+  emitted **zero characters** in each 35-second scan; no-squelch
+  generated about **145–154** random-looking characters per scan.
+- No ground-truth transmission was provided, so this test is
+  **qualitative readability**, **not CER or a validated false
+  character rate**. Zero output at wrong frequencies is useful
+  validation for this file only, not a general DCD false-alarm bound.
+- Unlike the independently generated Scott Harden WAV, this one
+  includes genuine weak HF propagation, selective fading and
+  recording variability. It is a challenging sample, not a
+  statistically representative population of transmissions.
+
+The source's sample metadata identifies this as a weak fading 20 m
+recording, dated March 5, 2021; the file listing is independent of
+the decoder or any synthetic generator. The test script:
+`tests/benchmark_psk31_onair.py`.
