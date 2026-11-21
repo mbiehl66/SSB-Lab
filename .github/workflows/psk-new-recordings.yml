@@ -25,7 +25,7 @@ jobs:
             if curl -fLsS --retry 1 --connect-timeout 10 --max-time 105 -o "/tmp/psk_bench/$name" "$url"; then
               local magic
               magic=$(head -c 4 "/tmp/psk_bench/$name" || true)
-              if [[ "$magic" == "$signature" ]]; then
+              if [[ "$magic" == "$signature"* ]]; then
                 echo "FETCH OK: $name"; sha256sum "/tmp/psk_bench/$name"
               else
                 echo "FETCH ERROR: $name had unexpected header (possibly HTML)"; rm -f "/tmp/psk_bench/$name"
