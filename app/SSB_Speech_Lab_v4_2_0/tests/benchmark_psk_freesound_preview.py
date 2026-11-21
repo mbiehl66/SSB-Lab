@@ -160,6 +160,19 @@ def static_stress(path,rows):
         except Exception as exc:
             print("STATIC_WINDOW_UNAVAILABLE",offset,str(exc)[:150],flush=True)
             continue
+        # Evaluate real static without any synthesized PSK transmission.
+        # Count spurious characters; the new DCD must not win on CER by
+        # simply admitting noise-only Varicode.
+        for speed in (31,63):
+            out,stats=demod(background,"qpsk",speed)
+            row=dict(test="static_noise_only",source_offset_s=offset,
+                     mode="qpsk"+str(speed),false_chars=len(out),
+                     decoded_excerpt=repr(out[:80]),
+                     dcd_method=stats.get("dcd_method"),
+                     viterbi_path_cost=round(float(
+                         stats.get("viterbi_path_cost",float("nan"))),3))
+            rows.append(row)
+            print("STATIC_NOISE_ONLY",json.dumps(row),flush=True)
         for mod in ("bpsk","qpsk"):
             for speed in (31,63):
                 waveform=psk_encode(MESSAGE,modulation=mod,speed=speed,
@@ -195,6 +208,8 @@ def main():
         "available":{m["key"]:bool(m["preview_file"]) for m in meta},
         "crowded_trials":sum(x["test"]=="crowded_preview" for x in rows),
         "static_trials":sum(x["test"]=="static_preview_mix" for x in rows),
+        "static_noise_only":{x["mode"]+"@"+str(x["source_offset_s"]):x["false_chars"]
+           for x in rows if x["test"]=="static_noise_only"},
         "results_path":str(out)}),flush=True)
 
 
