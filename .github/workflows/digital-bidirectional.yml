@@ -1,0 +1,44 @@
+name: Bidirectional digital modem TX and RX
+on:
+  push:
+    branches:
+      - feature/digital-bidirectional-psk-rtty-20261121
+  pull_request:
+    branches:
+      - feature/rtty-pydigi-framing-fix-20261120
+jobs:
+  digital-modes-tx-rx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install modem runtime dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1'
+      - name: Validate Python, JavaScript and PSK UI controls
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile digital.py app.py pydigi_vendor/transmit.py pydigi_vendor/modems/qpsk_decoder.py pydigi_vendor/streaming.py
+          node --check digital_ui.js
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("interface.html").read_text()
+          js = Path("digital_ui.js").read_text()
+          for control in ("digital-psk-options","digital-psk-bpsk","digital-psk-qpsk",
+                          "digital-psk-31","digital-psk-63","digital-tx-device"):
+              assert 'id="'+control+'"' in html, control
+          for function in ("digitalSelectedMode", "digitalPskChoose", "digitalTxDeviceLoad"):
+              assert "function "+function in js, function
+          print("PSK mode selectors, RX/TX wiring and explicit audio-device control present")
+          PY
+      - name: Four PSK and RTTY on-air protocol roundtrips
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: python -m unittest discover -s tests -p 'test_digital_bidirectional.py' -v
+      - name: Original PSK and corrected RTTY smoke tests
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m unittest discover -s tests -p 'test_psk31_pydigi.py' -v
+          python -m unittest discover -s tests -p 'test_rtty_fixed.py' -v
+          python -m unittest discover -s tests -p 'test_rtty_integration.py' -v
