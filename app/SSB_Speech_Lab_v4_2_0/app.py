@@ -277,6 +277,8 @@ class Handler(BaseHTTPRequestHandler):
                         raise FileNotFoundError('Track is unavailable')
                     p=state.output_dir/name
                 return self._send_audio(p)
+            if u.path=='/api/digital/tx/devices':
+                return self._respond_json({'devices':digital.transmit_output_devices()})
             if u.path=='/api/digital/status':
                 return self._respond_json({'tools':digital.tools(),'fldigi':digital.FLDIGI.status(),'if_carrier':state.if_carrier,
                     'ptt':DIGITAL_PTT.status(),'tx':DIGITAL_TX.status(),
