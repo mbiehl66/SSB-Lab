@@ -33,7 +33,7 @@ KNOWN_TEXT = "The Quick Brown Fox Jumped Over The Lazy Dog 1234567890 Times!"
 MSG77 = ("CQ CQ DE W1AW TEST PSK31 READABILITY 1234567890 " * 3)[:77]
 MSG194 = ("CQ CQ DE W1AW REPORT 599 NAME ALICE QTH TORONTO " * 5)[:194]
 MSG560 = ("CQ CQ DE TESTSTATION 599 NAME ALICE QTH TORONTO WEATHER CLEAR 73 " * 10)[:560]
-WARNING = re.compile(r"\\n\\[PSK31 caution:[^]]+\\]\\n")
+WARNING = re.compile(r"\n\[PSK31 caution:[^]]+\]\n")
 
 
 def synth_bpsk(text: str, hz: float = 1000.0, snr_db=None, seed=20261120):
