@@ -1,0 +1,72 @@
+# PSK31 pydigi staging — 2026-11-20
+
+This directory contains an isolated **BPSK31-only**, GPL-3.0-or-later,
+source-attributed port of
+[ckoval7/pydigi](https://github.com/ckoval7/pydigi) at upstream commit
+[`99646af82ab2ddb7b274bc731ace64ec792bc883`](https://github.com/ckoval7/pydigi/commit/99646af82ab2ddb7b274bc731ace64ec792bc883).
+
+## Scope and provenance
+
+Vendored: `modems/psk_decoder.py`, the PSK-relevant `PhaseAFC` portion of
+`core/afc.py`, `core/oscillator.py`, `core/dcd.py`, and
+`varicode/psk_varicode.py`. An application-specific
+`StreamingPSK31` provides continuous 48 kHz -> 8 kHz conversion and
+persisting per-session DSP state. No pydigi RTTY, QPSK, 8PSK, 8PSK-FEC,
+Throb or CW decoder was added.
+
+## PSK31 safety constraints
+
+- `PSKDecoder` defaults to **`afc_enabled=False`** and the streaming
+  constructor explicitly disables it. Upstream pydigi's AFC loop accepts
+  hard-decision outliers into its frequency integrator.
+- We additionally reject errors outside +/- pi/2 in the vendored
+  `PhaseAFC.update()` for consistency with fldigi's `psk::phaseafc()`.
+  **This gate alone is not a validated reason to re-enable AFC**:
+  pydigi also reapplies the cumulative offset to the already-adjusted NCO.
+- The user-reported 77-character PSK31 decode was exact with AFC off. A
+  194-character stress test degraded around character 81 even with AFC off.
+  This second defect remains **unresolved** (symbol timing is a hypothesis).
+- For ongoing contacts the text output inserts a non-probabilistic
+  constellation-metric warning approximately every 80 characters. It is
+  informational only, not a validated character-confidence or resync fix.
+- The built-in BPSK31 path keeps one NCO/FIR/bitclk/varicode state per
+  active DigitalSession; it does not recreate it per browser HTTP feed.
+- The actual connected repository uses Python `app.py`/`digital.py`
+  and HTTP `/api/digital/feed`; it does not contain the specified
+  `server.mjs` WebSocket or `decoders/rtty-fldigi/` paths.
+
+## Validation
+
+After installing the app's existing NumPy/SciPy requirements, run:
+
+```bash
+cd app/SSB_Speech_Lab_v4_2_0
+python -m unittest discover -s tests -p 'test_psk31_pydigi.py'
+```
+
+These tests cover AFC outlier gating, default AFC-off and chunk-invariant
+streaming output/state, not an independently verified real-radio QSO.
+For production acceptance, also run genuine 77- and 194-character reference
+signals with measured character error rate at 915-1085 Hz and other offsets.
+
+## RTTY candidate
+
+The existing RTTY decoder was **not replaced**. A clean synthetic ITA-2 RTTY
+algorithm reproduction at 45.45 baud, 170 Hz shift, mark=915 Hz,
+space=1085 Hz, 1 start/5 data/1.5 stop bits failed to reproduce 26-, 86-
+and 560-character payloads (and likewise with inverted polarity). This
+is not an execution of the exact upstream class; the independent actual-class
+test harness lives in `../tests/rtty_pydigi_candidate_audit.py` and should be
+run against a pinned pydigi checkout before considering any adoption.
+The upstream RTTY module initializes a SymbolSlicer but never processes
+samples with it; its AFC is also a TODO. Do not rely on the README's
+unasserted claims of performance at 5 dB SNR.
+
+## Licensing and distribution
+
+**GPLv3-or-later obligations carry over** from pydigi, as with
+fldigi-derived code. See `LICENSE` for the license text, preserved per-file
+origin notices and modification dates. Before distributing combined
+application binaries/source, confirm that the overall distribution,
+corresponding source, copyright notices and any bundled dependencies comply
+with GPLv3+; the absence of a top-level SSB-Lab LICENSE is not an exemption.
