@@ -68,8 +68,10 @@ function setDigitalBand(w){
 }
 async function digitalLoad(){
  const s=await api('/api/digital/status');
+ const chosen=$('digital-mode').value;
  $('digital-mode').innerHTML=s.modes.map(m=>`<option value="${m.id}">${m.label} — ${m.decoder}</option>`).join('');
- if(!digitalModeTouched)$('digital-mode').value='cw_builtin';
+ // Rebuilding options must not silently switch the active PSK/RTTY/CW mode.
+ $('digital-mode').value=(digitalModeTouched&&s.modes.some(m=>m.id===chosen))?chosen:'cw_builtin';
  $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running':'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · WSJT-X '+(s.tools.wsjtx?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
  const btns=[];
  if(!s.tools.js8call)btns.push('<button type="button" onclick="installTool(\'js8call\')">Install JS8Call</button>');
@@ -179,7 +181,9 @@ async function digitalPollText(){
   if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   const s=await api('/api/digital/status');
   digitalTxState(s.tx);
-  if(appMode==='digital'&&s.fldigi&&s.fldigi.available){
+  // Do not let a separately-running fldigi instance hijack the local PSK decoder.
+  if(appMode==='digital'&&s.fldigi&&s.fldigi.available&&
+     !(s.session?.status==='running'&&s.session?.mode==='psk31')){
    const target=fldigiModeToApp(s.fldigi.mode);
    if(target&&target!==$('digital-mode').value){
     $('digital-mode').value=target;digitalModeTouched=true;digitalReset();
