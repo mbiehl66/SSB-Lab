@@ -25,6 +25,23 @@ root = os.environ.get("PYDIGI_ROOT", "")
 if not root or not (Path(root) / "pydigi" / "modems" / "rtty_decoder.py").is_file():
     sys.exit("Set PYDIGI_ROOT to a checkout of ckoval7/pydigi; RTTY is intentionally not vendored")
 sys.path.insert(0, root)
+
+# The pinned upstream checkout cannot import pydigi normally: its
+# pydigi.modems.__init__ imports a nonexistent psk63f_decoder module.
+# Create namespace-package shells to load the *unmodified real RTTYDecoder*
+# and its core dependencies without running unrelated broken initializers.
+# This is an upstream packaging defect, not a failure of RTTY demodulation.
+import types
+for package, subdir in (
+    ("pydigi", "pydigi"),
+    ("pydigi.modems", "pydigi/modems"),
+    ("pydigi.core", "pydigi/core"),
+    ("pydigi.varicode", "pydigi/varicode"),
+):
+    module = types.ModuleType(package)
+    module.__path__ = [str(Path(root) / subdir)]
+    sys.modules[package] = module
+
 from pydigi.modems.rtty_decoder import RTTYDecoder
 from pydigi.varicode.baudot import BaudotEncoder, BAUDOT_LTRS
 
