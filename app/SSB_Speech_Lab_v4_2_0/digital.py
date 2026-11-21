@@ -2,9 +2,9 @@
 
 Built-in CW, US-TTY RTTY and four PSK 31/63 (BPSK/QPSK) variants provide
 both receive and transmit audio. QPSK uses experimental Viterbi decoding.
-Other modes may use external decoders. Radio PTT uses flrig XML-RPC;
-TX audio must be sent to an explicitly selected output device when PTT
-is enabled. QSO logging uses RumLogNG UDP.
+Other modes may use external decoders. Radio PTT uses flrig XML-RPC.
+The TX button automatically routes audio to an unambiguous recognized
+radio USB output when PTT is enabled. QSO logging uses RumLogNG UDP.
 """
 from __future__ import annotations
 
@@ -52,12 +52,46 @@ def _psk_receiver(mode, tone_hz, reverse=False):
                         reverse=bool(reverse))
 
 
-def transmit_output_devices():
-    """Find audio OUTPUT interfaces; input-device indices are not TX outputs."""
-    import sounddevice as sd
-    return [{'id': i, 'name': d['name']}
-            for i, d in enumerate(sd.query_devices())
-            if int(d.get('max_output_channels', 0)) > 0]
+def preferred_tx_output(sd=None):
+    """Resolve a radio USB *output* automatically, without a UI selector.
+
+    Never send keyed radio audio through the Mac speakers or BlackHole.
+    A single recognized radio output is accepted. If several devices look
+    like radios, prefer the one paired with the current radio input or,
+    failing that, a radio output explicitly set as the OS audio default.
+    Ambiguous/missing outputs fail closed *before* PTT assertion.
+    """
+    if sd is None:
+        import sounddevice as sd
+    devices = sd.query_devices()
+    radio_name = re.compile(r'IC[- ]?7300|USB Audio CODEC|USB PnP', re.I)
+    candidates = [i for i, device in enumerate(devices)
+                  if int(device.get('max_output_channels', 0)) >= 1
+                  and radio_name.search(str(device.get('name', '')))]
+    if len(candidates) == 1:
+        return candidates[0]
+    if len(candidates) > 1:
+        # Some drivers expose a shared input/output device at one ID,
+        # others expose separate input and output IDs. Prioritize an
+        # unambiguous shared radio device, otherwise the OS default.
+        paired = [i for i in candidates
+                  if int(devices[i].get('max_input_channels', 0)) >= 1]
+        if len(paired) == 1:
+            return paired[0]
+        defaults = getattr(getattr(sd, 'default', None), 'device', None)
+        if defaults is not None:
+            try:
+                default_output = int(defaults[1])
+            except (IndexError, TypeError, ValueError):
+                default_output = -1
+            if default_output in candidates:
+                return default_output
+        raise RuntimeError(
+            'Multiple radio USB audio outputs found; select the IC-7300 '
+            'as the system default audio output or disconnect other USB audio radios')
+    raise RuntimeError(
+        'No IC-7300/USB Audio CODEC transmit output detected. '
+        'Connect the radio USB audio interface before pressing TX')
 
 
 def _ramp(n, sr, ms=5):
@@ -1281,7 +1315,7 @@ class DigitalSession:
 
 
 class Transmitter:
-    """CW, RTTY and all four PSK variants over selected audio and flrig PTT."""
+    """CW, RTTY and all four PSK variants with automatic radio TX audio."""
 
     HARD_LIMIT_S = 120.0
     IDLE_LIMIT_S = 5.0
@@ -1325,9 +1359,15 @@ class Transmitter:
                                 max_seconds=self.HARD_LIMIT_S-1)
         else:
             raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} transmit is not implemented')
-        if use_ptt and device_id in (None, '', -1):
-            raise ValueError('Select the radio TX audio output device before keying PTT')
-        device_id = None if device_id in (None, '', -1) else int(device_id)
+        if use_ptt:
+            # TX chooses the radio audio interface itself; never depend
+            # on an extra UI selector. Ignore a legacy device request
+            # when keying RF, to prevent silently routing to speakers.
+            device_id = preferred_tx_output(sd)
+        else:
+            # No-RF audio preview: the current system default is useful.
+            device_id = None if device_id in (None, '', -1) else int(device_id)
+        # Validate the actual destination BEFORE asserting radio PTT.
         sd.check_output_settings(device=device_id, channels=1,
                                  samplerate=48000, dtype='float32')
         if audio.size == 0:
