@@ -49,6 +49,9 @@ class RTTYDecoder:
         use_afc: bool = False,
         use_dcd: bool = False,
         text_callback: Optional[Callable[[str], None]] = None,
+        experimental_frame_gate: bool = False,
+        min_frame_contrast: float = 0.20,
+        min_tone_to_guard_db: float = 2.0,
     ):
         if bits != 5:
             raise ValueError("Only 5-bit Baudot RTTY is supported")
@@ -71,6 +74,13 @@ class RTTYDecoder:
         self.use_ita2 = bool(use_ita2)
         self.use_afc = False
         self.use_dcd = bool(use_dcd)
+        self.experimental_frame_gate = bool(experimental_frame_gate)
+        self.min_frame_contrast = float(min_frame_contrast)
+        self.min_tone_to_guard_db = float(min_tone_to_guard_db)
+        if not 0 <= self.min_frame_contrast <= 1:
+            raise ValueError("min_frame_contrast must be 0..1")
+        if not -15 <= self.min_tone_to_guard_db <= 30:
+            raise ValueError("min_tone_to_guard_db must be -15..30 dB")
         self.text_callback = text_callback
         self.samples_per_bit = self.sample_rate / self.baud
         self.stop_samples = self.samples_per_bit * self.stop_bits
@@ -90,6 +100,17 @@ class RTTYDecoder:
         self._norm_alpha = -np.expm1(-1.0/(self.sample_rate*self.noise_equalization_tau_s))
         window_n = max(1, round(self.sample_rate*self.discriminator_smoothing_ms/1000.0))
         self._smooth_taps = np.full(window_n, 1.0/window_n)
+        # An optional independent measure of frequency-specific tone
+        # occupancy uses the same baseband filters centered OUTSIDE the
+        # 170-Hz mark/space pair. Unlike the app's two-second wideband
+        # meter, it follows the selected RTTY channel within a frame.
+        # It is a tone-to-adjacent-energy ratio, NOT calibrated SNR.
+        outer = abs(self.shift)
+        self._guard_lo = min(self.mark_freq, self.space_freq) - outer
+        self._guard_hi = max(self.mark_freq, self.space_freq) + outer
+        self._has_guards = 0 < self._guard_lo and self._guard_hi < self.sample_rate/2
+        if self.experimental_frame_gate and not self._has_guards:
+            raise ValueError("RTTY frame confidence requires valid guard frequencies")
         self._threshold = 0.05
         self._mark_gate = 0.20
         self.reset()
@@ -97,6 +118,13 @@ class RTTYDecoder:
     def reset(self) -> None:
         self._mark_zi = np.zeros((len(self._sos), 2), dtype=np.complex128)
         self._space_zi = np.zeros_like(self._mark_zi)
+        self._guard_lo_zi = np.zeros_like(self._mark_zi)
+        self._guard_hi_zi = np.zeros_like(self._mark_zi)
+        self.frames_rejected_by_confidence = 0
+        self._frame_contrasts = []
+        self._frame_guard_db = []
+        self._last_frame_contrast = None
+        self._last_tone_to_guard_db = None
         # Both envelopes use identical causal time constants; their ratio
         # compensates slow unequal mark/space fading and receiver tilt.
         self._avg_mark_zi = np.zeros(1, dtype=np.float64)
@@ -156,6 +184,16 @@ class RTTYDecoder:
             zi=self._space_zi)
         pm, ps = np.abs(m)**2, np.abs(s)**2
         total = pm + ps
+        guard_db = None
+        if self.experimental_frame_gate:
+            lower, self._guard_lo_zi = sosfilt(
+                self._sos, x*np.exp(-2j*np.pi*self._guard_lo*t/self.sample_rate),
+                zi=self._guard_lo_zi)
+            upper, self._guard_hi_zi = sosfilt(
+                self._sos, x*np.exp(-2j*np.pi*self._guard_hi*t/self.sample_rate),
+                zi=self._guard_hi_zi)
+            guards = np.abs(lower)**2 + np.abs(upper)**2
+            guard_db = 10*np.log10((total+1e-12)/(guards+1e-12))
         alpha = self._norm_alpha
         avg_mark, self._avg_mark_zi = lfilter(
             [alpha], [1.0, alpha-1.0], pm, zi=self._avg_mark_zi)
@@ -182,6 +220,8 @@ class RTTYDecoder:
                         self._state = "FRAME"
                         self._bit_index = 0
                         self._bits = []
+                        self._frame_contrasts = []
+                        self._frame_guard_db = []
                         self._next_sample = time + 0.5*self.samples_per_bit
                         self.start_edges += 1
                     self._mark_run = 0
@@ -191,6 +231,9 @@ class RTTYDecoder:
                 bit = int(value >= 0)
                 self._contrast_sum += float(abs(value))
                 self._contrast_samples += 1
+                if self.experimental_frame_gate:
+                    self._frame_contrasts.append(float(abs(value)))
+                    self._frame_guard_db.append(float(guard_db[j]))
                 if self._bit_index == 0:
                     if bit != 0:
                         self.errors += 1
@@ -200,8 +243,25 @@ class RTTYDecoder:
                     self._bits.append(bit)
                 elif self._bit_index == self.bits+1:
                     if bit == 1:
-                        code = sum(bitval << i for i, bitval in enumerate(self._bits))
-                        self._emit_code(code)
+                        # Acceptance is evaluated at the complete frame
+                        # rather than muting individual weak data bits.
+                        # This explicitly distinguishes tentative sampling
+                        # from output text; a good frame is not rejected
+                        # merely because one sample was uncertain.
+                        accepted = True
+                        if self.experimental_frame_gate:
+                            self._last_frame_contrast = float(
+                                np.mean(self._frame_contrasts))
+                            self._last_tone_to_guard_db = float(
+                                np.median(self._frame_guard_db))
+                            accepted = (
+                                self._last_frame_contrast >= self.min_frame_contrast
+                                and self._last_tone_to_guard_db >= self.min_tone_to_guard_db)
+                        if accepted:
+                            code = sum(bitval << i for i, bitval in enumerate(self._bits))
+                            self._emit_code(code)
+                        else:
+                            self.frames_rejected_by_confidence += 1
                     else:
                         self.errors += 1
                     self._state = "IDLE"
@@ -235,6 +295,13 @@ class RTTYDecoder:
             "mark_gate": self._mark_gate,
             "contrast_is_character_confidence": False,
             "dcd_active": self.dcd_active,
+            "experimental_frame_gate": self.experimental_frame_gate,
+            "min_frame_contrast": self.min_frame_contrast,
+            "min_tone_to_guard_db": self.min_tone_to_guard_db,
+            "last_frame_contrast": self._last_frame_contrast,
+            "last_tone_to_guard_db": self._last_tone_to_guard_db,
+            "frames_rejected_by_confidence": self.frames_rejected_by_confidence,
+            "tone_to_guard_is_calibrated_snr": False,
             "snr_db": self.snr_db,
             "freq_offset": self.freq_offset,
             "afc_enabled": False,
