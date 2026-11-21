@@ -73,6 +73,27 @@ class TestTransmitReceive(unittest.TestCase):
         self.assertEqual(text,"CQ DE W6IWI 599 73?")
         self.assertEqual(decoder.decoder.errors,0)
 
+    def test_qpsk_reverse_polarity_supported_in_receiver_api(self):
+        from digital import _psk_receiver
+        for name,speed in (("qpsk31",31),("qpsk63",63)):
+            dec=_psk_receiver(name,1000,reverse=True)
+            self.assertTrue(dec.decoder.reverse)
+            self.assertEqual(dec.decoder.baud,31.25 if speed==31 else 62.5)
+        self.assertFalse(_psk_receiver("psk31",1000,reverse=True).decoder.afc_enabled)
+
+    def test_tx_ptt_needs_explicit_output_no_radio_key(self):
+        import sys
+        from unittest.mock import Mock, patch
+        from digital import Transmitter
+        ptt=Mock()
+        ptt.status.return_value={"available":True}
+        stub=Mock()
+        with patch.dict(sys.modules,{"sounddevice":stub}):
+            tx=Transmitter(ptt)
+            with self.assertRaisesRegex(ValueError,"Select the radio TX audio output"):
+                tx.send("CQ",mode="psk31",device_id=None,use_ptt=True)
+        ptt.key.assert_not_called()
+
     def test_reject_unsupported_tx_modes_and_overlong_message(self):
         with self.assertRaises(ValueError):
             psk_encode("Hello",modulation="8psk")
