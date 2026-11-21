@@ -44,27 +44,32 @@ This feature **generates mono 48-kHz analog-frequency audio** through
 the same SoundDevice OutputStream mechanism formerly restricted to CW.
 
 1. Configure flrig and the IC-7300 correctly for digital audio.
-2. Select the radio's **USB audio OUTPUT** in the new
-   **Transmit audio output** dropdown (not the USB audio input, BlackHole
-   monitor, or MacBook internal speakers).
-3. Tune/select the desired **audio centre frequency** and modulation/rate.
-   For QPSK use the correct radio sideband/USB-D convention; LSB reverses
-   the modulation's quadrature sense.
-4. Test with **Key PTT** unchecked to validate output without keying RF;
-   test with the radio connected to a dummy load or at low power first.
-5. Key PTT only after the correct output interface is selected; the
-   backend also rejects a PTT-enabled send with no explicit output.
-6. Use Stop/Esc to abort. flrig PTT is keyed approximately 200 ms before
-   output begins and is released on normal completion or exception.
+2. Type a message in the existing **Transmit text** field, select the
+   digital mode and audio tone, and click the existing **Send (Enter)** button.
+   No transmit audio-output selector is displayed.
+3. With **Key PTT** checked, the backend automatically chooses the
+   recognized IC-7300 / USB Audio CODEC audio **output** (never Mac speakers
+   or BlackHole). If there are multiple possible radio USB outputs, it
+   uses an unambiguous shared input/output device or the radio output
+   configured as the macOS default; otherwise it refuses to key PTT
+   and reports a diagnostic. A missing radio output also fails before PTT.
+4. With **Key PTT** unchecked, the app plays test audio through the macOS
+   default output without transmitting RF.
+5. For QPSK use the correct radio sideband/USB-D convention; LSB reverses
+   the modulation's quadrature sense. Use a dummy load or low power for
+   initial hardware tests and modest audio drive (no ALC action).
+6. Stop/Esc aborts transmission. flrig PTT is keyed approximately 200 ms
+   before audio and released upon normal completion or exception.
    The existing 120-second hard limit and 5-second idle watchdog remain.
-   A TX message that would exceed 119 seconds is rejected before keying.
-   Use modest radio audio drive and watch for *no ALC action*.
+   Messages exceeding 119 seconds are rejected before keying.
 
-Output-device enumeration is GET /api/digital/tx/devices; message
-transmission is POST /api/digital/tx with the same fields as CW,
-including selected output-device ID and internal mode. No transmission
-occurs during test audio synthesis or file decoding. PTT can only be
-keyed by an explicit user Send action with the checkbox on.
+Transmissions use `POST /api/digital/tx` with message text, internal
+mode and tone. There is no transmit-device enumeration endpoint. A
+legacy `device` API field is ignored when PTT is enabled so callers
+cannot accidentally route keyed radio audio to speakers.
+The TX device is resolved anew on each Send, allowing reconnection
+between contacts. PTT can only be keyed by an explicit Send action
+with its checkbox enabled.
 
 ## Test and release gates
 
