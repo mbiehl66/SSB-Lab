@@ -1,0 +1,63 @@
+name: Experimental RTTY soft bits versus baseline — real audio
+on:
+  push:
+    branches:
+      - experiment/rtty-soft-bit-recovery-20261121
+  workflow_dispatch:
+
+jobs:
+  rtty-soft-bit-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install signal processing and CER libraries
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4'
+      - name: Python syntax and existing independent synthetic RTTY regressions
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile pydigi_vendor/modems/rtty_decoder_fixed.py tests/test_rtty_soft_bits.py tests/benchmark_rtty_soft_bits.py
+          python -m unittest discover -s tests -p 'test_rtty_fixed.py' -v
+          python -m unittest discover -s tests -p 'test_rtty_soft_bits.py' -v
+      - name: Download real W6IWI RTTY recordings (same URLs as previous control)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rtty_real
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 180 -o /tmp/rtty_real/march.wav 'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 180 -o /tmp/rtty_real/june.wav 'https://w6iwi.org/rtty/audio/websdr_recording_2022-06-14T23_08_37Z_14086.0kHz.wav'
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 180 -o /tmp/rtty_real/april.wav 'https://w6iwi.org/rtty/audio/websdr_recording_2024-04-15T23_12_30Z_14089.1kHz.wav'
+          sha256sum /tmp/rtty_real/*.wav | tee /tmp/rtty_soft_bit_sources.sha256
+      - name: Predefined windows — 6 receiver variants and noise-only controls
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_rtty_soft_bits.py --phase windows \
+            --march /tmp/rtty_real/march.wav --june /tmp/rtty_real/june.wav \
+            --april /tmp/rtty_real/april.wav \
+            --output /tmp/rtty_bit_windows.json | tee /tmp/rtty_bit_windows.log
+      - name: Full tapes — same actual raw input and reconstructed-reference CER
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_rtty_soft_bits.py --phase full \
+            --march /tmp/rtty_real/march.wav --june /tmp/rtty_real/june.wav \
+            --april /tmp/rtty_real/april.wav \
+            --output /tmp/rtty_bit_full.json | tee /tmp/rtty_bit_full.log
+      - name: Retain machine-readable comparison and CI logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: experimental-rtty-soft-bit-recovery
+          path: |
+            /tmp/rtty_bit_windows.json
+            /tmp/rtty_bit_windows.log
+            /tmp/rtty_bit_full.json
+            /tmp/rtty_bit_full.log
+            /tmp/rtty_soft_bit_sources.sha256
+          retention-days: 60
