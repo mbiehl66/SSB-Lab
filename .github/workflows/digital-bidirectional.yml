@@ -27,11 +27,14 @@ jobs:
           html = Path("interface.html").read_text()
           js = Path("digital_ui.js").read_text()
           for control in ("digital-psk-options","digital-psk-bpsk","digital-psk-qpsk",
-                          "digital-psk-31","digital-psk-63","digital-tx-device"):
+                          "digital-psk-31","digital-psk-63","digital-tx-text","digital-send"):
               assert 'id="'+control+'"' in html, control
-          for function in ("digitalSelectedMode", "digitalPskChoose", "digitalTxDeviceLoad"):
+          assert "digital-tx-device" not in html
+          assert "digital-tx-device" not in js
+          assert "digitalTxDeviceLoad" not in js
+          for function in ("digitalSelectedMode", "digitalPskChoose", "digitalSend"):
               assert "function "+function in js, function
-          print("PSK mode selectors, RX/TX wiring and explicit audio-device control present")
+          print("PSK mode toggles and existing text/TX button verified; no output selector")
           PY
       - name: Four PSK and RTTY on-air protocol roundtrips
         working-directory: app/SSB_Speech_Lab_v4_2_0
