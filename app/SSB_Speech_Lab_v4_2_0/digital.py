@@ -43,11 +43,12 @@ MODE_LABELS = {'cw': 'CW (fldigi)', 'cw_builtin': 'CW (built-in)', 'cw_multi': '
                'olivia': 'Olivia', 'js8call': 'JS8Call'}
 
 
-def _psk_receiver(mode, tone_hz):
+def _psk_receiver(mode, tone_hz, reverse=False):
     from pydigi_vendor.streaming import StreamingPSK
     return StreamingPSK(tone_hz=tone_hz,
                         modulation='qpsk' if mode.startswith('qpsk') else 'bpsk',
-                        speed=63 if mode.endswith('63') else 31)
+                        speed=63 if mode.endswith('63') else 31,
+                        reverse=bool(reverse))
 
 
 def transmit_output_devices():
@@ -765,7 +766,7 @@ class DigitalSession:
         self._feed_q = None
         self._adapter = None
 
-    def start(self, device_id, mode='cw', tone_hz=700, wpm=15):
+    def start(self, device_id, mode='cw', tone_hz=700, wpm=15, reverse=False):
         import sounddevice as sd
         if device_id in (None, '', -1):
             device_id = preferred_input()
@@ -784,7 +785,7 @@ class DigitalSession:
             if mode == 'cw_multi':
                 raise RuntimeError('CW (multi, cw-dit) is file-only; use CW (built-in) or fldigi for live audio')
             if mode in PSK_VARIANTS:
-                self.decoder = _psk_receiver(mode, tone_hz)
+                self.decoder = _psk_receiver(mode, tone_hz, reverse=reverse)
             elif mode == 'rtty':
                 from pydigi_vendor.rtty_streaming import StreamingRTTY
                 self.decoder = StreamingRTTY(tone_hz=tone_hz)
@@ -869,7 +870,7 @@ class DigitalSession:
                                          blocksize=2048, callback=cb)
             self.stream.start()
 
-    def start_file(self, path, mode='cw_builtin', tone_hz=700.0, wpm=15.0, lo=None, hi=None):
+    def start_file(self, path, mode='cw_builtin', tone_hz=700.0, wpm=15.0, lo=None, hi=None, reverse=False):
         import soundfile as sf
         from scipy.signal import resample_poly
         if mode == 'cw_multi':
@@ -902,7 +903,7 @@ class DigitalSession:
                 from pydigi_vendor.rtty_streaming import StreamingRTTY as DecoderClass
                 decoder_factory = lambda: DecoderClass(tone_hz=tone_hz)
             else:
-                decoder_factory = lambda: _psk_receiver(mode, tone_hz)
+                decoder_factory = lambda: _psk_receiver(mode, tone_hz, reverse=reverse)
             with self.lock:
                 if self.stream is not None or self._poll_thread is not None or self._feed_thread is not None:
                     raise RuntimeError('Digital decode is already running')
@@ -1010,7 +1011,7 @@ class DigitalSession:
         self._poll_thread = threading.Thread(target=worker, daemon=True)
         self._poll_thread.start()
 
-    def start_stream(self, mode='cw_builtin', tone_hz=700.0, wpm=15.0):
+    def start_stream(self, mode='cw_builtin', tone_hz=700.0, wpm=15.0, reverse=False):
         """Decode a stream fed with feed(); used for test files and captures."""
         with self.lock:
             if self.stream is not None or self._feed_thread is not None:
@@ -1097,7 +1098,7 @@ class DigitalSession:
                     from pydigi_vendor.rtty_streaming import StreamingRTTY as DecoderClass
                     decoder_factory = lambda: DecoderClass(tone_hz=tone_hz)
                 else:
-                    decoder_factory = lambda: _psk_receiver(mode, tone_hz)
+                    decoder_factory = lambda: _psk_receiver(mode, tone_hz, reverse=reverse)
                 self.mode = mode
                 self.device = 'stream'
                 self.error = ''
