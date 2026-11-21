@@ -23,9 +23,14 @@ Throb or CW decoder was added.
   `PhaseAFC.update()` for consistency with fldigi's `psk::phaseafc()`.
   **This gate alone is not a validated reason to re-enable AFC**:
   pydigi also reapplies the cumulative offset to the already-adjusted NCO.
-- The user-reported 77-character PSK31 decode was exact with AFC off. A
-  194-character stress test degraded around character 81 even with AFC off.
-  This second defect remains **unresolved** (symbol timing is a hypothesis).
+- The original 194-character streaming truncation was **reproduced**
+  (100/194), but a 194-character direct decode recovered 194/194 with squelch
+  off. Direct-with-squelch-on output was 99/194, while streaming-with-squelch-
+  off output was 194/194. The fault is therefore the upstream `EnergyDCD`
+  gating, **not** demonstrated timing drift. A phase-coherence-hysteresis
+  correction has passed 194- and 560-character streaming tests with squelch
+  enabled; 20s white-noise-only emitted no text. See
+  [PSK31_DCD_FIX.md](PSK31_DCD_FIX.md).
 - For ongoing contacts the text output inserts a non-probabilistic
   constellation-metric warning approximately every 80 characters. It is
   informational only, not a validated character-confidence or resync fix.
@@ -46,8 +51,13 @@ python -m unittest discover -s tests -p 'test_psk31_pydigi.py'
 
 These tests cover AFC outlier gating, default AFC-off and chunk-invariant
 streaming output/state, not an independently verified real-radio QSO.
-For production acceptance, also run genuine 77- and 194-character reference
-signals with measured character error rate at the selected PSK31 audio carrier and controlled offsets.
+The 1 kHz independent Scott Harden `dog31.wav` signal was downloaded and
+decodes 62/62 characters exactly; synthetic 77-/194-/560-character
+transmissions have been tested in both direct and streaming paths. To
+establish on-air reliability, independent long-message captures with a
+known transmitted transcript and controlled fldigi comparison are still
+required. Do not treat a constellation metric as calibrated SNR or
+a probability of correct decoding.
 
 ## RTTY candidate
 
