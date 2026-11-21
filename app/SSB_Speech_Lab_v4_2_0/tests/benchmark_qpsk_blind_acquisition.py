@@ -39,9 +39,10 @@ def blind_decode(audio,speed,chunk=8192):
     return WARN.sub("","".join(out)),rx.diagnostics()
 
 
-def rows_external(archive):
+def rows_external(archive,selected_speed):
     with zipfile.ZipFile(archive) as z:
         for name,speed in CASES:
+            if speed!=selected_speed:continue
             original=z.read(name)
             x,sr=wav_from_zip(original)
             canonical,_=demod(x,speed,"baseline")
@@ -72,9 +73,9 @@ def rows_external(archive):
                     yield item
 
 
-def rows_synthetic(march):
+def rows_synthetic(march,selected_speed):
     noise=read_real_noise(march,start=600,duration=30)
-    for speed in (31,63):
+    for speed in (selected_speed,):
         # Reuse tested synthetic cases; no thresholds tuned against text.
         for label,audio,reference,offset in sample_cases(speed,noise):
             if label not in (
@@ -111,15 +112,16 @@ def main():
     p.add_argument("--zip",type=Path,required=True)
     p.add_argument("--march",type=Path,required=True)
     p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--speed",type=int,choices=(31,63),required=True)
     args=p.parse_args()
     actual=hashlib.sha256(args.zip.read_bytes()).hexdigest()
     if actual!=EXPECTED_SHA256:
         raise ValueError("P-Q source archive SHA mismatch: "+actual)
     rows=[]
-    for row in rows_external(args.zip):
+    for row in rows_external(args.zip,args.speed):
         rows.append(row)
         print("QPSK_BLIND_EXTERNAL "+json.dumps(row),flush=True)
-    for row in rows_synthetic(args.march):
+    for row in rows_synthetic(args.march,args.speed):
         rows.append(row)
         print("QPSK_BLIND_SYNTHETIC "+json.dumps(row),flush=True)
     args.out.parent.mkdir(parents=True,exist_ok=True)
