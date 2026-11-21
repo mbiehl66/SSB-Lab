@@ -49,6 +49,10 @@ class QPSKDecoder(PSKDecoder):
         self._viterbi_last = 1.0
         self.dcd_open_cost = 0.30
         self.dcd_close_cost = 0.43
+        # A Viterbi-compatible *unmodulated* carrier has near-zero
+        # survivor cost but must not activate QPSK DCD. Track the
+        # observed differential phase transitions independently.
+        self._transition_activity = 0.0
         self.bits_decoded = 0
 
     def reset(self):
@@ -67,6 +71,9 @@ class QPSKDecoder(PSKDecoder):
             observation = np.conj(observation)
         phase = np.angle(observation)
         self.phase = phase
+        self._transition_activity = (
+            19.0 * self._transition_activity + abs(observation - (1+0j))
+        ) / 20.0
         # Cos(4*phase) has maxima at 0, +/-pi/2 and pi, unlike
         # BPSK's cos(2*phase). It is constellation concentration,
         # NOT an independently estimated SNR or character confidence.
@@ -114,7 +121,9 @@ class QPSKDecoder(PSKDecoder):
             threshold = (
                 self.dcd_close_cost if self.dcd_active else self.dcd_open_cost)
             self.dcd_active = (
-                np.isfinite(finite_min) and self._viterbi_error <= threshold)
+                np.isfinite(finite_min)
+                and self._viterbi_error <= threshold
+                and self._transition_activity >= 0.25)
         else:
             self.dcd_active = True
         self._metrics = next_metrics
@@ -137,6 +146,7 @@ class QPSKDecoder(PSKDecoder):
             "viterbi_bits_emitted": self.bits_decoded,
             "dcd_method": "qpsk_viterbi_survivor_path_cost",
             "viterbi_path_cost": float(self._viterbi_error),
+            "phase_transition_activity": float(self._transition_activity),
             "dcd_open_path_cost": self.dcd_open_cost,
             "dcd_close_path_cost": self.dcd_close_cost,
             "viterbi_path_cost_is_calibrated_snr": False,
