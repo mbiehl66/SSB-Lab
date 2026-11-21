@@ -18,7 +18,7 @@ from __future__ import annotations
 from typing import Optional, Callable
 
 import numpy as np
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, sosfilt, lfilter
 
 from ..varicode.baudot import (
     BAUDOT_LETTERS, ITA2_FIGURES, USTTY_FIGURES,
@@ -44,6 +44,8 @@ class RTTYDecoder:
         sample_rate: float = 8000.0,
         frequency: float = 1000.0,
         use_ita2: bool = True,
+        noise_equalization_tau_s: float = 24.0,
+        discriminator_smoothing_ms: float = 7.0,
         use_afc: bool = False,
         use_dcd: bool = False,
         text_callback: Optional[Callable[[str], None]] = None,
@@ -72,17 +74,34 @@ class RTTYDecoder:
         self.text_callback = text_callback
         self.samples_per_bit = self.sample_rate / self.baud
         self.stop_samples = self.samples_per_bit * self.stop_bits
-        # At 45.45 baud / 170-Hz shift, the wanted tone has approx. 75-Hz
-        # baseband bandwidth; a 2-pole filter rejects the other FSK tone.
-        lowpass_hz = min(75.0, max(27.0, self.baud*1.65), abs(self.shift)*0.42)
+        if noise_equalization_tau_s <= 0:
+            raise ValueError("Equalization time constant must be positive")
+        if not 0 < discriminator_smoothing_ms <= 0.45*1000/self.baud:
+            raise ValueError("Smoothing must be positive and shorter than half a bit")
+        self.noise_equalization_tau_s = float(noise_equalization_tau_s)
+        self.discriminator_smoothing_ms = float(discriminator_smoothing_ms)
+        # Two-pole baseband low-pass: cutoff about 60 Hz at 45.45 baud
+        # (120 Hz two-sided width). Unlike the wider original, this rejects
+        # noise/interferers while retaining enough bandwidth for mark/space
+        # transitions. Retune proportionally if the baud rate changes.
+        lowpass_hz = min(abs(self.shift)*0.40,
+                         max(25.0, self.baud*60.0/45.45))
         self._sos = butter(2, lowpass_hz, fs=self.sample_rate, output="sos")
+        self._norm_alpha = -np.expm1(-1.0/(self.sample_rate*self.noise_equalization_tau_s))
+        window_n = max(1, round(self.sample_rate*self.discriminator_smoothing_ms/1000.0))
+        self._smooth_taps = np.full(window_n, 1.0/window_n)
         self._threshold = 0.05
-        self._mark_gate = 0.40
+        self._mark_gate = 0.20
         self.reset()
 
     def reset(self) -> None:
         self._mark_zi = np.zeros((len(self._sos), 2), dtype=np.complex128)
         self._space_zi = np.zeros_like(self._mark_zi)
+        # Both envelopes use identical causal time constants; their ratio
+        # compensates slow unequal mark/space fading and receiver tilt.
+        self._avg_mark_zi = np.zeros(1, dtype=np.float64)
+        self._avg_space_zi = np.zeros(1, dtype=np.float64)
+        self._smooth_zi = np.zeros(len(self._smooth_taps)-1, dtype=np.float64)
         self._sample_index = 0
         self._last_score = 0.0
         self._state = "IDLE"
@@ -137,7 +156,17 @@ class RTTYDecoder:
             zi=self._space_zi)
         pm, ps = np.abs(m)**2, np.abs(s)**2
         total = pm + ps
-        contrast = (pm-ps)/(total+1e-10)
+        alpha = self._norm_alpha
+        avg_mark, self._avg_mark_zi = lfilter(
+            [alpha], [1.0, alpha-1.0], pm, zi=self._avg_mark_zi)
+        avg_space, self._avg_space_zi = lfilter(
+            [alpha], [1.0, alpha-1.0], ps, zi=self._avg_space_zi)
+        # Limit equalization to +/-4 dB so a faded/missing tone cannot
+        # cause runaway gain. 1e-8 regularizes low-power startup.
+        equalizer = np.clip((avg_mark+1e-8)/(avg_space+1e-8), 0.4, 2.5)
+        raw_contrast = (pm-equalizer*ps)/(pm+equalizer*ps+1e-10)
+        contrast, self._smooth_zi = lfilter(
+            self._smooth_taps, [1.0], raw_contrast, zi=self._smooth_zi)
 
         for j, value in enumerate(contrast):
             time = self._sample_index + j
@@ -149,7 +178,7 @@ class RTTYDecoder:
                     self._mark_run += 1
                 elif (signal_present and value < -self._threshold
                       and self._last_score >= -self._threshold):
-                    if self._mark_run >= 0.36*self.samples_per_bit:
+                    if self._mark_run >= 0.20*self.samples_per_bit:
                         self._state = "FRAME"
                         self._bit_index = 0
                         self._bits = []
@@ -201,6 +230,9 @@ class RTTYDecoder:
             "errors": self.errors,
             "framing_error_rate": self.errors/max(1, self.frames_received+self.errors),
             "detector_contrast": self._contrast_sum/max(1, self._contrast_samples),
+            "equalization_tau_s": self.noise_equalization_tau_s,
+            "discriminator_smoothing_ms": self.discriminator_smoothing_ms,
+            "mark_gate": self._mark_gate,
             "contrast_is_character_confidence": False,
             "dcd_active": self.dcd_active,
             "snr_db": self.snr_db,
