@@ -57,24 +57,21 @@ def candidates(x):
     return result
 
 
-def run(x,hz,seconds,squelch=True):
-    n=min(len(x),int(seconds*FS))
-    chunk=4096
-    # Run exactly the same 48k to 8k decimator as the UI feed.
+def run(x48,hz,seconds,squelch=True):
+    n=min(len(x48),int(seconds*48000))
+    chunk=48000
+    # The complete source was resampled exactly once; only the SSB Lab
+    # decoder's *stateful* input interface is split into live-sized chunks.
     modem=StreamingPSK31(tone_hz=hz)
     modem.decoder.squelch_enabled=squelch
     result=[]
     for i in range(0,n,chunk):
-        samples_48=resample_poly(x[i:i+chunk],6,1)
-        # resample_poly per source chunk is for benchmark input *only*
-        # and loses FIR edge continuity; do the rate conversion once
-        # below in a corrected version if the sample rate is relevant.
-        result.append(modem.process(samples_48))
+        result.append(modem.process(x48[i:i+chunk]))
     decoded="".join(result)
     decoded=re.sub(r"\n\[PSK31 caution:[^]]+\]\n","",decoded)
     printable="".join(c for c in decoded if c.isprintable() or c in "\r\n")
     return {
-        "tone_hz":hz, "seconds":round(n/FS,2), "squelch_enabled":squelch,
+        "tone_hz":hz, "seconds":round(n/48000,2), "squelch_enabled":squelch,
         "decoded_chars":len(decoded), "printable_chars":len(printable),
         "first_280":repr(printable[:280]),
         "last_140":repr(printable[-140:]),
@@ -92,10 +89,9 @@ def main():
     p.add_argument("--full",action="store_true")
     args=p.parse_args()
     x, meta = load_mono_8k(args.wav)
-    # IMPORTANT: pre-resample the full file once to prevent input-polyphase
-    # boundary discontinuities from masquerading as decoder defects.
-    # (Correct streaming implementation still uses persistent filtering.)
-    globals()["_actual_full_48k"]=resample_poly(x,6,1)
+    # Convert the source only once; a per-block source resampler would
+    # add avoidable phase discontinuities and confound this benchmark.
+    x48=resample_poly(x,6,1).astype(np.float32)
     tones=candidates(x)
     print("ON_AIR_FILE "+json.dumps(meta),flush=True)
     print("PSK31_CANDIDATE_TONES "+json.dumps(tones),flush=True)
@@ -104,14 +100,14 @@ def main():
     entries=[]
     for hz in tones[:4]:
         for gate in (True,False):
-            outcome = run(x, hz, args.scan_seconds, squelch=gate)
+            outcome = run(x48, hz, args.scan_seconds, squelch=gate)
             entries.append(outcome)
             print("ON_AIR_PSK31_RESULT "+json.dumps(outcome,default=float),flush=True)
     if args.full:
         # A sanity-driven selection for text inspection only. No verified
         # labels; longer outputs are NOT necessarily more accurate.
         preferred=max(entries,key=lambda r:(3*r["cq_occurrences"]+r["de_occurrences"],r["decoded_chars"]))
-        outcome=run(x,preferred["tone_hz"],len(x)/FS,squelch=True)
+        outcome=run(x48,preferred["tone_hz"],len(x)/FS,squelch=True)
         print("ON_AIR_FULL_UNVERIFIED "+json.dumps(outcome,default=float),flush=True)
 
 
