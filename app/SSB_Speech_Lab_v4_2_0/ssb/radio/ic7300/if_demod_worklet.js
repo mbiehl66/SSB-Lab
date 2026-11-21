@@ -55,15 +55,14 @@ class IfAutoClassifier {
     return {mode:this.mode,db:this.db,changed,signalPresent:loud};
   }
 }
-class IfHilbert {
-  constructor(n=127){
-    this.n=n;this.mid=(n-1)>>1;this.i=0;this.hOut=0;this.xOut=0;
-    this.buf=new Float32Array(n);this.h=new Float32Array(n);
+class IfSideFilter {
+  constructor(fs,lo,hi,n=255){
+    this.n=n;this.i=0;this.buf=new Float32Array(n);this.h=new Float32Array(n);
+    const mid=(n-1)/2;
     for(let k=0;k<n;k++){
-      const m=k-this.mid;
-      let v=(m&1)?2/(Math.PI*m):0;
-      v*=0.54-0.46*Math.cos(2*Math.PI*k/(n-1));
-      this.h[k]=v;
+      const m=k-mid,w=0.54-0.46*Math.cos(2*Math.PI*k/(n-1));
+      const v=m===0?2*(hi-lo)/fs:(Math.sin(2*Math.PI*hi*m/fs)-Math.sin(2*Math.PI*lo*m/fs))/(Math.PI*m);
+      this.h[k]=v*w;
     }
   }
   tick(x){
@@ -71,9 +70,8 @@ class IfHilbert {
     buf[this.i]=x;
     let idx=this.i,y=0;
     for(let k=0;k<n;k++){y+=h[k]*buf[idx];idx=idx===0?n-1:idx-1;}
-    let c=this.i-this.mid;if(c<0)c+=n;
-    this.xOut=buf[c];this.hOut=y;
     this.i=this.i+1===n?0:this.i+1;
+    return y;
   }
 }
 class SsbIfAuto extends AudioWorkletProcessor {
@@ -81,6 +79,7 @@ class SsbIfAuto extends AudioWorkletProcessor {
     super();
     if(sampleRate!==48000)throw Error('SSB IF decoder requires 48 kHz AudioContext');
     this.fs=sampleRate;this.detect=new IfAutoClassifier(this.fs);
+    this.detect.manual='if';this.detect.mode='if';
     const qs6=[0.51763809,0.70710678,1.93185165];
     const qs4=[0.5411961001,1.3065629649];
     // After 12 kHz mixing, reject the 24 kHz image before producing baseband.
@@ -90,7 +89,9 @@ class SsbIfAuto extends AudioWorkletProcessor {
     // Carrier is estimated by the host from the raw USB spectrum (300-2700 Hz
     // audio window search); 12 kHz is only the initial guess.
     this.carrier=12000;this.phase=0;this.omega=2*Math.PI*this.carrier/this.fs;
-    this.side='usb';this.hilbert=new IfHilbert(127);
+    this.side='usb';
+    this.usbFilter=new IfSideFilter(this.fs,12300,16000);
+    this.lsbFilter=new IfSideFilter(this.fs,8000,11700);
     this.port.onmessage=e=>{
       const d=e.data;
       if(d?.type==='reset'){this.detect=new IfAutoClassifier(this.fs);this.state='detecting';this.mix=0;}
@@ -116,11 +117,8 @@ class SsbIfAuto extends AudioWorkletProcessor {
       if(this.phase>2*Math.PI)this.phase-=2*Math.PI;
       let bb;
       if(this.side==='usb'||this.side==='lsb'){
-        this.hilbert.tick(x);
-        const theta=this.phase-this.hilbert.mid*this.omega;
-        const c=Math.cos(theta),s=Math.sin(theta);
-        bb=this.hilbert.xOut*c+(this.side==='lsb'?-1:1)*this.hilbert.hOut*s;
-        if(this.side==='lsb')bb=-bb;
+        const xf=this.side==='usb'?this.usbFilter.tick(x):this.lsbFilter.tick(x);
+        bb=xf*(2*Math.cos(this.phase));
       }else{
         bb=x*(2*Math.cos(this.phase));
       }

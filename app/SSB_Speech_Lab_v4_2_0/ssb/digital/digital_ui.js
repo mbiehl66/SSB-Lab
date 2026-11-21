@@ -33,6 +33,7 @@ async function setAppMode(mode){
  $('band-presets-ssb').classList.toggle('hidden',digital);
  $('band-presets-digital').classList.toggle('hidden',!digital);
  if(typeof syncBandButtons==='function')syncBandButtons();
+ if(typeof applyIfSideband==='function')applyIfSideband();
  if(digital){
   savedNotch=$('enable_notch').checked;savedSolar=$('solar_comb').checked;
   if($('enable_notch').checked){$('enable_notch').checked=false;toggleStage($('enable_notch'));}

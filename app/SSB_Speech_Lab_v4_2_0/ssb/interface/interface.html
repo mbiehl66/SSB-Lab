@@ -734,6 +734,7 @@ function updateRigBar(hz){
  }
  live.rigHz=hz;
  syncTuneArrows();
+ applyIfSideband();
  const b=rigBandFor(hz);
  setText('rig-freq',fmtMhz(hz)+' MHz');
  setText('scope-freq',fmtMhz(hz)+' MHz');
@@ -3196,10 +3197,11 @@ async function usbStart(){
   live.usbSource.port.onmessage=e=>{if(e.data?.type==='state')live.pcmQueued=e.data.queued;};
   live.capture={device:cap.device,name:cap.name,abort:null};
   livePcmStart(live.usbSource);
-  await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=3.33');
+  await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=3.35');
   live.ifNode=new AudioWorkletNode(live.ctx,'ssb-if-auto',{outputChannelCount:[1]});
   if(live.ifCarrier)try{live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});}catch(e){}
-  try{live.ifNode.port.postMessage({type:'sideband',side:$('if-sideband').value});}catch(e){}
+  live.ifAutoSide=null;
+  try{live.ifNode.port.postMessage({type:'sideband',side:effectiveIfSide()});}catch(e){}
   live.ifMode=live.preserveSolarRestart?(live.restartIfMode||'detecting'):'detecting';
   const forcedIf=$('if-mode-btn')?.dataset.mode==='af'?'af':'if';
   setIfMode(forcedIf);
@@ -3607,11 +3609,27 @@ function cycleIfSideband(){
  sel.value=IF_SIDEBANDS[(IF_SIDEBANDS.indexOf(sel.value)+1)%IF_SIDEBANDS.length];
  ifSidebandChanged();
 }
+function effectiveIfSide(){
+ const v=$('if-sideband')?.value;
+ if(v==='usb'||v==='lsb')return v;
+ if(Number.isFinite(live.rigHz))return sidebandForFrequency(live.rigHz,appMode==='digital');
+ return 'usb';
+}
+function applyIfSideband(){
+ if(!$('if-sideband')||$('if-sideband').value!=='auto')return;
+ const side=effectiveIfSide();
+ if(side===live.ifAutoSide)return;
+ live.ifAutoSide=side;
+ try{live.ifNode?.port.postMessage({type:'sideband',side});}catch(e){}
+ if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz).catch(()=>{});
+}
 function ifSidebandChanged(){
  const v=$('if-sideband').value;
  if(v==='usb'||v==='lsb')live.ifPreferredSide=v;
  updateIfSideband();
- try{live.ifNode?.port.postMessage({type:'sideband',side:v});}catch(e){}
+ const side=effectiveIfSide();
+ try{live.ifNode?.port.postMessage({type:'sideband',side});}catch(e){}
+ if((v==='usb'||v==='lsb')&&appMode==='ssb')api('/api/rig/mode','POST',{mode:v}).catch(()=>{});
 }
 function applyCombNotches(){
  if(!window.__ssbLiveReady)return [];
