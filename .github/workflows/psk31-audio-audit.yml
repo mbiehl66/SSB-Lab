@@ -3,9 +3,11 @@ on:
   push:
     branches:
       - feature/psk31-recorded-and-long-tests-20261120
+      - feature/psk31-phase-quality-squelch-20261120
   pull_request:
     branches:
       - feature/psk31-pydigi-staging-20261120
+      - feature/psk31-recorded-and-long-tests-20261120
 
 jobs:
   psk31-audio-audit:
@@ -43,3 +45,18 @@ jobs:
           if [ "$PSK_DOG_AVAILABLE" = 1 ]; then args+=(--dog /tmp/psk31_dog31.wav); fi
           if [ "$PSK_PSAT_AVAILABLE" = 1 ]; then args+=(--psat /tmp/psat-psk31.wav); fi
           python -u tests/benchmark_psk31.py "${args[@]}"
+
+  psk31-long-squelch-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1'
+      - name: Test 194 and 560 character streaming, noise-only and 5 dB input
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m unittest discover -s tests -p 'test_psk31_pydigi.py' -v
+          python -m unittest discover -s tests -p 'test_psk31_squelch.py' -v
