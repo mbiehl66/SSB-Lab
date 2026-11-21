@@ -16,6 +16,7 @@ import numpy as np
 from scipy.signal import butter,sosfiltfilt
 from rapidfuzz.distance import Levenshtein
 
+sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from experimental_qpsk_acquisition import PreambleAcquiringQPSK
 from benchmark_qpsk_acquisition import MSG,sample_cases,WARN
