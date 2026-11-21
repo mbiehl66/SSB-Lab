@@ -47,7 +47,7 @@ python -m unittest discover -s tests -p 'test_psk31_pydigi.py'
 These tests cover AFC outlier gating, default AFC-off and chunk-invariant
 streaming output/state, not an independently verified real-radio QSO.
 For production acceptance, also run genuine 77- and 194-character reference
-signals with measured character error rate at 915-1085 Hz and other offsets.
+signals with measured character error rate at the selected PSK31 audio carrier and controlled offsets.
 
 ## RTTY candidate
 
