@@ -115,9 +115,14 @@ class PSKDecoder:
         self.quality_imag = 0.0
         self.metric = 0.0
 
-        # DCD (Data Carrier Detect) - using framework component
+        # pydigi EnergyDCD is unsuitable for PSK when updated on each
+        # wanted-signal symbol: the floor estimator gradually learns the
+        # carrier and suppresses otherwise perfect long messages.
+        # Keep object for compatibility; gate through phase consistency.
         self.dcd = EnergyDCD(threshold_db=6.0, attack=0.1, decay=0.01)
         self.dcd_active = False
+        self.dcd_open_metric = 22.0
+        self.dcd_close_metric = 12.0
 
         # AFC (Automatic Frequency Control) - using framework component
         self.afc = PhaseAFC(alpha=0.01, max_offset=self.baud * 2)
@@ -346,11 +351,12 @@ class PSKDecoder:
         quality_norm = self.quality_real**2 + self.quality_imag**2
         self.afcmetric = self._decayavg(self.afcmetric, quality_norm, self.afc_decay)
 
-        # DCD (Data Carrier Detect) - using framework component
+        # Hysteretic PSK carrier gate based on phase-consistency quality.
+        # This value is NOT calibrated SNR nor character probability.
         if self.squelch_enabled:
-            # Update DCD with symbol power
-            symbol_array = np.array([symbol])
-            self.dcd_active, snr_db = self.dcd.update(symbol_array)
+            threshold = (self.dcd_close_metric if self.dcd_active
+                         else self.dcd_open_metric)
+            self.dcd_active = self.metric >= threshold
         else:
             self.dcd_active = True
 
@@ -452,6 +458,10 @@ class PSKDecoder:
             'dcd': self.dcd_active,
             'frequency': self.frequency,
             'freq_offset': self.afc.freq_offset,
+            'dcd_method': 'phase_quality_hysteresis',
+            'dcd_metric_open': self.dcd_open_metric,
+            'dcd_metric_close': self.dcd_close_metric,
+            'metric_is_calibrated_snr': False,
         }
 
     def reset(self) -> None:
