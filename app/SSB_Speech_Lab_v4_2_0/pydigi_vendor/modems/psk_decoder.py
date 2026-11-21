@@ -115,9 +115,19 @@ class PSKDecoder:
         self.quality_imag = 0.0
         self.metric = 0.0
 
-        # DCD (Data Carrier Detect) - using framework component
+        # Upstream's EnergyDCD is unsuitable for PSK31 when updated with
+        # one filtered symbol at a time: its "noise floor" continuously
+        # learns the wanted signal and eventually closes the squelch
+        # during a perfectly clean, continuous carrier. Preserve the
+        # legacy object for compatibility, but use phase-consistency
+        # hysteresis as the *PSK-specific* gating signal.
+        # Measured failure: direct 194-char decode succeeds with squelch
+        # disabled; the otherwise identical 48k streaming path emitted
+        # only 100/194 characters with EnergyDCD enabled.
         self.dcd = EnergyDCD(threshold_db=6.0, attack=0.1, decay=0.01)
         self.dcd_active = False
+        self.dcd_open_metric = 22.0
+        self.dcd_close_metric = 12.0
 
         # AFC (Automatic Frequency Control) - using framework component
         self.afc = PhaseAFC(alpha=0.01, max_offset=self.baud * 2)
@@ -346,11 +356,17 @@ class PSKDecoder:
         quality_norm = self.quality_real**2 + self.quality_imag**2
         self.afcmetric = self._decayavg(self.afcmetric, quality_norm, self.afc_decay)
 
-        # DCD (Data Carrier Detect) - using framework component
+        # PSK31 carrier quality is tracked over a 50-symbol phase
+        # coherence window. A clean DBPSK constellation has phase
+        # differences near 0 or pi; uncorrelated noise does not.
+        # Use hysteresis to avoid chattering near threshold.
+        # This is *not* calibrated SNR, nor a probability of correct
+        # characters, and does not replace an independently calibrated
+        # level/noise-floor gate for future on-air refinements.
         if self.squelch_enabled:
-            # Update DCD with symbol power
-            symbol_array = np.array([symbol])
-            self.dcd_active, snr_db = self.dcd.update(symbol_array)
+            threshold = (self.dcd_close_metric if self.dcd_active
+                         else self.dcd_open_metric)
+            self.dcd_active = self.metric >= threshold
         else:
             self.dcd_active = True
 
@@ -452,6 +468,10 @@ class PSKDecoder:
             'dcd': self.dcd_active,
             'frequency': self.frequency,
             'freq_offset': self.afc.freq_offset,
+            'dcd_method': 'phase_quality_hysteresis',
+            'dcd_metric_open': self.dcd_open_metric,
+            'dcd_metric_close': self.dcd_close_metric,
+            'metric_is_calibrated_snr': False,
         }
 
     def reset(self) -> None:
@@ -472,7 +492,7 @@ class PSKDecoder:
         self.quality_imag = 0.0
         self.metric = 0.0
 
-        # Reset DCD (framework component has its own reset if needed)
+        # Reset phase-coherence squelch state; no stale lock across sessions.
         self.dcd_active = False
 
         # Reset AFC
