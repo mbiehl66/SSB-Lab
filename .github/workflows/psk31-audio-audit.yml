@@ -1,0 +1,45 @@
+name: PSK31 long-message and recorded-waveform audit
+on:
+  push:
+    branches:
+      - feature/psk31-recorded-and-long-tests-20261120
+  pull_request:
+    branches:
+      - feature/psk31-pydigi-staging-20261120
+
+jobs:
+  psk31-audio-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1'
+      - name: Download independently generated BPSK31 reference WAV
+        run: |
+          if curl -fL --connect-timeout 10 --max-time 55 --retry 1 -o /tmp/psk31_dog31.wav 'https://swharden.com/static/2022/10/16/dog31.wav'; then
+            file /tmp/psk31_dog31.wav
+            echo "PSK_DOG_AVAILABLE=1" >> "$GITHUB_ENV"
+          else
+            echo "External dog31.wav download unavailable, independent internal waveform tests continue"
+            echo "PSK_DOG_AVAILABLE=0" >> "$GITHUB_ENV"
+          fi
+      - name: Download actual satellite PSK31 two-channel on-air sample
+        run: |
+          if curl -fL --connect-timeout 10 --max-time 55 --retry 1 -o /tmp/psat-psk31.wav 'https://www.qsl.net/k/k4kdr//how-to/psat-psk31/psat-psk31-sample-audio.wav'; then
+            file /tmp/psat-psk31.wav
+            echo "PSK_PSAT_AVAILABLE=1" >> "$GITHUB_ENV"
+          else
+            echo "External PSAT WAV unavailable; no on-air decoding claim"
+            echo "PSK_PSAT_AVAILABLE=0" >> "$GITHUB_ENV"
+          fi
+      - name: Execute baseline PSK31 77 / 194 / 560-character and recorded WAV audit
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile tests/benchmark_psk31.py
+          args=()
+          if [ "$PSK_DOG_AVAILABLE" = 1 ]; then args+=(--dog /tmp/psk31_dog31.wav); fi
+          if [ "$PSK_PSAT_AVAILABLE" = 1 ]; then args+=(--psat /tmp/psat-psk31.wav); fi
+          python -u tests/benchmark_psk31.py "${args[@]}"
