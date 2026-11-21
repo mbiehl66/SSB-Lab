@@ -1212,7 +1212,11 @@ class DigitalSession:
         try:
             q.put_nowait(x)
         except queue.Full:
-            pass
+            if self.mode == 'psk31':
+                # Dropping any part of a continuous BPSK audio stream can
+                # invalidate differential phase and symbol-clock alignment.
+                # Do not hide this as a cleanly decoded contact.
+                self.error = 'PSK31 input queue overflow: audio dropped; restart decoder to resync'
 
     def stop(self):
         self.stop_evt.set()
