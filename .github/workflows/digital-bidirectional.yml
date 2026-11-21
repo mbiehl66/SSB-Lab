@@ -49,6 +49,9 @@ jobs:
       - name: Four PSK and RTTY on-air protocol roundtrips
         working-directory: app/SSB_Speech_Lab_v4_2_0
         run: python -m unittest discover -s tests -p 'test_digital_bidirectional.py' -v
+      - name: QPSK survivor-path detector and false-positive regression
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: python -m unittest discover -s tests -p 'test_qpsk_survivor_dcd.py' -v
       - name: Original PSK and corrected RTTY smoke tests
         working-directory: app/SSB_Speech_Lab_v4_2_0
         run: |
