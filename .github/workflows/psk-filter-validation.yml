@@ -1,0 +1,59 @@
+name: Held-out PSK filter validation with independent BPSK63 reference
+on:
+  push:
+    branches:
+      - experiment/psk-filter-validation-20261121
+  workflow_dispatch:
+
+jobs:
+  independent-psk-filter-validation:
+    name: Filter validation (${{ matrix.modulation }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        modulation: [bpsk, qpsk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4'
+      - name: Syntax check
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: python -m py_compile tests/benchmark_psk_filter_pilot.py tests/benchmark_psk_filter_validation.py
+      - name: Download distinct March HF noise and independent BPSK63 test waveform
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/psk_validation
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
+            -o /tmp/psk_validation/march.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 120 \
+            -o /tmp/psk_validation/dog63.wav \
+            'https://swharden.com/static/2022/10/16/dog63.wav'
+          test "$(head -c 4 /tmp/psk_validation/dog63.wav)" = "RIFF"
+          sha256sum /tmp/psk_validation/*.wav
+      - name: Held-out message, real noise, offsets and streaming invariance
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_psk_filter_validation.py \
+            --modulation "${{ matrix.modulation }}" \
+            --march /tmp/psk_validation/march.wav \
+            --dog63 /tmp/psk_validation/dog63.wav \
+            --output /tmp/psk_validation/results_${{ matrix.modulation }}.json \
+            | tee /tmp/psk_validation/results_${{ matrix.modulation }}.log
+      - name: Retain results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: psk-filter-validation-${{ matrix.modulation }}
+          path: |
+            /tmp/psk_validation/results_${{ matrix.modulation }}.json
+            /tmp/psk_validation/results_${{ matrix.modulation }}.log
+          retention-days: 60
