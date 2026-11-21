@@ -22,6 +22,7 @@ import hashlib
 import io
 import json
 import re
+import sys
 import tarfile
 import zipfile
 import sys
@@ -144,8 +145,9 @@ def main():
                  "KA3WCA-dopplerRatePsk31_44_1ksps.wav"):
         f=folder/name
         if f.exists():
-            for hz in (1000.,1030.):
-                rows.append(trial(name,f.read_bytes(),31,"bpsk",hz))
+            blob=f.read_bytes()
+            for hz in candidate_tones(blob):
+                rows.append(trial(name,blob,31,"bpsk",hz))
     archive=folder/"eapsk63-2017-40m-imd.tar.bz2"
     if archive.exists():
         with tarfile.open(archive, "r:bz2") as t:
