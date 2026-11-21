@@ -1,0 +1,1680 @@
+{
+  "status": "Experimental; does not alter production or standard decoder",
+  "algorithm": "fourth-power differential QPSK phase modulo baud/4, Viterbi path cost to resolve aliases; 112-symbol buffered acquisition; no ongoing AFC",
+  "ci": "https://github.com/mbiehl66/SSB-Lab/actions/runs/44931063064",
+  "external_archive_url": "https://multipsk.fr/P-Q.zip",
+  "external_archive_sha256": "6800de10946f5774d8a74971a412898aeb5c9757e5c5b401f03d073a882d02ee",
+  "recorded_noise": "https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav",
+  "important_caveats": [
+    "Ground truth exact text is available ONLY for project-generated transmissions. On independently generated F6CTE QPSK WAV, the 'reference' is simply the original receiver's unshifted decoded text, which itself contains errors; do not call difference ratio CER.",
+    "Both independently generated QPSK31 and QPSK63 WAVs recover exactly baseline text at -8,-5,0,+5,+8Hz after blind acquisition; original receiver fails ±8 and QPSK31 nonzero offsets.",
+    "Low/zero ambiguous scores on unshifted case return to nominal frequency, by conservative design; no success claim about frequency estimators without data.",
+    "At −10dB wideband audio Gaussian noise + carrier offset, blind fourth-power coherence fell below .3 and acquisition was rejected, so 100% CER persists; recorded radio HF noise -10dB yielded 0% CER on known-text +5Hz.",
+    "Strong adjacent +30Hz +6dB remains damaging; false noise and wrong-mode controls emitted no false characters in these short tests.",
+    "No tests with oscillator drift across full message, other digital modes, or full on-air ground-truth QPSK; no matched fldigi comparison."
+  ],
+  "external_rows": [
+    {
+      "source_kind": "external",
+      "mode": "QPSK31",
+      "waveform": "QPSK31-1000_Hz.WAV",
+      "wav_sha256": "cb286a1ec97824eff3cb4ac656b0eb2f9275a3ac7c6ad36771100f4628ec2d52",
+      "baseline_unshifted_decoded_chars": 205,
+      "baseline_unshifted_text_preview": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has \"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "baseline",
+      "injected_offset_hz": -8,
+      "decoded_chars": 0,
+      "self_consistency_edit_distance": 205,
+      "self_consistency_ratio": 1,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK31",
+      "waveform": "QPSK31-1000_Hz.WAV",
+      "wav_sha256": "cb286a1ec97824eff3cb4ac656b0eb2f9275a3ac7c6ad36771100f4628ec2d52",
+      "baseline_unshifted_decoded_chars": 205,
+      "baseline_unshifted_text_preview": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has \"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "blind",
+      "injected_offset_hz": -8,
+      "decoded_chars": 205,
+      "self_consistency_edit_distance": 0,
+      "self_consistency_ratio": 0,
+      "blind_acquired": true,
+      "estimated_offset_hz": -8.29457069035977,
+      "fourth_coherence": 0.6458000487130636,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": -8.29457069035977,
+          "cost": 0.018104335650683895,
+          "activity": 1.0217772565561498,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 7.33042930964023,
+          "cost": 0.07749133815777476,
+          "activity": 1.344671998334595,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5832606259074742,
+          "activity": 1.3595311197812934,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": -0.48207069035976924,
+          "cost": 0.6027469133928729,
+          "activity": 1.3418115571397546,
+          "dcd": false
+        }
+      ],
+      "excerpt": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence.\""
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK31",
+      "waveform": "QPSK31-1000_Hz.WAV",
+      "wav_sha256": "cb286a1ec97824eff3cb4ac656b0eb2f9275a3ac7c6ad36771100f4628ec2d52",
+      "baseline_unshifted_decoded_chars": 205,
+      "baseline_unshifted_text_preview": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has \"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "baseline",
+      "injected_offset_hz": -5,
+      "decoded_chars": 0,
+      "self_consistency_edit_distance": 205,
+      "self_consistency_ratio": 1,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK31",
+      "waveform": "QPSK31-1000_Hz.WAV",
+      "wav_sha256": "cb286a1ec97824eff3cb4ac656b0eb2f9275a3ac7c6ad36771100f4628ec2d52",
+      "baseline_unshifted_decoded_chars": 205,
+      "baseline_unshifted_text_preview": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has \"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "blind",
+      "injected_offset_hz": -5,
+      "decoded_chars": 205,
+      "self_consistency_edit_distance": 0,
+      "self_consistency_ratio": 0,
+      "blind_acquired": true,
+      "estimated_offset_hz": -5.300197682886271,
+      "fourth_coherence": 0.6980750140808886,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": -5.300197682886271,
+          "cost": 0.017793663650777093,
+          "activity": 1.0208666937796675,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5586910997464992,
+          "activity": 1.2862990074819458,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 2.512302317113729,
+          "cost": 0.5997693688731199,
+          "activity": 1.3416508410441772,
+          "dcd": false
+        }
+      ],
+      "excerpt": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence.\""
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK31",
+      "waveform": "QPSK31-1000_Hz.WAV",
+      "wav_sha256": "cb286a1ec97824eff3cb4ac656b0eb2f9275a3ac7c6ad36771100f4628ec2d52",
+      "baseline_unshifted_decoded_chars": 205,
+      "baseline_unshifted_text_preview": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has \"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "baseline",
+      "injected_offset_hz": 0,
+      "decoded_chars": 205,
+      "self_consistency_edit_distance": 0,
+      "self_consistency_ratio": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence.\""
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK31",
+      "waveform": "QPSK31-1000_Hz.WAV",
+      "wav_sha256": "cb286a1ec97824eff3cb4ac656b0eb2f9275a3ac7c6ad36771100f4628ec2d52",
+      "baseline_unshifted_decoded_chars": 205,
+      "baseline_unshifted_text_preview": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has \"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "blind",
+      "injected_offset_hz": 0,
+      "decoded_chars": 205,
+      "self_consistency_edit_distance": 0,
+      "self_consistency_ratio": 0,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.7384377851092909,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": -0.2987728162327035,
+          "cost": 0.01681244170410464,
+          "activity": 1.0211855298049128,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.021289296126266406,
+          "activity": 1.0357760486066812,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": -8.111272816232704,
+          "cost": 0.5855489234009728,
+          "activity": 1.101855761282065,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 7.513727183767297,
+          "cost": 0.6016517977865415,
+          "activity": 1.3426651701848868,
+          "dcd": false
+        }
+      ],
+      "excerpt": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence.\""
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK31",
+      "waveform": "QPSK31-1000_Hz.WAV",
+      "wav_sha256": "cb286a1ec97824eff3cb4ac656b0eb2f9275a3ac7c6ad36771100f4628ec2d52",
+      "baseline_unshifted_decoded_chars": 205,
+      "baseline_unshifted_text_preview": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has \"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "baseline",
+      "injected_offset_hz": 5,
+      "decoded_chars": 0,
+      "self_consistency_edit_distance": 205,
+      "self_consistency_ratio": 1,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK31",
+      "waveform": "QPSK31-1000_Hz.WAV",
+      "wav_sha256": "cb286a1ec97824eff3cb4ac656b0eb2f9275a3ac7c6ad36771100f4628ec2d52",
+      "baseline_unshifted_decoded_chars": 205,
+      "baseline_unshifted_text_preview": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has \"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "blind",
+      "injected_offset_hz": 5,
+      "decoded_chars": 205,
+      "self_consistency_edit_distance": 0,
+      "self_consistency_ratio": 0,
+      "blind_acquired": true,
+      "estimated_offset_hz": 4.700300430814183,
+      "fourth_coherence": 0.7197748814587159,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 4.700300430814183,
+          "cost": 0.01793660807925745,
+          "activity": 1.0207315072021612,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5904103845405004,
+          "activity": 1.1054992315617835,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": -3.1121995691858166,
+          "cost": 0.5921716515591846,
+          "activity": 1.108217683752382,
+          "dcd": false
+        }
+      ],
+      "excerpt": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence.\""
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK31",
+      "waveform": "QPSK31-1000_Hz.WAV",
+      "wav_sha256": "cb286a1ec97824eff3cb4ac656b0eb2f9275a3ac7c6ad36771100f4628ec2d52",
+      "baseline_unshifted_decoded_chars": 205,
+      "baseline_unshifted_text_preview": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has \"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "baseline",
+      "injected_offset_hz": 8,
+      "decoded_chars": 0,
+      "self_consistency_edit_distance": 205,
+      "self_consistency_ratio": 1,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK31",
+      "waveform": "QPSK31-1000_Hz.WAV",
+      "wav_sha256": "cb286a1ec97824eff3cb4ac656b0eb2f9275a3ac7c6ad36771100f4628ec2d52",
+      "baseline_unshifted_decoded_chars": 205,
+      "baseline_unshifted_text_preview": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has \"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "blind",
+      "injected_offset_hz": 8,
+      "decoded_chars": 205,
+      "self_consistency_edit_distance": 0,
+      "self_consistency_ratio": 0,
+      "blind_acquired": true,
+      "estimated_offset_hz": 7.681617784045054,
+      "fourth_coherence": 0.6747068823795825,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 7.681617784045054,
+          "cost": 0.018707591074835595,
+          "activity": 1.021728090124371,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": -7.943382215954946,
+          "cost": 0.09335041934481485,
+          "activity": 1.3572000555049917,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5891354949143605,
+          "activity": 1.0979074684206955,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": -0.13088221595494634,
+          "cost": 0.5910595988535452,
+          "activity": 1.102778423390271,
+          "dcd": false
+        }
+      ],
+      "excerpt": "\"her on the bus or the hin.\\r\\nAnd renting a car is out of the question since they don't have an iational driver's licence.\""
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK63",
+      "waveform": "QPSK63-1000_Hz.WAV",
+      "wav_sha256": "f5aac56e4f4826a670606663bac2e6c5821c75b642819db167e9ab45865f2f44",
+      "baseline_unshifted_decoded_chars": 419,
+      "baseline_unshifted_text_preview": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has oo her brainsto\"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "baseline",
+      "injected_offset_hz": -8,
+      "decoded_chars": 0,
+      "self_consistency_edit_distance": 419,
+      "self_consistency_ratio": 1,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK63",
+      "waveform": "QPSK63-1000_Hz.WAV",
+      "wav_sha256": "f5aac56e4f4826a670606663bac2e6c5821c75b642819db167e9ab45865f2f44",
+      "baseline_unshifted_decoded_chars": 419,
+      "baseline_unshifted_text_preview": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has oo her brainsto\"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "blind",
+      "injected_offset_hz": -8,
+      "decoded_chars": 419,
+      "self_consistency_edit_distance": 0,
+      "self_consistency_ratio": 0,
+      "blind_acquired": true,
+      "estimated_offset_hz": -7.77102713709678,
+      "fourth_coherence": 0.6555930095505008,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": -7.77102713709678,
+          "cost": 0.05580086608881078,
+          "activity": 1.0294263137474926,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 7.85397286290322,
+          "cost": 0.507491608593092,
+          "activity": 1.3838423902507377,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5487889869276431,
+          "activity": 1.2439125982583648,
+          "dcd": false
+        }
+      ],
+      "excerpt": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they\""
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK63",
+      "waveform": "QPSK63-1000_Hz.WAV",
+      "wav_sha256": "f5aac56e4f4826a670606663bac2e6c5821c75b642819db167e9ab45865f2f44",
+      "baseline_unshifted_decoded_chars": 419,
+      "baseline_unshifted_text_preview": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has oo her brainsto\"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "baseline",
+      "injected_offset_hz": -5,
+      "decoded_chars": 408,
+      "self_consistency_edit_distance": 12,
+      "self_consistency_ratio": 0.02864,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "\"\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they makeup th\""
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK63",
+      "waveform": "QPSK63-1000_Hz.WAV",
+      "wav_sha256": "f5aac56e4f4826a670606663bac2e6c5821c75b642819db167e9ab45865f2f44",
+      "baseline_unshifted_decoded_chars": 419,
+      "baseline_unshifted_text_preview": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has oo her brainsto\"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "blind",
+      "injected_offset_hz": -5,
+      "decoded_chars": 419,
+      "self_consistency_edit_distance": 0,
+      "self_consistency_ratio": 0,
+      "blind_acquired": true,
+      "estimated_offset_hz": -4.766030323263896,
+      "fourth_coherence": 0.6674017026761931,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": -4.766030323263896,
+          "cost": 0.05270582230002273,
+          "activity": 1.0316004226218465,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.2654357154850639,
+          "activity": 1.175515494548801,
+          "dcd": false
+        }
+      ],
+      "excerpt": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they\""
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK63",
+      "waveform": "QPSK63-1000_Hz.WAV",
+      "wav_sha256": "f5aac56e4f4826a670606663bac2e6c5821c75b642819db167e9ab45865f2f44",
+      "baseline_unshifted_decoded_chars": 419,
+      "baseline_unshifted_text_preview": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has oo her brainsto\"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "baseline",
+      "injected_offset_hz": 0,
+      "decoded_chars": 419,
+      "self_consistency_edit_distance": 0,
+      "self_consistency_ratio": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they\""
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK63",
+      "waveform": "QPSK63-1000_Hz.WAV",
+      "wav_sha256": "f5aac56e4f4826a670606663bac2e6c5821c75b642819db167e9ab45865f2f44",
+      "baseline_unshifted_decoded_chars": 419,
+      "baseline_unshifted_text_preview": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has oo her brainsto\"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "blind",
+      "injected_offset_hz": 0,
+      "decoded_chars": 419,
+      "self_consistency_edit_distance": 0,
+      "self_consistency_ratio": 0,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.6665906641285275,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.05549838431612615,
+          "activity": 1.0238197595234912,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 0.22439225383259595,
+          "cost": 0.05641082501424387,
+          "activity": 1.0295925350884163,
+          "dcd": true
+        }
+      ],
+      "excerpt": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they\""
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK63",
+      "waveform": "QPSK63-1000_Hz.WAV",
+      "wav_sha256": "f5aac56e4f4826a670606663bac2e6c5821c75b642819db167e9ab45865f2f44",
+      "baseline_unshifted_decoded_chars": 419,
+      "baseline_unshifted_text_preview": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has oo her brainsto\"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "baseline",
+      "injected_offset_hz": 5,
+      "decoded_chars": 399,
+      "self_consistency_edit_distance": 20,
+      "self_consistency_ratio": 0.047733,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "\"ng a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they makeup their minds \""
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK63",
+      "waveform": "QPSK63-1000_Hz.WAV",
+      "wav_sha256": "f5aac56e4f4826a670606663bac2e6c5821c75b642819db167e9ab45865f2f44",
+      "baseline_unshifted_decoded_chars": 419,
+      "baseline_unshifted_text_preview": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has oo her brainsto\"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "blind",
+      "injected_offset_hz": 5,
+      "decoded_chars": 419,
+      "self_consistency_edit_distance": 0,
+      "self_consistency_ratio": 0,
+      "blind_acquired": true,
+      "estimated_offset_hz": 5.21190894547215,
+      "fourth_coherence": 0.6501138333442134,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 5.21190894547215,
+          "cost": 0.05462550992678385,
+          "activity": 1.0302973678549183,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.3269922577309493,
+          "activity": 1.001400555755161,
+          "dcd": false
+        }
+      ],
+      "excerpt": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they\""
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK63",
+      "waveform": "QPSK63-1000_Hz.WAV",
+      "wav_sha256": "f5aac56e4f4826a670606663bac2e6c5821c75b642819db167e9ab45865f2f44",
+      "baseline_unshifted_decoded_chars": 419,
+      "baseline_unshifted_text_preview": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has oo her brainsto\"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "baseline",
+      "injected_offset_hz": 8,
+      "decoded_chars": 0,
+      "self_consistency_edit_distance": 419,
+      "self_consistency_ratio": 1,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "external",
+      "mode": "QPSK63",
+      "waveform": "QPSK63-1000_Hz.WAV",
+      "wav_sha256": "f5aac56e4f4826a670606663bac2e6c5821c75b642819db167e9ab45865f2f44",
+      "baseline_unshifted_decoded_chars": 419,
+      "baseline_unshifted_text_preview": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they makeup their minds to take the bus, Nancy turns up and soon has oo her brainsto\"",
+      "reference_type": "baseline decoded text; NOT independently verified sent text",
+      "method": "blind",
+      "injected_offset_hz": 8,
+      "decoded_chars": 419,
+      "self_consistency_edit_distance": 0,
+      "self_consistency_ratio": 0,
+      "blind_acquired": true,
+      "estimated_offset_hz": 8.196991527712216,
+      "fourth_coherence": 0.6374217048187935,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 8.196991527712216,
+          "cost": 0.05292743934784595,
+          "activity": 1.0311708123581589,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": -7.428008472287784,
+          "cost": 0.49580696652207956,
+          "activity": 1.0106502882619093,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.6097205619997452,
+          "activity": 0.9821214745616483,
+          "dcd": false
+        }
+      ],
+      "excerpt": "\"he train.\\r\\nAnd renting a car is out of the Stion since they don't have an international driver's licence. \\r\\nJust as they\""
+    }
+  ],
+  "synthetic_rows": [
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "offset_-8hz",
+      "method": "baseline",
+      "injected_offset_hz": -8,
+      "reference_chars": 56,
+      "cer": 1,
+      "false_chars": null,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "offset_-8hz",
+      "method": "blind",
+      "injected_offset_hz": -8,
+      "reference_chars": 56,
+      "cer": 0,
+      "false_chars": null,
+      "decoded_chars": 56,
+      "blind_acquired": true,
+      "estimated_offset_hz": -8.004537201230033,
+      "fourth_coherence": 0.8786201286713984,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": -8.004537201230033,
+          "cost": 0.031384263263909216,
+          "activity": 1.1390513689958894,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 7.620462798769968,
+          "cost": 0.13109638734121565,
+          "activity": 1.2569962307829363,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5621766871450371,
+          "activity": 1.2072583961217218,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": -0.19203720123003193,
+          "cost": 0.5668458695869345,
+          "activity": 1.1885331712229017,
+          "dcd": false
+        }
+      ],
+      "excerpt": "'CQ CQ TEST OF PSK FREQUENCY ACQUISITION DE W1AW 599 73 K'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "offset_-5hz",
+      "method": "baseline",
+      "injected_offset_hz": -5,
+      "reference_chars": 56,
+      "cer": 1,
+      "false_chars": null,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "offset_-5hz",
+      "method": "blind",
+      "injected_offset_hz": -5,
+      "reference_chars": 56,
+      "cer": 0,
+      "false_chars": null,
+      "decoded_chars": 56,
+      "blind_acquired": true,
+      "estimated_offset_hz": -4.9938506896850114,
+      "fourth_coherence": 0.8841619007948807,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": -4.9938506896850114,
+          "cost": 0.031318109774119474,
+          "activity": 1.13653603437328,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 2.818649310314989,
+          "cost": 0.5602955635943168,
+          "activity": 1.1889953138479599,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5920753988300089,
+          "activity": 1.1957749285228287,
+          "dcd": false
+        }
+      ],
+      "excerpt": "'CQ CQ TEST OF PSK FREQUENCY ACQUISITION DE W1AW 599 73 K'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "offset_+5hz",
+      "method": "baseline",
+      "injected_offset_hz": 5,
+      "reference_chars": 56,
+      "cer": 1,
+      "false_chars": null,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "offset_+5hz",
+      "method": "blind",
+      "injected_offset_hz": 5,
+      "reference_chars": 56,
+      "cer": 0,
+      "false_chars": null,
+      "decoded_chars": 56,
+      "blind_acquired": true,
+      "estimated_offset_hz": 5.003496475218039,
+      "fourth_coherence": 0.8368442626769435,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 5.003496475218039,
+          "cost": 0.03085135295074686,
+          "activity": 1.1354794850754444,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": -2.8090035247819602,
+          "cost": 0.5359906440298994,
+          "activity": 1.2381505602852578,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.6172601404467082,
+          "activity": 1.2198550115713207,
+          "dcd": false
+        }
+      ],
+      "excerpt": "'CQ CQ TEST OF PSK FREQUENCY ACQUISITION DE W1AW 599 73 K'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "offset_+8hz",
+      "method": "baseline",
+      "injected_offset_hz": 8,
+      "reference_chars": 56,
+      "cer": 1,
+      "false_chars": null,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "offset_+8hz",
+      "method": "blind",
+      "injected_offset_hz": 8,
+      "reference_chars": 56,
+      "cer": 0,
+      "false_chars": null,
+      "decoded_chars": 56,
+      "blind_acquired": true,
+      "estimated_offset_hz": 7.9977618289122745,
+      "fourth_coherence": 0.812060106726617,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 7.9977618289122745,
+          "cost": 0.03062407506555586,
+          "activity": 1.138631139214359,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": -7.6272381710877255,
+          "cost": 0.1374565619094877,
+          "activity": 1.3016033865884356,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 0.18526182891227472,
+          "cost": 0.5366201018858966,
+          "activity": 1.238181691927824,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5427809323987332,
+          "activity": 1.2436044588633988,
+          "dcd": false
+        }
+      ],
+      "excerpt": "'CQ CQ TEST OF PSK FREQUENCY ACQUISITION DE W1AW 599 73 K'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "awgn_minus10db_offset_-5",
+      "method": "baseline",
+      "injected_offset_hz": -5,
+      "reference_chars": 56,
+      "cer": 1,
+      "false_chars": null,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "awgn_minus10db_offset_-5",
+      "method": "blind",
+      "injected_offset_hz": -5,
+      "reference_chars": 56,
+      "cer": 1,
+      "false_chars": null,
+      "decoded_chars": 0,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.2104989517168721,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.6061970731556177,
+          "activity": 1.1767049038461335,
+          "dcd": false
+        }
+      ],
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "hf_minus10db_offset_+5",
+      "method": "baseline",
+      "injected_offset_hz": 5,
+      "reference_chars": 56,
+      "cer": 1,
+      "false_chars": null,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "hf_minus10db_offset_+5",
+      "method": "blind",
+      "injected_offset_hz": 5,
+      "reference_chars": 56,
+      "cer": 0,
+      "false_chars": null,
+      "decoded_chars": 56,
+      "blind_acquired": true,
+      "estimated_offset_hz": 4.9623177845588256,
+      "fourth_coherence": 0.7293359463610027,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 4.9623177845588256,
+          "cost": 0.05141135854771831,
+          "activity": 1.149071034337279,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": -2.850182215441175,
+          "cost": 0.5596671250209466,
+          "activity": 1.243432200614124,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.6097853527952445,
+          "activity": 1.1897432005231112,
+          "dcd": false
+        }
+      ],
+      "excerpt": "'CQ CQ TEST OF PSK FREQUENCY ACQUISITION DE W1AW 599 73 K'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "adjacent_plus30hz_6db",
+      "method": "baseline",
+      "injected_offset_hz": 0,
+      "reference_chars": 56,
+      "cer": 0.732143,
+      "false_chars": null,
+      "decoded_chars": 16,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "'ACQUISITION D59a'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK31",
+      "waveform": "adjacent_plus30hz_6db",
+      "method": "blind",
+      "injected_offset_hz": 0,
+      "reference_chars": 56,
+      "cer": 0.732143,
+      "false_chars": null,
+      "decoded_chars": 16,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.4799411761567569,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 6.50017793311183,
+          "cost": 0.5171830954126747,
+          "activity": 1.3441195173293699,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": -1.3123220668881694,
+          "cost": 0.5708450749541599,
+          "activity": 1.2143610974894368,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": -9.12482206688817,
+          "cost": 0.6268699779681188,
+          "activity": 1.3020718817366368,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.6502463526248021,
+          "activity": 1.2487330642329248,
+          "dcd": false
+        }
+      ],
+      "excerpt": "'ACQUISITION D59a'"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK31",
+      "waveform": "hf_noise_only",
+      "method": "baseline",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK31",
+      "waveform": "hf_noise_only",
+      "method": "blind",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.0159996539749025,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5828645353338604,
+          "activity": 1.3096030226901592,
+          "dcd": false
+        }
+      ],
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK31",
+      "waveform": "awgn_only",
+      "method": "baseline",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK31",
+      "waveform": "awgn_only",
+      "method": "blind",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.06853975979961223,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.6447725624357019,
+          "activity": 1.351915664047238,
+          "dcd": false
+        }
+      ],
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK31",
+      "waveform": "unmodulated_carrier",
+      "method": "baseline",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK31",
+      "waveform": "unmodulated_carrier",
+      "method": "blind",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.9999130650122973,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 5.00023731987644,
+          "cost": 0.00003068518186822945,
+          "activity": 0.00523010934107896,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.6044501777900513,
+          "activity": 0.9603691924903226,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": -2.8122626801235597,
+          "cost": 0.6679484999546668,
+          "activity": 1.4093068844519219,
+          "dcd": false
+        }
+      ],
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK31",
+      "waveform": "wrong_mode_bpsk",
+      "method": "baseline",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK31",
+      "waveform": "wrong_mode_bpsk",
+      "method": "blind",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.9449216045852936,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5771538071529388,
+          "activity": 1.2938343982693432,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": -2.812420580798887,
+          "cost": 0.6187173667852334,
+          "activity": 1.2973353840157051,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 5.000079419201112,
+          "cost": 0.6489467494500563,
+          "activity": 1.0226325545071715,
+          "dcd": false
+        }
+      ],
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "offset_-8hz",
+      "method": "baseline",
+      "injected_offset_hz": -8,
+      "reference_chars": 56,
+      "cer": 1,
+      "false_chars": null,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "offset_-8hz",
+      "method": "blind",
+      "injected_offset_hz": -8,
+      "reference_chars": 56,
+      "cer": 0,
+      "false_chars": null,
+      "decoded_chars": 56,
+      "blind_acquired": true,
+      "estimated_offset_hz": -7.992587880009357,
+      "fourth_coherence": 0.884290910535825,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": -7.992587880009357,
+          "cost": 0.030752452952821047,
+          "activity": 1.2506430605154526,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 7.632412119990643,
+          "cost": 0.5490938253275388,
+          "activity": 1.311117405162101,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5610971523443892,
+          "activity": 1.3423494131169516,
+          "dcd": false
+        }
+      ],
+      "excerpt": "'CQ CQ TEST OF PSK FREQUENCY ACQUISITION DE W1AW 599 73 K'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "offset_-5hz",
+      "method": "baseline",
+      "injected_offset_hz": -5,
+      "reference_chars": 56,
+      "cer": 0.053571,
+      "false_chars": null,
+      "decoded_chars": 53,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "'CQ TEST OF PSK FREQUENCY ACQUISITION DE W1AW 599 73 K'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "offset_-5hz",
+      "method": "blind",
+      "injected_offset_hz": -5,
+      "reference_chars": 56,
+      "cer": 0,
+      "false_chars": null,
+      "decoded_chars": 56,
+      "blind_acquired": true,
+      "estimated_offset_hz": -4.982051978820723,
+      "fourth_coherence": 0.882227740029871,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": -4.982051978820723,
+          "cost": 0.030842513644221782,
+          "activity": 1.24957476592528,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.2775371909238132,
+          "activity": 1.32321605691295,
+          "dcd": false
+        }
+      ],
+      "excerpt": "'CQ CQ TEST OF PSK FREQUENCY ACQUISITION DE W1AW 599 73 K'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "offset_+5hz",
+      "method": "baseline",
+      "injected_offset_hz": 5,
+      "reference_chars": 56,
+      "cer": 0.053571,
+      "false_chars": null,
+      "decoded_chars": 53,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "'CQ TEST OF PSK FREQUENCY ACQUISITION DE W1AW 599 73 K'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "offset_+5hz",
+      "method": "blind",
+      "injected_offset_hz": 5,
+      "reference_chars": 56,
+      "cer": 0,
+      "false_chars": null,
+      "decoded_chars": 56,
+      "blind_acquired": true,
+      "estimated_offset_hz": 5.014176245460428,
+      "fourth_coherence": 0.8563347392777485,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 5.014176245460428,
+          "cost": 0.03179855136202713,
+          "activity": 1.2489365567495605,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.27608045781717194,
+          "activity": 1.2337023730673107,
+          "dcd": false
+        }
+      ],
+      "excerpt": "'CQ CQ TEST OF PSK FREQUENCY ACQUISITION DE W1AW 599 73 K'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "offset_+8hz",
+      "method": "baseline",
+      "injected_offset_hz": 8,
+      "reference_chars": 56,
+      "cer": 1,
+      "false_chars": null,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "offset_+8hz",
+      "method": "blind",
+      "injected_offset_hz": 8,
+      "reference_chars": 56,
+      "cer": 0,
+      "false_chars": null,
+      "decoded_chars": 56,
+      "blind_acquired": true,
+      "estimated_offset_hz": 8.01958084324678,
+      "fourth_coherence": 0.847630149582461,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 8.01958084324678,
+          "cost": 0.03214775804524374,
+          "activity": 1.2494624180455862,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": -7.60541915675322,
+          "cost": 0.5607823213853608,
+          "activity": 1.0984310001796453,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.6372090770414197,
+          "activity": 1.2098141539000733,
+          "dcd": false
+        }
+      ],
+      "excerpt": "'CQ CQ TEST OF PSK FREQUENCY ACQUISITION DE W1AW 599 73 K'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "awgn_minus10db_offset_-5",
+      "method": "baseline",
+      "injected_offset_hz": -5,
+      "reference_chars": 56,
+      "cer": 1,
+      "false_chars": null,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "awgn_minus10db_offset_-5",
+      "method": "blind",
+      "injected_offset_hz": -5,
+      "reference_chars": 56,
+      "cer": 1,
+      "false_chars": null,
+      "decoded_chars": 0,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.024436229052214008,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5650453647103297,
+          "activity": 1.2954526135845077,
+          "dcd": false
+        }
+      ],
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "hf_minus10db_offset_+5",
+      "method": "baseline",
+      "injected_offset_hz": 5,
+      "reference_chars": 56,
+      "cer": 0.321429,
+      "false_chars": null,
+      "decoded_chars": 38,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "'FREQUENCY ACQUISITION DE W1AW 599 73 K'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "hf_minus10db_offset_+5",
+      "method": "blind",
+      "injected_offset_hz": 5,
+      "reference_chars": 56,
+      "cer": 0,
+      "false_chars": null,
+      "decoded_chars": 56,
+      "blind_acquired": true,
+      "estimated_offset_hz": 4.949131950683202,
+      "fourth_coherence": 0.6403397999716345,
+      "acquisition_reason": "blind_qpsk_code_aware_frequency",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 4.949131950683202,
+          "cost": 0.05654793022522471,
+          "activity": 1.2615017361280723,
+          "dcd": true
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.2870954653530887,
+          "activity": 1.2315263416263125,
+          "dcd": false
+        }
+      ],
+      "excerpt": "'CQ CQ TEST OF PSK FREQUENCY ACQUISITION DE W1AW 599 73 K'"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "adjacent_plus30hz_6db",
+      "method": "baseline",
+      "injected_offset_hz": 0,
+      "reference_chars": 56,
+      "cer": 1,
+      "false_chars": null,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "synthetic_known_text",
+      "mode": "QPSK63",
+      "waveform": "adjacent_plus30hz_6db",
+      "method": "blind",
+      "injected_offset_hz": 0,
+      "reference_chars": 56,
+      "cer": 1,
+      "false_chars": null,
+      "decoded_chars": 0,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.22019576206628041,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5350505475946935,
+          "activity": 1.211987852297876,
+          "dcd": false
+        }
+      ],
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK63",
+      "waveform": "hf_noise_only",
+      "method": "baseline",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK63",
+      "waveform": "hf_noise_only",
+      "method": "blind",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.11371789985600819,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5423690366828536,
+          "activity": 1.1100620630838998,
+          "dcd": false
+        }
+      ],
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK63",
+      "waveform": "awgn_only",
+      "method": "baseline",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK63",
+      "waveform": "awgn_only",
+      "method": "blind",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.10746513438402878,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.5200689184390217,
+          "activity": 1.31591017719006,
+          "dcd": false
+        }
+      ],
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK63",
+      "waveform": "unmodulated_carrier",
+      "method": "baseline",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK63",
+      "waveform": "unmodulated_carrier",
+      "method": "blind",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.9999713763318139,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 4.999619791928655,
+          "cost": 0.000012893423004996634,
+          "activity": 0.0034769341411367343,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.24733069539998298,
+          "activity": 0.4962101040314721,
+          "dcd": true
+        }
+      ],
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK63",
+      "waveform": "wrong_mode_bpsk",
+      "method": "baseline",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": null,
+      "estimated_offset_hz": null,
+      "fourth_coherence": null,
+      "acquisition_reason": null,
+      "candidate_scores": null,
+      "excerpt": "''"
+    },
+    {
+      "source_kind": "negative_control",
+      "mode": "QPSK63",
+      "waveform": "wrong_mode_bpsk",
+      "method": "blind",
+      "injected_offset_hz": null,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "decoded_chars": 0,
+      "blind_acquired": false,
+      "estimated_offset_hz": 0,
+      "fourth_coherence": 0.9863236969882699,
+      "acquisition_reason": "ambiguous_code_score_or_no_carrier",
+      "candidate_scores": [
+        {
+          "frequency_offset_hz": 0,
+          "cost": 0.575295733304811,
+          "activity": 1.1624981102001803,
+          "dcd": false
+        },
+        {
+          "frequency_offset_hz": 5.000742157224984,
+          "cost": 0.6452452447203677,
+          "activity": 0.969431757720318,
+          "dcd": false
+        }
+      ],
+      "excerpt": "''"
+    }
+  ]
+}
