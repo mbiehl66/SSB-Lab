@@ -36,17 +36,6 @@ function digitalPskChoose(which,value){
  digitalPskRefresh();
  if(appMode==='digital')digitalReset();
 }
-async function digitalTxDeviceLoad(){
- const select=$('digital-tx-device');
- if(!select)return;
- const previous=select.value;
- try{
-  const r=await api('/api/digital/tx/devices');
-  select.replaceChildren(new Option('Select radio TX audio device…',''));
-  for(const d of r.devices||[])select.add(new Option(String(d.name),String(d.id)));
-  if([...select.options].some(o=>o.value===previous))select.value=previous;
- }catch(e){$('digital-status').textContent='TX audio device list unavailable: '+e.message;}
-}
 let digitalWpmTimer=null;
 function digitalWpmHint(v){clearTimeout(digitalWpmTimer);digitalWpmTimer=setTimeout(()=>{api('/api/digital/wpm','POST',{wpm:Number(v)}).catch(()=>{});},350);}
 function digitalWpmAuto(){digitalWpmManual=false;api('/api/digital/wpm','POST',{wpm:0}).catch(()=>{});}
@@ -116,7 +105,6 @@ async function digitalLoad(){
  // Rebuilding options must not silently switch the active PSK/RTTY/CW mode.
  $('digital-mode').value=(digitalModeTouched&&s.modes.some(m=>m.id===chosen))?chosen:'cw_builtin';
  digitalPskRefresh();
- digitalTxDeviceLoad().catch(()=>{});
  $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running':'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · WSJT-X '+(s.tools.wsjtx?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
  const btns=[];
  if(!s.tools.js8call)btns.push('<button type="button" onclick="installTool(\'js8call\')">Install JS8Call</button>');
@@ -278,10 +266,11 @@ function digitalTxState(tx){
 async function digitalSend(){
  const text=$('digital-tx-text').value.trim();if(!text)return;
  try{
-  const mode=digitalSelectedMode(),device=$('digital-tx-device').value;
-  if($('digital-ptt').checked&&!device)throw new Error('Select the IC-7300 USB transmit audio output first.');
-  await api('/api/digital/tx','POST',{text,mode,wpm:Number($('digital-wpm').value),
-   tone_hz:Number($('digital-tone').value),device:device?Number(device):null,
+  // The backend routes keyed TX to the radio's USB audio interface.
+  // No separate output-device selection is needed.
+  await api('/api/digital/tx','POST',{text,mode:digitalSelectedMode(),
+   wpm:Number($('digital-wpm').value),
+   tone_hz:Number($('digital-tone').value),
    ptt:$('digital-ptt').checked});
   digitalTextRaw+='\nTX ▸ '+text+'\n';
   renderDigitalText();
