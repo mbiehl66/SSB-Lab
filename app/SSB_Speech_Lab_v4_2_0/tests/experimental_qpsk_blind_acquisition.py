@@ -96,6 +96,8 @@ class BlindQPSKAcquirer:
             instant.append(float(d._viterbi_last))
         d._rx_symbol=capture
         output=r.process(buffered)
+        # Restore ordinary callback before preserving live decoder state.
+        d._rx_symbol=original
         tail=np.asarray(instant[16:],dtype=float)
         # The full symbol sequence includes transient acquisition; report
         # cost on last ~40 symbols only, after the trellis has started.
