@@ -30,8 +30,8 @@ PRESETS={
 GATES=[
     ("baseline",False,0.,-15.),
     ("loose",True,0.10,0.),
-    ("moderate",True,0.20,2.),
-    ("strict",True,0.30,5.),
+    ("moderate",True,0.35,2.),
+    ("strict",True,0.50,5.),
 ]
 
 
