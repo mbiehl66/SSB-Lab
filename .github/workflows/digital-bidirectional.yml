@@ -22,6 +22,7 @@ jobs:
         run: |
           python -m py_compile digital.py app.py pydigi_vendor/transmit.py pydigi_vendor/modems/qpsk_decoder.py pydigi_vendor/streaming.py
           node --check digital_ui.js
+          node tests/test_digital_tuning_ui.js
           python - <<'PY'
           from pathlib import Path
           html = Path("interface.html").read_text()
