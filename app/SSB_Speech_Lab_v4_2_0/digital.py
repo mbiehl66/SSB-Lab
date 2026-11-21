@@ -1,9 +1,10 @@
 """Digital-mode support for SSB Speech Lab.
 
-CW encode/decode is self-contained. RTTY/PSK/Olivia/JS8 are delegated to
-external decoders when installed; the module reports their availability rather
-than pretending to decode them. PTT uses flrig's XML-RPC interface (hamlib
-underneath), and QSOs are logged to RumLogNG over its UDP logging port.
+Built-in CW, US-TTY RTTY and four PSK 31/63 (BPSK/QPSK) variants provide
+both receive and transmit audio. QPSK uses experimental Viterbi decoding.
+Other modes may use external decoders. Radio PTT uses flrig XML-RPC;
+TX audio must be sent to an explicitly selected output device when PTT
+is enabled. QSO logging uses RumLogNG UDP.
 """
 from __future__ import annotations
 
