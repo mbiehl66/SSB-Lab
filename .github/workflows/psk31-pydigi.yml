@@ -63,7 +63,7 @@ jobs:
       - name: Corrected RTTY framing, noise, drift, chunk invariance and app integration
         working-directory: app/SSB_Speech_Lab_v4_2_0
         run: |
-          python -m py_compile digital.py pydigi_vendor/modems/rtty_decoder_fixed.py pydigi_vendor/rtty_streaming.py
+          python -m py_compile digital.py pydigi_vendor/modems/rtty_decoder_fixed.py pydigi_vendor/rtty_streaming.py tests/benchmark_rtty_w6iwi.py
           node --check digital_ui.js
           python -m unittest discover -s tests -p 'test_rtty_fixed.py' -v
           python -m unittest discover -s tests -p 'test_rtty_integration.py' -v
