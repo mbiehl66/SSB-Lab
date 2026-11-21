@@ -1,0 +1,35 @@
+name: PSK real Freesound crowded-band and static previews
+on:
+  push:
+    branches:
+      - feature/digital-bidirectional-psk-rtty-20261121
+    paths:
+      - 'app/SSB_Speech_Lab_v4_2_0/tests/benchmark_psk_freesound_preview.py'
+      - '.github/workflows/psk-freesound-preview.yml'
+  workflow_dispatch:
+
+jobs:
+  crowded-and-static-audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3'
+      - name: Audit public Freesound previews and stressed SSB Lab PSK decoding
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile tests/benchmark_psk_freesound_preview.py
+          python -u tests/benchmark_psk_freesound_preview.py | tee /tmp/psk_freesound.log
+      - name: Preserve source metadata, decoded excerpts and CER
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: freesound-psk-preview-stress
+          path: |
+            /tmp/freesound_psk/result.json
+            /tmp/psk_freesound.log
+          retention-days: 60
