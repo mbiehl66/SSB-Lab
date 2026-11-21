@@ -1,0 +1,44 @@
+name: External MultiPSK QPSK WAV carrier-offset audit
+on:
+  push:
+    branches:
+      - experiment/qpsk-independent-audio-20261121
+  workflow_dispatch:
+jobs:
+  independent-qpsk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4'
+      - name: Fetch independent published QPSK test WAVs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/qpsk_external
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
+            -o /tmp/qpsk_external/P-Q.zip \
+            https://f6cte.free.fr/P-Q.zip
+          echo '6800de10946f5774d8a74971a412898aeb5c9757e5c5b401f03d073a882d02ee  /tmp/qpsk_external/P-Q.zip' | sha256sum --check
+      - name: Compare frequency-shifted MultiPSK waveforms
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -m py_compile tests/benchmark_qpsk_external_acquisition.py
+          python -u tests/benchmark_qpsk_external_acquisition.py \
+            --zip /tmp/qpsk_external/P-Q.zip \
+            --out /tmp/qpsk_external/results.json | tee /tmp/qpsk_external/results.log
+      - name: Retain independent WAV results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qpsk-multipsk-independent-audit
+          path: |
+            /tmp/qpsk_external/results.json
+            /tmp/qpsk_external/results.log
+          retention-days: 60
