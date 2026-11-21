@@ -14,12 +14,17 @@ from .modems.rtty_decoder_fixed import RTTYDecoder
 class StreamingRTTY:
     """One RTTY receiver per active DigitalSession, not per audio packet."""
 
-    def __init__(self, tone_hz: float = 1000.0, sample_rate: int = 48000):
+    def __init__(self, tone_hz: float = 1000.0, sample_rate: int = 48000,
+                 use_ita2: bool = False):
         if int(sample_rate) != 48000:
             raise ValueError("StreamingRTTY requires the app's 48 kHz audio path")
         if not (200 <= tone_hz <= 3500):
             raise ValueError("RTTY tone centre must be between 200 and 3500 Hz")
         self.tone_hz = float(tone_hz)
+        # Most North American amateur RTTY uses US-TTY punctuation
+        # (e.g. the W6IWI beacon apostrophe is Baudot code 11).
+        # Expose the ITA-2 alternative without silently rewriting text.
+        self.use_ita2 = bool(use_ita2)
         self.sample_rate = int(sample_rate)
         self.wpm = 0.0
         self._taps = firwin(121, 3500.0, fs=sample_rate)
@@ -29,7 +34,7 @@ class StreamingRTTY:
         self.decoder = RTTYDecoder(
             baud=45.45, shift=-170, bits=5, stop_bits=1.5,
             sample_rate=8000, frequency=self.tone_hz,
-            use_ita2=True, use_afc=False, use_dcd=False,
+            use_ita2=use_ita2, use_afc=False, use_dcd=False,
             text_callback=self._text.append,
         )
 
