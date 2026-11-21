@@ -121,13 +121,33 @@ async function launchTool(name){
 function digitalFeedStreamWanted(){
  return appMode==='digital'&&live.playing&&$('digital-mode').value!=='cw'&&!!live.procAnalyser&&!!live.silent;
 }
+// HTTP requests can complete out of order. A PSK31 carrier/bitclk must
+// consume samples sequentially, so serialize only the local PSK31 feed.
+let pskFeedTail=Promise.resolve(), pskFeedPending=0, pskFeedGeneration=0;
 function digitalFeedAttach(){
  if(live.feedNode||!digitalFeedStreamWanted())return;
  live.feedNode=live.ctx.createScriptProcessor(8192,1,1);
  live.feedNode.onaudioprocess=e=>{
   if(!digitalFeedStarted||appMode!=='digital')return;
   const d=e.inputBuffer.getChannelData(0);
-  api('/api/digital/feed','POST',new Blob([new Float32Array(d).buffer])).catch(()=>{});
+  const packet=new Blob([new Float32Array(d).buffer]);
+  if($('digital-mode').value!=='psk31'){
+   api('/api/digital/feed','POST',packet).catch(()=>{});
+   return;
+  }
+  if(pskFeedPending>=4){
+   // Deliberately conspicuous: a gap invalidates PSK phase/timing continuity.
+   $('digital-status').textContent='PSK31 audio feed overloaded: a block was dropped. Restart decoding for a clean sync.';
+   return;
+  }
+  const generation=pskFeedGeneration;
+  pskFeedPending++;
+  pskFeedTail=pskFeedTail.catch(()=>{}).then(()=>{
+   if(!digitalFeedStarted||generation!==pskFeedGeneration)return;
+   return api('/api/digital/feed','POST',packet);
+  }).catch(()=>{
+   $('digital-status').textContent='PSK31 audio feed error: received text may be incomplete; restart decoding.';
+  }).finally(()=>{pskFeedPending--;});
  };
  live.procAnalyser.connect(live.feedNode);
  live.feedNode.connect(live.silent);
@@ -152,6 +172,8 @@ async function digitalFeedStart(){
  }catch(e){digitalFeedDetach();$('digital-status').textContent='Feed start failed: '+e.message;}
 }
 function digitalFeedStop(){
+ // Cancel still-queued PSK chunks when a new DigitalSession starts.
+ pskFeedGeneration++;
  if(digitalFeedStarted){
   digitalFeedStarted=false;digitalFeedAgc=0;
   try{api('/api/digital/stop','POST').catch(()=>{});}catch(e){}
