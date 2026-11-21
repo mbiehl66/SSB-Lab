@@ -1,6 +1,6 @@
-# PSK31 pydigi staging — 2026-11-20
+# pydigi PSK31 and corrected RTTY staging — 2026-11-20
 
-This directory contains an isolated **BPSK31-only**, GPL-3.0-or-later,
+This directory contains an isolated **BPSK31 and corrected RTTY**, GPL-3.0-or-later,
 source-attributed port of
 [ckoval7/pydigi](https://github.com/ckoval7/pydigi) at upstream commit
 [`99646af82ab2ddb7b274bc731ace64ec792bc883`](https://github.com/ckoval7/pydigi/commit/99646af82ab2ddb7b274bc731ace64ec792bc883).
@@ -11,8 +11,11 @@ Vendored: `modems/psk_decoder.py`, the PSK-relevant `PhaseAFC` portion of
 `core/afc.py`, `core/oscillator.py`, `core/dcd.py`, and
 `varicode/psk_varicode.py`. An application-specific
 `StreamingPSK31` provides continuous 48 kHz -> 8 kHz conversion and
-persisting per-session DSP state. No pydigi RTTY, QPSK, 8PSK, 8PSK-FEC,
-Throb or CW decoder was added.
+persisting per-session DSP state. The follow-up RTTY fix adds
+`modems/rtty_decoder_fixed.py`, `varicode/baudot.py`, and
+`rtty_streaming.py` with per-character start-bit synchronization.
+See [RTTY_FIX.md](RTTY_FIX.md). No QPSK, 8PSK, 8PSK-FEC,
+Throb or pydigi CW decoder was added.
 
 ## PSK31 safety constraints
 
@@ -51,7 +54,15 @@ signals with measured character error rate at the selected PSK31 audio carrier a
 
 ## RTTY candidate
 
-The existing RTTY decoder was **not replaced**. A clean synthetic ITA-2 RTTY
+**Follow-up:** The corrected decoder is wired to the existing `rtty`
+mode on the *draft feature branch only*. The production/base branch is
+unchanged. Its 10 automated synthetic and DigitalSession integration
+tests passed, including exact 26/86/560-character transcripts and 0/5 dB
+simulated AWGN. On-air/fldigi-reference validation remains outstanding;
+this is not yet a production claim. See [RTTY_FIX.md](RTTY_FIX.md).
+
+**Historical negative baseline:** The original upstream pydigi RTTY
+decoder was not adopted as-is. A clean synthetic ITA-2 RTTY
 algorithm reproduction at 45.45 baud, 170 Hz shift, mark=915 Hz,
 space=1085 Hz, 1 start/5 data/1.5 stop bits failed to reproduce 26-, 86-
 and 560-character payloads (and likewise with inverted polarity). We have now also executed the actual pinned upstream
