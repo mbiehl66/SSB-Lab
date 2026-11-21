@@ -203,6 +203,9 @@ async function digitalPollText(){
   if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   const s=await api('/api/digital/status');
   digitalTxState(s.tx);
+  if(s.session?.mode==='psk31'&&s.session?.error){
+   $('digital-status').textContent=s.session.error;
+  }
   // Do not let a separately-running fldigi instance hijack the local PSK decoder.
   if(appMode==='digital'&&s.fldigi&&s.fldigi.available&&
      !(s.session?.status==='running'&&s.session?.mode==='psk31')){
