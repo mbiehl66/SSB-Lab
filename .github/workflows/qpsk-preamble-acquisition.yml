@@ -1,0 +1,56 @@
+name: Experimental QPSK preamble frequency acquisition
+on:
+  push:
+    branches:
+      - experiment/qpsk-preamble-frequency-acquisition-20261121
+  workflow_dispatch:
+
+jobs:
+  qpsk-acquisition:
+    name: QPSK${{ matrix.speed }} preamble acquisition and controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        speed: [31, 63]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install DSP dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4'
+      - name: Run QPSK pre-existing regression suite
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile tests/experimental_qpsk_acquisition.py tests/benchmark_qpsk_acquisition.py
+          python -m unittest discover -s tests -p test_qpsk_survivor_dcd.py -v
+      - name: Fetch independently recorded HF background
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/qpsk_acquire
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
+            -o /tmp/qpsk_acquire/march.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          echo '2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6  /tmp/qpsk_acquire/march.wav' | sha256sum --check
+      - name: Compare reference decoding and preamble lock
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_qpsk_acquisition.py \
+            --march /tmp/qpsk_acquire/march.wav \
+            --speed "${{ matrix.speed }}" \
+            --out /tmp/qpsk_acquire/results_${{ matrix.speed }}.json \
+            | tee /tmp/qpsk_acquire/results_${{ matrix.speed }}.log
+      - name: Save exact decoding results and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qpsk-acquisition-speed-${{ matrix.speed }}
+          path: |
+            /tmp/qpsk_acquire/results_${{ matrix.speed }}.json
+            /tmp/qpsk_acquire/results_${{ matrix.speed }}.log
+          retention-days: 60
