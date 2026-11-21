@@ -105,11 +105,13 @@ def direct_decode(x, hz=1000.0, *, chunk=8192, squelch=False):
     return "".join(chars), dec
 
 
-def streaming_decode(x, hz=1000.0, *, chunk=48000):
+def streaming_decode(x, hz=1000.0, *, chunk=48000, squelch_override=None):
     # Uses EXACTLY the existing 48kHz HTTP/file adapter, including its
     # real 48k-to-8k FIR and its default squelch setting.
     x48 = resample_poly(x, 6, 1)
     dec = StreamingPSK31(tone_hz=hz)
+    if squelch_override is not None:
+        dec.decoder.squelch_enabled = bool(squelch_override)
     chunks = []
     for pos in range(0,len(x48),chunk):
         chunks.append(dec.process(x48[pos:pos+chunk]))
@@ -146,6 +148,15 @@ def main():
         got, dec = direct_decode(x, hz=1000.0)
         rows.append(compare(label, text, got, dec))
         print("RESULT "+json.dumps(rows[-1], default=float), flush=True)
+
+    x194 = synth_bpsk(MSG194)
+    got, dec = direct_decode(x194, hz=1000.0, squelch=True)
+    rows.append(compare("clean_194_direct_squelch_on", MSG194, got, dec))
+    print("RESULT "+json.dumps(rows[-1], default=float), flush=True)
+    got, dec = streaming_decode(x194, hz=1000.0, chunk=17033,
+                                squelch_override=False)
+    rows.append(compare("clean_194_stream_squelch_off", MSG194, got, dec))
+    print("RESULT "+json.dumps(rows[-1], default=float), flush=True)
 
     for name,text in (("clean_77_stream",MSG77),("clean_194_stream",MSG194)):
         x = synth_bpsk(text)
