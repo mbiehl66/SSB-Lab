@@ -123,6 +123,11 @@ class RTTYDecoder:
         self.frames_rejected_by_confidence = 0
         self._frame_contrasts = []
         self._frame_guard_db = []
+        self._frame_start_time = None
+        self._last_candidate_start = None
+        self._pending_codes = []
+        self._sequence_locked = False
+        self._sequence_lock_frames = 3
         self._last_frame_contrast = None
         self._last_tone_to_guard_db = None
         # Both envelopes use identical causal time constants; their ratio
@@ -218,6 +223,7 @@ class RTTYDecoder:
                       and self._last_score >= -self._threshold):
                     if self._mark_run >= 0.20*self.samples_per_bit:
                         self._state = "FRAME"
+                        self._frame_start_time = time
                         self._bit_index = 0
                         self._bits = []
                         self._frame_contrasts = []
@@ -259,9 +265,38 @@ class RTTYDecoder:
                                 and self._last_tone_to_guard_db >= self.min_tone_to_guard_db)
                         if accepted:
                             code = sum(bitval << i for i, bitval in enumerate(self._bits))
-                            self._emit_code(code)
+                            if self.experimental_frame_gate:
+                                # Baudot has no FEC. Require a short sequence
+                                # of correctly timed 1-start/5-data/1.5-stop
+                                # frames before unmuting; buffer early chars
+                                # so acquisition need not delete them.
+                                interval = (
+                                    (self._frame_start_time-self._last_candidate_start)
+                                    / self.samples_per_bit
+                                    if self._last_candidate_start is not None
+                                    else None)
+                                continuous = (
+                                    interval is not None and 6.95 <= interval <= 9.25)
+                                if not continuous:
+                                    self._pending_codes = []
+                                    self._sequence_locked = False
+                                self._pending_codes.append(code)
+                                self._last_candidate_start = self._frame_start_time
+                                if self._sequence_locked:
+                                    self._emit_code(code)
+                                    self._pending_codes.clear()
+                                elif len(self._pending_codes) >= self._sequence_lock_frames:
+                                    self._sequence_locked = True
+                                    for pending in self._pending_codes:
+                                        self._emit_code(pending)
+                                    self._pending_codes.clear()
+                            else:
+                                self._emit_code(code)
                         else:
                             self.frames_rejected_by_confidence += 1
+                            self._pending_codes.clear()
+                            self._sequence_locked = False
+                            self._last_candidate_start = None
                     else:
                         self.errors += 1
                     self._state = "IDLE"
@@ -301,6 +336,9 @@ class RTTYDecoder:
             "last_frame_contrast": self._last_frame_contrast,
             "last_tone_to_guard_db": self._last_tone_to_guard_db,
             "frames_rejected_by_confidence": self.frames_rejected_by_confidence,
+            "sequence_locked": self._sequence_locked,
+            "sequence_lock_frames": self._sequence_lock_frames,
+            "pending_unconfirmed_frames": len(self._pending_codes),
             "tone_to_guard_is_calibrated_snr": False,
             "snr_db": self.snr_db,
             "freq_offset": self.freq_offset,
