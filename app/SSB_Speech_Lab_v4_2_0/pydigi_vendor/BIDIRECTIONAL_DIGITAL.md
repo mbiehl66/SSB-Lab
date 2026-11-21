@@ -21,6 +21,12 @@ and the text **Send** button. QPSK has four differential phase shifts and
 rate-1/2, constraint-length-5 convolutional coding; RX uses continuous
 16-state, soft-branch-metric Viterbi decoding with 32-symbol traceback.
 No AFC is enabled. QPSK is **sideband sensitive**, unlike BPSK.
+An optional, subordinate **Reverse QPSK receive polarity** checkbox
+handles the opposite sideband. This leaves the two main PSK switches
+unchanged and does **not** alter the outgoing QPSK waveform. The
+independent public-domain 2006 gMFSK QPSK31 test at 1000 Hz required this
+reverse setting and produced the complete specified 65-character text
+without errors; the un-reversed receive polarity produced incorrect text.
 
 RTTY also supports sending: 45.45 baud, 170 Hz shift, MARK 915 Hz and
 SPACE 1085 Hz when TX audio centre is 1000 Hz; 5 data, one start,
