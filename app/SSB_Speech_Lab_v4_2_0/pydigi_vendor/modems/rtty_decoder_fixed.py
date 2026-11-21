@@ -48,6 +48,8 @@ class RTTYDecoder:
         discriminator_smoothing_ms: float = 7.0,
         soft_bit_window: float = 0.0,
         edge_timing_gain: float = 0.0,
+        bit_evidence_source: str = "smoothed",
+        adaptive_decision_threshold: float = 0.0,
         use_afc: bool = False,
         use_dcd: bool = False,
         text_callback: Optional[Callable[[str], None]] = None,
@@ -91,8 +93,14 @@ class RTTYDecoder:
             raise ValueError("soft_bit_window must be in 0..0.80 bit intervals")
         if not 0 <= edge_timing_gain <= 0.35:
             raise ValueError("edge_timing_gain must be in 0..0.35")
+        if bit_evidence_source not in ("smoothed", "raw"):
+            raise ValueError("bit_evidence_source must be smoothed or raw")
+        if not 0 <= adaptive_decision_threshold <= 1:
+            raise ValueError("adaptive_decision_threshold must be in 0..1")
         self.soft_bit_window = float(soft_bit_window)
         self.edge_timing_gain = float(edge_timing_gain)
+        self.bit_evidence_source = str(bit_evidence_source)
+        self.adaptive_decision_threshold = float(adaptive_decision_threshold)
         self._integrate_n = max(1,round(self.samples_per_bit*self.soft_bit_window))
         self._integrate_taps = np.full(self._integrate_n, 1/self._integrate_n)
         self._integrate_delay = (self._integrate_n-1)/2.0
@@ -187,8 +195,13 @@ class RTTYDecoder:
         raw_contrast = (pm-equalizer*ps)/(pm+equalizer*ps+1e-10)
         contrast, self._smooth_zi = lfilter(
             self._smooth_taps, [1.0], raw_contrast, zi=self._smooth_zi)
+        # For experimental raw evidence, only the start-edge detector
+        # uses the 7-ms discriminator smoothing. The bit integrator sees
+        # bounded but unsmoothed normalized mark/space energy contrast,
+        # preventing two cascaded boxcar filters from blurring transitions.
+        source = raw_contrast if self.bit_evidence_source == "raw" else contrast
         integrated, self._integrate_zi = lfilter(
-            self._integrate_taps, [1.0], contrast, zi=self._integrate_zi)
+            self._integrate_taps, [1.0], source, zi=self._integrate_zi)
 
         for j, value in enumerate(contrast):
             time = self._sample_index + j
@@ -231,6 +244,12 @@ class RTTYDecoder:
                     self._last_score = float(value)
                     continue
                 evidence = float(integrated[j])
+                # Do not overrule a strongly decisive centre sample.
+                # Apply integrate-and-dump only to uncertain bit samples;
+                # this fallback is separately ablated in the benchmarks.
+                if (self.adaptive_decision_threshold > 0
+                        and abs(value) >= self.adaptive_decision_threshold):
+                    evidence = float(value)
                 bit = int(evidence >= 0)
                 self._contrast_sum += abs(evidence)
                 self._contrast_samples += 1
@@ -279,6 +298,8 @@ class RTTYDecoder:
             "contrast_is_character_confidence": False,
             "soft_bit_window": self.soft_bit_window,
             "soft_bit_samples": self._integrate_n,
+            "bit_evidence_source": self.bit_evidence_source,
+            "adaptive_decision_threshold": self.adaptive_decision_threshold,
             "edge_timing_gain": self.edge_timing_gain,
             "timing_adjustments": self._timing_adjustments,
             "timing_shift_samples_sum": self._timing_shift_sum,
