@@ -42,6 +42,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_psk31_pydigi.py' -v
           python -m unittest discover -s tests -p 'test_rtty_fixed.py' -v
           python -m unittest discover -s tests -p 'test_rtty_integration.py' -v
+          python -m unittest discover -s tests -p 'test_psk_variant_integration.py' -v
 
   independent-qpsk-reference:
     # Acceptance gate: real known text from a different gMFSK modulator.
