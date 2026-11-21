@@ -60,3 +60,22 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_psk31_pydigi.py' -v
           python -m unittest discover -s tests -p 'test_psk31_squelch.py' -v
+
+  psk31-real-onair-20m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1'
+      - name: Download independent CC0 on-air BPSK31 recording with fading
+        run: |
+          curl -fL --connect-timeout 10 --max-time 100 --retry 1 -o /tmp/BPSK31_DEMO.wav 'https://upload.wikimedia.org/wikipedia/commons/3/33/BPSK31_DEMO.wav'
+          file /tmp/BPSK31_DEMO.wav
+      - name: Evaluate live-stream decoder across candidate audio frequencies
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile tests/benchmark_psk31_onair.py
+          python -u tests/benchmark_psk31_onair.py /tmp/BPSK31_DEMO.wav --scan-seconds 35 --full
