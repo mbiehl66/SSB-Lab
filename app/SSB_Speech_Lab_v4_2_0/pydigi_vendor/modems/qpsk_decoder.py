@@ -40,6 +40,15 @@ class QPSKDecoder(PSKDecoder):
         self._metrics = np.full(16, np.inf, dtype=np.float64)
         self._metrics[0] = 0.0
         self._history = deque()
+        # The per-step normalization in the Viterbi trellis yields an
+        # instantaneous best-survivor path cost. Low sustained cost is
+        # evidence of a valid rate-1/2 K=5 QPSK sequence, unlike plain
+        # fourth-power phase coherence (which also rises on CW carriers).
+        # Initialize conservatively to keep DCD closed during acquisition.
+        self._viterbi_error = 1.0
+        self._viterbi_last = 1.0
+        self.dcd_open_cost = 0.30
+        self.dcd_close_cost = 0.43
         self.bits_decoded = 0
 
     def reset(self):
@@ -66,12 +75,10 @@ class QPSKDecoder(PSKDecoder):
         self.metric = 100.0 * (
             self.quality_real*self.quality_real +
             self.quality_imag*self.quality_imag)
-        if self.squelch_enabled:
-            threshold = self.dcd_close_metric if self.dcd_active else self.dcd_open_metric
-            self.dcd_active = self.metric >= threshold
-        else:
-            self.dcd_active = True
-
+        # Keep the fourth-order constellation metric for diagnostics.
+        # Carrier squelch is decided *after* the Viterbi update instead:
+        # phase coherence alone rejected weak but successfully corrected
+        # QPSK, while being overly responsive to narrowband carriers.
         previous = self._metrics
         next_metrics = np.full(16, np.inf, dtype=np.float64)
         decisions = np.zeros(16, dtype=np.uint8)
@@ -94,7 +101,22 @@ class QPSKDecoder(PSKDecoder):
                     decisions_bit[next_state] = bit
         finite_min = float(np.min(next_metrics))
         if np.isfinite(finite_min):
+            self._viterbi_last = finite_min
+            # Approximately 40 QPSK symbols of evidence. At 31/63 baud,
+            # this is a 1.28/0.64-second exponentially weighted horizon.
+            # Lower is a more consistent convolutional-code phase path.
+            self._viterbi_error = (
+                39.0 * self._viterbi_error + finite_min) / 40.0
             next_metrics -= finite_min
+        if self.squelch_enabled:
+            # Hysteresis prevents character loss during brief fades.
+            # This is not an SNR estimator or a probability of correctness.
+            threshold = (
+                self.dcd_close_cost if self.dcd_active else self.dcd_open_cost)
+            self.dcd_active = (
+                np.isfinite(finite_min) and self._viterbi_error <= threshold)
+        else:
+            self.dcd_active = True
         self._metrics = next_metrics
         self._history.append((decisions, decisions_bit))
         if len(self._history) > self.TRACEBACK:
@@ -113,6 +135,11 @@ class QPSKDecoder(PSKDecoder):
             "modulation": "QPSK",
             "viterbi_traceback_symbols": self.TRACEBACK,
             "viterbi_bits_emitted": self.bits_decoded,
+            "dcd_method": "qpsk_viterbi_survivor_path_cost",
+            "viterbi_path_cost": float(self._viterbi_error),
+            "dcd_open_path_cost": self.dcd_open_cost,
+            "dcd_close_path_cost": self.dcd_close_cost,
+            "viterbi_path_cost_is_calibrated_snr": False,
             "reverse_phase_sense": self.reverse,
             "afc_enabled": False,
             "metric_is_calibrated_snr": False,
