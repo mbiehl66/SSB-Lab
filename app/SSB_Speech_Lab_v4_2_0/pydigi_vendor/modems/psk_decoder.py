@@ -64,10 +64,11 @@ class PSKDecoder:
         self.sample_rate = sample_rate
         self.frequency = frequency
         # Do NOT re-enable until the AFC loop is regression-tested end to end.
-        # Upstream accumulates decision outliers and reapplies a cumulative offset
-        # to an already-corrected NCO. AFC-off is empirically verified for a 77-
-        # character message, but the separate >80-character timing/drift fault
-        # remains unresolved even with AFC disabled. Do not silently trust a long QSO.
+        # Upstream accumulates decision outliers and reapplies a cumulative
+        # offset to an already-corrected NCO. The independent 194-character
+        # truncation was traced to EnergyDCD, not to proved symbol-clock drift.
+        # Phase-quality squelch now passes 194 and 560 synthetic streaming
+        # characters; longer real on-air copy is not yet ground-truth verified.
         self.afc_enabled = afc_enabled
         self.squelch_enabled = squelch_enabled
 
