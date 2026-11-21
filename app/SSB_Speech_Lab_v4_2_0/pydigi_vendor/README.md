@@ -56,10 +56,16 @@ signals with measured character error rate at the selected PSK31 audio carrier a
 
 **Follow-up:** The corrected decoder is wired to the existing `rtty`
 mode on the *draft feature branch only*. The production/base branch is
-unchanged. Its 10 automated synthetic and DigitalSession integration
+unchanged. Its 12 automated synthetic and DigitalSession integration
 tests passed, including exact 26/86/560-character transcripts and 0/5 dB
-simulated AWGN. On-air/fldigi-reference validation remains outstanding;
-this is not yet a production claim. See [RTTY_FIX.md](RTTY_FIX.md).
+simulated AWGN, US-TTY apostrophe at 2210 Hz, and unequal mark/space
+levels. Three real W6IWI on-air recordings were subsequently used for
+in-sample optimization: the 20m June 2022 estimated CER dropped from
+3.64% to 2.62%; the severely faded 40m March 2022 CER fell from
+48.23% to 33.43%. These figures use a reconstructed, not independently
+transcribed, reference; **33% CER is still unsuitable for reliable copy**.
+Controlled fldigi comparison and out-of-sample on-air validation remain
+outstanding. This is not yet a production claim. See [RTTY_FIX.md](RTTY_FIX.md).
 
 **Historical negative baseline:** The original upstream pydigi RTTY
 decoder was not adopted as-is. A clean synthetic ITA-2 RTTY
