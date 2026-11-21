@@ -1,0 +1,54 @@
+name: Experimental RTTY front-end parameter grid (nonproduction)
+on:
+  push:
+    branches:
+      - experiment/rtty-front-end-grid-20261121
+  workflow_dispatch:
+
+jobs:
+  measured-rtty-frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install reproducible DSP and edit-distance dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4'
+      - name: Baseline synthetic 45.45 baud and streaming regressions
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile tests/benchmark_rtty_frontend_grid.py
+          python -m unittest discover -s tests -p 'test_rtty_fixed.py' -v
+          python -m unittest discover -s tests -p 'test_rtty_soft_bits.py' -v
+      - name: Obtain same three W6IWI on-air WAV recordings
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rtty_grid
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 -o /tmp/rtty_grid/march.wav 'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 -o /tmp/rtty_grid/june.wav 'https://w6iwi.org/rtty/audio/websdr_recording_2022-06-14T23_08_37Z_14086.0kHz.wav'
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 -o /tmp/rtty_grid/april.wav 'https://w6iwi.org/rtty/audio/websdr_recording_2024-04-15T23_12_30Z_14089.1kHz.wav'
+          sha256sum /tmp/rtty_grid/*.wav | tee /tmp/rtty_grid/wav_sha256.txt
+      - name: Same-input full recordings and seeded noise-only controls
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_rtty_frontend_grid.py \
+            --march /tmp/rtty_grid/march.wav \
+            --june /tmp/rtty_grid/june.wav \
+            --april /tmp/rtty_grid/april.wav \
+            --output /tmp/rtty_grid/rtty_frontend_grid.json \
+            | tee /tmp/rtty_grid/rtty_frontend_grid.log
+      - name: Save raw measurements and source checksums
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtty-frontend-grid-20261121
+          path: |
+            /tmp/rtty_grid/rtty_frontend_grid.json
+            /tmp/rtty_grid/rtty_frontend_grid.log
+            /tmp/rtty_grid/wav_sha256.txt
+          retention-days: 60
