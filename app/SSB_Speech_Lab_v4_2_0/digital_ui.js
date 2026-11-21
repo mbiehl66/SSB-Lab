@@ -79,6 +79,9 @@ async function digitalLoad(){
  digitalTxState(s.tx);
 }
 async function digitalStart(){
+ // RTTY's standard 170-Hz shift uses a 1000-Hz centre (mark 915, space 1085).
+ // Preserve an explicit user-selected centre to support different tuning.
+ if($('digital-mode').value==='rtty'&&!digitalToneManual)$('digital-tone').value=1000;
  if($('digital-mode').value==='cw'){
   $('digital-status').textContent='Starting fldigi…';
   try{await api('/api/digital/stop','POST');}catch(e){}
@@ -121,8 +124,8 @@ async function launchTool(name){
 function digitalFeedStreamWanted(){
  return appMode==='digital'&&live.playing&&$('digital-mode').value!=='cw'&&!!live.procAnalyser&&!!live.silent;
 }
-// HTTP requests can complete out of order. A PSK31 carrier/bitclk must
-// consume samples sequentially, so serialize only the local PSK31 feed.
+// HTTP requests can complete out of order. PSK31/RTTY timing state must
+// consume samples sequentially; serialize the local digital-mode feed.
 let pskFeedTail=Promise.resolve(), pskFeedPending=0, pskFeedGeneration=0;
 function digitalFeedAttach(){
  if(live.feedNode||!digitalFeedStreamWanted())return;
@@ -131,13 +134,13 @@ function digitalFeedAttach(){
   if(!digitalFeedStarted||appMode!=='digital')return;
   const d=e.inputBuffer.getChannelData(0);
   const packet=new Blob([new Float32Array(d).buffer]);
-  if($('digital-mode').value!=='psk31'){
+  if(!['psk31','rtty'].includes($('digital-mode').value)){
    api('/api/digital/feed','POST',packet).catch(()=>{});
    return;
   }
   if(pskFeedPending>=4){
    // Deliberately conspicuous: a gap invalidates PSK phase/timing continuity.
-   $('digital-status').textContent='PSK31 audio feed overloaded: a block was dropped. Restart decoding for a clean sync.';
+   $('digital-status').textContent='Digital audio feed overloaded: a block was dropped. Restart decoding for a clean sync.';
    return;
   }
   const generation=pskFeedGeneration;
@@ -146,7 +149,7 @@ function digitalFeedAttach(){
    if(!digitalFeedStarted||generation!==pskFeedGeneration)return;
    return api('/api/digital/feed','POST',packet);
   }).catch(()=>{
-   $('digital-status').textContent='PSK31 audio feed error: received text may be incomplete; restart decoding.';
+   $('digital-status').textContent='Digital audio feed error: received text may be incomplete; restart decoding.';
   }).finally(()=>{pskFeedPending--;});
  };
  live.procAnalyser.connect(live.feedNode);
@@ -159,6 +162,7 @@ function digitalFeedDetach(){
  live.feedNode.onaudioprocess=null;live.feedNode=null;
 }
 async function digitalFeedStart(){
+ if($('digital-mode').value==='rtty'&&!digitalToneManual)$('digital-tone').value=1000;
  if(digitalFeedStarted)return;
  if(!digitalFeedStreamWanted())return;
  digitalFeedAttach();
@@ -203,12 +207,12 @@ async function digitalPollText(){
   if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   const s=await api('/api/digital/status');
   digitalTxState(s.tx);
-  if(s.session?.mode==='psk31'&&s.session?.error){
+  if(['psk31','rtty'].includes(s.session?.mode)&&s.session?.error){
    $('digital-status').textContent=s.session.error;
   }
   // Do not let a separately-running fldigi instance hijack the local PSK decoder.
   if(appMode==='digital'&&s.fldigi&&s.fldigi.available&&
-     !(s.session?.status==='running'&&s.session?.mode==='psk31')){
+     !(s.session?.status==='running'&&['psk31','rtty'].includes(s.session?.mode))){
    const target=fldigiModeToApp(s.fldigi.mode);
    if(target&&target!==$('digital-mode').value){
     $('digital-mode').value=target;digitalModeTouched=true;digitalReset();
