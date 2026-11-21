@@ -20,10 +20,24 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/qpsk_external
-          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
-            -o /tmp/qpsk_external/P-Q.zip \
-            https://f6cte.free.fr/P-Q.zip
-          echo '6800de10946f5774d8a74971a412898aeb5c9757e5c5b401f03d073a882d02ee  /tmp/qpsk_external/P-Q.zip' | sha256sum --check
+          matched=0
+          for url in \
+            https://multipsk.fr/P-Q.zip \
+            https://www.multipsk.fr/P-Q.zip \
+            http://f6cte.free.fr/P-Q.zip \
+            https://f6cte.free.fr/P-Q.zip ; do
+            echo "Attempting public publisher URL: $url"
+            if curl -fsSL --retry 1 --connect-timeout 8 --max-time 95 \
+              -o /tmp/qpsk_external/P-Q.zip "$url" &&
+              echo '6800de10946f5774d8a74971a412898aeb5c9757e5c5b401f03d073a882d02ee  /tmp/qpsk_external/P-Q.zip' | sha256sum --check ; then
+              matched=1
+              break
+            fi
+          done
+          if [ "$matched" -ne 1 ]; then
+            echo "Independent archive unavailable from all publisher URLs; no substituted waveform used"
+            exit 1
+          fi
       - name: Compare frequency-shifted MultiPSK waveforms
         shell: bash
         working-directory: app/SSB_Speech_Lab_v4_2_0
