@@ -1,0 +1,74 @@
+name: Reproducible SSB Lab vs real fldigi QPSK receiver benchmark
+on:
+  push:
+    branches:
+      - experiment/qpsk-fldigi-benchmark-20261121
+  workflow_dispatch:
+jobs:
+  matched-fldigi:
+    name: Matched QPSK${{ matrix.rate }} fldigi headless baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        rate: [31, 63]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install fldigi build environment and experiment Python packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential git autoconf automake libtool pkg-config gettext \
+            libfltk1.3-dev libsamplerate0-dev libsndfile1-dev \
+            libpng-dev libxft-dev libudev-dev portaudio19-dev libhamlib-dev \
+            libpulse-dev libasound2-dev libssl-dev libxmlrpc-c++8-dev
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' \
+            'soundfile>=0.12,<1' 'rapidfuzz>=3,<4'
+      - name: Compile reproducible fldigi 4.1.23 with benchmark mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/qpsk_fldigi
+          git clone -q https://github.com/w1hkj/fldigi.git /tmp/fldigi-source
+          git -C /tmp/fldigi-source checkout -q 61b97f4133c488063f3de1795c894d22d5032e8a
+          cd /tmp/fldigi-source
+          autoreconf -fi > /tmp/qpsk_fldigi/autoreconf.log 2>&1 || {
+            tail -n 75 /tmp/qpsk_fldigi/autoreconf.log; exit 1;
+          }
+          ./configure --enable-benchmark > /tmp/qpsk_fldigi/configure.log 2>&1 || {
+            tail -n 100 /tmp/qpsk_fldigi/configure.log; exit 1;
+          }
+          echo 'Configured fldigi --enable-benchmark; compiling'
+          make -j4 > /tmp/qpsk_fldigi/build.log 2>&1 || {
+            tail -n 125 /tmp/qpsk_fldigi/build.log; exit 1;
+          }
+          find . -type f -name fldigi -executable -print
+          cp src/fldigi /tmp/qpsk_fldigi/fldigi-benchmark
+          /tmp/qpsk_fldigi/fldigi-benchmark --version
+      - name: Matched QPSK mode and carrier offset known-text decoding
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -m py_compile tests/benchmark_qpsk_fldigi_matched.py
+          python -u tests/benchmark_qpsk_fldigi_matched.py \
+            --fldigi /tmp/qpsk_fldigi/fldigi-benchmark \
+            --mode "${{ matrix.rate }}" \
+            --wav-dir /tmp/qpsk_fldigi/wav_${{ matrix.rate }} \
+            --out /tmp/qpsk_fldigi/results_${{ matrix.rate }}.json \
+            | tee /tmp/qpsk_fldigi/results_${{ matrix.rate }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qpsk-fldigi-matched-${{ matrix.rate }}
+          path: |
+            /tmp/qpsk_fldigi/*.log
+            /tmp/qpsk_fldigi/results_${{ matrix.rate }}.json
+            /tmp/qpsk_fldigi/wav_${{ matrix.rate }}/*.txt
+          retention-days: 60
