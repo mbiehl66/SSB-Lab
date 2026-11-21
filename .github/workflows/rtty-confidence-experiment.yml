@@ -23,6 +23,11 @@ jobs:
           python -m py_compile pydigi_vendor/modems/rtty_decoder_fixed.py tests/benchmark_rtty_confidence_real.py
           python -m unittest discover -s tests -p 'test_rtty_fixed.py' -v
           python -m unittest discover -s tests -p 'test_rtty_frame_confidence.py' -v
+      - name: Sweep experimental RTTY thresholds on independent FSK and negative controls
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/audit_rtty_confidence_thresholds.py | tee /tmp/rtty_threshold_sweep.log
       - name: Download original real W6IWI off-air files
         if: always()
         run: |
@@ -46,4 +51,5 @@ jobs:
           path: |
             /tmp/rtty_frame_comparison.json
             /tmp/rtty_frame_comparison.log
+            /tmp/rtty_threshold_sweep.log
           retention-days: 30
