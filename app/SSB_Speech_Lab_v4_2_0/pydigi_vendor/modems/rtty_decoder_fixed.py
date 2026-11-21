@@ -117,7 +117,7 @@ class RTTYDecoder:
             char = ITA2_FIGURES[code & 31]
         else:
             char = USTTY_FIGURES[code & 31]
-        if char and char != "\\0":
+        if char and char != chr(0):
             self.total_chars += 1
             if self.text_callback:
                 self.text_callback(char)
