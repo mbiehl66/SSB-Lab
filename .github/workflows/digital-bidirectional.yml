@@ -32,9 +32,18 @@ jobs:
           assert "digital-tx-device" not in html
           assert "digital-tx-device" not in js
           assert "digitalTxDeviceLoad" not in js
-          for function in ("digitalSelectedMode", "digitalPskChoose", "digitalSend"):
+          # Existing band scope is reused; never introduce another waterfall.
+          assert 'id="digital-waterfall"' not in html
+          assert 'id="digital-waterfall-overlay"' not in html
+          assert 'id="spectrum"' in html
+          assert 'step="1" oninput="digitalToneEditing()"' in html
+          assert 'onchange="digitalToneCommit()"' in html
+          assert 'id="digital-freq"' in html  # MHz dial frequency remains distinct.
+          for function in ("digitalSelectedMode", "digitalPskChoose",
+                           "digitalSend", "digitalSpectrumPointer",
+                           "digitalSpectrumMarker", "digitalToneCommit"):
               assert "function "+function in js, function
-          print("PSK mode toggles and existing text/TX button verified; no output selector")
+          print("One-button TX and shared existing-spectrum digital tuning verified")
           PY
       - name: Four PSK and RTTY on-air protocol roundtrips
         working-directory: app/SSB_Speech_Lab_v4_2_0
