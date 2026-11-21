@@ -104,6 +104,8 @@ class RTTYDecoder:
         self._integrate_n = max(1,round(self.samples_per_bit*self.soft_bit_window))
         self._integrate_taps = np.full(self._integrate_n, 1/self._integrate_n)
         self._integrate_delay = (self._integrate_n-1)/2.0
+        self._centre_delay_n = round(self._integrate_delay)
+        self._centre_delay_taps = np.r_[np.zeros(self._centre_delay_n), 1.0]
         # Two-pole baseband low-pass: cutoff about 60 Hz at 45.45 baud
         # (120 Hz two-sided width). Unlike the wider original, this rejects
         # noise/interferers while retaining enough bandwidth for mark/space
@@ -127,6 +129,7 @@ class RTTYDecoder:
         self._avg_space_zi = np.zeros(1, dtype=np.float64)
         self._smooth_zi = np.zeros(len(self._smooth_taps)-1, dtype=np.float64)
         self._integrate_zi = np.zeros(len(self._integrate_taps)-1, dtype=np.float64)
+        self._centre_delay_zi = np.zeros(len(self._centre_delay_taps)-1, dtype=np.float64)
         self._last_timing_edge = -2*self.samples_per_bit
         self._timing_adjustments = 0
         self._timing_shift_sum = 0.0
@@ -202,6 +205,11 @@ class RTTYDecoder:
         source = raw_contrast if self.bit_evidence_source == "raw" else contrast
         integrated, self._integrate_zi = lfilter(
             self._integrate_taps, [1.0], source, zi=self._integrate_zi)
+        # Align the original centre-sample evidence with the delayed
+        # integrated symbol before confidence-based selection. Without
+        # this FIFO, the fallback would erroneously use the next bit.
+        centered, self._centre_delay_zi = lfilter(
+            self._centre_delay_taps, [1.0], contrast, zi=self._centre_delay_zi)
 
         for j, value in enumerate(contrast):
             time = self._sample_index + j
@@ -248,8 +256,8 @@ class RTTYDecoder:
                 # Apply integrate-and-dump only to uncertain bit samples;
                 # this fallback is separately ablated in the benchmarks.
                 if (self.adaptive_decision_threshold > 0
-                        and abs(value) >= self.adaptive_decision_threshold):
-                    evidence = float(value)
+                        and abs(centered[j]) >= self.adaptive_decision_threshold):
+                    evidence = float(centered[j])
                 bit = int(evidence >= 0)
                 self._contrast_sum += abs(evidence)
                 self._contrast_samples += 1
