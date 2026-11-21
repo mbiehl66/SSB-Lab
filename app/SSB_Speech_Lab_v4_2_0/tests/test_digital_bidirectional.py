@@ -94,6 +94,42 @@ class TestTransmitReceive(unittest.TestCase):
                 tx.send("CQ",mode="psk31",device_id=None,use_ptt=True)
         ptt.key.assert_not_called()
 
+    def test_transmitter_device_and_ptt_sequence_simulated(self):
+        import sys
+        import types
+        from unittest.mock import Mock, call, patch
+        from digital import Transmitter
+        class DummyOutput:
+            def __init__(self):
+                self.blocks=[]
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def write(self, values):
+                self.blocks.append(values.copy())
+            def stop(self):
+                pass
+        for mode in ("psk31","qpsk63","rtty"):
+            with self.subTest(mode=mode):
+                fake_output=DummyOutput()
+                fake_sd=types.SimpleNamespace(
+                    check_output_settings=lambda **kw: None,
+                    OutputStream=lambda **kw: fake_output)
+                ptt=Mock()
+                ptt.status.return_value={"available":True}
+                ptt.key.return_value=True
+                with patch.dict(sys.modules,{"sounddevice":fake_sd}):
+                    tx=Transmitter(ptt)
+                    tx.send("CQ 73",mode=mode,tone_hz=1000,
+                            device_id=3,use_ptt=True)
+                    tx._thread.join(timeout=8)
+                self.assertFalse(tx.active)
+                self.assertEqual(tx.error,"")
+                self.assertTrue(fake_output.blocks)
+                self.assertGreater(sum(v.shape[0] for v in fake_output.blocks),48000)
+                self.assertEqual(ptt.key.call_args_list,[call(True),call(False)])
+
     def test_reject_unsupported_tx_modes_and_overlong_message(self):
         with self.assertRaises(ValueError):
             psk_encode("Hello",modulation="8psk")
