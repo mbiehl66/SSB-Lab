@@ -34,9 +34,28 @@ MORSE = {
     '&': '.-...', ';': '-.-.-.', '_': '..--.-', '"': '.-..-.', '$': '...-..-',
 }
 REVERSE = {v: k for k, v in MORSE.items()}
-DIGITAL_MODES = ('cw', 'cw_builtin', 'cw_multi', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
+DIGITAL_MODES = ('cw', 'cw_builtin', 'cw_multi', 'rtty', 'psk', 'olivia', 'js8call')
+PSK_VARIANTS = ('psk31', 'psk63', 'qpsk31', 'qpsk63')
 MODE_LABELS = {'cw': 'CW (fldigi)', 'cw_builtin': 'CW (built-in)', 'cw_multi': 'CW (multi, cw-dit)', 'rtty': 'RTTY',
-               'psk31': 'PSK31', 'psk63': 'PSK63', 'olivia': 'Olivia', 'js8call': 'JS8Call'}
+               'psk': 'PSK · BPSK/QPSK · 31/63',
+               'psk31': 'BPSK31', 'psk63': 'BPSK63',
+               'qpsk31': 'QPSK31', 'qpsk63': 'QPSK63',
+               'olivia': 'Olivia', 'js8call': 'JS8Call'}
+
+
+def _psk_receiver(mode, tone_hz):
+    from pydigi_vendor.streaming import StreamingPSK
+    return StreamingPSK(tone_hz=tone_hz,
+                        modulation='qpsk' if mode.startswith('qpsk') else 'bpsk',
+                        speed=63 if mode.endswith('63') else 31)
+
+
+def transmit_output_devices():
+    """Find audio OUTPUT interfaces; input-device indices are not TX outputs."""
+    import sounddevice as sd
+    return [{'id': i, 'name': d['name']}
+            for i, d in enumerate(sd.query_devices())
+            if int(d.get('max_output_channels', 0)) > 0]
 
 
 def _ramp(n, sr, ms=5):
@@ -658,9 +677,11 @@ def decoder_for(mode):
             return 'not installed (cw-dit)'
     if mode == 'rtty':
         return 'built-in RTTY (framing fixed; validation candidate)'
-    if mode == 'psk31':
-        return 'built-in BPSK31 (pydigi, AFC off; long-QSO caution)'
-    if mode in ('psk63', 'olivia'):
+    if mode == 'psk':
+        return 'built-in BPSK/QPSK 31/63 (QPSK experimental; AFC off)'
+    if mode in PSK_VARIANTS:
+        return 'built-in ' + MODE_LABELS[mode] + ' (AFC off)'
+    if mode == 'olivia':
         return 'fldigi' if t['fldigi'] else 'not installed (fldigi)'
     if mode == 'js8call':
         return 'JS8Call' if t['js8call'] else 'not installed (JS8Call)'
@@ -762,9 +783,8 @@ class DigitalSession:
             self.seq = 0
             if mode == 'cw_multi':
                 raise RuntimeError('CW (multi, cw-dit) is file-only; use CW (built-in) or fldigi for live audio')
-            if mode == 'psk31':
-                from pydigi_vendor.streaming import StreamingPSK31
-                self.decoder = StreamingPSK31(tone_hz=tone_hz)
+            if mode in PSK_VARIANTS:
+                self.decoder = _psk_receiver(mode, tone_hz)
             elif mode == 'rtty':
                 from pydigi_vendor.rtty_streaming import StreamingRTTY
                 self.decoder = StreamingRTTY(tone_hz=tone_hz)
@@ -877,11 +897,12 @@ class DigitalSession:
                 if streams:
                     self.wpm = float(streams[0].get('wpm') or wpm)
             return
-        if mode in ('psk31', 'rtty'):
-            if mode == 'psk31':
-                from pydigi_vendor.streaming import StreamingPSK31 as DecoderClass
-            else:
+        if mode in (*PSK_VARIANTS, 'rtty'):
+            if mode == 'rtty':
                 from pydigi_vendor.rtty_streaming import StreamingRTTY as DecoderClass
+                decoder_factory = lambda: DecoderClass(tone_hz=tone_hz)
+            else:
+                decoder_factory = lambda: _psk_receiver(mode, tone_hz)
             with self.lock:
                 if self.stream is not None or self._poll_thread is not None or self._feed_thread is not None:
                     raise RuntimeError('Digital decode is already running')
@@ -890,7 +911,7 @@ class DigitalSession:
                 self.error = ''
                 self.entries = []
                 self.seq = 0
-                self.decoder = DecoderClass(tone_hz=tone_hz)
+                self.decoder = decoder_factory()
                 self.stop_evt.clear()
                 self.status = 'running'
 
@@ -1071,11 +1092,12 @@ class DigitalSession:
                 self._feed_thread = threading.Thread(target=skim, daemon=True)
                 self._feed_thread.start()
                 return
-            if mode in ('psk31', 'rtty'):
-                if mode == 'psk31':
-                    from pydigi_vendor.streaming import StreamingPSK31 as DecoderClass
-                else:
+            if mode in (*PSK_VARIANTS, 'rtty'):
+                if mode == 'rtty':
                     from pydigi_vendor.rtty_streaming import StreamingRTTY as DecoderClass
+                    decoder_factory = lambda: DecoderClass(tone_hz=tone_hz)
+                else:
+                    decoder_factory = lambda: _psk_receiver(mode, tone_hz)
                 self.mode = mode
                 self.device = 'stream'
                 self.error = ''
@@ -1086,7 +1108,7 @@ class DigitalSession:
                 self._feed_q = queue.Queue(maxsize=128)
                 # One NCO/bitclk/varicode instance per uninterrupted stream,
                 # never one per HTTP audio chunk.
-                self.decoder = DecoderClass(tone_hz=tone_hz)
+                self.decoder = decoder_factory()
                 self._agc = 0.0
 
                 def psk_worker():
@@ -1221,7 +1243,7 @@ class DigitalSession:
         try:
             q.put_nowait(x)
         except queue.Full:
-            if self.mode in ('psk31', 'rtty'):
+            if self.mode in (*PSK_VARIANTS, 'rtty'):
                 # Dropping any part of a continuous digital audio stream can
                 # invalidate differential phase and symbol-clock alignment.
                 # Do not hide this as a cleanly decoded contact.
@@ -1257,7 +1279,7 @@ class DigitalSession:
 
 
 class Transmitter:
-    """CW transmit with flrig PTT and hard/idle watchdogs."""
+    """CW, RTTY and all four PSK variants over selected audio and flrig PTT."""
 
     HARD_LIMIT_S = 120.0
     IDLE_LIMIT_S = 5.0
@@ -1274,6 +1296,7 @@ class Transmitter:
         self._abort = threading.Event()
         self._thread = None
         self._stream = None
+        self._ptt_owned = False
 
     def status(self):
         with self.lock:
@@ -1286,9 +1309,25 @@ class Transmitter:
         import sounddevice as sd
         if use_ptt and not self.ptt.status().get('available'):
             ensure_tool('flrig', self.ptt.status)
-        if mode != 'cw':
-            raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} transmit is not implemented yet')
-        audio = cw_encode(text, wpm=wpm, tone_hz=tone_hz, sample_rate=48000)
+        if mode == 'cw':
+            audio = cw_encode(text, wpm=wpm, tone_hz=tone_hz, sample_rate=48000)
+        elif mode in PSK_VARIANTS:
+            from pydigi_vendor.transmit import psk_encode
+            audio = psk_encode(
+                text, modulation='qpsk' if mode.startswith('qpsk') else 'bpsk',
+                speed=63 if mode.endswith('63') else 31, tone_hz=tone_hz,
+                sample_rate=48000, max_seconds=self.HARD_LIMIT_S-1)
+        elif mode == 'rtty':
+            from pydigi_vendor.transmit import rtty_encode
+            audio = rtty_encode(text, tone_hz=tone_hz, sample_rate=48000,
+                                max_seconds=self.HARD_LIMIT_S-1)
+        else:
+            raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} transmit is not implemented')
+        if use_ptt and device_id in (None, '', -1):
+            raise ValueError('Select the radio TX audio output device before keying PTT')
+        device_id = None if device_id in (None, '', -1) else int(device_id)
+        sd.check_output_settings(device=device_id, channels=1,
+                                 samplerate=48000, dtype='float32')
         if audio.size == 0:
             raise ValueError('Nothing to send')
         with self.lock:
@@ -1301,12 +1340,15 @@ class Transmitter:
             self.mode = mode
             self.error = ''
             self._abort.clear()
+            self._ptt_owned = False
 
         def worker():
             try:
-                if use_ptt and not self.ptt.key(True):
-                    raise RuntimeError('PTT failed: ' + (self.ptt.last_error or 'flrig not reachable'))
-                time.sleep(0.08)
+                if use_ptt:
+                    if not self.ptt.key(True):
+                        raise RuntimeError('PTT failed: ' + (self.ptt.last_error or 'flrig not reachable'))
+                    self._ptt_owned = True
+                time.sleep(0.20)  # Let radio USB-D transmit path settle.
                 with sd.OutputStream(device=device_id, channels=1, samplerate=48000,
                                      dtype='float32', blocksize=1024) as stream:
                     self._stream = stream
@@ -1337,8 +1379,9 @@ class Transmitter:
                         self._stream.stop()
                 except Exception:
                     pass
-                if use_ptt:
+                if self._ptt_owned:
                     self.ptt.key(False)
+                    self._ptt_owned = False
                 with self.lock:
                     self.active = False
                     self._stream = None
@@ -1348,7 +1391,9 @@ class Transmitter:
 
     def stop(self):
         self._abort.set()
-        self.ptt.key(False)
+        if self._ptt_owned:
+            self.ptt.key(False)
+            self._ptt_owned = False
         with self.lock:
             self.active = False
 
