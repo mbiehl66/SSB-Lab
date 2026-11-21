@@ -140,7 +140,8 @@ async function digitalFeedStart(){
  if(digitalFeedStarted)return;
  if(!digitalFeedStreamWanted())return;
  digitalFeedAttach();
- if(currentFileName&&!digitalToneManual)await digitalTune();
+ // CW-only auto-note detection; PSK31 uses the selected continuous carrier.
+ if(currentFileName&&!digitalToneManual&&$('digital-mode').value.startsWith('cw'))await digitalTune();
  try{
   await api('/api/digital/stop','POST').catch(()=>{});
   const rs=await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
