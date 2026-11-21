@@ -22,6 +22,12 @@ jobs:
           python -m py_compile tests/benchmark_rtty_frontend_grid.py
           python -m unittest discover -s tests -p 'test_rtty_fixed.py' -v
           python -m unittest discover -s tests -p 'test_rtty_soft_bits.py' -v
+      - name: Independent synthetic offset, AWGN, fade and chunk-boundary stress audit
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_rtty_frontend_candidate_stress.py | tee /tmp/rtty_frontend_candidate_stress.log
       - name: Obtain same three W6IWI on-air WAV recordings
         shell: bash
         run: |
@@ -51,4 +57,5 @@ jobs:
             /tmp/rtty_grid/rtty_frontend_grid.json
             /tmp/rtty_grid/rtty_frontend_grid.log
             /tmp/rtty_grid/wav_sha256.txt
+            /tmp/rtty_frontend_candidate_stress.log
           retention-days: 60
