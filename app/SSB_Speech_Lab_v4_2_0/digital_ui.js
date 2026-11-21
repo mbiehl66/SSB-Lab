@@ -4,6 +4,48 @@ function renderDigitalText(){
  const html=safe.replace(CALL_RE,m=>'<mark class="call">'+m+'</mark>');
  const el=$('digital-text');if(!el)return;el.innerHTML=html;el.scrollTop=el.scrollHeight;
 }
+let digitalPskMod='bpsk',digitalPskRate=31;
+function digitalSelectedMode(){
+ const base=$('digital-mode').value;
+ return base==='psk'?(digitalPskMod==='qpsk'?'qpsk':'psk')+String(digitalPskRate):base;
+}
+function digitalPskRefresh(){
+ const isPsk=$('digital-mode').value==='psk';
+ $('digital-psk-options').hidden=!isPsk;
+ for(const choice of ['bpsk','qpsk']){
+  const button=$('digital-psk-'+choice),pressed=digitalPskMod===choice;
+  button.classList.toggle('active',pressed);
+  button.setAttribute('aria-pressed',String(pressed));
+ }
+ for(const rate of [31,63]){
+  const button=$('digital-psk-'+rate),pressed=digitalPskRate===rate;
+  button.classList.toggle('active',pressed);
+  button.setAttribute('aria-pressed',String(pressed));
+ }
+}
+function digitalModeChanged(){
+ digitalModeTouched=true;
+ if(['psk','rtty'].includes($('digital-mode').value)&&!digitalToneManual)$('digital-tone').value=1000;
+ digitalPskRefresh();
+ if(appMode==='digital')digitalReset();
+}
+function digitalPskChoose(which,value){
+ if(which==='mod')digitalPskMod=value;
+ if(which==='rate')digitalPskRate=Number(value);
+ digitalPskRefresh();
+ if(appMode==='digital')digitalReset();
+}
+async function digitalTxDeviceLoad(){
+ const select=$('digital-tx-device');
+ if(!select)return;
+ const previous=select.value;
+ try{
+  const r=await api('/api/digital/tx/devices');
+  select.replaceChildren(new Option('Select radio TX audio device…',''));
+  for(const d of r.devices||[])select.add(new Option(String(d.name),String(d.id)));
+  if([...select.options].some(o=>o.value===previous))select.value=previous;
+ }catch(e){$('digital-status').textContent='TX audio device list unavailable: '+e.message;}
+}
 let digitalWpmTimer=null;
 function digitalWpmHint(v){clearTimeout(digitalWpmTimer);digitalWpmTimer=setTimeout(()=>{api('/api/digital/wpm','POST',{wpm:Number(v)}).catch(()=>{});},350);}
 function digitalWpmAuto(){digitalWpmManual=false;api('/api/digital/wpm','POST',{wpm:0}).catch(()=>{});}
@@ -72,6 +114,8 @@ async function digitalLoad(){
  $('digital-mode').innerHTML=s.modes.map(m=>`<option value="${m.id}">${m.label} — ${m.decoder}</option>`).join('');
  // Rebuilding options must not silently switch the active PSK/RTTY/CW mode.
  $('digital-mode').value=(digitalModeTouched&&s.modes.some(m=>m.id===chosen))?chosen:'cw_builtin';
+ digitalPskRefresh();
+ digitalTxDeviceLoad().catch(()=>{});
  $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running':'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · WSJT-X '+(s.tools.wsjtx?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
  const btns=[];
  if(!s.tools.js8call)btns.push('<button type="button" onclick="installTool(\'js8call\')">Install JS8Call</button>');
@@ -94,8 +138,8 @@ async function digitalStart(){
   return;
  }
  try{
-  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
-  $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+' via '+(r0.decoder||'built-in CW')+'…';
+  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:digitalSelectedMode(),tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  $('digital-status').textContent='Decoding '+digitalSelectedMode().toUpperCase()+' via '+(r0.decoder||'built-in CW')+'…';
   digitalLoad().catch(()=>{});
   $('digital-input').textContent='Input: '+(currentFileName?currentFileName+' (file)':(($('usb-monitor-device').selectedOptions[0]?.text)||'system default'));
   digitalCursor=0;digitalTextRaw='';renderDigitalText();
@@ -134,7 +178,7 @@ function digitalFeedAttach(){
   if(!digitalFeedStarted||appMode!=='digital')return;
   const d=e.inputBuffer.getChannelData(0);
   const packet=new Blob([new Float32Array(d).buffer]);
-  if(!['psk31','rtty'].includes($('digital-mode').value)){
+  if(!['psk','rtty'].includes($('digital-mode').value)){
    api('/api/digital/feed','POST',packet).catch(()=>{});
    return;
   }
@@ -170,8 +214,8 @@ async function digitalFeedStart(){
  if(currentFileName&&!digitalToneManual&&$('digital-mode').value.startsWith('cw'))await digitalTune();
  try{
   await api('/api/digital/stop','POST').catch(()=>{});
-  const rs=await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
-  $('digital-status').textContent='Decoding '+$('digital-mode').value.toUpperCase()+' via '+(rs.decoder||'built-in CW')+'…';
+  const rs=await api('/api/digital/start','POST',{stream:true,mode:digitalSelectedMode(),tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
+  $('digital-status').textContent='Decoding '+digitalSelectedMode().toUpperCase()+' via '+(rs.decoder||'built-in CW')+'…';
   digitalFeedStarted=true;digitalCursor=0;digitalTextRaw='';renderDigitalText();
  }catch(e){digitalFeedDetach();$('digital-status').textContent='Feed start failed: '+e.message;}
 }
@@ -190,12 +234,11 @@ async function digitalReset(){
  digitalCursor=0;digitalTextRaw='';renderDigitalText();
  if(appMode==='digital')await digitalStart();
 }
-const FLDIGI_MODE_MAP={CW:'cw',BPSK31:'psk31',BPSK63:'psk63',RTTY:'rtty',OLIVIA:'olivia'};
+const FLDIGI_MODE_MAP={CW:'cw',BPSK31:'psk',BPSK63:'psk',QPSK31:'psk',QPSK63:'psk',RTTY:'rtty',OLIVIA:'olivia'};
 function fldigiModeToApp(name){
  const key=String(name||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(FLDIGI_MODE_MAP[key])return FLDIGI_MODE_MAP[key];
- if(key.startsWith('BPSK31'))return 'psk31';
- if(key.startsWith('BPSK63'))return 'psk63';
+ if(key.startsWith('BPSK')||key.startsWith('QPSK'))return 'psk';
  if(key.startsWith('RTTY'))return 'rtty';
  if(key.startsWith('OLIVIA'))return 'olivia';
  if(key==='CW')return 'cw';
@@ -207,12 +250,12 @@ async function digitalPollText(){
   if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   const s=await api('/api/digital/status');
   digitalTxState(s.tx);
-  if(['psk31','rtty'].includes(s.session?.mode)&&s.session?.error){
+  if(s.session?.error){
    $('digital-status').textContent=s.session.error;
   }
   // Do not let a separately-running fldigi instance hijack the local PSK decoder.
   if(appMode==='digital'&&s.fldigi&&s.fldigi.available&&
-     !(s.session?.status==='running'&&['psk31','rtty'].includes(s.session?.mode))){
+     !(s.session?.status==='running'&&['rtty','psk31','psk63','qpsk31','qpsk63'].includes(s.session?.mode))){
    const target=fldigiModeToApp(s.fldigi.mode);
    if(target&&target!==$('digital-mode').value){
     $('digital-mode').value=target;digitalModeTouched=true;digitalReset();
@@ -234,7 +277,11 @@ function digitalTxState(tx){
 async function digitalSend(){
  const text=$('digital-tx-text').value.trim();if(!text)return;
  try{
-  await api('/api/digital/tx','POST',{text,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),tone_hz:Number($('digital-tone').value),ptt:$('digital-ptt').checked});
+  const mode=digitalSelectedMode(),device=$('digital-tx-device').value;
+  if($('digital-ptt').checked&&!device)throw new Error('Select the IC-7300 USB transmit audio output first.');
+  await api('/api/digital/tx','POST',{text,mode,wpm:Number($('digital-wpm').value),
+   tone_hz:Number($('digital-tone').value),device:device?Number(device):null,
+   ptt:$('digital-ptt').checked});
   digitalTextRaw+='\nTX ▸ '+text+'\n';
   renderDigitalText();
   $('digital-tx-text').value='';
@@ -247,7 +294,7 @@ async function digitalLog(){
  const call=$('digital-call').value.trim();
  if(!call){$('digital-status').textContent='Enter a callsign first.';return;}
  try{
-  await api('/api/digital/log','POST',{call,freq:Number($('digital-freq').value)||14.0,mode:$('digital-mode').value.toUpperCase(),rst_sent:$('digital-rst').value||'599',rst_rcvd:$('digital-rst').value||'599'});
+  await api('/api/digital/log','POST',{call,freq:Number($('digital-freq').value)||14.0,mode:digitalSelectedMode().toUpperCase(),rst_sent:$('digital-rst').value||'599',rst_rcvd:$('digital-rst').value||'599'});
   $('digital-status').textContent='Logged '+call+' to RumLogNG.';
  }catch(e){$('digital-status').textContent='Log failed: '+e.message;}
 }
