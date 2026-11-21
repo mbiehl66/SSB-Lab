@@ -50,7 +50,7 @@ class RTTYDecoder:
         use_dcd: bool = False,
         text_callback: Optional[Callable[[str], None]] = None,
         experimental_frame_gate: bool = False,
-        min_frame_contrast: float = 0.20,
+        min_frame_contrast: float = 0.35,
         min_tone_to_guard_db: float = 2.0,
     ):
         if bits != 5:
