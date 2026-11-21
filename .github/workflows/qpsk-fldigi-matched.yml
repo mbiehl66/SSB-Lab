@@ -38,6 +38,9 @@ jobs:
           git clone -q https://github.com/w1hkj/fldigi.git /tmp/fldigi-source
           git -C /tmp/fldigi-source checkout -q 61b97f4133c488063f3de1795c894d22d5032e8a
           cd /tmp/fldigi-source
+          # Upstream 4.1.23 benchmark-only source assumes unqualified ofstream;
+          # modern GCC requires the std:: prefix. This changes no DSP logic.
+          sed -i 's/\bofstream out(/std::ofstream out(/' src/misc/benchmark.cxx
           autoreconf -fi > /tmp/qpsk_fldigi/autoreconf.log 2>&1 || {
             tail -n 75 /tmp/qpsk_fldigi/autoreconf.log; exit 1;
           }
