@@ -12,6 +12,7 @@ function digitalSelectedMode(){
 function digitalPskRefresh(){
  const isPsk=$('digital-mode').value==='psk';
  $('digital-psk-options').hidden=!isPsk;
+ $('digital-qpsk-polarity').hidden=!(isPsk&&digitalPskMod==='qpsk');
  for(const choice of ['bpsk','qpsk']){
   const button=$('digital-psk-'+choice),pressed=digitalPskMod===choice;
   button.classList.toggle('active',pressed);
@@ -138,7 +139,7 @@ async function digitalStart(){
   return;
  }
  try{
-  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:digitalSelectedMode(),tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:digitalSelectedMode(),reverse:$('digital-qpsk-reverse').checked,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-status').textContent='Decoding '+digitalSelectedMode().toUpperCase()+' via '+(r0.decoder||'built-in CW')+'…';
   digitalLoad().catch(()=>{});
   $('digital-input').textContent='Input: '+(currentFileName?currentFileName+' (file)':(($('usb-monitor-device').selectedOptions[0]?.text)||'system default'));
@@ -214,7 +215,7 @@ async function digitalFeedStart(){
  if(currentFileName&&!digitalToneManual&&$('digital-mode').value.startsWith('cw'))await digitalTune();
  try{
   await api('/api/digital/stop','POST').catch(()=>{});
-  const rs=await api('/api/digital/start','POST',{stream:true,mode:digitalSelectedMode(),tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
+  const rs=await api('/api/digital/start','POST',{stream:true,mode:digitalSelectedMode(),reverse:$('digital-qpsk-reverse').checked,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
   $('digital-status').textContent='Decoding '+digitalSelectedMode().toUpperCase()+' via '+(rs.decoder||'built-in CW')+'…';
   digitalFeedStarted=true;digitalCursor=0;digitalTextRaw='';renderDigitalText();
  }catch(e){digitalFeedDetach();$('digital-status').textContent='Feed start failed: '+e.message;}
