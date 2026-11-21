@@ -658,7 +658,9 @@ def decoder_for(mode):
             return 'not installed (cw-dit)'
     if mode == 'rtty':
         return 'multimon-ng' if t['multimon_ng'] else 'not installed (multimon-ng)'
-    if mode in ('psk31', 'psk63', 'olivia'):
+    if mode == 'psk31':
+        return 'built-in BPSK31 (pydigi, AFC off; long-QSO caution)'
+    if mode in ('psk63', 'olivia'):
         return 'fldigi' if t['fldigi'] else 'not installed (fldigi)'
     if mode == 'js8call':
         return 'JS8Call' if t['js8call'] else 'not installed (JS8Call)'
@@ -760,7 +762,10 @@ class DigitalSession:
             self.seq = 0
             if mode == 'cw_multi':
                 raise RuntimeError('CW (multi, cw-dit) is file-only; use CW (built-in) or fldigi for live audio')
-            if mode in ('cw', 'cw_builtin'):
+            if mode == 'psk31':
+                from pydigi_vendor.streaming import StreamingPSK31
+                self.decoder = StreamingPSK31(tone_hz=tone_hz)
+            elif mode in ('cw', 'cw_builtin'):
                 use_fldigi = mode == 'cw'
                 if use_fldigi:
                     ensure_tool('fldigi', FLDIGI.status)
@@ -868,6 +873,50 @@ class DigitalSession:
                 self.status = 'stopped'
                 if streams:
                     self.wpm = float(streams[0].get('wpm') or wpm)
+            return
+        if mode == 'psk31':
+            from pydigi_vendor.streaming import StreamingPSK31
+            with self.lock:
+                if self.stream is not None or self._poll_thread is not None or self._feed_thread is not None:
+                    raise RuntimeError('Digital decode is already running')
+                self.mode = mode
+                self.device = str(path)
+                self.error = ''
+                self.entries = []
+                self.seq = 0
+                self.decoder = StreamingPSK31(tone_hz=tone_hz)
+                self.stop_evt.clear()
+                self.status = 'running'
+
+            def psk_file_worker():
+                try:
+                    with sf.SoundFile(str(path)) as source:
+                        rate = int(source.samplerate)
+                        # Resample each file ONCE, while PSK state persists
+                        # across all decoded chunks.
+                        samples = source.read(dtype='float32', always_2d=True)[:, 0]
+                    if rate != 48000:
+                        samples = resample_poly(samples, 48000, rate).astype(np.float32)
+                    decoder = self.decoder
+                    for pos in range(0, len(samples), 48000):
+                        if self.stop_evt.is_set():
+                            break
+                        text = decoder.process(samples[pos:pos + 48000])
+                        if text:
+                            with self.lock:
+                                self.seq += 1
+                                self.entries.append({'seq': self.seq, 'text': text})
+                                if len(self.entries) > 2000:
+                                    del self.entries[:500]
+                except Exception as exc:
+                    with self.lock:
+                        self.error = str(exc)
+                finally:
+                    with self.lock:
+                        self.status = 'stopped'
+
+            self._poll_thread = threading.Thread(target=psk_file_worker, daemon=True)
+            self._poll_thread.start()
             return
         if mode not in ('cw', 'cw_builtin'):
             raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} file decode is not implemented yet')
@@ -1014,6 +1063,47 @@ class DigitalSession:
                                 if len(self.entries) > 2000:
                                     del self.entries[:500]
                 self._feed_thread = threading.Thread(target=skim, daemon=True)
+                self._feed_thread.start()
+                return
+            if mode == 'psk31':
+                from pydigi_vendor.streaming import StreamingPSK31
+                self.mode = mode
+                self.device = 'stream'
+                self.error = ''
+                self.entries = []
+                self.seq = 0
+                self.status = 'running'
+                self.stop_evt.clear()
+                self._feed_q = queue.Queue(maxsize=128)
+                # One NCO/bitclk/varicode instance per uninterrupted stream,
+                # never one per HTTP audio chunk.
+                self.decoder = StreamingPSK31(tone_hz=tone_hz)
+                self._agc = 0.0
+
+                def psk_worker():
+                    try:
+                        while not self.stop_evt.is_set():
+                            try:
+                                block = self._feed_q.get(timeout=0.2)
+                            except queue.Empty:
+                                continue
+                            if self.stop_evt.is_set():
+                                break
+                            text = self.decoder.process(block)
+                            if text:
+                                with self.lock:
+                                    self.seq += 1
+                                    self.entries.append({'seq': self.seq, 'text': text})
+                                    if len(self.entries) > 2000:
+                                        del self.entries[:500]
+                    except Exception as exc:
+                        with self.lock:
+                            self.error = str(exc)
+                    finally:
+                        with self.lock:
+                            self.status = 'stopped'
+
+                self._feed_thread = threading.Thread(target=psk_worker, daemon=True)
                 self._feed_thread.start()
                 return
             if mode not in ('cw', 'cw_builtin'):
