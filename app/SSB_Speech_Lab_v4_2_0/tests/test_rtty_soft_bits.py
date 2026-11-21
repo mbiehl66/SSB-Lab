@@ -47,6 +47,18 @@ class TestRTTYBitRecovery(unittest.TestCase):
                 self.assertEqual(d1.decoded_codes,d2.decoded_codes)
                 self.assertEqual(d1._timing_adjustments,d2._timing_adjustments)
 
+    def test_raw_tone_and_adaptive_fallback_are_chunk_invariant(self):
+        x=independent_fsk(MEDIUM,mark_gain=0.65,snr_db=0)
+        for source,fallback in (("raw",0),("smoothed",0.5),("raw",0.5)):
+            with self.subTest(source=source,threshold=fallback):
+                kwargs=dict(soft_bit_window=0.35,
+                            bit_evidence_source=source,
+                            adaptive_decision_threshold=fallback)
+                whole,d1=run_decode(x,chunk=len(x),**kwargs)
+                chunks,d2=run_decode(x,chunk=277,**kwargs)
+                self.assertEqual(whole,chunks)
+                self.assertEqual(d1.decoded_codes,d2.decoded_codes)
+
     def test_silence(self):
         for win in (0.0,0.35,0.55,0.75):
             dec=RTTYDecoder(soft_bit_window=win,edge_timing_gain=0.12)
@@ -58,7 +70,9 @@ class TestRTTYBitRecovery(unittest.TestCase):
         for kw in ({"soft_bit_window":-0.1},
                    {"soft_bit_window":0.99},
                    {"edge_timing_gain":-0.01},
-                   {"edge_timing_gain":0.4}):
+                   {"edge_timing_gain":0.4},
+                   {"bit_evidence_source":"invalid"},
+                   {"adaptive_decision_threshold":1.2}):
             with self.subTest(kw=kw):
                 with self.assertRaises(ValueError):
                     RTTYDecoder(**kw)
