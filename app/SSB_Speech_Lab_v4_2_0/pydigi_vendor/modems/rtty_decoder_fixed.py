@@ -127,7 +127,7 @@ class RTTYDecoder:
         self._last_candidate_start = None
         self._pending_codes = []
         self._sequence_locked = False
-        self._sequence_lock_frames = 3
+        self._sequence_lock_frames = 4
         self._last_frame_contrast = None
         self._last_tone_to_guard_db = None
         # Both envelopes use identical causal time constants; their ratio
