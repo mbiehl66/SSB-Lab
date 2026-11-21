@@ -22,6 +22,7 @@ jobs:
       - name: Audit public Freesound previews and stressed SSB Lab PSK decoding
         working-directory: app/SSB_Speech_Lab_v4_2_0
         run: |
+          set -o pipefail
           python -m py_compile tests/benchmark_psk_freesound_preview.py
           python -u tests/benchmark_psk_freesound_preview.py | tee /tmp/psk_freesound.log
       - name: Preserve source metadata, decoded excerpts and CER
