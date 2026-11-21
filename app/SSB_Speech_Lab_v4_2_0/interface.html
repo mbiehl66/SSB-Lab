@@ -54,13 +54,7 @@ main{max-width:1130px;margin:0 auto;padding:28px 22px 70px}h1{font-size:30px;let
 .band-presets{margin:8px 0 15px}.band-presets button{flex:1;min-width:70px}
 .spectrum-wrap{border:1px solid #3e6376;border-radius:10px;background:#101d29;padding:12px;margin:14px 0 8px}
 #spectrum{display:block;width:100%;height:auto;max-height:238px;border-radius:7px;background:#101a27}
-body.digital-mode #spectrum{cursor:crosshair;touch-action:manipulation}
-.digital-waterfall{margin:12px 0 8px;border:1px solid #375266;border-radius:10px;padding:11px;background:#101d29}
-.digital-waterfall-frame{position:relative;width:100%;border:1px solid #41586b;border-radius:6px;overflow:hidden;background:#0b1726}
-#digital-waterfall,#digital-waterfall-overlay{display:block;width:100%;height:auto}
-#digital-waterfall-overlay{position:absolute;inset:0;cursor:crosshair;touch-action:none}
-.digital-waterfall-axis{display:flex;justify-content:space-between;color:#c6d9e3;font-size:12px;font-variant-numeric:tabular-nums;margin-top:5px}
-.digital-waterfall-hint{font-size:12px;color:var(--muted);margin-top:6px}
+body.digital-mode #spectrum{cursor:crosshair;touch-action:none}
 .rig-band{margin-top:8px}
 .rig-band-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);letter-spacing:.02em}
 .rig-band-track{position:relative;height:10px;cursor:ew-resize;touch-action:none;margin-top:4px;border-radius:6px;background:#152b37;border:1px solid #2c4a59;overflow:hidden}
@@ -335,7 +329,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <button type="button" data-order="8" onclick="selectBandOrder(8)">Sharp</button></div>
 <select id="band_order" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="4" selected>Standard</option><option value="8">Sharp</option></select></div>
 <div class="spectrum-wrap"><div class="rowjust"><strong>Receiver input vs actual audible output</strong><small id="spectrum-kind">Waiting for audio</small></div>
-<canvas id="spectrum" width="760" height="235" role="img" aria-label="Audio frequency spectrum with bandpass edges and automatic or manual notch markers"></canvas>
+<canvas id="spectrum" width="760" height="235" role="img" aria-label="Audio frequency spectrum with bandpass and notch markers; in digital mode click or drag to tune PSK and RTTY"></canvas>
 <div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Sent to speakers (after final filter)</span><span class="legend-band">Shared input/output band</span><span class="legend-notch">Notch</span></div>
 <div class="rig-band" id="rig-band" hidden>
 <div class="rig-band-labels"><span id="rig-band-name">—</span><span id="rig-freq">—</span><span id="rig-band-range"></span></div>
@@ -452,15 +446,6 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </div>
 <div class="rowjust" style="margin-top:10px">
 <button type="button" onclick="digitalReset()">Reset decode</button>
-</div>
-<div id="digital-waterfall-panel" class="digital-waterfall">
-  <div class="rowjust"><strong>Audio waterfall · click to tune</strong><small id="digital-waterfall-status">Waiting for live audio</small></div>
-  <div class="digital-waterfall-frame">
-    <canvas id="digital-waterfall" width="760" height="180" role="img" aria-label="Live digital-mode waterfall, audio frequencies 0 to 4000 Hz"></canvas>
-    <canvas id="digital-waterfall-overlay" width="760" height="180" aria-label="Click or drag to set PSK or RTTY audio centre frequency" tabindex="0" onpointerdown="digitalWaterfallPointerDown(event)" onpointermove="digitalWaterfallPointerMove(event)" onpointerup="digitalWaterfallPointerUp(event)" onpointercancel="digitalWaterfallPointerCancel(event)"></canvas>
-  </div>
-  <div class="digital-waterfall-axis"><span>0</span><span>500</span><span>1000</span><span>1500</span><span>2000</span><span>2500</span><span>3000</span><span>3500</span><span>4000 Hz</span></div>
-  <div class="digital-waterfall-hint">Click or drag to tune · use the audio-centre field above for 1 Hz adjustments. RTTY: mark and space are ±85 Hz. The radio dial frequency (MHz) is separate.</div>
 </div>
 <pre id="digital-text" class="digital-text" aria-live="polite"></pre>
 <div class="control"><label for="digital-tx-text"><strong>Transmit text</strong></label>
@@ -648,7 +633,7 @@ function drawSpectrum(){
   c.strokeStyle='#f0ae56';c.lineWidth=2;c.beginPath();c.moveTo(x(t.freq),top);c.lineTo(x(t.freq),bottom);c.stroke();
  }}
  c.strokeStyle='#61768a';c.strokeRect(left,top,right-left,bottom-top);
- if(appMode==='digital')digitalSpectrumMarker(c,x,top,bottom);
+ if(appMode==='digital' && typeof digitalSpectrumMarker==='function')digitalSpectrumMarker(c,x,top,bottom);
 }
 function bandCentreChanged(v){
  const lo=$('band_low'),hi=$('band_high');
@@ -1954,7 +1939,6 @@ function liveScan(){
  const an=live.analyser,N=an.fftSize,bins=an.frequencyBinCount,fftHz=live.ctx.sampleRate/N;
  const d=new Float32Array(bins);an.getFloatFrequencyData(d);
  liveSpectrum=Array.from({length:401},(_,i)=>d[Math.min(bins-1,Math.round((i*10)/fftHz))]);
- if(appMode==='digital')digitalWaterfallUpdate(liveSpectrum);
  updateSnrMeter(d,bins,fftHz);
  if(live.sourceMode==='usb'&&live.ifMode==='if'&&live.ifNode){
   const est=estimateIfCarrier();
