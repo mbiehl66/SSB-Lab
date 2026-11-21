@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install runtime
-        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1'
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4'
       - name: Check experiment and original RTTY regression
         continue-on-error: true  # Experimental noise-only failure is reported, never mislabelled as acceptance.
         working-directory: app/SSB_Speech_Lab_v4_2_0
@@ -43,6 +43,12 @@ jobs:
         run: |
           set -o pipefail
           python -u tests/benchmark_rtty_confidence_real.py              --march /tmp/rtty_real/march.wav --june /tmp/rtty_real/june.wav              --april /tmp/rtty_real/april.wav              --output /tmp/rtty_frame_comparison.json | tee /tmp/rtty_frame_comparison.log
+      - name: Evaluate complete W6IWI tapes against reconstructed reference
+        if: always()
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_rtty_frame_full.py            --march /tmp/rtty_real/march.wav            --june /tmp/rtty_real/june.wav            --april /tmp/rtty_real/april.wav | tee /tmp/rtty_frame_full.log
       - name: Preserve experiment output
         if: always()
         uses: actions/upload-artifact@v4
@@ -52,4 +58,6 @@ jobs:
             /tmp/rtty_frame_comparison.json
             /tmp/rtty_frame_comparison.log
             /tmp/rtty_threshold_sweep.log
+            /tmp/rtty_frame_full.log
+            /tmp/rtty_full_comparison.json
           retention-days: 30
