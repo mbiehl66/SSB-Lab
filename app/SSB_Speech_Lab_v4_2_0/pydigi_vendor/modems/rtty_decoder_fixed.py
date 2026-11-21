@@ -46,6 +46,8 @@ class RTTYDecoder:
         use_ita2: bool = True,
         noise_equalization_tau_s: float = 24.0,
         discriminator_smoothing_ms: float = 7.0,
+        soft_bit_window: float = 0.0,
+        edge_timing_gain: float = 0.0,
         use_afc: bool = False,
         use_dcd: bool = False,
         text_callback: Optional[Callable[[str], None]] = None,
@@ -80,6 +82,20 @@ class RTTYDecoder:
             raise ValueError("Smoothing must be positive and shorter than half a bit")
         self.noise_equalization_tau_s = float(noise_equalization_tau_s)
         self.discriminator_smoothing_ms = float(discriminator_smoothing_ms)
+        # Opt-in integration-and-dump of mark/space evidence across the
+        # central part of each symbol. Compute with a continuous causal
+        # moving-average filter, then delay the bit decision by half the
+        # integration window to keep the window centred on the nominal
+        # bit midpoint. This does not delay or alter start-edge detection.
+        if not 0 <= soft_bit_window <= 0.80:
+            raise ValueError("soft_bit_window must be in 0..0.80 bit intervals")
+        if not 0 <= edge_timing_gain <= 0.35:
+            raise ValueError("edge_timing_gain must be in 0..0.35")
+        self.soft_bit_window = float(soft_bit_window)
+        self.edge_timing_gain = float(edge_timing_gain)
+        self._integrate_n = max(1,round(self.samples_per_bit*self.soft_bit_window))
+        self._integrate_taps = np.full(self._integrate_n, 1/self._integrate_n)
+        self._integrate_delay = (self._integrate_n-1)/2.0
         # Two-pole baseband low-pass: cutoff about 60 Hz at 45.45 baud
         # (120 Hz two-sided width). Unlike the wider original, this rejects
         # noise/interferers while retaining enough bandwidth for mark/space
@@ -102,6 +118,10 @@ class RTTYDecoder:
         self._avg_mark_zi = np.zeros(1, dtype=np.float64)
         self._avg_space_zi = np.zeros(1, dtype=np.float64)
         self._smooth_zi = np.zeros(len(self._smooth_taps)-1, dtype=np.float64)
+        self._integrate_zi = np.zeros(len(self._integrate_taps)-1, dtype=np.float64)
+        self._last_timing_edge = -2*self.samples_per_bit
+        self._timing_adjustments = 0
+        self._timing_shift_sum = 0.0
         self._sample_index = 0
         self._last_score = 0.0
         self._state = "IDLE"
@@ -167,6 +187,8 @@ class RTTYDecoder:
         raw_contrast = (pm-equalizer*ps)/(pm+equalizer*ps+1e-10)
         contrast, self._smooth_zi = lfilter(
             self._smooth_taps, [1.0], raw_contrast, zi=self._smooth_zi)
+        integrated, self._integrate_zi = lfilter(
+            self._integrate_taps, [1.0], contrast, zi=self._integrate_zi)
 
         for j, value in enumerate(contrast):
             time = self._sample_index + j
@@ -187,9 +209,30 @@ class RTTYDecoder:
                     self._mark_run = 0
                 elif value < -self._threshold or not signal_present:
                     self._mark_run = 0
-            elif time >= self._next_sample:
-                bit = int(value >= 0)
-                self._contrast_sum += float(abs(value))
+            elif self._state == "FRAME":
+                if self.edge_timing_gain and self._bit_index >= 1:
+                    # Data transition timing correction relative to the
+                    # predicted bit boundaries, not relative to bit centres.
+                    # Limited gain/refractory period suppress noise-driven
+                    # jitter. The decoder already relocks on each START.
+                    if ((value >= 0) != (self._last_score >= 0)
+                        and time-self._last_timing_edge > 0.6*self.samples_per_bit):
+                        boundary = (self._next_sample - 0.5*self.samples_per_bit
+                                    if time < self._next_sample
+                                    else self._next_sample + 0.5*self.samples_per_bit)
+                        error = time-boundary
+                        if abs(error) <= 0.27*self.samples_per_bit:
+                            correction = self.edge_timing_gain*error
+                            self._next_sample += correction
+                            self._last_timing_edge = time
+                            self._timing_adjustments += 1
+                            self._timing_shift_sum += correction
+                if time < self._next_sample + self._integrate_delay:
+                    self._last_score = float(value)
+                    continue
+                evidence = float(integrated[j])
+                bit = int(evidence >= 0)
+                self._contrast_sum += abs(evidence)
                 self._contrast_samples += 1
                 if self._bit_index == 0:
                     if bit != 0:
@@ -234,6 +277,11 @@ class RTTYDecoder:
             "discriminator_smoothing_ms": self.discriminator_smoothing_ms,
             "mark_gate": self._mark_gate,
             "contrast_is_character_confidence": False,
+            "soft_bit_window": self.soft_bit_window,
+            "soft_bit_samples": self._integrate_n,
+            "edge_timing_gain": self.edge_timing_gain,
+            "timing_adjustments": self._timing_adjustments,
+            "timing_shift_samples_sum": self._timing_shift_sum,
             "dcd_active": self.dcd_active,
             "snr_db": self.snr_db,
             "freq_offset": self.freq_offset,
