@@ -21,7 +21,7 @@ class TestRTTYExperimentalFrameConfidence(unittest.TestCase):
                         new,d=run_decode(
                             audio,chunk=chunks,
                             experimental_frame_gate=True,
-                            min_frame_contrast=0.20,
+                            min_frame_contrast=0.35,
                             min_tone_to_guard_db=2.0)
                         self.assertEqual(old,msg)
                         self.assertEqual(new,msg)
