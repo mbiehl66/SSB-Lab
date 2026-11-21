@@ -1,0 +1,59 @@
+name: Blind QPSK frequency acquisition on independent MultiPSK waveforms
+on:
+  push:
+    branches:
+      - experiment/qpsk-blind-carrier-20261121
+  workflow_dispatch:
+jobs:
+  blind-qpsk:
+    name: Blind QPSK${{ matrix.speed }} frequency and FEC alias detection
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        speed: [31, 63]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install independent decoding dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4'
+      - name: Obtain SHA-verified MultiPSK and W6IWI source recordings
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/qpsk_blind
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
+            -o /tmp/qpsk_blind/P-Q.zip \
+            https://multipsk.fr/P-Q.zip
+          echo '6800de10946f5774d8a74971a412898aeb5c9757e5c5b401f03d073a882d02ee  /tmp/qpsk_blind/P-Q.zip' | sha256sum --check
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
+            -o /tmp/qpsk_blind/march.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          echo '2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6  /tmp/qpsk_blind/march.wav' | sha256sum --check
+      - name: Check experimental code syntax and existing QPSK regression
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile tests/experimental_qpsk_blind_acquisition.py tests/benchmark_qpsk_blind_acquisition.py
+          python -m unittest discover -s tests -p test_qpsk_survivor_dcd.py -v
+      - name: Evaluate blind carrier on independent MultiPSK and project QPSK
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_qpsk_blind_acquisition.py \
+            --zip /tmp/qpsk_blind/P-Q.zip \
+            --march /tmp/qpsk_blind/march.wav \
+            --speed "${{ matrix.speed }}" \
+            --out /tmp/qpsk_blind/results_${{ matrix.speed }}.json \
+            | tee /tmp/qpsk_blind/results_${{ matrix.speed }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qpsk-blind-${{ matrix.speed }}
+          path: |
+            /tmp/qpsk_blind/results_${{ matrix.speed }}.json
+            /tmp/qpsk_blind/results_${{ matrix.speed }}.log
+          retention-days: 60
