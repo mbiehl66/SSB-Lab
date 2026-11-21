@@ -3,9 +3,11 @@ on:
   pull_request:
     branches:
       - digital-4.3.01
+      - feature/psk31-pydigi-staging-20261120
   push:
     branches:
       - feature/psk31-pydigi-staging-20261120
+      - feature/rtty-pydigi-framing-fix-20261120
 
 jobs:
   psk31-regression:
@@ -48,3 +50,18 @@ jobs:
         env:
           PYDIGI_ROOT: /tmp/pydigi
         run: python tests/rtty_pydigi_candidate_audit.py
+
+  rtty-fixed-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2'
+      - name: Corrected RTTY framing, noise, drift, chunk invariance
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile pydigi_vendor/modems/rtty_decoder_fixed.py pydigi_vendor/rtty_streaming.py
+          python -m unittest discover -s tests -p 'test_rtty_fixed.py' -v
