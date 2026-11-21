@@ -44,8 +44,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_rtty_integration.py' -v
 
   independent-qpsk-reference:
-    # Advisory until exact external decoding is verified.
-    continue-on-error: true
+    # Acceptance gate: real known text from a different gMFSK modulator.
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -64,4 +63,5 @@ jobs:
         working-directory: app/SSB_Speech_Lab_v4_2_0
         run: |
           python -m py_compile tests/benchmark_qpsk_external.py
-          python -u tests/benchmark_qpsk_external.py /tmp/PSK31_sample.ogg
+          python -u tests/benchmark_qpsk_external.py /tmp/PSK31_sample.ogg | tee /tmp/qpsk_audit.log
+          grep -F '"exact_known_text": true' /tmp/qpsk_audit.log
