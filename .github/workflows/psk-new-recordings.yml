@@ -1,0 +1,54 @@
+name: PSK31/63 new user-supplied references and contest audit
+on:
+  push:
+    branches:
+      - feature/digital-bidirectional-psk-rtty-20261121
+  workflow_dispatch:
+
+jobs:
+  psk-audio-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install offline decoding dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4'
+      - name: Download original published waveforms (independent of SSB Lab)
+        shell: bash
+        run: |
+          mkdir -p /tmp/psk_bench
+          fetch() {
+            local name="$1" url="$2" signature="$3"
+            if curl -fLsS --retry 1 --connect-timeout 10 --max-time 105 -o "/tmp/psk_bench/$name" "$url"; then
+              local magic
+              magic=$(head -c 4 "/tmp/psk_bench/$name" || true)
+              if [[ "$magic" == "$signature" ]]; then
+                echo "FETCH OK: $name"; sha256sum "/tmp/psk_bench/$name"
+              else
+                echo "FETCH ERROR: $name had unexpected header (possibly HTML)"; rm -f "/tmp/psk_bench/$name"
+              fi
+            else
+              echo "FETCH UNAVAILABLE: $name"; rm -f "/tmp/psk_bench/$name"
+            fi
+          }
+          fetch 'dog63.wav' 'https://swharden.com/static/2022/10/16/dog63.wav' RIFF
+          fetch 'P-Q.zip' 'https://f6cte.free.fr/P-Q.zip' 'PK' || true
+          fetch 'eapsk63-2017-40m-imd.tar.bz2' 'https://destevez.net/wp-content/uploads/2017/03/eapsk63-2017-40m-imd.tar.bz2' BZh
+          fetch 'KA3WCA-originalPsk31_44_1ksps.wav' 'https://www.aprs.org/PSK31/KA3WCA-originalPsk31_44_1ksps.wav' RIFF
+          fetch 'KA3WCA-dopplerRatePsk31_44_1ksps.wav' 'https://www.aprs.org/PSK31/KA3WCA-dopplerRatePsk31_44_1ksps.wav' RIFF
+      - name: Decode available test audio with current staged SSB Lab modems
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile tests/benchmark_psk_20261121.py
+          python -u tests/benchmark_psk_20261121.py --directory /tmp/psk_bench --output /tmp/psk_results.json | tee /tmp/psk_results.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: psk-recordings-audit
+          path: |
+            /tmp/psk_results.json
+            /tmp/psk_results.log
+          retention-days: 30
