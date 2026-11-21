@@ -25,10 +25,11 @@ BAUD = 45.45
 
 def independent_fsk(text: str, *, snr_db=None, offset_hz=0,
                     clock_ppm=0, stop_bits=1.5, mark_hz=915.0,
-                    space_hz=1085.0):
+                    space_hz=1085.0, mark_gain=1.0, space_gain=1.0,
+                    use_ita2=True):
     # Independently synthesize continuous-phase FSK with 1 start, 5 LSB
     # data and 1.5 stop. No pydigi modulator is used.
-    codes = [BAUDOT_LTRS] * 8 + BaudotEncoder(use_ita2=True).encode(text) + [BAUDOT_LTRS] * 4
+    codes = [BAUDOT_LTRS] * 8 + BaudotEncoder(use_ita2=use_ita2).encode(text) + [BAUDOT_LTRS] * 4
     samples_per_bit = SAMPLE_RATE / (BAUD * (1 + clock_ppm * 1e-6))
     spans = [(1, int(round(10 * samples_per_bit)))]
     for code in codes:
@@ -40,7 +41,8 @@ def independent_fsk(text: str, *, snr_db=None, offset_hz=0,
     for bit, length in spans:
         freq = (mark_hz if bit else space_hz) + offset_hz
         t = np.arange(length)
-        pieces.append(0.7*np.sin(phase + 2*np.pi*freq*t/SAMPLE_RATE))
+        pieces.append(0.7*(mark_gain if bit else space_gain)*np.sin(
+            phase + 2*np.pi*freq*t/SAMPLE_RATE))
         phase = (phase + 2*np.pi*freq*length/SAMPLE_RATE) % (2*np.pi)
     audio = np.concatenate(pieces).astype(np.float32)
     if snr_db is not None:
@@ -50,11 +52,11 @@ def independent_fsk(text: str, *, snr_db=None, offset_hz=0,
     return audio
 
 
-def run_decode(samples, *, chunk=2048, **kwargs):
+def run_decode(samples, *, chunk=2048, use_ita2=True, frequency=1000.0, **kwargs):
     chars = []
     decoder = RTTYDecoder(
         baud=BAUD, shift=-170.0, bits=5, stop_bits=1.5,
-        sample_rate=SAMPLE_RATE, frequency=1000.0, use_ita2=True,
+        sample_rate=SAMPLE_RATE, frequency=frequency, use_ita2=use_ita2,
         use_afc=False, use_dcd=False, text_callback=chars.append, **kwargs
     )
     for pos in range(0, len(samples), chunk):
@@ -92,6 +94,26 @@ class TestRTTYFramingFix(unittest.TestCase):
                         chunk=8191)
                     self.assertEqual(decoded, MEDIUM)
                     self.assertEqual(dec.errors, 0)
+
+    def test_us_tty_apostrophe_and_2210hz_tuning(self):
+        # W6IWI's real recordings use US-TTY figures: Baudot code 11
+        # denotes apostrophe; ITA-2 interprets code 11 differently.
+        text = "THE QUICK BROWN FOX JUMPED OVER THE LAZY DOG'S BACK. TEST DE W6IWI"
+        x = independent_fsk(text, mark_hz=2125, space_hz=2295,
+                            use_ita2=False)
+        decoded, dec = run_decode(x, frequency=2210.0, use_ita2=False,
+                                  chunk=1607)
+        self.assertEqual(decoded, text)
+        self.assertEqual(dec.errors, 0)
+
+    def test_unequal_tone_amplitude(self):
+        # Idealized selective fading / transceiver frequency response:
+        # mark is 3.7 dB below space. No reference text is supplied
+        # to the DSP, and signal synthesis is independent.
+        x = independent_fsk(MEDIUM, mark_gain=0.65)
+        decoded, dec = run_decode(x, chunk=4099)
+        self.assertEqual(decoded, MEDIUM)
+        self.assertEqual(dec.errors, 0)
 
     def test_48khz_streaming_chunk_invariance(self):
         x = resample_poly(independent_fsk(SHORT), 6, 1).astype(np.float32)
