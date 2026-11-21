@@ -84,7 +84,9 @@ def trial(label, blob, baud, modulation, carrier, reverse=False, reference=None)
         result["estimated_full_stream_cer"] = round(
             Levenshtein.distance(reference,text)/len(reference), 6)
     if label.endswith(".wav") and "eapsk63-" in label:
-        call = Path(label).stem.split("-")[0].upper()
+        # Prefix is the benchmark group, the next token is the real
+        # transmitter callsign from Estévez's clip filename.
+        call = Path(label).stem.split("-")[1].upper()
         result["contains_filename_callsign"] = call in text.upper()
     print("PSK_RESULT " + json.dumps(result,ensure_ascii=True),flush=True)
     return result
