@@ -657,7 +657,7 @@ def decoder_for(mode):
         except Exception:
             return 'not installed (cw-dit)'
     if mode == 'rtty':
-        return 'multimon-ng' if t['multimon_ng'] else 'not installed (multimon-ng)'
+        return 'built-in RTTY (framing fixed; validation candidate)'
     if mode == 'psk31':
         return 'built-in BPSK31 (pydigi, AFC off; long-QSO caution)'
     if mode in ('psk63', 'olivia'):
@@ -765,6 +765,9 @@ class DigitalSession:
             if mode == 'psk31':
                 from pydigi_vendor.streaming import StreamingPSK31
                 self.decoder = StreamingPSK31(tone_hz=tone_hz)
+            elif mode == 'rtty':
+                from pydigi_vendor.rtty_streaming import StreamingRTTY
+                self.decoder = StreamingRTTY(tone_hz=tone_hz)
             elif mode in ('cw', 'cw_builtin'):
                 use_fldigi = mode == 'cw'
                 if use_fldigi:
@@ -874,8 +877,11 @@ class DigitalSession:
                 if streams:
                     self.wpm = float(streams[0].get('wpm') or wpm)
             return
-        if mode == 'psk31':
-            from pydigi_vendor.streaming import StreamingPSK31
+        if mode in ('psk31', 'rtty'):
+            if mode == 'psk31':
+                from pydigi_vendor.streaming import StreamingPSK31 as DecoderClass
+            else:
+                from pydigi_vendor.rtty_streaming import StreamingRTTY as DecoderClass
             with self.lock:
                 if self.stream is not None or self._poll_thread is not None or self._feed_thread is not None:
                     raise RuntimeError('Digital decode is already running')
@@ -884,7 +890,7 @@ class DigitalSession:
                 self.error = ''
                 self.entries = []
                 self.seq = 0
-                self.decoder = StreamingPSK31(tone_hz=tone_hz)
+                self.decoder = DecoderClass(tone_hz=tone_hz)
                 self.stop_evt.clear()
                 self.status = 'running'
 
@@ -1065,8 +1071,11 @@ class DigitalSession:
                 self._feed_thread = threading.Thread(target=skim, daemon=True)
                 self._feed_thread.start()
                 return
-            if mode == 'psk31':
-                from pydigi_vendor.streaming import StreamingPSK31
+            if mode in ('psk31', 'rtty'):
+                if mode == 'psk31':
+                    from pydigi_vendor.streaming import StreamingPSK31 as DecoderClass
+                else:
+                    from pydigi_vendor.rtty_streaming import StreamingRTTY as DecoderClass
                 self.mode = mode
                 self.device = 'stream'
                 self.error = ''
@@ -1077,7 +1086,7 @@ class DigitalSession:
                 self._feed_q = queue.Queue(maxsize=128)
                 # One NCO/bitclk/varicode instance per uninterrupted stream,
                 # never one per HTTP audio chunk.
-                self.decoder = StreamingPSK31(tone_hz=tone_hz)
+                self.decoder = DecoderClass(tone_hz=tone_hz)
                 self._agc = 0.0
 
                 def psk_worker():
@@ -1212,11 +1221,11 @@ class DigitalSession:
         try:
             q.put_nowait(x)
         except queue.Full:
-            if self.mode == 'psk31':
-                # Dropping any part of a continuous BPSK audio stream can
+            if self.mode in ('psk31', 'rtty'):
+                # Dropping any part of a continuous digital audio stream can
                 # invalidate differential phase and symbol-clock alignment.
                 # Do not hide this as a cleanly decoded contact.
-                self.error = 'PSK31 input queue overflow: audio dropped; restart decoder to resync'
+                self.error = f'{self.mode.upper()} input queue overflow: audio dropped; restart decoder to resync'
 
     def stop(self):
         self.stop_evt.set()
