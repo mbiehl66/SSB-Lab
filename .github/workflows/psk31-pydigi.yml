@@ -20,3 +20,26 @@ jobs:
       - name: Verify AFC, state continuity, and smoke imports
         working-directory: app/SSB_Speech_Lab_v4_2_0
         run: python -m unittest discover -s tests -p 'test_psk31_pydigi.py' -v
+
+  rtty-candidate-audit:
+    # Advisory: pydigi RTTY is deliberately NOT integrated. This job executes
+    # the actual upstream decoder, pinned to its audited commit, and reports
+    # failures without blocking the independently staged PSK changes.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1'
+      - name: Fetch pinned upstream pydigi RTTY
+        run: |
+          git clone https://github.com/ckoval7/pydigi.git /tmp/pydigi
+          git -C /tmp/pydigi checkout 99646af82ab2ddb7b274bc731ace64ec792bc883
+      - name: RTTY short, medium and long synthetic decode (must match exactly)
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        env:
+          PYDIGI_ROOT: /tmp/pydigi
+        run: python tests/rtty_pydigi_candidate_audit.py
