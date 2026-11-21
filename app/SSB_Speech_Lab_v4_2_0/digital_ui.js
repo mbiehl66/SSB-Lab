@@ -27,7 +27,7 @@ function digitalPskRefresh(){
 function digitalModeChanged(){
  digitalModeTouched=true;
  if(['psk','rtty'].includes($('digital-mode').value)&&!digitalToneManual)$('digital-tone').value=1000;
- digitalPskRefresh();
+ digitalPskRefresh();drawSpectrum();
  if(appMode==='digital')digitalReset();
 }
 function digitalPskChoose(which,value){
@@ -36,6 +36,90 @@ function digitalPskChoose(which,value){
  digitalPskRefresh();
  if(appMode==='digital')digitalReset();
 }
+// Digital tuning uses the EXISTING band-scope spectrum; no duplicate waterfall.
+// The RF dial field (digital-freq, MHz) is deliberately separate.
+let digitalReceiverTone=null, digitalPreserveTextOnRestart=false;
+function digitalTunable(){
+ return appMode==='digital' && ['psk','rtty'].includes($('digital-mode').value);
+}
+function digitalTuneCentreHz(hz){
+ const n=Number(hz);
+ if(!Number.isFinite(n))return null;
+ return Math.max(200,Math.min(3200,Math.round(n)));
+}
+function digitalToneEditing(){
+ digitalToneManual=true;
+ drawSpectrum(); // Preview without resetting on every keystroke.
+}
+async function digitalToneCommit(){
+ if(!digitalTunable())return;
+ const hz=digitalTuneCentreHz($('digital-tone').value);
+ if(hz===null)return;
+ $('digital-tone').value=String(hz);
+ digitalToneManual=true;
+ drawSpectrum();
+ if(hz!==digitalReceiverTone){
+  digitalReceiverTone=hz;
+  await digitalReset(true); // Restart continuous PSK/RTTY carrier history.
+  $('digital-status').textContent='Tuned '+digitalSelectedMode().toUpperCase()+' centre to '+hz+' Hz';
+ }
+}
+function digitalSpectrumMarker(c,x,top,bottom){
+ if(!digitalTunable())return;
+ const hz=digitalTuneCentreHz($('digital-tone').value);
+ if(hz===null)return;
+ const rtty=$('digital-mode').value==='rtty';
+ c.save();c.font='bold 14px sans-serif';c.textAlign='center';c.lineWidth=2;
+ function line(freq,color,label,dy){
+  if(freq<0||freq>4000)return;
+  const xx=x(freq);
+  c.strokeStyle=color;c.beginPath();c.moveTo(xx,top);c.lineTo(xx,bottom);c.stroke();
+  if(label){
+   const labelWidth=c.measureText(label).width+12;
+   const labelCentre=Math.max(58+labelWidth/2,Math.min(xx,745-labelWidth/2));
+   c.fillStyle='rgba(7,18,26,.9)';
+   c.fillRect(labelCentre-labelWidth/2,top+dy,labelWidth,21);
+   c.fillStyle=color;c.fillText(label,labelCentre,top+dy+15);
+  }
+ }
+ if(rtty){
+  line(hz-85,'#ffd166','Mark',1);
+  line(hz+85,'#90e2fa','Space',27);
+  c.setLineDash([4,5]);line(hz,'#e7eff6','',0);c.setLineDash([]);
+ }else{line(hz,'#ffd166',String(hz)+' Hz',1);}
+ c.restore();
+}
+function digitalSpectrumPointer(e){
+ if(!digitalTunable()||e.button!==0)return;
+ const canvas=$('spectrum'),rect=canvas.getBoundingClientRect();
+ const plotX=(e.clientX-rect.left)*canvas.width/rect.width;
+ const plotY=(e.clientY-rect.top)*canvas.height/rect.height;
+ const left=58,right=canvas.width-15,top=14,bottom=canvas.height-31;
+ if(plotX<left||plotX>right||plotY<top||plotY>bottom)return;
+ e.preventDefault();
+ const preview=evt=>{
+  const xx=(evt.clientX-rect.left)*canvas.width/rect.width;
+  const hz=digitalTuneCentreHz(4000*Math.max(0,Math.min(1,(xx-left)/(right-left))));
+  if(hz!==null){$('digital-tone').value=String(hz);digitalToneEditing();}
+ };
+ preview(e);canvas.setPointerCapture(e.pointerId);
+ const move=evt=>preview(evt);
+ const finish=evt=>{
+  if(evt.type!=='pointercancel')preview(evt);
+  canvas.removeEventListener('pointermove',move);
+  canvas.removeEventListener('pointerup',finish);
+  canvas.removeEventListener('pointercancel',finish);
+  try{canvas.releasePointerCapture(e.pointerId);}catch(_){}
+  if(evt.type==='pointercancel'){
+   if(digitalReceiverTone!==null)$('digital-tone').value=String(digitalReceiverTone);
+   drawSpectrum();
+  }else{digitalToneCommit().catch(err=>{$('digital-status').textContent='Tune failed: '+err.message;});}
+ };
+ canvas.addEventListener('pointermove',move);
+ canvas.addEventListener('pointerup',finish);
+ canvas.addEventListener('pointercancel',finish);
+}
+
 let digitalWpmTimer=null;
 function digitalWpmHint(v){clearTimeout(digitalWpmTimer);digitalWpmTimer=setTimeout(()=>{api('/api/digital/wpm','POST',{wpm:Number(v)}).catch(()=>{});},350);}
 function digitalWpmAuto(){digitalWpmManual=false;api('/api/digital/wpm','POST',{wpm:0}).catch(()=>{});}
@@ -121,7 +205,7 @@ async function digitalStart(){
  }
  if(digitalFeedStreamWanted()){await digitalFeedStart();return;}
  if(live.playing&&$('digital-mode').value!=='cw_multi'){
-  digitalCursor=0;digitalTextRaw='';renderDigitalText();
+  digitalCursor=0;if(!digitalPreserveTextOnRestart)digitalTextRaw='';renderDigitalText();
   $('digital-status').textContent='Stop the live monitor first: the browser holds the audio device.';
   $('digital-input').textContent='Input: live audio (browser)';
   return;
@@ -129,9 +213,10 @@ async function digitalStart(){
  try{
   const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:digitalSelectedMode(),reverse:$('digital-qpsk-reverse').checked,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-status').textContent='Decoding '+digitalSelectedMode().toUpperCase()+' via '+(r0.decoder||'built-in CW')+'…';
+  digitalReceiverTone=Number($('digital-tone').value);
   digitalLoad().catch(()=>{});
   $('digital-input').textContent='Input: '+(currentFileName?currentFileName+' (file)':(($('usb-monitor-device').selectedOptions[0]?.text)||'system default'));
-  digitalCursor=0;digitalTextRaw='';renderDigitalText();
+  digitalCursor=0;if(!digitalPreserveTextOnRestart)digitalTextRaw='';renderDigitalText();
  }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
 }
 async function digitalStop(){
@@ -205,7 +290,8 @@ async function digitalFeedStart(){
   await api('/api/digital/stop','POST').catch(()=>{});
   const rs=await api('/api/digital/start','POST',{stream:true,mode:digitalSelectedMode(),reverse:$('digital-qpsk-reverse').checked,tone_hz:Number($('digital-tone').value),wpm:Number($('digital-wpm').value)});
   $('digital-status').textContent='Decoding '+digitalSelectedMode().toUpperCase()+' via '+(rs.decoder||'built-in CW')+'…';
-  digitalFeedStarted=true;digitalCursor=0;digitalTextRaw='';renderDigitalText();
+  digitalReceiverTone=Number($('digital-tone').value);
+  digitalFeedStarted=true;digitalCursor=0;if(!digitalPreserveTextOnRestart)digitalTextRaw='';renderDigitalText();
  }catch(e){digitalFeedDetach();$('digital-status').textContent='Feed start failed: '+e.message;}
 }
 function digitalFeedStop(){
@@ -217,11 +303,15 @@ function digitalFeedStop(){
  }
  digitalFeedDetach();
 }
-async function digitalReset(){
+async function digitalReset(preserveText=false){
  digitalFeedStop();
  try{await api('/api/digital/stop','POST');}catch(e){}
- digitalCursor=0;digitalTextRaw='';renderDigitalText();
- if(appMode==='digital')await digitalStart();
+ digitalPreserveTextOnRestart=!!preserveText;
+ digitalCursor=0;
+ if(!preserveText){digitalTextRaw='';renderDigitalText();}
+ try{
+  if(appMode==='digital')await digitalStart();
+ }finally{digitalPreserveTextOnRestart=false;}
 }
 const FLDIGI_MODE_MAP={CW:'cw',BPSK31:'psk',BPSK63:'psk',QPSK31:'psk',QPSK63:'psk',RTTY:'rtty',OLIVIA:'olivia'};
 function fldigiModeToApp(name){
