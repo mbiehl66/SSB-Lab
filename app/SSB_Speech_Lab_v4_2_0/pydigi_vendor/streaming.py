@@ -37,11 +37,12 @@ class StreamingPSK31:
         self._reported_chars = 0
         self._next_quality_note = 80
 
-        # VERIFIED workaround for pydigi PhaseAFC accumulation bug. Even with
-        # AFC disabled, a separate unidentified symbol-timing/bitclk defect
-        # damaged a 194-character test message around character 81. Do not
-        # represent a long PSK QSO as automatically validated or resynchronize
-        # blindly (which would itself drop data).
+        # Keep pydigi's unstable PhaseAFC off. The previously observed
+        # ~100-of-194 long-message truncation was independently isolated to
+        # EnergyDCD, which contaminates its noise floor with wanted PSK symbols.
+        # The phase-quality hysteresis gate now preserves 194- and 560-character
+        # streaming payloads in clean synthetic tests, but longer on-air QSOs
+        # and severe fading remain independently unverified.
         self.decoder = PSKDecoder(
             baud=31.25,
             sample_rate=8000,
@@ -76,7 +77,7 @@ class StreamingPSK31:
         if self._reported_chars >= self._next_quality_note:
             metric = float(np.clip(self.decoder.metric, 0.0, 100.0))
             self._next_quality_note += 80
-            result += (f"\n[PSK31 caution: long-message synchronization is "
+            result += (f"\n[PSK31 caution: long on-air reception remains "
                        f"unverified; constellation metric {metric:.0f}/100 "
                        f"(not confidence)]\n")
         return result
