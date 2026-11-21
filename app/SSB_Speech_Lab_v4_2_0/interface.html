@@ -433,6 +433,10 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
     </div>
     <small>31.25 or 62.5 baud. Selection controls both receive and transmit; QPSK is experimental.</small>
   </div>
+  <div id="digital-qpsk-polarity" hidden class="control control-inline">
+    <label class="check"><input type="checkbox" id="digital-qpsk-reverse" onchange="if(appMode==='digital')digitalReset()"> Reverse QPSK receive polarity</label>
+    <small>For recordings received on the opposite sideband. Does not change outgoing modulation.</small>
+  </div>
 </div>
 <div class="paired-sliders">
 <div class="control control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="15" min="5" max="45" step="1" oninput="digitalWpmManual=true;digitalWpmHint(this.value)"><button type="button" id="digital-wpm-auto" onclick="digitalWpmAuto()" title="Follow the received CW speed">Auto</button></div>
