@@ -22,12 +22,14 @@ FLDIGI_IDS={31:72,63:73}
 OFFSETS=(-8,-5,0,5,8)
 
 def run_fldigi(exe,wav,out,mode,afc):
-    argv=[str(exe),"--benchmark-modem",str(FLDIGI_IDS[mode]),
+    argv=["xvfb-run","-a",str(exe),"--benchmark-modem",str(FLDIGI_IDS[mode]),
           "--benchmark-frequency","1000","--benchmark-afc",str(int(afc)),
           "--benchmark-squelch","0","--benchmark-input",str(wav),
           "--benchmark-output",str(out)]
     p=subprocess.run(argv,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
                      stderr=subprocess.STDOUT,text=True,errors="replace",timeout=120)
+    if p.returncode!=0:
+        raise RuntimeError(f"fldigi benchmark process exited {p.returncode}: {p.stdout[-1600:]}")
     text=out.read_bytes().decode("latin1") if out.exists() else ""
     return text,{"argv":argv,"return_code":p.returncode,
                  "benchmark_log_end":p.stdout[-1500:],
