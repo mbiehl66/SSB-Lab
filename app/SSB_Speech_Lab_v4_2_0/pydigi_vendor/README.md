@@ -54,13 +54,21 @@ signals with measured character error rate at the selected PSK31 audio carrier a
 The existing RTTY decoder was **not replaced**. A clean synthetic ITA-2 RTTY
 algorithm reproduction at 45.45 baud, 170 Hz shift, mark=915 Hz,
 space=1085 Hz, 1 start/5 data/1.5 stop bits failed to reproduce 26-, 86-
-and 560-character payloads (and likewise with inverted polarity). This
-is not an execution of the exact upstream class; the independent actual-class
-test harness lives in `../tests/rtty_pydigi_candidate_audit.py` and should be
-run against a pinned pydigi checkout before considering any adoption.
-The upstream RTTY module initializes a SymbolSlicer but never processes
-samples with it; its AFC is also a TODO. Do not rely on the README's
-unasserted claims of performance at 5 dB SNR.
+and 560-character payloads (and likewise with inverted polarity). We have now also executed the actual pinned upstream
+`RTTYDecoder` in GitHub Actions using the independently generated waveform:
+- 26-character short: 22 characters output, 6 framing errors; **not exact**.
+- 86-character medium: 73 characters output, 13 framing errors; **not exact**.
+- 560-character long: 383 characters output, 162 framing errors; **not exact**.
+
+The real-class audit is repeatable via
+`../tests/rtty_pydigi_candidate_audit.py` (requires a pinned upstream checkout).
+A separate pydigi packaging bug imports nonexistent `psk63f_decoder` from
+the package initializer; the audit explicitly bypasses those unrelated
+initializers to test the unmodified real RTTY decoder. The upstream RTTY
+module initializes a SymbolSlicer but never processes samples with it;
+its AFC is also a TODO. Do not rely on the README's unasserted claims of
+performance at 5 dB SNR. Neither our synthetic trial nor its failures
+establish a precise on-air error rate, but it fails the clean-release gate.
 
 ## Licensing and distribution
 
