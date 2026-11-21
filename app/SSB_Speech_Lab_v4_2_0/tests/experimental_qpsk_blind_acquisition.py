@@ -6,7 +6,7 @@ power and Viterbi code constraints to disambiguate phase-rotation branches.
 This is a proof-of-concept; no continuous tracking or production changes.
 
 Steps:
- 1. Buffer 64 QPSK symbols at nominal tone, capture ordinary symbol stream.
+ 1. Buffer 112 QPSK symbols at nominal tone, capture ordinary symbol stream.
  2. Fourth-power differential phasors estimate offset modulo baud/4.
  3. Try frequency candidates separated by baud/4, and the nominal tone.
  4. Choose lowest mean incremental Viterbi survivor-path cost after
@@ -39,7 +39,7 @@ class BlindQPSKAcquirer:
         self.min_fourth_coherence=float(min_fourth_coherence)
         self.max_path_cost=float(max_path_cost)
         self.min_path_margin=float(min_path_margin)
-        self.acquire_samples=int(round(48000*64/self.baud))
+        self.acquire_samples=int(round(48000*112/self.baud))
         self._pending=[]
         self._pending_size=0
         self.receiver=None
