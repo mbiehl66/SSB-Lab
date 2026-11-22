@@ -29,6 +29,9 @@ jobs:
           node --check tests/stream_audio_worklet.js
           python -m py_compile ssb/digital/digital.py ssb/digital/routes.py ssb/digital/rtty_contest.py tests/benchmark_rtty_contest_pair_lock_20261122.py
           grep -q 'onchange="digitalModeChanged()"' ssb/interface/interface.html
+      - name: Exercise real DigitalSession start_stream/feed/text/stop integration
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: python tests/test_rtty_contest_integration.py
       - name: Prove clean RTTY still decodes and neighbour does not retune centre
         shell: bash
         working-directory: app/SSB_Speech_Lab_v4_2_0
