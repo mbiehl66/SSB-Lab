@@ -1,0 +1,56 @@
+name: QPSK31-63 measured first-character latency development grid
+on:
+  push:
+    branches:
+      - experiment/qpsk-low-first-char-latency-20261122
+  workflow_dispatch:
+jobs:
+  verify-startup-invariants:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1'
+      - name: Verify QPSK default, no-buffer startup, traceback and preamble invariants
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile pydigi_vendor/transmit.py pydigi_vendor/streaming.py pydigi_vendor/qpsk_tracking.py pydigi_vendor/modems/qpsk_decoder.py digital.py tests/benchmark_qpsk_startup_latency.py
+          python -m unittest discover -s tests -p 'test_qpsk_low_startup_latency.py' -v
+          python -m unittest discover -s tests -p 'test_qpsk_streaming_tracker.py' -v
+          python -m unittest discover -s tests -p 'test_psk_fixed_fir_realtime.py' -v
+  startup-grid:
+    name: QPSK ${{ matrix.speed }} baud ${{ matrix.phase }} startup/accuracy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        speed: [31, 63]
+        phase: [traceback, preamble, acquisition]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4'
+      - name: Generate true-text PSK and evaluate initial display latency and CER
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_qpsk_startup_latency.py \
+            --speed ${{ matrix.speed }} \
+            --phase ${{ matrix.phase }} \
+            --output /tmp/latency_${{ matrix.speed }}_${{ matrix.phase }}.json \
+            | tee /tmp/latency_${{ matrix.speed }}_${{ matrix.phase }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qpsk-startup-${{ matrix.speed }}-${{ matrix.phase }}
+          path: |
+            /tmp/latency_${{ matrix.speed }}_${{ matrix.phase }}.json
+            /tmp/latency_${{ matrix.speed }}_${{ matrix.phase }}.log
+          retention-days: 90
