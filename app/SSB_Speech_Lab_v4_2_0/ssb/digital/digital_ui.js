@@ -1,6 +1,68 @@
 /* Digital-mode UI subsystem. Adds to the base app. */
 let digitalLastFldigiRaw='';
 let digitalChannels={};
+let rttyPreviousDsp=null;
+function selectedDigitalToneHz(){
+ const lo=Number($('band_low')?.value),hi=Number($('band_high')?.value);
+ return Number.isFinite(lo)&&Number.isFinite(hi)&&hi>lo?(lo+hi)/2:1000;
+}
+async function applyRttyContestDefaults(){
+ if(remotePage()||rttyPreviousDsp)return;
+ rttyPreviousDsp={
+  lo:Number($('band_low').value),hi:Number($('band_high').value),
+  bandpass:$('enable_bandpass').checked,engine:$('live-engine').value,
+  suppressionOn:suppressionOn(),suppressionLevel,lastPresetLevel,
+  chain_order:chainOrder(),chain_enabled:chainEnabled(),chain_strength:chainStrength(),
+  gate:$('enable_gate').checked,match:$('level_match').checked,
+  lufs:$('lufs_target').checked,notch:$('enable_notch').checked
+ };
+ await selectEnhancementEngine('conventional');
+ applySuppressionLevel(1);
+ // Use the tested digital filter sequence rather than the speech-ladder sequence.
+ const list=$('chain-list');
+ for(const name of ['multi','mask','spectral'])
+  list.appendChild(list.querySelector('[data-chain="'+name+'"]'));
+ $('enable_gate').checked=false;
+ $('enable_notch').checked=false;
+ $('level_match').checked=false;
+ $('lufs_target').checked=false;
+ if($('solar_comb')?.checked){$('solar_comb').checked=false;solarCombChanged();}
+ if($('furnace_comb')?.checked){$('furnace_comb').checked=false;furnaceCombChanged();}
+ $('enable_bandpass').checked=true;
+ setBandEdges(820,1180);
+ chainChanged();sendLiveSettings();
+}
+async function restoreAfterRttyContest(){
+ if(remotePage()||!rttyPreviousDsp)return;
+ const p=rttyPreviousDsp;rttyPreviousDsp=null;
+ const list=$('chain-list');
+ for(const name of p.chain_order)
+  list.appendChild(list.querySelector('[data-chain="'+name+'"]'));
+ applyingSuppression=true;
+ for(const [id,key] of [['multi_strength','multi'],['mask_strength','mask'],['nr','spectral']]){
+  $(id).value=p.chain_strength[key];updateControl($(id));
+  $('chain_'+key).checked=!!p.chain_enabled[key];
+ }
+ applyingSuppression=false;
+ suppressionLevel=p.suppressionLevel;lastPresetLevel=p.lastPresetLevel;
+ $('suppression-label').textContent=suppressionLevel?String(suppressionLevel)+' / 10':'Custom';
+ $('enable_bandpass').checked=p.bandpass;
+ $('enable_gate').checked=p.gate;
+ $('enable_notch').checked=p.notch;
+ $('level_match').checked=p.match;
+ $('lufs_target').checked=p.lufs;
+ setBandEdges(p.lo,p.hi);
+ chainChanged();sendLiveSettings();
+ if(p.engine!=='conventional')await selectEnhancementEngine(p.engine);
+ if(!p.suppressionOn&&suppressionOn())await selectEnhancementEngine('off');
+}
+async function digitalModeChanged(){
+ digitalModeTouched=true;
+ if(appMode!=='digital')return;
+ if($('digital-mode').value==='rtty')await applyRttyContestDefaults();
+ else await restoreAfterRttyContest();
+ await digitalReset(true);
+}
 function digitalIsMulti(){return String($('digital-mode')?.value||'').endsWith('_multi');}
 /* The transcript as one string: a single decoder stream, or the per-channel
    text of the multi decoder. The remote page mirrors exactly this, so it must
@@ -60,12 +122,14 @@ async function setAppMode(mode){
   if($('enable_notch').checked){$('enable_notch').checked=false;toggleStage($('enable_notch'));}
   if($('solar_comb').checked){$('solar_comb').checked=false;solarCombChanged();}
   try{await digitalLoad();}catch(e){$('digital-status').textContent='Digital setup failed: '+e.message;}
+  if($('digital-mode').value==='rtty')await applyRttyContestDefaults();
   try{await usbDevices();}catch(e){}
   if(!digitalPoll)digitalPoll=setInterval(digitalPollText,400);
   if(digitalFeedStreamWanted())await digitalFeedStart();else await digitalStart();
   if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
  }else{
   await digitalStop();
+  await restoreAfterRttyContest();
   if(digitalPoll){clearInterval(digitalPoll);digitalPoll=null;}
   if(savedNotch&&!$('enable_notch').checked){$('enable_notch').checked=true;toggleStage($('enable_notch'));}
   if(savedSolar&&!$('solar_comb').checked){$('solar_comb').checked=true;solarCombChanged();}
@@ -126,7 +190,7 @@ async function digitalStart(preserveText=false){
   return;
  }
  try{
-  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),tone_hz:selectedDigitalToneHz(),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-status').textContent='Decoding '+digitalModeLabel()+' via '+(r0.decoder||'DeepCW')+'…';
   digitalLoad().catch(()=>{});
   $('digital-input').textContent='Input: '+(currentFileName?currentFileName+' (file)':(($('usb-monitor-device').selectedOptions[0]?.text)||'system default'));
@@ -158,7 +222,7 @@ async function launchTool(name){
   setTimeout(()=>{digitalLoad().catch(()=>{});},3000);
  }catch(e){$('digital-status').textContent='Launch failed: '+e.message;}
 }
-function fldigiMode(mode){return ['cw','rtty','psk31','psk63','olivia'].includes(mode);}
+function fldigiMode(mode){return ['cw','rtty_fldigi','psk31','psk63','olivia'].includes(mode);}
 function digitalModeLabel(){
  const option=$('digital-mode').selectedOptions[0];
  return option?option.textContent:$('digital-mode').value;
@@ -191,7 +255,7 @@ async function digitalFeedStart(preserveText=false){
  digitalFeedAttach();
  try{
   await api('/api/digital/stop','POST').catch(()=>{});
-  const rs=await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  const rs=await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),tone_hz:selectedDigitalToneHz(),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-status').textContent='Decoding '+digitalModeLabel()+' via '+(rs.decoder||'DeepCW')+'…';
   digitalFeedStarted=true;if(!preserveText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
  }catch(e){digitalFeedDetach();$('digital-status').textContent='Feed start failed: '+e.message;}
@@ -218,7 +282,7 @@ async function digitalReset(clearText=false){
  // transcript is not appended twice.
  try{const r=await api('/api/digital/text?since=0');digitalCursor=r.seq;}catch(e){}
 }
-const FLDIGI_MODE_MAP={CW:'cw',CWR:'cw',BPSK31:'psk31',BPSK63:'psk63',RTTY:'rtty',OLIVIA:'olivia'};
+const FLDIGI_MODE_MAP={CW:'cw',CWR:'cw',BPSK31:'psk31',BPSK63:'psk63',RTTY:'rtty_fldigi',OLIVIA:'olivia'};
 function fldigiModeToApp(name){
  const key=String(name||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(!key)return null;
