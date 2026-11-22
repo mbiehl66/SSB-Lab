@@ -15,6 +15,8 @@ The derived modem remains GPLv3-or-later (pydigi_vendor).
 """
 from __future__ import annotations
 
+from collections import deque
+
 import numpy as np
 from pydigi_vendor.rtty_streaming import StreamingRTTY
 
@@ -29,7 +31,9 @@ RTTY_BAND_HALF_WIDTH_HZ = 180.0
 PREAMBLE_SECONDS = 0.22
 FRAME_SAMPLES = 480              # 10 ms presence/absence frames
 QUIET_FRAMES = 12                # 120 ms must be quiet before new acquisition
-MIN_BURST_RMS = 0.003            # Absolute audio level; not calibrated SNR/DCD
+MIN_BURST_RMS = 0.003            # Reject extremely quiet input (not calibrated DCD)
+MIN_CARRIER_PROMINENCE_DB = 12.0 # Short-time narrowband peak / spectral floor
+CARRIER_WINDOW_FRAMES = 4        # 40ms: tracks activity despite continuous noise
 MAX_MARK_ERROR_HZ = 2.5         # 20-50 Hz offset rejection; 5 Hz is stress case
 MIN_PEAK_TO_FLOOR_DB = 12.0
 
@@ -138,6 +142,8 @@ class ContestRttyStream:
         self._state = 'SEARCH'
         self._quiet_frames = 0
         self._max_quiet = QUIET_FRAMES
+        self._recent_frames = deque(maxlen=CARRIER_WINDOW_FRAMES)
+        self.carrier_prominence_db = None
         self._burst_count = 0
         self.accepted_bursts = 0
         self.rejected_bursts = 0
@@ -153,9 +159,43 @@ class ContestRttyStream:
         self._quiet_frames = 0
         self.modem = self._new_modem()
 
+    def _carrier_present(self, frame) -> bool:
+        """Detect a keyed line against the receiver noise spectrum.
+
+        With nonzero Gaussian HF noise there is no actual zero-energy gap.
+        Requiring a narrow spectral peak at either tone location permits
+        the next transmission to acquire independently even if noise carries
+        on continuously. A stronger offset station also counts as activity,
+        but must pass the separate precisely tuned MARK preamble check.
+        """
+        self._recent_frames.append(frame.copy())
+        if len(self._recent_frames) < CARRIER_WINDOW_FRAMES:
+            return False
+        y = np.concatenate(self._recent_frames).astype(np.float64)
+        rms = float(np.sqrt(np.mean(y*y)))
+        if rms < MIN_BURST_RMS:
+            self.carrier_prominence_db = None
+            return False
+        y -= y.mean()
+        power = np.abs(np.fft.rfft(
+            y * np.hanning(y.size), n=4096))**2
+        hz = np.fft.rfftfreq(4096, 1.0/SAMPLE_RATE)
+        # Mark/space separation is fixed, but a competing 20-50 Hz-offset
+        # pair must still be treated as an active transmission (REJECT state).
+        nearby = (
+            ((hz >= self.mark_hz-60) & (hz <= self.mark_hz+60)) |
+            ((hz >= self.space_hz-60) & (hz <= self.space_hz+60))
+        )
+        reference = (hz >= self.mark_hz-75) & (hz <= self.space_hz+75)
+        floor = float(np.median(power[reference]))+1e-15
+        peak = float(np.max(power[nearby]))+1e-15
+        self.carrier_prominence_db = float(10*np.log10(peak/floor))
+        return self.carrier_prominence_db >= MIN_CARRIER_PROMINENCE_DB
+
     def _frame(self, frame) -> str:
-        rms = float(np.sqrt(np.mean(frame.astype(np.float64)**2)))
-        present = rms >= MIN_BURST_RMS
+        # This activity test works with continuous background noise; the
+        # previous absolute-RMS-only detector could never see an HF gap.
+        present = self._carrier_present(frame)
 
         if not present:
             self._quiet_frames += 1
@@ -164,18 +204,21 @@ class ContestRttyStream:
                     self._reset_for_new_burst()
                 return ''
             if self._state == 'ACCEPT':
-                # The short MARK tail is already demodulated; input silence
-                # must not be interpreted as fresh Baudot text.
                 return self.modem.process(frame)
             return ''
 
-        # A single weak modulation dip is not an end-of-burst.
         self._quiet_frames = 0
         if self._state == 'SEARCH':
             self._burst_count += 1
             self._state = 'VERIFY'
-            self._candidate = []
-            self._candidate_n = 0
+            # Include the short onset history so verification happens during
+            # the ~300-ms TX preamble, and replay the entire signal to the
+            # decoder after a successful operator-anchored verification.
+            self._candidate = [a.copy() for a in self._recent_frames]
+            self._candidate_n = sum(len(a) for a in self._candidate)
+            if self._candidate_n >= int(PREAMBLE_SECONDS*SAMPLE_RATE):
+                raise AssertionError('Preamble verification window too short')
+            return ''
         if self._state == 'VERIFY':
             self._candidate.append(frame.copy())
             self._candidate_n += len(frame)
@@ -195,7 +238,7 @@ class ContestRttyStream:
 
         if self._state == 'ACCEPT':
             return self.modem.process(frame)
-        return ''  # rejected burst: never decode or release its text
+        return ''
 
     def process(self, audio):
         x = np.asarray(audio, dtype=np.float32).reshape(-1)
@@ -231,5 +274,7 @@ class ContestRttyStream:
             'suppressed_characters': self.suppressed_characters,
             'decoder_kind': 'contest-rtty-preamble-locked',
             'preamble_seconds': PREAMBLE_SECONDS,
+            'carrier_prominence_db': self.carrier_prominence_db,
+            'carrier_threshold_db': MIN_CARRIER_PROMINENCE_DB,
             'max_mark_error_hz': MAX_MARK_ERROR_HZ,
         }
