@@ -71,7 +71,8 @@ class QPSKDecoder(PSKDecoder):
         self._transition_activity = 0.0
         self.bits_decoded = 0
         self.early_release_count = 0
-        self.emitted_depths = []
+        # Bounded recent telemetry only; never accumulate history across a QSO.
+        self.emitted_depths = deque(maxlen=256)
 
     def reset(self):
         super().reset()
@@ -203,9 +204,9 @@ class QPSKDecoder(PSKDecoder):
             "viterbi_early_release_enabled": self.early_survivor_release,
             "viterbi_early_release_min_symbols": self.min_release_symbols,
             "viterbi_early_released_bits": self.early_release_count,
-            "viterbi_median_release_symbols": (
+            "viterbi_median_recent_release_symbols": (
                 float(np.median(self.emitted_depths)) if self.emitted_depths else None),
-            "viterbi_max_release_symbols": (
+            "viterbi_max_recent_release_symbols": (
                 max(self.emitted_depths) if self.emitted_depths else None),
             "viterbi_bits_emitted": self.bits_decoded,
             "dcd_method": "qpsk_viterbi_survivor_path_cost",
