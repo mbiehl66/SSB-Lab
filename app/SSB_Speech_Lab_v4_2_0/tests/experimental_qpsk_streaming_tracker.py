@@ -43,6 +43,7 @@ class StreamingQPSKTracker(StreamingPSK):
         if int(acquire_symbols)<12:
             raise ValueError("At least 12 symbols needed to score QPSK hypotheses")
         self.baud=31.25 if int(speed)==31 else 62.5
+        self.reverse=bool(reverse)
         self.reverse_sense=-1.0 if reverse else 1.0
         self.initial_tone_hz=float(tone_hz)
         self.acquire_symbols=int(acquire_symbols)
