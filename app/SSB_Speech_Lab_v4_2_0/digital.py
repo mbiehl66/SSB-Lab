@@ -44,12 +44,22 @@ MODE_LABELS = {'cw': 'CW (fldigi)', 'cw_builtin': 'CW (built-in)', 'cw_multi': '
                'olivia': 'Olivia', 'js8call': 'JS8Call'}
 
 
-def _psk_receiver(mode, tone_hz, reverse=False):
+def _psk_receiver(mode, tone_hz, reverse=False, filter_profile=None):
+    """Low-latency BPSK Kaiser option; QPSK continues on nominal streaming RX.
+
+    Default Kaiser BPSK31/63 selection is a staged change in this branch.
+    No audio buffer, periodic classifier, or AFC integrator is added.
+    Explicit filter_profile='baseline' restores the original receiver.
+    """
     from pydigi_vendor.streaming import StreamingPSK
+    is_qpsk = mode.startswith('qpsk')
+    if filter_profile is None:
+        filter_profile = 'baseline' if is_qpsk else 'kaiser055'
     return StreamingPSK(tone_hz=tone_hz,
-                        modulation='qpsk' if mode.startswith('qpsk') else 'bpsk',
+                        modulation='qpsk' if is_qpsk else 'bpsk',
                         speed=63 if mode.endswith('63') else 31,
-                        reverse=bool(reverse))
+                        reverse=bool(reverse),
+                        filter_profile=filter_profile)
 
 
 def preferred_tx_output(sd=None):
