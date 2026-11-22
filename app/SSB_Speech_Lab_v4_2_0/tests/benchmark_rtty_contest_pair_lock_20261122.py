@@ -45,6 +45,9 @@ def waveforms(offset,gain,scenario):
         # The wanted transmission finishes, then only the nearby station
         # sends: no retuning/reacquisition to the stronger later caller.
         return np.concatenate((a,np.zeros(int(.35*SR),np.float32),level*b)),WANTED,NEIGHBOR
+    if scenario=='roundtrip':
+        gap=np.zeros(int(.35*SR),np.float32)
+        return np.concatenate((a,gap,level*b,gap,a)),WANTED+WANTED,NEIGHBOR
     if scenario=='clean':
         return a,WANTED,NEIGHBOR
     raise ValueError(scenario)
@@ -71,7 +74,14 @@ def main():
     elif args.group=='middle':cases=[(offset,gain,'overlap') for offset in (20,30) for gain in GAINS_DB]
     elif args.group=='far':cases=[(offset,gain,'overlap') for offset in (40,50) for gain in GAINS_DB]
     elif args.group=='handoff':
-        cases=[(offset,6,kind) for offset in OFFSETS for kind in ('neighbor_only','handoff')]
+        # Explicit independent burst-lock regression: each nearby caller,
+        # both before/after valid wanted reception, must be rejected.
+        cases=[(offset,gain,kind)
+               for offset in OFFSETS
+               for gain in (-6,0,6)
+               for kind in ('neighbor_only','handoff')]
+        cases.extend((offset,gain,'roundtrip')
+                     for offset in (20,30,40,50) for gain in (0,6))
     else:cases=[(30,0,'clean'),(30,6,'neighbor_only')]
     rows=[]
     for offset,gain,scenario in cases:
@@ -93,6 +103,8 @@ def main():
             cer_wanted=None if not truth else round(Levenshtein.distance(truth,got)/len(truth),5),
             baseline_cer_wanted=None if not truth else round(Levenshtein.distance(truth,raw)/len(truth),5),
             competitor_token_present=('W6BBB' in got),
+            exact_expected_text=(got==truth),
+            unwanted_text_emitted=(not truth and bool(got)),
             baseline_competitor_token_present=('W6BBB' in raw),
             competitor_text_distance=round(Levenshtein.distance(other,got)/len(other),5),
             center_hz=diag['center_hz'],mark_hz=diag['mark_hz'],
@@ -130,12 +142,14 @@ def main():
     if args.group=='smoke' and rows[0]['decoder_length']<3:
         raise AssertionError('Guard rejected a clean selected RTTY signal')
     if args.group=='handoff':
-        captures=[r['offset_hz'] for r in rows
-                  if r['scenario']=='handoff' and r['competitor_token_present']]
-        if captures:
+        failures=[(r['offset_hz'],r['competitor_gain_db'],r['scenario'],
+                   r['decoder_text'],r['cer_wanted'])
+                  for r in rows if not r['exact_expected_text']]
+        if failures:
             raise AssertionError(
-                'Contest station switch: text from adjacent RTTY operator '
-                'appeared after wanted TX ended; offsets='+repr(captures))
+                'RTTY burst reacquisition failed: expected only the selected '
+                'station across independently timed adjacent calls: '
+                +repr(failures[:12]))
 
 if __name__=='__main__':
     main()
