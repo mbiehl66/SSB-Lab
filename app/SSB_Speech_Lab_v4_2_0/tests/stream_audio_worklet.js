@@ -48,7 +48,7 @@ if(args.mode==='conv'){
  const strength=L===2?{mask:.20,spectral:.34,multi:.04}:
    L===3?{mask:.22,spectral:.39,multi:.06}:null;
  Object.assign(params,{enable_nr:L!==0,fast_path:L===0,
-   chain_order:['mask','spectral','multi'],
+   chain_order:['multi','mask','spectral'],
    chain_enabled:{mask:L!==0,spectral:L!==0,multi:L!==0},
    chain_strength:strength||{mask:0,spectral:0,multi:0}});
  send({type:'parameters',params,bypass:L===0});
