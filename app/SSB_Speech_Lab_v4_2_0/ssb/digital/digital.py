@@ -25,6 +25,7 @@ from ssb.support.tools import ensure_tool, find_tool, tools
 from .deepcw import DeepCwDecoder, available as deepcw_available
 from .rtty_contest import ContestRttyStream, RTTY_CF1, rtty_band_edges
 from .rtty_pair_frame import PairFrameRTTY
+from .rtty_selective import SelectiveRttyStream
 
 import numpy as np
 from scipy.signal import stft
@@ -42,12 +43,13 @@ MORSE = {
     '&': '.-...', ';': '-.-.-.', '_': '..--.-', '"': '.-..-.', '$': '...-..-',
 }
 REVERSE = {v: k for k, v in MORSE.items()}
-DIGITAL_MODES = ('cw', 'cw_deepcw', 'cw_deepcw_multi', 'rtty', 'rtty_pair', 'rtty_fldigi', 'psk31', 'psk63', 'olivia', 'js8call')
+DIGITAL_MODES = ('cw', 'cw_deepcw', 'cw_deepcw_multi', 'rtty', 'rtty_pair', 'rtty_selective', 'rtty_fldigi', 'psk31', 'psk63', 'olivia', 'js8call')
 MODE_LABELS = {'cw': 'CW (fldigi)',
                'cw_deepcw': 'CW (DeepCW single - built in)',
                'cw_deepcw_multi': 'CW (DeepCW multi - built in)',
                'rtty': 'RTTY (built-in, legacy preamble lock)',
                'rtty_pair': 'RTTY (experimental pair + Baudot frames)',
+               'rtty_selective': 'RTTY (experimental selective mark/space)',
                'rtty_fldigi': 'RTTY (fldigi alternative)',
                'psk31': 'PSK31', 'psk63': 'PSK63',
                'olivia': 'Olivia', 'js8call': 'JS8Call'}
@@ -270,6 +272,8 @@ def preferred_input():
 
 def decoder_for(mode):
     t = tools()
+    if mode == 'rtty_selective':
+        return 'RTTY preamble-free two-tone selective demodulation (experimental)'
     if mode == 'rtty_pair':
         return 'RTTY preamble-free pair and Baudot frame guard (experimental)'
     if mode == 'rtty':
@@ -509,7 +513,9 @@ class DigitalSession:
         self.error = ''
         self.entries = []
         self.seq = 0
-        self.decoder = (PairFrameRTTY(tone_hz=float(tone_hz))
+        self.decoder = (SelectiveRttyStream(tone_hz=float(tone_hz))
+                        if mode == 'rtty_selective' else
+                        PairFrameRTTY(tone_hz=float(tone_hz))
                         if mode == 'rtty_pair' else
                         ContestRttyStream(tone_hz=float(tone_hz),
                                           guard_enabled=True))
@@ -632,7 +638,7 @@ class DigitalSession:
             if mode in DEEPCW_MODES:
                 self._start_deepcw_live(device_id, mode, tone_hz, wpm, lo, hi)
                 return
-            if mode in ('rtty','rtty_pair'):
+            if mode in ('rtty','rtty_pair','rtty_selective'):
                 self._start_rtty_live(device_id, tone_hz, mode)
                 return
             self.mode = mode
@@ -654,7 +660,7 @@ class DigitalSession:
                     raise RuntimeError('Digital decode is already running')
             self._start_deepcw_file(path, mode, tone_hz, wpm, lo, hi)
             return
-        if mode in ('rtty','rtty_pair'):
+        if mode in ('rtty','rtty_pair','rtty_selective'):
             self._start_rtty_file(path, tone_hz, mode)
             return
         if mode in FLDIGI_MODES:
@@ -669,7 +675,7 @@ class DigitalSession:
         if mode in DEEPCW_MODES:
             self._start_deepcw_stream(mode, tone_hz, wpm, lo, hi)
             return
-        if mode in ('rtty','rtty_pair'):
+        if mode in ('rtty','rtty_pair','rtty_selective'):
             self._start_rtty_stream(tone_hz, mode)
             return
         if mode in FLDIGI_MODES:
