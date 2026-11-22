@@ -1,0 +1,79 @@
+name: Contest RTTY fixed 170 Hz tone pair and CF1 default validation
+on:
+  push:
+    branches: [feature/rtty-contest-locked-pair-cf1-20261122]
+    paths:
+      - '.github/workflows/rtty-contest-pair-lock-cf1.yml'
+      - 'app/SSB_Speech_Lab_v4_2_0/ssb/digital/**'
+      - 'app/SSB_Speech_Lab_v4_2_0/tests/benchmark_rtty_contest_pair_lock_20261122.py'
+      - 'app/SSB_Speech_Lab_v4_2_0/ssb/interface/interface.html'
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Install modem / streaming DSP dependencies
+        run: |
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'rapidfuzz>=3,<4' 'soundfile>=0.12,<1'
+      - name: Assert app worklets, UI scripts and Python compile
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python build_worklets.py --check
+          node --check ssb/digital/digital_ui.js
+          node --check tests/stream_audio_worklet.js
+          python -m py_compile ssb/digital/digital.py ssb/digital/routes.py ssb/digital/rtty_contest.py tests/benchmark_rtty_contest_pair_lock_20261122.py
+          grep -q 'onchange="digitalModeChanged()"' ssb/interface/interface.html
+      - name: Prove clean RTTY still decodes and neighbour does not retune centre
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          mkdir -p /tmp/pairlock
+          python -u tests/benchmark_rtty_contest_pair_lock_20261122.py \
+            --group smoke --out /tmp/pairlock/smoke.json | tee /tmp/pairlock/smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rtty-pair-lock-smoke
+          path: /tmp/pairlock/smoke.*
+          retention-days: 90
+  contest_offsets:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [near, middle, far, handoff]
+    name: "RTTY contest ${{ matrix.group }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Install modem / streaming DSP dependencies
+        run: |
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'rapidfuzz>=3,<4' 'soundfile>=0.12,<1'
+      - name: Run deterministic adjacent RTTY pairs 5 to 50 Hz and ±6 dB / alternation
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          mkdir -p /tmp/pairlock
+          python -u tests/benchmark_rtty_contest_pair_lock_20261122.py \
+            --group '${{ matrix.group }}' \
+            --out /tmp/pairlock/result_${{ matrix.group }}.json \
+            | tee /tmp/pairlock/result_${{ matrix.group }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rtty-pair-lock-${{ matrix.group }}
+          path: |
+            /tmp/pairlock/result_${{ matrix.group }}.json
+            /tmp/pairlock/result_${{ matrix.group }}.log
+          retention-days: 90
