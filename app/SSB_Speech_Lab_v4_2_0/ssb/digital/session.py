@@ -81,13 +81,18 @@ class DigitalSession:
         self._multi_any = False
 
     def _deepcw_queue_worker(self, decoder):
+        # Track time on the AUDIO clock, not packet arrival or inference time.
+        # Multi-CW carrier confirmation/hold times then remain correct even if
+        # the HTTP stream arrives in bursts or the ONNX worker briefly lags.
+        sample_index = 0
         try:
             while not self.stop_evt.is_set():
                 try:
                     block = self._feed_q.get(timeout=0.1)
                 except queue.Empty:
                     continue
-                decoder.feed(block, time.monotonic() * 1000)
+                sample_index += len(block)
+                decoder.feed(block, sample_index * 1000.0 / self.sample_rate)
             decoder.finish()
         except Exception as error:
             self.error = str(error)

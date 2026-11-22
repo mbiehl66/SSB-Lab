@@ -41,31 +41,31 @@ class DeepCWLiveTests(unittest.TestCase):
     def test_live_session_consumes_pcm_and_runs_real_onnx(self):
         # The device-free stream exercises exactly the backend that receives
         # the host browser's live /api/digital/feed blocks.
-        session = DigitalSession()
         msg = 'CQ DE VA3MQS TEST'
         audio = cw_encode(msg, wpm=20, tone_hz=700, sample_rate=48000)
-        tail = np.zeros(48000*2, dtype=np.float32)
-        audio = np.concatenate([audio,tail]).astype(np.float32)
-        try:
-            session.start_stream(mode='cw_deepcw',tone_hz=700,wpm=20,lo=350,hi=1200)
-            for pos in range(0,len(audio),8192):
-                session.feed(audio[pos:pos+8192])
-            deadline = time.monotonic()+35
-            while time.monotonic()<deadline and session.decoder.total_samples<len(audio) and not session.error:
-                time.sleep(.05)
-            self.assertEqual(session.error, '', 'DeepCW worker reported an exception')
-            self.assertEqual(session.decoder.total_samples, len(audio),
-                             'Live-stream worker did not consume all PCM')
-            self.assertEqual(session.status, 'running')
-            self.assertGreater(session.decoder.total_samples,48000*2)
-            # Processing without exceptions is necessary but not sufficient:
-            # a perfect, long on-off-keyed signal must produce real text.
-            transcript = ''.join(e['text'] for e in session.text_since(0))
-            self.assertTrue(transcript.strip(),
-                'DeepCW produced no characters from a clean CW stream; '
-                + repr(session.decoder.transcript))
-        finally:
-            session.stop()
+        audio = np.concatenate([audio, np.zeros(48000*2, dtype=np.float32)])
+        for mode in ('cw_deepcw','cw_deepcw_multi'):
+            with self.subTest(mode=mode):
+                session = DigitalSession()
+                try:
+                    session.start_stream(mode=mode,tone_hz=700,wpm=20,lo=350,hi=1200)
+                    for pos in range(0,len(audio),8192):
+                        session.feed(audio[pos:pos+8192])
+                    deadline = time.monotonic()+35
+                    while (time.monotonic()<deadline
+                           and session.decoder.total_samples<len(audio)
+                           and not session.error):
+                        time.sleep(.05)
+                    self.assertEqual(session.error, '', 'DeepCW worker exception')
+                    self.assertEqual(session.decoder.total_samples, len(audio),
+                                     'Live-stream worker did not consume all PCM')
+                    self.assertEqual(session.status, 'running')
+                    transcript = ''.join(e['text'] for e in session.text_since(0))
+                    self.assertTrue(transcript.strip(),
+                        f'{mode} emitted no CW text from a clean stream; '
+                        + repr(session.decoder.transcript))
+                finally:
+                    session.stop()
 
 if __name__ == '__main__':
     unittest.main()
