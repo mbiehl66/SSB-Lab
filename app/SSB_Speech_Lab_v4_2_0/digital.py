@@ -44,23 +44,31 @@ MODE_LABELS = {'cw': 'CW (fldigi)', 'cw_builtin': 'CW (built-in)', 'cw_multi': '
                'olivia': 'Olivia', 'js8call': 'JS8Call'}
 
 
-def _psk_receiver(mode, tone_hz, reverse=False, filter_profile=None):
-    """Low-latency BPSK Kaiser option; QPSK continues on nominal streaming RX.
+def _psk_receiver(mode, tone_hz, reverse=False, filter_profile=None,
+                  qpsk_streaming_tracking=False):
+    """Staged streaming PSK RX: default fixed BPSK FIR, optional QPSK tracker.
 
-    Default Kaiser BPSK31/63 selection is a staged change in this branch.
-    No audio buffer, periodic classifier, or AFC integrator is added.
-    Explicit filter_profile='baseline' restores the original receiver.
+    BPSK Kaiser filter has no input lookahead/buffer. The QPSK 24-symbol
+    streaming frequency tracker is EXPLICIT OPT-IN in this experiment;
+    existing app UI keeps it off until live operational validation.
+    AFC outlier integrator remains disabled in both receivers.
     """
     from pydigi_vendor.streaming import StreamingPSK
     is_qpsk = mode.startswith('qpsk')
+    speed = 63 if mode.endswith('63') else 31
+    if qpsk_streaming_tracking:
+        if not is_qpsk:
+            raise ValueError("Streaming frequency tracker is QPSK only")
+        from pydigi_vendor.qpsk_tracking import StreamingQPSKTracker
+        return StreamingQPSKTracker(tone_hz=tone_hz, speed=speed,
+                                    reverse=bool(reverse))
     if filter_profile is None:
         filter_profile = 'baseline' if is_qpsk else 'kaiser055'
     return StreamingPSK(tone_hz=tone_hz,
                         modulation='qpsk' if is_qpsk else 'bpsk',
-                        speed=63 if mode.endswith('63') else 31,
+                        speed=speed,
                         reverse=bool(reverse),
                         filter_profile=filter_profile)
-
 
 def preferred_tx_output(sd=None):
     """Resolve a radio USB *output* automatically, without a UI selector.
