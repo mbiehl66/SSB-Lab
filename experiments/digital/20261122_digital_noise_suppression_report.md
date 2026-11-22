@@ -77,9 +77,28 @@ Permanent rows: [BPSK63](20261122_real_uploaded_filtered_BPSK63.json), [QPSK31](
 
 Paired improvement from raw: bandpass **0.674 CER percentage points**, bootstrap 95% CI for paired difference **−1.348 to −0.061 points**; bandpass+notch **1.348 percentage points**, CI **−3.002 to +0.858**, thus no reliable proof of positive improvement, and an increase in spurious outputs. Filtering does **not** solve RTTY carrier validity/framing. [All 216 heldout RTTY rows](20261122_heldout_suppression_RTTY.json).
 
-### Other four modes
+### Four-mode holdout results available so far
 
-The BPSK31/63 and QPSK31/63 holdout comparisons were still in execution at the time this interim report was authored. Their verified outcomes must be incorporated before prescribing a default filter.
+Pre-declared four-profile comparisons each use 6 new seeds ×8 conditions =48 known-text outcomes per profile plus 36 seconds of AWGN-only input. Mean CER differences and paired 95% percentile bootstrap intervals reflect seed-cluster resampling (only 6 independent clusters); intervals are descriptive, not conclusive.
+
+| Mode/profile | Raw CER | Filtered CER | Filter minus raw (percentage points) | Bootstrap 95% CI for difference |
+|---|---:|---:|---:|---|
+| BPSK63 target-band causal | 30.44% | 30.89% | +0.45 (worse) | [+0.05, +1.00] |
+| BPSK63 tight causal | 30.44% | 31.52% | +1.09 (worse) | [+0.19, +1.95] |
+| BPSK63 multi-frame + mask (offline) | 30.44% | 30.79% | +0.36 (worse) | [+0.18, +0.49] |
+| QPSK31 tight causal | 25.62% | 25.23% | −0.39 (better) | [−2.09, +1.18] |
+| QPSK31 target band +1030-Hz notch | 25.62% | 23.82% | −1.80 (better) | [−3.75, +0.36] |
+| QPSK31 spectral .25 (offline) | 25.62% | 25.89% | +0.27 (worse) | [−0.14, +0.63] |
+| QPSK63 tight causal | 30.76% | 29.64% | −1.12 (better) | [−1.92, −0.32] |
+| QPSK63 multi-frame .25 (offline) | 30.76% | 30.67% | −0.09 | [−0.63, +0.32] |
+| QPSK63 mask .25 (offline) | 30.76% | 30.81% | +0.04 | [−0.45, +0.45] |
+
+**Interpretation:** Holdout reverses the tiny BPSK63 pilot gains and favors leaving its dedicated internal Kaiser filter alone. The QPSK63 *additional tight causal passband* is the only reasonably consistent modest additional gain among these; QPSK31's notch gain is concentrated near exactly the injected +30Hz interferer and is uncertain overall. The QPSK31 notch also worsened certain Gaussian-noise cases. None of the received QPSK noise-only controls emitted false characters in these short trials; this is not proof of long-duration DCD reliability.
+
+- [BPSK63 heldout 216 rows](20261122_heldout_suppression_BPSK63.json)
+- [QPSK31 heldout 216 rows](20261122_heldout_suppression_QPSK31.json)
+- [QPSK63 heldout 216 rows](20261122_heldout_suppression_QPSK63.json)
+- BPSK31 heldout: still running when this report version was saved.
 
 ## Mode-specific engineering decision, subject to remaining heldout
 
