@@ -1,0 +1,42 @@
+name: Real user-uploaded PSK and RTTY audio filtered decoder comparison
+on:
+  push:
+    branches:
+      - experiment/digital-mode-noise-suppression-bench-20261122
+    paths:
+      - .github/workflows/real-digital-suppression.yml
+  workflow_dispatch:
+jobs:
+  real-uploaded-audio:
+    name: "Real audio ${{ matrix.mode }}: raw vs conventional filters"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [BPSK63, QPSK31, QPSK63, RTTY]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencies for decode and re-download of the public user-uploaded clips
+        run: |
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'requests>=2.30,<3' 'rapidfuzz>=3,<4'
+          ffmpeg -version | head -1
+      - name: Compare exact decoded content after each SSB Lab filter
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_uploaded_digital_suppression_20261122.py \
+            --mode ${{ matrix.mode }} \
+            --output /tmp/real_filtered_${{ matrix.mode }}.json | tee /tmp/real_filtered_${{ matrix.mode }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-uploaded-filtered-${{ matrix.mode }}
+          path: |
+            /tmp/real_filtered_${{ matrix.mode }}.json
+            /tmp/real_filtered_${{ matrix.mode }}.log
+          retention-days: 90
