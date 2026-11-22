@@ -90,18 +90,28 @@ class SsbIfAuto extends AudioWorkletProcessor {
     // audio window search); 12 kHz is only the initial guess.
     this.carrier=12000;this.phase=0;this.omega=2*Math.PI*this.carrier/this.fs;
     this.side='usb';
-    this.usbFilter=new IfSideFilter(this.fs,12300,16000);
-    this.lsbFilter=new IfSideFilter(this.fs,8000,11700);
+    // 3 kHz above IF in USB; 3 kHz below IF in LSB.
+    this.setSideFilters();
     this.port.onmessage=e=>{
       const d=e.data;
       if(d?.type==='reset'){this.detect=new IfAutoClassifier(this.fs);this.state='detecting';this.mix=0;}
-      else if(d?.type==='carrier'&&Number.isFinite(d.hz)){this.carrier=Math.max(8000,Math.min(16000,d.hz));this.omega=2*Math.PI*this.carrier/this.fs;}
+      else if(d?.type==='carrier'&&Number.isFinite(d.hz)){
+        const hz=Math.max(8000,Math.min(15500,d.hz));
+        if(Math.abs(hz-this.carrier)>0.5){
+          this.carrier=hz;this.omega=2*Math.PI*this.carrier/this.fs;
+          this.setSideFilters();
+        }
+      }
       else if(d?.type==='sideband'&&['usb','lsb','auto'].includes(d.side)){this.side=d.side==='auto'?'usb':d.side;}
       else if(d?.type==='mode'&&['auto','if','af'].includes(d.mode)){
         this.detect.manual=d.mode==='auto'?null:d.mode;
         if(d.mode!=='auto')this.detect.mode=d.mode;
       }
     };
+  }
+  setSideFilters(){
+    this.usbFilter=new IfSideFilter(this.fs,this.carrier,this.carrier+3000);
+    this.lsbFilter=new IfSideFilter(this.fs,this.carrier-3000,this.carrier);
   }
   process(inputs,outputs){
     const input=inputs[0]?.[0],output=outputs[0]?.[0];

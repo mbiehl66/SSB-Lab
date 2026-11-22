@@ -1,3 +1,4 @@
+let rigLastValidAt=0;
 function updateRigBar(hz){
  const el=$('rig-band');if(!el)return;
  el.hidden=false;
@@ -64,7 +65,9 @@ function refreshBandControls(){
  if(typeof drawSpectrum==='function')drawSpectrum();
 }
 function syncTuneArrows(){
- const on=Number.isFinite(live.rigHz);
+ // A missing CAT poll briefly does not revoke the operator's last frequency.
+ // After sustained loss, disable tuning while preserving the readout.
+ const on=Number.isFinite(live.rigHz)&&(!rigLastValidAt||Date.now()-rigLastValidAt<10000);
  for(const id of ['tune-down','tune-up','tune-down-fast','tune-up-fast']){const b=$(id);if(b)b.disabled=!on;}
 }
 // The scope arrows tune in 100 Hz steps (0.1 kHz). CI-V accepts a 1 Hz
@@ -129,16 +132,23 @@ async function waitForRig(ms){
 function sidebandForFrequency(hz,digital){
  return (digital||hz>=10e6)?'usb':'lsb';
 }
+// Serialize potentially overlapping mode commands from rapid SSB/Digital clicks.
+let rigModeTail=Promise.resolve();
 async function applyRadioSideband(hz){
  if(!Number.isFinite(hz))return null;
- const mode=sidebandForFrequency(hz,appMode==='digital');
- try{
-  await api('/api/rig/mode','POST',{mode});
-  return mode;
- }catch(e){
-  msg('Radio mode change failed: '+e.message,true);
-  return null;
- }
+ const mode=effectiveIfSide();
+ const task=rigModeTail.catch(()=>{}).then(async()=>{
+  if(mode!==effectiveIfSide())return null;
+  try{
+   await api('/api/rig/mode','POST',{mode});
+   return mode;
+  }catch(e){
+   msg('Radio mode change failed: '+e.message,true);
+   return null;
+  }
+ });
+ rigModeTail=task;
+ return task;
 }
 async function rigBandSelect(name){
  const b=RIG_BANDS.find(x=>x.name===name);if(!b)return;
@@ -195,9 +205,30 @@ function rigDragStart(e){
  window.addEventListener('pointerup',up);
  window.addEventListener('pointercancel',up);
 }
+let rigPollBusy=false;
 async function pollRig(){
+ // /api/rig can take longer than the polling interval on a busy CI-V bus.
+ // Never stack polls or allow stale responses to overwrite a newer reading.
+ if(rigPollBusy)return;
+ rigPollBusy=true;
  try{
-  const r=await api('/api/rig');updateRigBar(r&&Number.isFinite(r.hz)?r.hz:null);
+  const r=await api('/api/rig');
+
+  if(r&&Number.isFinite(r.hz)){
+
+   rigLastValidAt=Date.now();updateRigBar(r.hz);
+
+  }else if(!Number.isFinite(live.rigHz)){
+
+   updateRigBar(null);
+
+  }else{
+
+   // Preserve the last confirmed value during a missing VFO reply.
+
+   syncTuneArrows();
+
+  }
   if(Number.isFinite(r&&r.power)){
    const el=$('voice-power');
    if(el&&document.activeElement!==el){el.value=r.power;}
@@ -206,4 +237,5 @@ async function pollRig(){
   if(typeof r?.tuner==='number')syncTunerButton(r.tuner!==0);
   if(Number.isFinite(r?.swr))syncSwr(r.swr);
  }catch(e){}
+ finally{rigPollBusy=false;}
 }

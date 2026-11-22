@@ -2,16 +2,10 @@
  * The waterfall displays RX audio frequencies. Overlay elements remain fixed
  * over scrolling pixels: never paint the TX guide into sweep history.
  */
-let digitalPriorWaterfallView=null, digitalTxPointerId=null;
+let digitalTxPointerId=null;
 function digitalPreviewModeChanged(digital){
- if(digital){
-  if(digitalPriorWaterfallView===null)digitalPriorWaterfallView=wfView;
-  if(wfView!=='audio')setWaterfallView('audio');
- }else if(digitalPriorWaterfallView!==null){
-  const restore=digitalPriorWaterfallView;
-  digitalPriorWaterfallView=null;
-  if(restore!==wfView)setWaterfallView(restore);
- }
+ // Do not silently change the operator's scope/audio display selection.
+ // "Show in waterfall" explicitly opens Audio when TX positioning is wanted.
  digitalPreviewRefresh();
 }
 function digitalPreviewRefresh(){

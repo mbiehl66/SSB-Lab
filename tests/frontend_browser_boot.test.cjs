@@ -45,9 +45,34 @@ test('the full browser UI initializes and mode buttons respond to clicks',async(
   }
   const digital=w.document.getElementById('mode-digital');
   assert.ok(digital,'Digital control missing');
+  const waterfall=w.document.getElementById('wf-audio-block');
+  const middle=w.document.getElementById('display-middle');
+  const nodes=[...middle.children];
+  assert.ok(nodes.indexOf(w.document.getElementById('rig-band-track'))>
+            nodes.indexOf(waterfall),
+            'The rig tuning slider must be BELOW the visible waterfall');
+  w.document.getElementById('wf-band').click();
+  assert.equal(waterfall.hidden,true,'Band scope selection did not take effect');
   digital.click();
   assert.equal(w.document.body.classList.contains('digital-mode'),true,
    'Digital button is inert; event handlers were never installed');
+  assert.equal(waterfall.hidden,true,
+   'Entering Digital must NOT forcibly switch the band scope to Audio');
+  w.document.getElementById('wf-audio').click();
+  assert.equal(waterfall.hidden,false);
+  w.document.getElementById('mode-ssb').click();
+  assert.equal(waterfall.hidden,false,
+   'Switching back to SSB must preserve the chosen waterfall view');
+  w.document.getElementById('if-sideband').value='auto';
+  w.eval('live.rigHz=7100000');
+  assert.equal(w.eval('effectiveIfSide()'),'lsb',
+   'SSB on 40 metres must select the IF BELOW the carrier');
+  digital.click();
+  assert.equal(w.eval('effectiveIfSide()'),'usb',
+   'Digital mode must select IF ABOVE the carrier');
+  w.document.getElementById('mode-ssb').click();
+  assert.equal(w.eval('effectiveIfSide()'),'lsb',
+   'Returning to SSB must restore lower-sideband IF reception');
   // Startup launches async probes and the Digital button triggers async
   // mode discovery. Let their offline-fixture errors be handled BEFORE the
   // JSDOM document is destroyed; otherwise they access a closed document.

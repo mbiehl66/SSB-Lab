@@ -60,10 +60,16 @@ function updateIfCarrierButton(){
  if(btn)btn.textContent='Set IF';
 }
 async function loadIfCarrier(){
- // IC-7300 IF output is 12.0 kHz; hold it rather than auto-detecting.
- live.ifCarrier=12000;live.ifManual=true;live.ifCarrierLocked=true;
- $('if-carrier').value=12000;
+ // Default to the IC-7300's 12 kHz real IF, but honour the stored IF centre.
+ let hz=12000;
+ try{
+  const settings=await api('/api/if/carrier');
+  if(Number.isFinite(Number(settings.hz))&&Number(settings.hz)>=8000&&Number(settings.hz)<=15500)hz=Number(settings.hz);
+ }catch(e){}
+ live.ifCarrier=hz;live.ifManual=true;live.ifCarrierLocked=true;
+ $('if-carrier').value=Math.round(hz);
  updateIfCarrierButton();
+ try{live.ifNode?.port.postMessage({type:'carrier',hz});}catch(e){}
 }
 async function setIfCarrier(){
  const box=$('if-carrier-box');
@@ -95,24 +101,24 @@ function cycleIfSideband(){
  ifSidebandChanged();
 }
 function effectiveIfSide(){
+ // In digital mode always decode the upper IF sideband; SSB can override.
+ if(appMode==='digital')return 'usb';
  const v=$('if-sideband')?.value;
  if(v==='usb'||v==='lsb')return v;
- if(Number.isFinite(live.rigHz))return sidebandForFrequency(live.rigHz,appMode==='digital');
- return 'usb';
+ if(Number.isFinite(live.rigHz))return sidebandForFrequency(live.rigHz,false);
+ return live.ifAutoSide==='lsb'?'lsb':'usb';
 }
 function applyIfSideband(){
- if(!$('if-sideband')||$('if-sideband').value!=='auto')return;
  const side=effectiveIfSide();
  if(side===live.ifAutoSide)return;
  live.ifAutoSide=side;
  try{live.ifNode?.port.postMessage({type:'sideband',side});}catch(e){}
- if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz).catch(()=>{});
+ // Mode selection is an operator action; do not send CAT mode every poll.
 }
 function ifSidebandChanged(){
  const v=$('if-sideband').value;
  if(v==='usb'||v==='lsb')live.ifPreferredSide=v;
  updateIfSideband();
- const side=effectiveIfSide();
- try{live.ifNode?.port.postMessage({type:'sideband',side});}catch(e){}
- if((v==='usb'||v==='lsb')&&appMode==='ssb')api('/api/rig/mode','POST',{mode:v}).catch(()=>{});
+ applyIfSideband();
+ if(appMode==='ssb'&&Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
 }

@@ -126,6 +126,8 @@ async function setAppMode(mode){
  const digital=mode==='digital';
  if(typeof syncBandButtons==='function')syncBandButtons();
  if(typeof applyIfSideband==='function')applyIfSideband();
+ // Change the IF AND radio sideband before potentially slow decoder teardown.
+ if(Number.isFinite(live.rigHz))await applyRadioSideband(live.rigHz);
  if(digital){
   savedBlanker=$('enable_blanker').checked;
   // Preserve Morse elements: digital mode starts without impulse blanking.
@@ -138,7 +140,7 @@ async function setAppMode(mode){
   try{await usbDevices();}catch(e){}
   if(!digitalPoll)digitalPoll=setInterval(digitalPollText,400);
   if(digitalFeedStreamWanted())await digitalFeedStart();else await digitalStart();
-  if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
+
  }else{
   await digitalStop();
   if(digitalPoll){clearInterval(digitalPoll);digitalPoll=null;}
@@ -149,7 +151,7 @@ async function setAppMode(mode){
   }
   if(savedNotch&&!$('enable_notch').checked){$('enable_notch').checked=true;toggleStage($('enable_notch'));}
   if(savedSolar&&!$('solar_comb').checked){$('solar_comb').checked=true;solarCombChanged();}
-  if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
+
  }
 }
 function setBandEdges(a,b){

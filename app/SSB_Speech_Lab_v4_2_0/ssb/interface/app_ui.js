@@ -99,6 +99,7 @@ function fmtMhz(hz){
 // The band readout now lives in the scope caption, so these writes are optional.
 function setText(id,value){const el=$(id);if(el)el.textContent=value;}
 
+let rigLastValidAt=0;
 function updateRigBar(hz){
  const el=$('rig-band');if(!el)return;
  el.hidden=false;
@@ -165,7 +166,9 @@ function refreshBandControls(){
  if(typeof drawSpectrum==='function')drawSpectrum();
 }
 function syncTuneArrows(){
- const on=Number.isFinite(live.rigHz);
+ // A missing CAT poll briefly does not revoke the operator's last frequency.
+ // After sustained loss, disable tuning while preserving the readout.
+ const on=Number.isFinite(live.rigHz)&&(!rigLastValidAt||Date.now()-rigLastValidAt<10000);
  for(const id of ['tune-down','tune-up','tune-down-fast','tune-up-fast']){const b=$(id);if(b)b.disabled=!on;}
 }
 // The scope arrows tune in 100 Hz steps (0.1 kHz). CI-V accepts a 1 Hz
@@ -230,16 +233,23 @@ async function waitForRig(ms){
 function sidebandForFrequency(hz,digital){
  return (digital||hz>=10e6)?'usb':'lsb';
 }
+// Serialize potentially overlapping mode commands from rapid SSB/Digital clicks.
+let rigModeTail=Promise.resolve();
 async function applyRadioSideband(hz){
  if(!Number.isFinite(hz))return null;
- const mode=sidebandForFrequency(hz,appMode==='digital');
- try{
-  await api('/api/rig/mode','POST',{mode});
-  return mode;
- }catch(e){
-  msg('Radio mode change failed: '+e.message,true);
-  return null;
- }
+ const mode=effectiveIfSide();
+ const task=rigModeTail.catch(()=>{}).then(async()=>{
+  if(mode!==effectiveIfSide())return null;
+  try{
+   await api('/api/rig/mode','POST',{mode});
+   return mode;
+  }catch(e){
+   msg('Radio mode change failed: '+e.message,true);
+   return null;
+  }
+ });
+ rigModeTail=task;
+ return task;
 }
 async function rigBandSelect(name){
  const b=RIG_BANDS.find(x=>x.name===name);if(!b)return;
@@ -296,9 +306,30 @@ function rigDragStart(e){
  window.addEventListener('pointerup',up);
  window.addEventListener('pointercancel',up);
 }
+let rigPollBusy=false;
 async function pollRig(){
+ // /api/rig can take longer than the polling interval on a busy CI-V bus.
+ // Never stack polls or allow stale responses to overwrite a newer reading.
+ if(rigPollBusy)return;
+ rigPollBusy=true;
  try{
-  const r=await api('/api/rig');updateRigBar(r&&Number.isFinite(r.hz)?r.hz:null);
+  const r=await api('/api/rig');
+
+  if(r&&Number.isFinite(r.hz)){
+
+   rigLastValidAt=Date.now();updateRigBar(r.hz);
+
+  }else if(!Number.isFinite(live.rigHz)){
+
+   updateRigBar(null);
+
+  }else{
+
+   // Preserve the last confirmed value during a missing VFO reply.
+
+   syncTuneArrows();
+
+  }
   if(Number.isFinite(r&&r.power)){
    const el=$('voice-power');
    if(el&&document.activeElement!==el){el.value=r.power;}
@@ -307,6 +338,7 @@ async function pollRig(){
   if(typeof r?.tuner==='number')syncTunerButton(r.tuner!==0);
   if(Number.isFinite(r?.swr))syncSwr(r.swr);
  }catch(e){}
+ finally{rigPollBusy=false;}
 }
 
 async function updateSpectrum(){
@@ -382,7 +414,7 @@ function wfColour(db){
 }
 /* Radio band scope: the transceiver's own spectrum, read over CI-V. The operator
    picks which waterfall the panel shows; the choice is remembered. */
-let scopeStamp=0,scopeLive=false,scopeLast=null;
+let scopeStamp=0,scopeLive=false,scopeLast=null,scopeAxisKey='';
 let wfView=(()=>{try{return localStorage.getItem('ssbWaterfallView')==='audio'?'audio':'scope';}catch(e){return 'scope';}})();
 function setWaterfallView(view){
  wfView=view==='audio'?'audio':'scope';
@@ -415,6 +447,7 @@ function syncWaterfallView(){
  $('wf-audio-block').hidden=scope;
  $('wf-band')?.classList.toggle('active',scope);
  $('wf-audio')?.classList.toggle('active',!scope);
+ const status=$('scope-availability');if(status)status.hidden=!scope;
  scopeCursorDraw();
 }
 function scopePaint(s){
@@ -444,10 +477,10 @@ function scopePaint(s){
   d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=255;
  }
  ctx.putImageData(img,left,0);
- const axis=$('scope-axis');
- if(axis){
+ const axis=$('scope-axis'),key=String(s.lo)+'|'+String(s.hi)+'|'+String(w);
+ // The 250 ms scope poll must not destroy and recreate the axis labels.
+ if(axis&&scopeAxisKey!==key){
   axis.textContent='';
-  // Edges plus five intermediate values; 1 kHz resolution (no 100 Hz digit).
   for(let k=0;k<=6;k++){
    const tick=document.createElement('span');
    tick.textContent=(Number(s.lo+(s.hi-s.lo)*k/6)/1e6).toFixed(3);
@@ -456,8 +489,8 @@ function scopePaint(s){
    else if(k===6)tick.style.transform='translateX(-100%)';
    axis.appendChild(tick);
   }
+  scopeAxisKey=key;
  }
- syncWaterfallView();
  scopeCursorDraw();
 }
 /* Blue current-frequency cursor over the band scope: a positioned element on
@@ -562,13 +595,26 @@ async function loadRadioOwner(){
  try{const r=await api('/api/radio/owner');live.radioOwner=r.owner;updateRigOwner();}catch(e){}
 }
 async function pollScope(){
+ const status=$('scope-availability');
  try{
   const s=await api('/api/scope');
-  if(s&&s.available){scopePaint(s);return;}
-  // The radio stopped streaming: keep the operator's chosen view, but say so.
+  if(s&&s.available){
+   if(status)status.textContent='';
+   scopePaint(s);
+   return;
+  }
   scopeLive=false;
-  syncWaterfallView();
- }catch(e){}
+  if(status){
+   const owner=String(s?.source||'').toLowerCase();
+   status.textContent=owner==='ci-v'
+    ?(s?.reason||'Waiting for CI-V scope sweep')
+    :'Band scope unavailable: select Direct CI-V as radio owner';
+   status.title=status.textContent;
+  }
+  // Missing sweeps must not reflow the display or erase the last good trace.
+ }catch(e){
+  if(status){status.textContent='Band scope request failed';status.title=String(e.message||e);}
+ }
 }
 let wfLast=null,wfSpan=0,wfSource=null;
 function syncWaterfallAxis(spanHz){
@@ -640,7 +686,7 @@ function fitDisplayCanvases(){
  const span=wfSpan||3000;
  wfSpan=0;
  syncWaterfallAxis(span);
- scopeStamp=0;
+ scopeStamp=0;scopeAxisKey='';
  drawSpectrum();
  if(scopeLast)scopePaint(scopeLast);
 }
@@ -2462,7 +2508,9 @@ function setupWorkspace(){
  const rmsWrap=liveSection.querySelector('.rms-meters');if(rmsWrap)rmsWrap.remove();
  lower.append(metersRow);
  const activity=liveSection.querySelector('#rms-activity');if(activity)lower.append(activity);
- for(const sel of ['.scope-bar','#scope-wrap','#rig-band-track','#scope-axis','#wf-audio-block','#rig-band'])middle.append(bandSpectrum.querySelector(sel));
+ // Put the rig-frequency tuning slider BELOW whichever waterfall is visible.
+ // Previously it sat above the audio waterfall when Digital mode was selected.
+ for(const sel of ['.scope-bar','#scope-wrap','#scope-axis','#wf-audio-block','#rig-band-track','#rig-band'])middle.append(bandSpectrum.querySelector(sel));
  // Bandpass box: sliders first, no heading or on/off switch. The bandpass is
  // always applied; the checkbox remains in the DOM for settings serialization.
  const bandPanel=document.createElement('section');bandPanel.className='bandpass-field';bandPanel.id='bandpass-panel';
@@ -3105,7 +3153,9 @@ async function usbStart(){
     }
   };
   // Raw input spectrum for IF carrier estimation (before demodulation).
-  live.ifAnalyser=live.ctx.createAnalyser();live.ifAnalyser.fftSize=32768;live.ifAnalyser.smoothingTimeConstant=.5;live.ifCarrier=null;
+  live.ifAnalyser=live.ctx.createAnalyser();live.ifAnalyser.fftSize=32768;live.ifAnalyser.smoothingTimeConstant=.5;
+  // Preserve the configured IF centre. Clearing it here broke subsequent
+  // restarts/sideband changes and treated 12 kHz as an untracked guess.
   live.usbSource.connect(live.ifAnalyser);live.ifAnalyser.connect(live.silent);
   // The decoder is BEFORE both algorithms and BEFORE the analyser. Therefore
   // Original/Processed A/B refers to *demodulated* audio, not raw 12k IF.
@@ -3469,10 +3519,16 @@ function updateIfCarrierButton(){
  if(btn)btn.textContent='Set IF';
 }
 async function loadIfCarrier(){
- // IC-7300 IF output is 12.0 kHz; hold it rather than auto-detecting.
- live.ifCarrier=12000;live.ifManual=true;live.ifCarrierLocked=true;
- $('if-carrier').value=12000;
+ // Default to the IC-7300's 12 kHz real IF, but honour the stored IF centre.
+ let hz=12000;
+ try{
+  const settings=await api('/api/if/carrier');
+  if(Number.isFinite(Number(settings.hz))&&Number(settings.hz)>=8000&&Number(settings.hz)<=15500)hz=Number(settings.hz);
+ }catch(e){}
+ live.ifCarrier=hz;live.ifManual=true;live.ifCarrierLocked=true;
+ $('if-carrier').value=Math.round(hz);
  updateIfCarrierButton();
+ try{live.ifNode?.port.postMessage({type:'carrier',hz});}catch(e){}
 }
 async function setIfCarrier(){
  const box=$('if-carrier-box');
@@ -3504,26 +3560,26 @@ function cycleIfSideband(){
  ifSidebandChanged();
 }
 function effectiveIfSide(){
+ // In digital mode always decode the upper IF sideband; SSB can override.
+ if(appMode==='digital')return 'usb';
  const v=$('if-sideband')?.value;
  if(v==='usb'||v==='lsb')return v;
- if(Number.isFinite(live.rigHz))return sidebandForFrequency(live.rigHz,appMode==='digital');
- return 'usb';
+ if(Number.isFinite(live.rigHz))return sidebandForFrequency(live.rigHz,false);
+ return live.ifAutoSide==='lsb'?'lsb':'usb';
 }
 function applyIfSideband(){
- if(!$('if-sideband')||$('if-sideband').value!=='auto')return;
  const side=effectiveIfSide();
  if(side===live.ifAutoSide)return;
  live.ifAutoSide=side;
  try{live.ifNode?.port.postMessage({type:'sideband',side});}catch(e){}
- if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz).catch(()=>{});
+ // Mode selection is an operator action; do not send CAT mode every poll.
 }
 function ifSidebandChanged(){
  const v=$('if-sideband').value;
  if(v==='usb'||v==='lsb')live.ifPreferredSide=v;
  updateIfSideband();
- const side=effectiveIfSide();
- try{live.ifNode?.port.postMessage({type:'sideband',side});}catch(e){}
- if((v==='usb'||v==='lsb')&&appMode==='ssb')api('/api/rig/mode','POST',{mode:v}).catch(()=>{});
+ applyIfSideband();
+ if(appMode==='ssb'&&Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
 }
 
 function applyCombNotches(){
@@ -3727,16 +3783,10 @@ const CALL_RE=/\b[A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:\/[A-Z0-9]{1,3})?\b/g;
  * The waterfall displays RX audio frequencies. Overlay elements remain fixed
  * over scrolling pixels: never paint the TX guide into sweep history.
  */
-let digitalPriorWaterfallView=null, digitalTxPointerId=null;
+let digitalTxPointerId=null;
 function digitalPreviewModeChanged(digital){
- if(digital){
-  if(digitalPriorWaterfallView===null)digitalPriorWaterfallView=wfView;
-  if(wfView!=='audio')setWaterfallView('audio');
- }else if(digitalPriorWaterfallView!==null){
-  const restore=digitalPriorWaterfallView;
-  digitalPriorWaterfallView=null;
-  if(restore!==wfView)setWaterfallView(restore);
- }
+ // Do not silently change the operator's scope/audio display selection.
+ // "Show in waterfall" explicitly opens Audio when TX positioning is wanted.
  digitalPreviewRefresh();
 }
 function digitalPreviewRefresh(){

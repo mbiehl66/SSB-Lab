@@ -556,7 +556,9 @@ async function usbStart(){
     }
   };
   // Raw input spectrum for IF carrier estimation (before demodulation).
-  live.ifAnalyser=live.ctx.createAnalyser();live.ifAnalyser.fftSize=32768;live.ifAnalyser.smoothingTimeConstant=.5;live.ifCarrier=null;
+  live.ifAnalyser=live.ctx.createAnalyser();live.ifAnalyser.fftSize=32768;live.ifAnalyser.smoothingTimeConstant=.5;
+  // Preserve the configured IF centre. Clearing it here broke subsequent
+  // restarts/sideband changes and treated 12 kHz as an untracked guess.
   live.usbSource.connect(live.ifAnalyser);live.ifAnalyser.connect(live.silent);
   // The decoder is BEFORE both algorithms and BEFORE the analyser. Therefore
   // Original/Processed A/B refers to *demodulated* audio, not raw 12k IF.

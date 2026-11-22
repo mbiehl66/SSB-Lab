@@ -71,7 +71,7 @@ function wfColour(db){
 }
 /* Radio band scope: the transceiver's own spectrum, read over CI-V. The operator
    picks which waterfall the panel shows; the choice is remembered. */
-let scopeStamp=0,scopeLive=false,scopeLast=null;
+let scopeStamp=0,scopeLive=false,scopeLast=null,scopeAxisKey='';
 let wfView=(()=>{try{return localStorage.getItem('ssbWaterfallView')==='audio'?'audio':'scope';}catch(e){return 'scope';}})();
 function setWaterfallView(view){
  wfView=view==='audio'?'audio':'scope';
@@ -104,6 +104,7 @@ function syncWaterfallView(){
  $('wf-audio-block').hidden=scope;
  $('wf-band')?.classList.toggle('active',scope);
  $('wf-audio')?.classList.toggle('active',!scope);
+ const status=$('scope-availability');if(status)status.hidden=!scope;
  scopeCursorDraw();
 }
 function scopePaint(s){
@@ -133,10 +134,10 @@ function scopePaint(s){
   d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=255;
  }
  ctx.putImageData(img,left,0);
- const axis=$('scope-axis');
- if(axis){
+ const axis=$('scope-axis'),key=String(s.lo)+'|'+String(s.hi)+'|'+String(w);
+ // The 250 ms scope poll must not destroy and recreate the axis labels.
+ if(axis&&scopeAxisKey!==key){
   axis.textContent='';
-  // Edges plus five intermediate values; 1 kHz resolution (no 100 Hz digit).
   for(let k=0;k<=6;k++){
    const tick=document.createElement('span');
    tick.textContent=(Number(s.lo+(s.hi-s.lo)*k/6)/1e6).toFixed(3);
@@ -145,8 +146,8 @@ function scopePaint(s){
    else if(k===6)tick.style.transform='translateX(-100%)';
    axis.appendChild(tick);
   }
+  scopeAxisKey=key;
  }
- syncWaterfallView();
  scopeCursorDraw();
 }
 /* Blue current-frequency cursor over the band scope: a positioned element on
@@ -251,13 +252,26 @@ async function loadRadioOwner(){
  try{const r=await api('/api/radio/owner');live.radioOwner=r.owner;updateRigOwner();}catch(e){}
 }
 async function pollScope(){
+ const status=$('scope-availability');
  try{
   const s=await api('/api/scope');
-  if(s&&s.available){scopePaint(s);return;}
-  // The radio stopped streaming: keep the operator's chosen view, but say so.
+  if(s&&s.available){
+   if(status)status.textContent='';
+   scopePaint(s);
+   return;
+  }
   scopeLive=false;
-  syncWaterfallView();
- }catch(e){}
+  if(status){
+   const owner=String(s?.source||'').toLowerCase();
+   status.textContent=owner==='ci-v'
+    ?(s?.reason||'Waiting for CI-V scope sweep')
+    :'Band scope unavailable: select Direct CI-V as radio owner';
+   status.title=status.textContent;
+  }
+  // Missing sweeps must not reflow the display or erase the last good trace.
+ }catch(e){
+  if(status){status.textContent='Band scope request failed';status.title=String(e.message||e);}
+ }
 }
 let wfLast=null,wfSpan=0,wfSource=null;
 function syncWaterfallAxis(spanHz){
@@ -329,7 +343,7 @@ function fitDisplayCanvases(){
  const span=wfSpan||3000;
  wfSpan=0;
  syncWaterfallAxis(span);
- scopeStamp=0;
+ scopeStamp=0;scopeAxisKey='';
  drawSpectrum();
  if(scopeLast)scopePaint(scopeLast);
 }

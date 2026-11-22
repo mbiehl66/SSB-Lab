@@ -34,7 +34,9 @@ function setupWorkspace(){
  const rmsWrap=liveSection.querySelector('.rms-meters');if(rmsWrap)rmsWrap.remove();
  lower.append(metersRow);
  const activity=liveSection.querySelector('#rms-activity');if(activity)lower.append(activity);
- for(const sel of ['.scope-bar','#scope-wrap','#rig-band-track','#scope-axis','#wf-audio-block','#rig-band'])middle.append(bandSpectrum.querySelector(sel));
+ // Put the rig-frequency tuning slider BELOW whichever waterfall is visible.
+ // Previously it sat above the audio waterfall when Digital mode was selected.
+ for(const sel of ['.scope-bar','#scope-wrap','#scope-axis','#wf-audio-block','#rig-band-track','#rig-band'])middle.append(bandSpectrum.querySelector(sel));
  // Bandpass box: sliders first, no heading or on/off switch. The bandpass is
  // always applied; the checkbox remains in the DOM for settings serialization.
  const bandPanel=document.createElement('section');bandPanel.className='bandpass-field';bandPanel.id='bandpass-panel';
