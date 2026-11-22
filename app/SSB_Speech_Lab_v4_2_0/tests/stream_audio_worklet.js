@@ -29,7 +29,7 @@ const context=vm.createContext({
 const sourceFile=args.mode.startsWith('neural')?'neural_worklet.js':'live_worklet.js';
 vm.runInContext(fs.readFileSync(path.join(root,sourceFile),'utf8'),context,{filename:sourceFile});
 const processor=args.mode.startsWith('neural')
- ? new classes['ssb-neural-dsp']({processorOptions:{engine:config.engine,packetMs:20,bufferMs:120}})
+ ? new classes['ssb-neural-monitor']({processorOptions:{engine:config.engine,packetMs:20,bufferMs:120}})
  : new classes['ssb-live-dsp']();
 if(!processor)throw Error('AudioWorklet processor not registered');
 const params={
