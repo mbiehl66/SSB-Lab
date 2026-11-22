@@ -7,6 +7,7 @@ on:
       - 'app/SSB_Speech_Lab_v4_2_0/ssb/digital/**'
       - 'app/SSB_Speech_Lab_v4_2_0/tests/benchmark_rtty_contest_pair_lock_20261122.py'
       - 'app/SSB_Speech_Lab_v4_2_0/tests/test_rtty_pair_frame.py'
+      - 'app/SSB_Speech_Lab_v4_2_0/tests/test_rtty_selective.py'
       - 'app/SSB_Speech_Lab_v4_2_0/ssb/interface/interface.html'
   workflow_dispatch:
 jobs:
@@ -28,11 +29,14 @@ jobs:
           python build_worklets.py --check
           node --check ssb/digital/digital_ui.js
           node --check tests/stream_audio_worklet.js
-          python -m py_compile ssb/digital/digital.py ssb/digital/routes.py ssb/digital/rtty_contest.py ssb/digital/rtty_pair_frame.py tests/test_rtty_pair_frame.py tests/benchmark_rtty_contest_pair_lock_20261122.py
+          python -m py_compile ssb/digital/digital.py ssb/digital/routes.py ssb/digital/rtty_contest.py ssb/digital/rtty_pair_frame.py ssb/digital/rtty_selective.py tests/test_rtty_pair_frame.py tests/test_rtty_selective.py tests/benchmark_rtty_contest_pair_lock_20261122.py
           grep -q 'onchange="digitalModeChanged()"' ssb/interface/interface.html
       - name: Validate preamble-free pair/frame alternative and A-B-A station tracking
         working-directory: app/SSB_Speech_Lab_v4_2_0
         run: python tests/test_rtty_pair_frame.py
+      - name: Validate frequency-selective RTTY demodulation and live session integration
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: python tests/test_rtty_selective.py
       - name: Exercise real DigitalSession start_stream/feed/text/stop integration
         working-directory: app/SSB_Speech_Lab_v4_2_0
         run: python tests/test_rtty_contest_integration.py
