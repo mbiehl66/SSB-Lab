@@ -1,0 +1,43 @@
+name: Uploaded digital-mode audio receiver audit
+on:
+  push:
+    branches:
+      - experiment/user-upload-digital-audio-20261121
+  workflow_dispatch:
+jobs:
+  benchmark-uploaded-sources:
+    name: "Staged receiver: ${{ matrix.part }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [psk, rtty]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify multimedia decoder and Python dependencies
+        run: |
+          set -eux
+          ffmpeg -version | head -1
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3'
+      - name: Run actual staged PSK or RTTY receiver on independent recordings
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m py_compile tests/benchmark_uploaded_audio_20261121.py
+          python -u tests/benchmark_uploaded_audio_20261121.py --part '${{ matrix.part }}' \
+            --folder '/tmp/user_digital_${{ matrix.part }}' \
+            | tee '/tmp/user_audio_${{ matrix.part }}.log'
+      - name: Archive trial rows, decoded excerpts, source SHA and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: user-digital-audio-${{ matrix.part }}
+          path: |
+            /tmp/user_digital_${{ matrix.part }}/benchmark_${{ matrix.part }}.json
+            /tmp/user_audio_${{ matrix.part }}.log
+          retention-days: 60
