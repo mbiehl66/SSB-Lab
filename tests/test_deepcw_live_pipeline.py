@@ -58,6 +58,12 @@ class DeepCWLiveTests(unittest.TestCase):
                              'Live-stream worker did not consume all PCM')
             self.assertEqual(session.status, 'running')
             self.assertGreater(session.decoder.total_samples,48000*2)
+            # Processing without exceptions is necessary but not sufficient:
+            # a perfect, long on-off-keyed signal must produce real text.
+            transcript = ''.join(e['text'] for e in session.text_since(0))
+            self.assertTrue(transcript.strip(),
+                'DeepCW produced no characters from a clean CW stream; '
+                + repr(session.decoder.transcript))
         finally:
             session.stop()
 
