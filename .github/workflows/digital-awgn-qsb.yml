@@ -1,0 +1,55 @@
+name: Controlled PSK and RTTY AWGN QSB HF interference robustness
+on:
+  push:
+    branches:
+      - experiment/psk-rtty-awgn-qsb-matrix-20261121
+  workflow_dispatch:
+jobs:
+  digital-stress:
+    name: "Known-text noise and QSB ${{ matrix.part }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [BPSK31, BPSK63, QPSK31, QPSK63, RTTY]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies for actual staged receivers
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'rapidfuzz>=3,<4' 'soundfile>=0.12,<1' 'requests>=2.30,<3'
+      - name: Download verified recorded HF RTTY interference background
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/digital_noise
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
+            -o /tmp/digital_noise/w6iwi_march.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          echo '2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6  /tmp/digital_noise/w6iwi_march.wav' | sha256sum --check
+      - name: Ground-truth known-text TX and staged RX across AWGN QSB real HF and QRM
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -m py_compile tests/benchmark_digital_awgn_qsb_20261121.py
+          python -u tests/benchmark_digital_awgn_qsb_20261121.py \
+            --mode '${{ matrix.part }}' \
+            --recorded-rtty /tmp/digital_noise/w6iwi_march.wav \
+            --preview-static \
+            --out /tmp/digital_noise/results_${{ matrix.part }}.json \
+            | tee /tmp/digital_noise/log_${{ matrix.part }}.txt
+      - name: Preserve all experimental measurements, provenance, and decoded excerpts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: digital-awgn-qsb-${{ matrix.part }}
+          path: |
+            /tmp/digital_noise/results_${{ matrix.part }}.json
+            /tmp/digital_noise/log_${{ matrix.part }}.txt
+          retention-days: 90
