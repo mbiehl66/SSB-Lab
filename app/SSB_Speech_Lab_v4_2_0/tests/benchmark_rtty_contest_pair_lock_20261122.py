@@ -129,6 +129,13 @@ def main():
         raise AssertionError('Tone separation or locked centre violated')
     if args.group=='smoke' and rows[0]['decoder_length']<3:
         raise AssertionError('Guard rejected a clean selected RTTY signal')
+    if args.group=='handoff':
+        captures=[r['offset_hz'] for r in rows
+                  if r['scenario']=='handoff' and r['competitor_token_present']]
+        if captures:
+            raise AssertionError(
+                'Contest station switch: text from adjacent RTTY operator '
+                'appeared after wanted TX ended; offsets='+repr(captures))
 
 if __name__=='__main__':
     main()
