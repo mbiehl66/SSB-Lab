@@ -66,7 +66,6 @@ def main():
                           "Speech neural enhancer may remove narrowband PSK/RTTY content",
                           "Linux runner not Mac audio callback; model version tracked",
                           "SNR is pre-QSB audio-band RMS, NOT Eb/N0"])
-    )
     try:
         for rep in range(2):
             ref=(RTTY_TEXTS if args.mode=="RTTY" else TX_TEXTS)[rep]
