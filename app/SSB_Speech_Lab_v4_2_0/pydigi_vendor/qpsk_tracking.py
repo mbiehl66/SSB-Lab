@@ -60,6 +60,8 @@ class StreamingQPSKTracker(StreamingPSK):
         self._state="seeking"
         self._tracking_vote=0
         self._tracking_direction=0
+        self._late_alias_votes=0
+        self._late_alias_candidate=None
         self._reset_window()
         dec=self.decoder
         self._original_rx_symbol=dec._rx_symbol
@@ -142,6 +144,28 @@ class StreamingQPSKTracker(StreamingPSK):
                 self._tracking_vote=0
                 self._tracking_direction=0
             confident=proposed and self._tracking_vote>=2
+        # A late large alias can be a spurious Viterbi path under
+        # fading: in heldout 0dB AWGN + 12dB QSB, one-window +/-10 Hz
+        # retunes occurred only after 120/144 symbols and corrupted text.
+        # Require consecutive independent 24-symbol windows to agree
+        # within 1 Hz for large adjustments after the first 72 symbols.
+        if not self._locked:
+            late_alias=(self._symbol_count>3*self.acquire_symbols and
+                        abs(chosen)>=8.0)
+            if confident and late_alias:
+                if (self._late_alias_candidate is not None and
+                    abs(chosen-self._late_alias_candidate)<=1.0):
+                    self._late_alias_votes+=1
+                else:
+                    self._late_alias_votes=1
+                    self._late_alias_candidate=chosen
+                confident=self._late_alias_votes>=2
+            elif not late_alias:
+                self._late_alias_votes=0
+                self._late_alias_candidate=None
+            else:
+                self._late_alias_votes=0
+                self._late_alias_candidate=None
         before=float(self.decoder.frequency)
         if confident:
             after=float(np.clip(before+chosen,self.initial_tone_hz-10,
@@ -160,6 +184,8 @@ class StreamingQPSKTracker(StreamingPSK):
                 self._locked=True
                 self._tracking_vote=0
                 self._tracking_direction=0
+                self._late_alias_votes=0
+                self._late_alias_candidate=None
                 self._state="tracking"
         else:
             self._state="holding" if self._locked else "seeking"
@@ -167,7 +193,8 @@ class StreamingQPSKTracker(StreamingPSK):
             "best_candidate_hz":chosen,"code_cost":best_cost,
             "unchanged_cost":nom_cost,"relative_gain":gain,
             "fourth_power_coherence":self._coherence,
-            "phase_activity":activity,"update_accepted":bool(confident)}
+            "phase_activity":activity,"update_accepted":bool(confident),
+            "late_alias_votes":self._late_alias_votes}
         self._evaluated+=1
         self._reset_window()
 
