@@ -53,6 +53,7 @@ def psk_encode(
     text: str, *, modulation: str = "bpsk", speed: int = 31,
     tone_hz: float = 1000.0, sample_rate: int = 48000,
     max_seconds: float = 119.0,
+    qpsk_preamble_symbols: int = 64,
 ) -> np.ndarray:
     """Modulate Varicode text to continuous audio with raised-cosine shaping.
 
@@ -71,6 +72,12 @@ def psk_encode(
     if int(speed) not in (31, 63) or speed != int(speed):
         raise ValueError("PSK speed must be 31 or 63")
     _validate(tone_hz, sample_rate, max_seconds)
+    if (isinstance(qpsk_preamble_symbols, bool) or
+        not isinstance(qpsk_preamble_symbols, int) or
+        not 8 <= qpsk_preamble_symbols <= 128):
+        raise ValueError("QPSK preamble symbols must be integer in 8..128")
+    if modulation != "qpsk" and qpsk_preamble_symbols != 64:
+        raise ValueError("Short preambles are experimental QPSK only")
     if not str(text):
         raise ValueError("Nothing to transmit")
     try:
@@ -83,7 +90,10 @@ def psk_encode(
     if not float(samples_per_symbol).is_integer():
         raise ValueError("Sample rate is not an integral number of samples per PSK symbol")
     sps = int(samples_per_symbol)
-    bits = "0" * 64 + encode_text(text) + "0" * 40 + "1" * 24
+    # Legacy default is 64 symbols; shorter QPSK preambles are opt-in
+    # research-only. Never silently shorten interoperable transmissions.
+    preamble = qpsk_preamble_symbols if modulation == "qpsk" else 64
+    bits = "0" * preamble + encode_text(text) + "0" * 40 + "1" * 24
     if len(bits) * sps > sample_rate * float(max_seconds):
         raise ValueError("Message exceeds TX time limit; shorten the text")
     # A smooth I/Q interpolator avoids the spectral splatter of hard
