@@ -31,6 +31,7 @@ function fixture(mode='rtty') {
     digitalTxToneEditing:()=>{txEdits++},
     digitalTxToneCommit:()=>{txCommits++},
     digitalToneHz:()=>{rxCommits++;return 875},
+    digitalTxMatchRx:()=>{},
     digitalPskChoose:()=>{},
     digitalToneEditing:()=>{},
     digitalToneCommit:()=>{},
