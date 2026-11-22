@@ -30,7 +30,7 @@ jobs:
       - name: Python source syntax and module boundaries
         run: |
           python -m compileall -q app/SSB_Speech_Lab_v4_2_0/ssb
-          python -m pip install --quiet numpy scipy
+          python -m pip install --quiet numpy scipy soundfile
           python -m unittest discover -s tests -p 'test_*.py' -v
       - name: Deterministic frontend and worklet bundles
         working-directory: app/SSB_Speech_Lab_v4_2_0

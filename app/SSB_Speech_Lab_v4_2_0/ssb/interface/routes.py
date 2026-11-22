@@ -8,11 +8,11 @@ import time
 from urllib.parse import parse_qs
 
 from ssb import config
-from ssb.audio.sources import RECORDER
+from ssb.audio.service import recording_status, stop_recording
 from ssb.interface import monitor  # registers /api/monitor/*
 from ssb.interface.bridge import BRIDGE, host_claim, host_free, host_touch
 from ssb.server import lan
-from ssb.suppression.cf.job import JOB
+from ssb.suppression.cf import service as jobs
 from ssb.suppression.neural import service as neural_service
 from ssb.support.router import ROUTER
 from ssb.server.lifecycle import ACTIVITY
@@ -154,11 +154,8 @@ def capabilities(self, u):
 
 @ROUTER.get('/api/status')
 def status(self, u):
-    with JOB.lock:
-        data = {'selected': str(JOB.selected) if JOB.selected else '',
-                'busy': JOB.busy, 'status': JOB.status, 'error': JOB.error,
-                'result': JOB.result}
-    data['recording'] = RECORDER.status()
+    data = jobs.snapshot()
+    data['recording'] = recording_status()
     data['data_dir'] = str(config.USER_DATA)
     return self._respond_json(data)
 
@@ -237,7 +234,7 @@ def remote_command(self, u):
 @ROUTER.post('/api/quit')
 def quit_app(self, u):
     neural_service.close_all()
-    if RECORDER.status()['active']:
-        RECORDER.stop()
+    if recording_status()['active']:
+        stop_recording()
     self._respond_json({'stopped': True})
     stop_all_listeners_async()
