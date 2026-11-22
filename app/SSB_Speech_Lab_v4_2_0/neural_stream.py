@@ -5,6 +5,8 @@ sample per input sample; unavoidable model lookahead is reported in the README.
 """
 from __future__ import annotations
 import importlib.util
+import os
+from pathlib import Path
 from importlib import metadata
 import numpy as np
 
@@ -63,11 +65,24 @@ class StreamBackend:
         self.model_above_one = 0
         if engine == 'dpdfnet':
             import dpdfnet
-            # Speech communications are narrow-band. The 16 kHz DPDFNet-8 is
-            # intentionally selected, not the 48 kHz high-bandwidth variant.
-            # StreamEnhancer handles input/output resampling while retaining RNN state.
-            self.model = dpdfnet.StreamEnhancer(model='dpdfnet8')
-            self.model_name = 'DPDFNet-8 16 kHz'
+            # EXPERIMENTAL BRANCH: require the SSB-trained DPDFNet-8 16 kHz
+            # checkpoint. The stock dpdfnet8 weights MUST NOT be a fallback.
+            # The user's trained model is not included in this GitHub branch;
+            # select it by a verified local path and preserve its provenance.
+            checkpoint = os.environ.get("SSB_DPDF8_16K_TRAINED_ONNX")
+            if not checkpoint:
+                raise RuntimeError(
+                    "Trained DPDFNet-8 16 kHz checkpoint not configured. "
+                    "Set SSB_DPDF8_16K_TRAINED_ONNX to the trained ONNX file. "
+                    "Do not use stock dpdfnet8 for this benchmark."
+                )
+            trained_path = Path(checkpoint).expanduser().resolve(strict=True)
+            if not trained_path.is_file() or trained_path.suffix.lower() != ".onnx":
+                raise ValueError("Trained checkpoint must be an existing ONNX file")
+            # The StreamEnhancer API supports an explicit custom ONNX path.
+            self.model = dpdfnet.StreamEnhancer(model='dpdfnet8', onnx_path=trained_path)
+            self.model_name = 'DPDFNet-8 16 kHz (SSB-trained checkpoint)'
+            self.model_checkpoint = str(trained_path)
         elif model_variant == 'radio':
             from radio_rnnoise import RadioRNNoise
             self.model = RadioRNNoise()
