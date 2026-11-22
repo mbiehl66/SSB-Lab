@@ -316,6 +316,14 @@ async function digitalPollText(){
    renderDigitalText();
   }else if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   digitalTxState(s.tx);
+  if(s.session?.mode==='rtty'&&s.session?.status==='running'&&s.rtty_pair){
+   const p=s.rtty_pair,center=Number(p.center_hz||1000);
+   const state=p.pair_lock_status==='selected_pair'?'selected pair confirmed':
+     p.pair_lock_status==='adjacent_ambiguous'?'adjacent tone pair detected — text guarded':
+     'pair not confirmed';
+   $('digital-status').textContent='RTTY '+center.toFixed(1)+' Hz · mark '+Number(p.mark_hz).toFixed(1)+
+     ' / space '+Number(p.space_hz).toFixed(1)+' Hz · '+state;
+  }
   // Follow fldigi only while a fldigi-backed mode is selected. A user who
   // picked DeepCW keeps the built-in decoder even when fldigi is open and is
   // itself sitting in CW.
