@@ -24,6 +24,7 @@ from ssb.support.tools import ensure_tool, find_tool, tools
 
 from .deepcw import DeepCwDecoder, available as deepcw_available
 from .rtty_contest import ContestRttyStream, RTTY_CF1, rtty_band_edges
+from .rtty_pair_frame import PairFrameRTTY
 
 import numpy as np
 from scipy.signal import stft
@@ -41,11 +42,12 @@ MORSE = {
     '&': '.-...', ';': '-.-.-.', '_': '..--.-', '"': '.-..-.', '$': '...-..-',
 }
 REVERSE = {v: k for k, v in MORSE.items()}
-DIGITAL_MODES = ('cw', 'cw_deepcw', 'cw_deepcw_multi', 'rtty', 'rtty_fldigi', 'psk31', 'psk63', 'olivia', 'js8call')
+DIGITAL_MODES = ('cw', 'cw_deepcw', 'cw_deepcw_multi', 'rtty', 'rtty_pair', 'rtty_fldigi', 'psk31', 'psk63', 'olivia', 'js8call')
 MODE_LABELS = {'cw': 'CW (fldigi)',
                'cw_deepcw': 'CW (DeepCW single - built in)',
                'cw_deepcw_multi': 'CW (DeepCW multi - built in)',
-               'rtty': 'RTTY (built-in, fixed tone pair)',
+               'rtty': 'RTTY (built-in, legacy preamble lock)',
+               'rtty_pair': 'RTTY (experimental pair + Baudot frames)',
                'rtty_fldigi': 'RTTY (fldigi alternative)',
                'psk31': 'PSK31', 'psk63': 'PSK63',
                'olivia': 'Olivia', 'js8call': 'JS8Call'}
@@ -268,6 +270,8 @@ def preferred_input():
 
 def decoder_for(mode):
     t = tools()
+    if mode == 'rtty_pair':
+        return 'RTTY preamble-free pair and Baudot frame guard (experimental)'
     if mode == 'rtty':
         return 'RTTY built-in locked pair (experimental)'
     if mode in FLDIGI_MODES:
@@ -499,14 +503,16 @@ class DigitalSession:
                                               args=(self.decoder,), daemon=True)
         self._feed_thread.start()
 
-    def _reset_rtty_state(self, tone_hz, device='stream'):
-        self.mode = 'rtty'
+    def _reset_rtty_state(self, tone_hz, device='stream', mode='rtty'):
+        self.mode = mode
         self.device = device
         self.error = ''
         self.entries = []
         self.seq = 0
-        self.decoder = ContestRttyStream(tone_hz=float(tone_hz),
-                                         guard_enabled=True)
+        self.decoder = (PairFrameRTTY(tone_hz=float(tone_hz))
+                        if mode == 'rtty_pair' else
+                        ContestRttyStream(tone_hz=float(tone_hz),
+                                          guard_enabled=True))
         self.wpm = 0.0
         self.stop_evt.clear()
         self.status = 'running'
@@ -526,16 +532,16 @@ class DigitalSession:
                 if not self.stop_evt.is_set():
                     self.status = 'stopped'
 
-    def _start_rtty_stream(self, tone_hz):
-        self._reset_rtty_state(tone_hz, 'stream')
+    def _start_rtty_stream(self, tone_hz, mode='rtty'):
+        self._reset_rtty_state(tone_hz, 'stream', mode)
         self._feed_q = queue.Queue(maxsize=512)
         self._feed_thread = threading.Thread(target=self._rtty_queue_worker,
                                               args=(self.decoder,), daemon=True)
         self._feed_thread.start()
 
-    def _start_rtty_live(self, device_id, tone_hz):
+    def _start_rtty_live(self, device_id, tone_hz, mode='rtty'):
         import sounddevice as sd
-        self._reset_rtty_state(tone_hz, device_id)
+        self._reset_rtty_state(tone_hz, device_id, mode)
         sd.check_input_settings(device=device_id, channels=1,
                                 samplerate=self.sample_rate, dtype='float32')
         self._feed_q = queue.Queue(maxsize=256)
@@ -554,10 +560,10 @@ class DigitalSession:
                                      blocksize=2048, callback=callback)
         self.stream.start()
 
-    def _start_rtty_file(self, path, tone_hz):
+    def _start_rtty_file(self, path, tone_hz, mode='rtty'):
         import soundfile as sf
         from scipy.signal import resample_poly
-        self._reset_rtty_state(tone_hz, str(path))
+        self._reset_rtty_state(tone_hz, str(path), mode)
         audio, rate = sf.read(str(path), dtype='float32', always_2d=True)
         x = audio[:, 0]
         if rate != self.sample_rate:
@@ -626,8 +632,8 @@ class DigitalSession:
             if mode in DEEPCW_MODES:
                 self._start_deepcw_live(device_id, mode, tone_hz, wpm, lo, hi)
                 return
-            if mode == 'rtty':
-                self._start_rtty_live(device_id, tone_hz)
+            if mode in ('rtty','rtty_pair'):
+                self._start_rtty_live(device_id, tone_hz, mode)
                 return
             self.mode = mode
             self.device = device_id
@@ -648,8 +654,8 @@ class DigitalSession:
                     raise RuntimeError('Digital decode is already running')
             self._start_deepcw_file(path, mode, tone_hz, wpm, lo, hi)
             return
-        if mode == 'rtty':
-            self._start_rtty_file(path, tone_hz)
+        if mode in ('rtty','rtty_pair'):
+            self._start_rtty_file(path, tone_hz, mode)
             return
         if mode in FLDIGI_MODES:
             raise RuntimeError('fldigi cannot decode the app stream; choose a DeepCW mode')
@@ -663,8 +669,8 @@ class DigitalSession:
         if mode in DEEPCW_MODES:
             self._start_deepcw_stream(mode, tone_hz, wpm, lo, hi)
             return
-        if mode == 'rtty':
-            self._start_rtty_stream(tone_hz)
+        if mode in ('rtty','rtty_pair'):
+            self._start_rtty_stream(tone_hz, mode)
             return
         if mode in FLDIGI_MODES:
             # fldigi decodes from the radio's own audio device; an app stream
