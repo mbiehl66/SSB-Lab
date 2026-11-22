@@ -17,15 +17,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install DSP and neural runtime dependencies
+      - name: Install DSP and trained-model runtime dependencies
         run: |
-          set -e
-          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3'
-          if [ '${{ matrix.engine }}' = 'rnnoise' ]; then
-            python -m pip install 'pyrnnoise>=0.1'
-          else
-            python -m pip install 'dpdfnet>=0.6,<0.7'
-          fi
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3' 'dpdfnet>=0.6,<0.7'
       - name: Download known-SHA independent recorded HF source
         run: |
           set -euo pipefail
