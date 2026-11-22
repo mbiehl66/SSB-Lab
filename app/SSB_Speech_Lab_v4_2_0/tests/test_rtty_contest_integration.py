@@ -16,6 +16,7 @@ from ssb.digital.rtty_contest import ContestRttyStream, RTTY_CF1, rtty_band_edge
 class ContestRttyIntegrationTest(unittest.TestCase):
     def test_mode_routing_and_defaults(self):
         self.assertIn('rtty', DIGITAL_MODES)
+        self.assertIn('rtty_fldigi', DIGITAL_MODES)
         self.assertNotIn('rtty', FLDIGI_MODES)
         self.assertIn('rtty_fldigi', FLDIGI_MODES)
         self.assertEqual(FLDIGI_MODE_NAMES['rtty_fldigi'],'RTTY')
