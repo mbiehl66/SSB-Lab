@@ -1,0 +1,24 @@
+name: No-buffer QPSK31/63 symbol-tracker validation
+on:
+  push:
+    branches:
+      - experiment/qpsk-streaming-frequency-tracker-20261122
+  workflow_dispatch:
+jobs:
+  fast-qpsk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Numerical/decoder dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1'
+      - name: No-buffer, clean, offset, chunk-safety tests
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile tests/experimental_qpsk_streaming_tracker.py tests/test_qpsk_streaming_tracker.py
+          python -m unittest discover -s tests -p 'test_qpsk_streaming_tracker.py' -v
+          python -m unittest discover -s tests -p 'test_psk_fixed_fir_realtime.py' -v
+          python -m unittest discover -s tests -p 'test_qpsk_survivor_dcd.py' -v
