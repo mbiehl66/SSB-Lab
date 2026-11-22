@@ -394,7 +394,7 @@ class CIV:
         return self.tuner
 
     # ---- scope ---------------------------------------------------------
-    # Command 27, per Icom's CI-V reference and POTACAT's icom-scope.js:
+    # Command 27, per Icom's CI-V reference:
     #   27 00  waveform data, sent by the radio while 27 10 and 27 11 are ON
     #   27 10  scope on/off
     #   27 11  waveform data output on/off   <- without this nothing streams
