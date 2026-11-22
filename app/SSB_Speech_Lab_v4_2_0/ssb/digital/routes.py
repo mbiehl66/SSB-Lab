@@ -65,7 +65,9 @@ def digital_start(self, u):
     if obj.get('stream'):
         DIGITAL.start_stream(str(obj.get('mode', 'cw_deepcw')),
                              float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)),
-                             obj.get('lo'), obj.get('hi'))
+                             obj.get('lo'), obj.get('hi'),
+                             reverse=bool(obj.get('reverse', False)),
+                             qpsk_tracking=bool(obj.get('qpsk_tracking', False)))
         return self._respond_json({'started': True, 'stream': True, 'mode': DIGITAL.mode,
                                    'decoder': digital.decoder_for(DIGITAL.mode)})
     fname = str(obj.get('file') or '')
@@ -78,12 +80,16 @@ def digital_start(self, u):
             raise ValueError('Load a file before decoding it')
         DIGITAL.start_file(src, str(obj.get('mode', 'cw_deepcw')),
                            float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)),
-                           obj.get('lo'), obj.get('hi'))
+                           obj.get('lo'), obj.get('hi'),
+                           reverse=bool(obj.get('reverse', False)),
+                           qpsk_tracking=bool(obj.get('qpsk_tracking', False)))
         return self._respond_json({'started': True, 'mode': DIGITAL.mode, 'file': str(src),
                                    'decoder': digital.decoder_for(DIGITAL.mode)})
     DIGITAL.start(obj.get('device'), str(obj.get('mode', 'cw_deepcw')),
                   float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)),
-                  obj.get('lo'), obj.get('hi'))
+                  obj.get('lo'), obj.get('hi'),
+                  reverse=bool(obj.get('reverse', False)),
+                  qpsk_tracking=bool(obj.get('qpsk_tracking', False)))
     return self._respond_json({'started': True, 'mode': DIGITAL.mode,
                                'decoder': digital.decoder_for(DIGITAL.mode)})
 

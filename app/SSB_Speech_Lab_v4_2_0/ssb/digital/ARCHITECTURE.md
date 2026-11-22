@@ -49,3 +49,33 @@ Validation from repository root:
 Digital route handlers now consume public `ssb.suppression.cf.service`
 recording-selection methods and the `ssb.radio.service` PTT interface,
 not private job locks or CI-V ownership globals.
+
+## Native PSK/RTTY test integration (November 2026)
+
+A test-only integration includes `psk31`, `psk63`, `qpsk31`,
+`qpsk63` and 45.45-baud/170-Hz `rtty` native RX/TX.
+`native_rx.py` constructs a single stateful receiver per uninterrupted
+session; `psk.py` manages PSK and experimental QPSK tracking,
+`rtty.py` manages corrected RTTY framing, and `tx_output.py` enforces
+fail-closed output selection before PTT. Speech noise reduction is bypassed
+for native digital decoding: the host feeds the post-IF-demodulation,
+pre-suppression audio analyser instead of the final speech-processed feed.
+The HTTP feed is serialized to preserve sample order.
+
+The browser has independent RX and TX audio-frequency controls, with a
+non-transmitting TX overlay on the **audio waterfall**. Clicking or dragging
+moves the TX position while keeping the current RX decoder centered.
+RTTY shows 170-Hz mark and space, PSK shows an approximate bandwidth.
+The overlay is not a measurement or an RF transmit spectrum.
+
+Derived `pydigi_vendor/` code is GPL-3.0-or-later; see its source
+notices and LICENSE. The project must resolve GPL distribution obligations
+before shipping a combined application as a production release.
+
+QPSK reception and continuous noisy HF RTTY remain experimental.
+The QPSK 24-symbol code-aware frequency tracker is opt-in and off by default.
+Never describe synthetic same-project TX/RX tests as independent modem
+interoperability, and perform a physical Mac/IC-7300 test at zero/low power
+before any actual radio transmission. The transmitter selects an identifiable
+radio USB audio output before keying; it never defaults a keyed send to
+speakers or BlackHole. The presence of a preview line does not assert PTT.

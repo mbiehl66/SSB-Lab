@@ -10,6 +10,7 @@ from .deepcw import DeepCwDecoder
 from .cw_scan import preferred_input
 from .fldigi import FldigiAdapter, FLDIGI
 from .modes import DEEPCW_MODES, FLDIGI_MODES, FLDIGI_MODE_NAMES, MODE_LABELS
+from .native_rx import NATIVE_RX_MODES, build_receiver, decode_block
 
 class DigitalSession:
     """Live capture -> decoder -> text buffer. CW is decoded in-process."""
@@ -174,6 +175,90 @@ class DigitalSession:
                                               args=(self.decoder,), daemon=True)
         self._feed_thread.start()
 
+    def _native_queue_worker(self, decoder):
+        try:
+            while not self.stop_evt.is_set():
+                try:
+                    block = self._feed_q.get(timeout=0.1)
+                except queue.Empty:
+                    continue
+                self._append_text(decode_block(decoder, block))
+        except Exception as error:
+            self.error = str(error)
+        finally:
+            with self.lock:
+                if not self.stop_evt.is_set():
+                    self.status = 'stopped'
+
+    def _native_decoder(self, mode, tone_hz, reverse=False, qpsk_tracking=False):
+        return build_receiver(mode, tone_hz, reverse=reverse,
+                              qpsk_tracking=qpsk_tracking)
+
+    def _reset_native_state(self, mode, device, decoder):
+        self._reset_deepcw_state(mode)
+        self.device = device
+        self.decoder = decoder
+        self.wpm = 0.0
+        self.stop_evt.clear()
+        self.status = 'running'
+
+    def _start_native_live(self, device_id, mode, tone_hz, reverse=False,
+                           qpsk_tracking=False):
+        import sounddevice as sd
+        decoder = self._native_decoder(mode, tone_hz, reverse, qpsk_tracking)
+        sd.check_input_settings(device=device_id, channels=1,
+                                samplerate=self.sample_rate, dtype='float32')
+        self._reset_native_state(mode, device_id, decoder)
+        self._feed_q = queue.Queue(maxsize=256)
+        def callback(indata, frames, time_info, status):
+            if self.stop_evt.is_set():
+                return
+            try:
+                self._feed_q.put_nowait(indata[:, 0].copy())
+            except queue.Full:
+                self.error = 'Native decoder input overrun; restart RX'
+        self._poll_thread = threading.Thread(target=self._native_queue_worker,
+                                             args=(decoder,), daemon=True)
+        self._poll_thread.start()
+        self.stream = sd.InputStream(device=device_id, channels=1,
+                                     samplerate=self.sample_rate, dtype='float32',
+                                     blocksize=2048, callback=callback)
+        self.stream.start()
+
+    def _start_native_file(self, path, mode, tone_hz, reverse=False,
+                           qpsk_tracking=False):
+        import soundfile as sf
+        from scipy.signal import resample_poly
+        decoder = self._native_decoder(mode, tone_hz, reverse, qpsk_tracking)
+        self._reset_native_state(mode, str(path), decoder)
+        def worker():
+            try:
+                with sf.SoundFile(str(path)) as source:
+                    rate = int(source.samplerate)
+                    samples = source.read(dtype='float32', always_2d=True)[:, 0]
+                if rate != self.sample_rate:
+                    samples = resample_poly(samples, self.sample_rate, rate).astype(np.float32)
+                for pos in range(0, len(samples), self.sample_rate // 2):
+                    if self.stop_evt.is_set():
+                        break
+                    self._append_text(decode_block(decoder, samples[pos:pos+self.sample_rate//2]))
+            except Exception as error:
+                self.error = str(error)
+            finally:
+                with self.lock:
+                    self.status = 'stopped'
+        self._poll_thread = threading.Thread(target=worker, daemon=True)
+        self._poll_thread.start()
+
+    def _start_native_stream(self, mode, tone_hz, reverse=False,
+                             qpsk_tracking=False):
+        decoder = self._native_decoder(mode, tone_hz, reverse, qpsk_tracking)
+        self._reset_native_state(mode, 'stream', decoder)
+        self._feed_q = queue.Queue(maxsize=512)
+        self._feed_thread = threading.Thread(target=self._native_queue_worker,
+                                             args=(decoder,), daemon=True)
+        self._feed_thread.start()
+
     def _attach_fldigi(self, mode):
         """Delegate decoding to fldigi, starting it (and flrig) when needed. Lock held."""
         if find_tool('fldigi') is None:
@@ -207,7 +292,8 @@ class DigitalSession:
         self._poll_thread = threading.Thread(target=poll, daemon=True)
         self._poll_thread.start()
 
-    def start(self, device_id, mode='cw_deepcw', tone_hz=700, wpm=15, lo=None, hi=None):
+    def start(self, device_id, mode='cw_deepcw', tone_hz=700, wpm=15, lo=None, hi=None,
+              reverse=False, qpsk_tracking=False):
         if device_id in (None, '', -1):
             device_id = preferred_input()
         with self.lock:
@@ -219,6 +305,9 @@ class DigitalSession:
                 raise RuntimeError('Digital decode is already running')
             if mode in DEEPCW_MODES:
                 self._start_deepcw_live(device_id, mode, tone_hz, wpm, lo, hi)
+                return
+            if mode in NATIVE_RX_MODES:
+                self._start_native_live(device_id, mode, tone_hz, reverse, qpsk_tracking)
                 return
             self.mode = mode
             self.device = device_id
@@ -232,24 +321,35 @@ class DigitalSession:
                 raise RuntimeError('JS8Call integration is not implemented yet')
             raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} live decode is not implemented yet')
 
-    def start_file(self, path, mode='cw_deepcw', tone_hz=700.0, wpm=15.0, lo=None, hi=None):
+    def start_file(self, path, mode='cw_deepcw', tone_hz=700.0, wpm=15.0, lo=None, hi=None,
+                   reverse=False, qpsk_tracking=False):
         if mode in DEEPCW_MODES:
             with self.lock:
                 if self.stream is not None or self._poll_thread is not None:
                     raise RuntimeError('Digital decode is already running')
             self._start_deepcw_file(path, mode, tone_hz, wpm, lo, hi)
             return
+        if mode in NATIVE_RX_MODES:
+            with self.lock:
+                if self.stream is not None or self._poll_thread is not None or self._feed_thread is not None:
+                    raise RuntimeError('Digital decode is already running')
+            self._start_native_file(path, mode, tone_hz, reverse, qpsk_tracking)
+            return
         if mode in FLDIGI_MODES:
-            raise RuntimeError('fldigi cannot decode the app stream; choose a DeepCW mode')
+            raise RuntimeError('fldigi cannot decode the app stream; choose a built-in mode')
         raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} file decode is not implemented yet')
 
-    def start_stream(self, mode='cw_deepcw', tone_hz=700.0, wpm=15.0, lo=None, hi=None):
+    def start_stream(self, mode='cw_deepcw', tone_hz=700.0, wpm=15.0, lo=None, hi=None,
+                     reverse=False, qpsk_tracking=False):
         """Decode a stream fed with feed(); used for live captures and tests."""
         with self.lock:
             if self.stream is not None or self._feed_thread is not None or self._poll_thread is not None:
                 raise RuntimeError('Digital decode is already running')
         if mode in DEEPCW_MODES:
             self._start_deepcw_stream(mode, tone_hz, wpm, lo, hi)
+            return
+        if mode in NATIVE_RX_MODES:
+            self._start_native_stream(mode, tone_hz, reverse, qpsk_tracking)
             return
         if mode in FLDIGI_MODES:
             # fldigi decodes from the radio's own audio device; an app stream
@@ -289,8 +389,9 @@ class DigitalSession:
         if self._feed_thread is not None:
             self._feed_thread.join(timeout=3.0)
             self._feed_thread = None
-            self._feed_q = None
+        self._feed_q = None
         self._adapter = None
+        self.decoder = None
         with self.lock:
             self.status = 'stopped'
 

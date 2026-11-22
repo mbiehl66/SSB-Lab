@@ -2,6 +2,27 @@
 
 **Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
 
+## Experimental digital-modem test branch
+
+The modularization test branch includes native BPSK31/63, experimental
+QPSK31/63 and corrected RTTY 45.45-baud/170-Hz modems alongside the existing
+DeepCW and fldigi options. In Digital mode, choose PSK, select BPSK/QPSK and
+31/63, or choose RTTY. The **Audio waterfall** displays a fixed-position
+TX preview: click/drag to place the proposed transmit frequency without
+changing RX tuning or keying the radio. Independent RX and TX centre
+fields and **Match RX** are provided.
+
+For on-air keyed transmission, the app must identify a radio USB audio
+output, otherwise TX fails before PTT. **Do not use actual RF transmission
+until USB-D / modulation direction / output level / ALC / PTT are verified
+on the IC-7300.** For bench testing, leave Key PTT unchecked, which sends
+to the local default audio output instead.
+
+This includes modified pydigi sources under GPLv3-or-later; the repository
+does not claim that the complete combined application is cleared for
+redistribution. These native modem changes are test-only pending license
+and real-signal acceptance.
+
 ## Install and run (macOS)
 
 1. Extract the **entire** ZIP into a new writable directory. Leave the files and the `ssb/` package tree and `worklets/` together.

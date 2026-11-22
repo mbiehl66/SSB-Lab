@@ -1,22 +1,26 @@
-"""Digital-mode identifiers, availability, and decoder selection."""
+"""Digital-mode identifiers and explicit native/external decoder selection."""
 from __future__ import annotations
 from ssb.support.tools import tools
 from .deepcw import available as deepcw_available
-from .psk import PSK_MODE_LABELS, PSK_FLDIGI_NAMES
-from .rtty import RTTY_MODE_LABELS, RTTY_FLDIGI_NAMES
+from .psk import PSK_VARIANTS, PSK_MODE_LABELS
+from .rtty import RTTY_MODE_LABELS
+from .native_rx import NATIVE_RX_MODES
 
-DIGITAL_MODES = ('cw', 'cw_deepcw', 'cw_deepcw_multi', 'rtty', 'psk31', 'psk63', 'olivia', 'js8call')
+DIGITAL_MODES = ('cw', 'cw_deepcw', 'cw_deepcw_multi',
+                 'rtty', 'psk', 'olivia', 'js8call')
 MODE_LABELS = {'cw': 'CW (fldigi)',
                'cw_deepcw': 'CW (DeepCW single - built in)',
                'cw_deepcw_multi': 'CW (DeepCW multi - built in)',
                **RTTY_MODE_LABELS, **PSK_MODE_LABELS,
                'olivia': 'Olivia', 'js8call': 'JS8Call'}
 DEEPCW_MODES = ('cw_deepcw', 'cw_deepcw_multi')
-# Modes decoded by fldigi itself; the app only reads its RX buffer.
-FLDIGI_MODES = ('cw', 'rtty', 'psk31', 'psk63', 'olivia')
-FLDIGI_MODE_NAMES = {'cw': 'CW', **RTTY_FLDIGI_NAMES, **PSK_FLDIGI_NAMES, 'olivia': 'Olivia'}
+FLDIGI_MODES = ('cw', 'olivia')
+FLDIGI_MODE_NAMES = {'cw': 'CW', 'olivia': 'Olivia'}
+
 
 def decoder_for(mode):
+    if mode in NATIVE_RX_MODES or mode == 'psk':
+        return 'Built-in (PSK AFC off; QPSK/RTTY experimental)'
     t = tools()
     if mode in FLDIGI_MODES:
         return 'fldigi' if t['fldigi'] else 'not installed (fldigi)'

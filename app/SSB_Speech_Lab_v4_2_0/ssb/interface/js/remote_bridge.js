@@ -232,6 +232,12 @@ async function remoteDigitalStart(cmd){
  try{await digitalLoad();}catch(e){}
  const sel=$('digital-mode');
  if(cmd.mode&&sel&&[...sel.options].some(o=>o.value===cmd.mode))sel.value=cmd.mode;
+ if(cmd.psk_mod)digitalPskMod=cmd.psk_mod==='qpsk'?'qpsk':'bpsk';
+ if(cmd.psk_rate)digitalPskRate=Number(cmd.psk_rate)===63?63:31;
+ if(Number.isFinite(Number(cmd.tone_hz))&&cmd.tone_hz!=null)$('digital-tone').value=String(digitalToneHzClamp(cmd.tone_hz));
+ if(cmd.reverse!=null)$('digital-qpsk-reverse').checked=!!cmd.reverse;
+ if(cmd.qpsk_tracking!=null)$('digital-qpsk-tracking').checked=!!cmd.qpsk_tracking;
+ digitalPskRefresh();
  if(Number.isFinite(Number(cmd.wpm)))$('digital-wpm').value=String(Math.round(Number(cmd.wpm)));
  if(Number.isFinite(Number(cmd.lo)))$('band_low').value=String(Math.round(Number(cmd.lo)));
  if(Number.isFinite(Number(cmd.hi)))$('band_high').value=String(Math.round(Number(cmd.hi)));
@@ -264,6 +270,13 @@ async function applyRemoteCommand(cmd){
   else if(cmd.type==='digital_stop')await digitalStop();
   else if(cmd.type==='digital_reset')await digitalReset(true);
   else if(cmd.type==='digital_send'){
+   if(cmd.mode&&['rtty','psk31','psk63','qpsk31','qpsk63'].includes(cmd.mode)){
+    $('digital-mode').value=cmd.mode==='rtty'?'rtty':'psk';
+    if(cmd.mode!=='rtty'){digitalPskMod=cmd.mode.startsWith('qpsk')?'qpsk':'bpsk';digitalPskRate=cmd.mode.endsWith('63')?63:31;}
+    digitalPskRefresh();
+   }
+   if(Number.isFinite(Number(cmd.tone_hz))&&cmd.tone_hz!=null)$('digital-tx-tone').value=String(digitalToneHzClamp(cmd.tone_hz));
+   if(cmd.ptt!=null)$('digital-ptt').checked=!!cmd.ptt;
    $('digital-tx-text').value=String(cmd.text||'');
    await digitalSend();
   }

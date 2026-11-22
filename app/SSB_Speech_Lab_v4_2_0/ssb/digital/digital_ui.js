@@ -1,6 +1,76 @@
 /* Digital-mode UI subsystem. Adds to the base app. */
 let digitalLastFldigiRaw='';
 let digitalChannels={};
+let digitalPskMod='bpsk', digitalPskRate=31, digitalToneManual=false, digitalTxToneManual=false;
+let digitalReceiverTone=null, digitalFeedTap=null;
+let digitalPskFeedTail=Promise.resolve(), digitalPskFeedPending=0, digitalPskFeedGeneration=0;
+function digitalSelectedMode(){
+ const mode=$('digital-mode').value;
+ return mode==='psk'?(digitalPskMod==='qpsk'?'qpsk':'psk')+String(digitalPskRate):mode;
+}
+function digitalNativeMode(){return ['psk','rtty'].includes($('digital-mode').value);}
+function digitalQpskTracking(){return digitalSelectedMode().startsWith('qpsk')&&digitalQpskTracking();}
+function digitalPskRefresh(){
+ const isPsk=$('digital-mode').value==='psk';
+ const options=$('digital-psk-options');if(options)options.hidden=!isPsk;
+ const polarity=$('digital-qpsk-options');if(polarity)polarity.hidden=!(isPsk&&digitalPskMod==='qpsk');
+ for(const [name,pressed] of [['bpsk',digitalPskMod==='bpsk'],['qpsk',digitalPskMod==='qpsk'],
+                              ['31',digitalPskRate===31],['63',digitalPskRate===63]]){
+  const b=$('digital-psk-'+name);if(!b)continue;
+  b.classList.toggle('active',pressed);b.setAttribute('aria-pressed',String(pressed));
+ }
+ if(typeof digitalPreviewRefresh==='function')digitalPreviewRefresh();
+}
+function digitalModeChanged(){
+ digitalModeTouched=true;
+ if(digitalNativeMode()&&!digitalToneManual)$('digital-tone').value='1000';
+ if(digitalNativeMode()&&!digitalTxToneManual)$('digital-tx-tone').value='1000';
+ digitalPskRefresh();
+ if(appMode==='digital')digitalReset(true);
+}
+function digitalPskChoose(type,value){
+ if(type==='mod')digitalPskMod=value==='qpsk'?'qpsk':'bpsk';
+ if(type==='rate')digitalPskRate=Number(value)===63?63:31;
+ digitalPskRefresh();
+ if(appMode==='digital')digitalReset(true);
+}
+function digitalToneHzClamp(value){
+ const n=Number(value);
+ return Number.isFinite(n)?Math.round(Math.max(200,Math.min(2900,n))):1000;
+}
+function digitalToneHz(){return digitalToneHzClamp($('digital-tone')?.value);}
+function digitalTxToneHz(){return digitalToneHzClamp($('digital-tx-tone')?.value);}
+function digitalTxToneEditing(){
+ digitalTxToneManual=true;
+ if(typeof digitalPreviewRefresh==='function')digitalPreviewRefresh();
+}
+function digitalTxToneCommit(){
+ const tone=digitalTxToneHz();
+ $('digital-tx-tone').value=String(tone);
+ digitalTxToneManual=true;
+ if(typeof digitalPreviewRefresh==='function')digitalPreviewRefresh();
+}
+function digitalTxMatchRx(){
+ $('digital-tx-tone').value=String(digitalToneHz());
+ digitalTxToneCommit();
+}
+function digitalToneEditing(){
+ digitalToneManual=true;
+ if(typeof digitalPreviewRefresh==='function')digitalPreviewRefresh();
+}
+async function digitalToneCommit(){
+ const field=$('digital-tone');if(!field)return;
+ const tone=digitalToneHz();
+ field.value=String(tone);
+ digitalToneManual=true;
+ if(typeof digitalPreviewRefresh==='function')digitalPreviewRefresh();
+ if(digitalNativeMode()&&appMode==='digital'&&tone!==digitalReceiverTone){
+  digitalReceiverTone=tone;
+  await digitalReset(false);
+  $('digital-status').textContent='RX/TX audio centre set to '+tone+' Hz; receiver resynchronized.';
+ }
+}
+
 function digitalIsMulti(){return String($('digital-mode')?.value||'').endsWith('_multi');}
 /* The transcript as one string: a single decoder stream, or the per-channel
    text of the multi decoder. The remote page mirrors exactly this, so it must
@@ -41,6 +111,7 @@ function applyAppModeVisual(mode){
  $('band-presets-digital').classList.toggle('hidden',!digital);
  // The 10 m window differs by mode, so rebuild the band controls now.
  if(typeof refreshBandControls==='function')refreshBandControls();
+ if(typeof digitalPreviewModeChanged==='function')digitalPreviewModeChanged(digital);
 }
 async function setAppMode(mode){
  mode=mode==='digital'?'digital':'ssb';
@@ -108,6 +179,7 @@ async function digitalLoad(){
   const multi=s.modes.find(m=>m.id==='cw_deepcw_multi'&&m.decoder==='DeepCW multi');
   $('digital-mode').value=multi?'cw_deepcw_multi':'cw_deepcw';
  }
+ digitalPskRefresh();
  $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running'+(s.fldigi.mode?' ['+s.fldigi.mode+']':''):'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · WSJT-X '+(s.tools.wsjtx?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
  const btns=[];
  if(!s.tools.js8call)btns.push('<button type="button" onclick="installTool(\'js8call\')">Install JS8Call</button>');
@@ -119,7 +191,10 @@ async function digitalStart(preserveText=false){
  // A remote page has no capture and no decoder: the host runs both.
  if(remotePage()){
   remoteCommand({type:'digital_start',mode,wpm:Number($('digital-wpm').value),
-                 lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+                 lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null,
+                 psk_mod:digitalPskMod,psk_rate:digitalPskRate,tone_hz:digitalToneHz(),
+                 reverse:!!$('digital-qpsk-reverse')?.checked,
+                 qpsk_tracking:digitalQpskTracking()});
   $('digital-status').textContent='Starting decoder on host…';
   return;
  }
@@ -135,8 +210,9 @@ async function digitalStart(preserveText=false){
   return;
  }
  try{
-  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:digitalSelectedMode(),tone_hz:digitalToneHz(),reverse:!!$('digital-qpsk-reverse')?.checked,qpsk_tracking:digitalQpskTracking(),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-status').textContent='Decoding '+digitalModeLabel()+' via '+(r0.decoder||'DeepCW')+'…';
+  digitalReceiverTone=digitalToneHz();
   digitalLoad().catch(()=>{});
   $('digital-input').textContent='Input: '+(currentFileName?currentFileName+' (file)':(($('usb-monitor-device').selectedOptions[0]?.text)||'system default'));
   if(!preserveText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
@@ -167,32 +243,49 @@ async function launchTool(name){
   setTimeout(()=>{digitalLoad().catch(()=>{});},3000);
  }catch(e){$('digital-status').textContent='Launch failed: '+e.message;}
 }
-function fldigiMode(mode){return ['cw','rtty','psk31','psk63','olivia'].includes(mode);}
+function fldigiMode(mode){return ['cw','olivia'].includes(mode);}
 function digitalModeLabel(){
  const option=$('digital-mode').selectedOptions[0];
- return option?option.textContent:$('digital-mode').value;
+ return $('digital-mode').value==='psk'?digitalSelectedMode().toUpperCase():(option?option.textContent:$('digital-mode').value);
 }
 function digitalFeedStreamWanted(){
  // Only the host has a browser capture to feed; a remote page never does.
  if(remotePage())return false;
- return appMode==='digital'&&live.playing&&!fldigiMode($('digital-mode').value)&&!!live.procAnalyser&&!!live.silent;
+ return appMode==='digital'&&live.playing&&!fldigiMode($('digital-mode').value)&&!!live.analyser&&!!live.silent;
 }
 function digitalFeedAttach(){
  if(live.feedNode||!digitalFeedStreamWanted())return;
+ digitalFeedTap=digitalNativeMode()?live.analyser:live.procAnalyser;
  live.feedNode=live.ctx.createScriptProcessor(8192,1,1);
  live.feedNode.onaudioprocess=e=>{
   if(!digitalFeedStarted||appMode!=='digital')return;
   const d=e.inputBuffer.getChannelData(0);
-  api('/api/digital/feed','POST',new Blob([new Float32Array(d).buffer])).catch(()=>{});
+  const packet=new Blob([new Float32Array(d).buffer]);
+  if(!digitalNativeMode()){
+   api('/api/digital/feed','POST',packet).catch(()=>{});
+   return;
+  }
+  // Differential PSK and serial RTTY require samples in order.
+  if(digitalPskFeedPending>=4){
+   $('digital-status').textContent='Native modem audio feed overrun; restart RX.';
+   return;
+  }
+  const generation=digitalPskFeedGeneration;
+  digitalPskFeedPending++;
+  digitalPskFeedTail=digitalPskFeedTail.catch(()=>{}).then(()=>{
+   if(!digitalFeedStarted||generation!==digitalPskFeedGeneration)return;
+   return api('/api/digital/feed','POST',packet);
+  }).catch(()=>{$('digital-status').textContent='Native modem feed interrupted; restart RX.';})
+    .finally(()=>{digitalPskFeedPending--;});
  };
- live.procAnalyser.connect(live.feedNode);
+ digitalFeedTap.connect(live.feedNode);
  live.feedNode.connect(live.silent);
 }
 function digitalFeedDetach(){
  if(!live.feedNode)return;
- try{live.procAnalyser.disconnect(live.feedNode);}catch(e){}
+ try{digitalFeedTap?.disconnect(live.feedNode);}catch(e){}
  try{live.feedNode.disconnect();}catch(e){}
- live.feedNode.onaudioprocess=null;live.feedNode=null;
+ live.feedNode.onaudioprocess=null;live.feedNode=null;digitalFeedTap=null;
 }
 async function digitalFeedStart(preserveText=false){
  if(digitalFeedStarted)return;
@@ -200,12 +293,14 @@ async function digitalFeedStart(preserveText=false){
  digitalFeedAttach();
  try{
   await api('/api/digital/stop','POST').catch(()=>{});
-  const rs=await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  const rs=await api('/api/digital/start','POST',{stream:true,mode:digitalSelectedMode(),tone_hz:digitalToneHz(),reverse:!!$('digital-qpsk-reverse')?.checked,qpsk_tracking:digitalQpskTracking(),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-status').textContent='Decoding '+digitalModeLabel()+' via '+(rs.decoder||'DeepCW')+'…';
+  digitalReceiverTone=digitalToneHz();
   digitalFeedStarted=true;if(!preserveText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
  }catch(e){digitalFeedDetach();$('digital-status').textContent='Feed start failed: '+e.message;}
 }
 function digitalFeedStop(){
+ digitalPskFeedGeneration++;
  if(digitalFeedStarted){
   digitalFeedStarted=false;digitalFeedAgc=0;
   try{api('/api/digital/stop','POST').catch(()=>{});}catch(e){}
@@ -275,13 +370,13 @@ async function digitalSend(){
  const text=$('digital-tx-text').value.trim();if(!text)return;
  if(remotePage()){
   // The host owns the transmitter, so the text is transmitted there.
-  remoteCommand({type:'digital_send',text});
+  remoteCommand({type:'digital_send',text,mode:digitalSelectedMode(),tone_hz:digitalTxToneHz(),ptt:!!$('digital-ptt').checked});
   $('digital-tx-text').value='';
   $('digital-status').textContent='Sent to host…';
   return;
  }
  try{
-  await api('/api/digital/tx','POST',{text,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),ptt:$('digital-ptt').checked});
+  await api('/api/digital/tx','POST',{text,mode:digitalSelectedMode(),tone_hz:digitalTxToneHz(),wpm:Number($('digital-wpm').value),ptt:$('digital-ptt').checked});
   digitalTextRaw+='\nTX ▸ '+text+'\n';
   renderDigitalText();
   $('digital-tx-text').value='';
@@ -297,7 +392,7 @@ async function digitalLog(){
  const call=$('digital-call').value.trim();
  if(!call){$('digital-status').textContent='Enter a callsign first.';return;}
  try{
-  await api('/api/digital/log','POST',{call,freq:Number($('digital-freq').value)||14.0,mode:$('digital-mode').value.toUpperCase(),rst_sent:$('digital-rst').value||'599',rst_rcvd:$('digital-rst').value||'599'});
+  await api('/api/digital/log','POST',{call,freq:Number($('digital-freq').value)||14.0,mode:digitalSelectedMode().toUpperCase(),rst_sent:$('digital-rst').value||'599',rst_rcvd:$('digital-rst').value||'599'});
   $('digital-status').textContent='Logged '+call+' to RumLogNG.';
  }catch(e){$('digital-status').textContent='Log failed: '+e.message;}
 }

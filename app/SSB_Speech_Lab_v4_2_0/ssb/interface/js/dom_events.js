@@ -111,7 +111,7 @@ const SSB_DOM_HANDLERS = [
   ['e105', 'change', function(event) { stopVad();live.vadError=false;sendLiveSettings() }],
   ['e106', 'click', function(event) { stopVad();live.vadError=false;sendLiveSettings() }],
   ['e107', 'input', function(event) { updateControl(this) }],
-  ['e108', 'change', function(event) { digitalModeTouched=true;if(appMode==='digital')digitalReset(true); }],
+  ['e108', 'change', function(event) { digitalModeChanged(); }],
   ['e109', 'input', function(event) { digitalWpmHint(this.value) }],
   ['e110', 'click', function(event) { digitalReset() }],
   ['e111', 'keydown', function(event) { digitalKey(event) }],

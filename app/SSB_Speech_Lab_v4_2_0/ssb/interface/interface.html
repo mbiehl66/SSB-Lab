@@ -125,7 +125,15 @@
 <div class="scope-axis" id="scope-axis" aria-hidden="true" hidden></div>
 <div id="wf-audio-block">
 <div class="waterfall-cap"><span id="waterfall-title">Audio waterfall · filtered</span><span class="wf-source" role="group" aria-label="Waterfall signal source"><button type="button" id="wf-input" data-ssb-handler="e053">Input</button><button type="button" id="wf-filtered" data-ssb-handler="e054">Filtered</button></span><span id="waterfall-span">3.0 kHz · −110 to 0 dBFS</span></div>
-<canvas id="waterfall" width="760" height="128" role="img" aria-label="Scrolling waterfall of the received signal, newest row at the top"></canvas>
+<div class="digital-waterfall-placement">
+<canvas id="waterfall" width="760" height="128" role="img" aria-label="Received-audio waterfall; in Digital mode click or drag to position the transmit tone before sending"></canvas>
+<div id="digital-tx-overlay" class="digital-tx-overlay" aria-hidden="true" hidden>
+ <span id="digital-tx-band" class="digital-tx-band" hidden></span>
+ <span id="digital-tx-centre-line" class="digital-tx-line centre"></span>
+ <span id="digital-tx-mark-line" class="digital-tx-line mark" hidden></span>
+ <span id="digital-tx-space-line" class="digital-tx-line space" hidden></span>
+ <span id="digital-tx-centre-label" class="digital-tx-centre-label"></span>
+</div></div>
 <div class="waterfall-axis" id="waterfall-axis" aria-hidden="true"></div>
 </div>
 <div class="rig-band" id="rig-band" hidden>
@@ -220,12 +228,38 @@
 </div></div>
 
 <section class="panel" id="digital-panel" hidden>
-<div class="rowjust"><h2>Digital modes</h2><span class="tag">Receive unless PTT is available</span></div>
+<div class="rowjust"><h2>Digital modes</h2><span class="tag">Native RTTY / PSK test build · TX only on Send</span></div>
 <div class="digital-mode-row">
 <div class="control-inline"><label for="digital-mode"><strong>Mode</strong></label><select id="digital-mode" data-ssb-handler="e108"></select></div>
 <div class="control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="15" min="5" max="45" step="1" data-ssb-handler="e109"></div>
 <button type="button" data-ssb-handler="e110">Reset decode</button>
 </div>
+<div id="digital-psk-options" class="digital-psk-options" hidden>
+ <div class="digital-choice"><span class="fine">PSK modulation</span>
+  <button type="button" id="digital-psk-bpsk" aria-pressed="true">BPSK</button>
+  <button type="button" id="digital-psk-qpsk" aria-pressed="false">QPSK</button>
+ </div>
+ <div class="digital-choice"><span class="fine">Symbol rate</span>
+  <button type="button" id="digital-psk-31" aria-pressed="true">31</button>
+  <button type="button" id="digital-psk-63" aria-pressed="false">63</button>
+ </div>
+ <div id="digital-qpsk-options" class="digital-qpsk-options" hidden>
+  <label class="check"><input type="checkbox" id="digital-qpsk-reverse"> Reverse QPSK receive polarity</label>
+  <label class="check"><input type="checkbox" id="digital-qpsk-tracking"> Experimental QPSK frequency tracker</label>
+ </div>
+</div>
+<div class="digital-tune-row">
+ <label for="digital-tone"><strong>RX centre</strong></label>
+ <input id="digital-tone" type="number" min="200" max="2900" step="1" value="1000" inputmode="numeric" aria-label="Receive decoder audio centre frequency in Hz">
+ <span>Hz</span>
+ <label for="digital-tx-tone"><strong>TX centre</strong></label>
+ <input id="digital-tx-tone" type="number" min="200" max="2900" step="1" value="1000" inputmode="numeric" aria-label="Proposed transmit audio centre frequency in Hz">
+ <span>Hz</span>
+ <button type="button" id="digital-tx-match-rx">Match RX</button>
+ <button type="button" id="digital-tx-show-waterfall">Show in waterfall</button>
+</div>
+<div id="digital-tx-preview-info" class="digital-tx-preview-info" role="status">TX preview · 1000 Hz · no signal transmitted</div>
+<p class="fine">Click or drag in the <strong>Audio waterfall</strong> to position TX independently of RX before pressing Send. RTTY shows mark and space; PSK shows an approximate occupied band. This guide does not generate audio or key PTT.</p>
 <pre id="digital-text" class="digital-text" aria-live="polite"></pre>
 <div class="control"><label for="digital-tx-text"><strong>Transmit text</strong></label>
 <textarea id="digital-tx-text" rows="5" placeholder="Type a message. Enter sends, Shift+Enter adds a line, Esc stops." data-ssb-handler="e111"></textarea>

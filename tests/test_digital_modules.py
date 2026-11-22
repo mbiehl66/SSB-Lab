@@ -22,13 +22,16 @@ class DigitalModuleTests(unittest.TestCase):
         self.assertIs(digital.log_rumlog, qso_log.log_rumlog)
         self.assertIs(digital.DeepCwDecoder, deepcw.DeepCwDecoder)
 
-    def test_fldigi_mode_profiles_unchanged(self):
-        self.assertEqual(modes.MODE_LABELS["psk31"], "PSK31")
-        self.assertEqual(modes.MODE_LABELS["psk63"], "PSK63")
-        self.assertEqual(modes.MODE_LABELS["rtty"], "RTTY")
-        self.assertEqual(modes.FLDIGI_MODE_NAMES["psk31"], psk.PSK_FLDIGI_NAMES["psk31"])
-        self.assertEqual(modes.FLDIGI_MODE_NAMES["rtty"], rtty.RTTY_FLDIGI_NAMES["rtty"])
-        self.assertIn("cw_deepcw_multi", modes.DIGITAL_MODES)
+    def test_native_modem_registry_and_external_fldigi_separation(self):
+        self.assertEqual(psk.PSK_VARIANTS,
+                         ('psk31', 'psk63', 'qpsk31', 'qpsk63'))
+        self.assertIn('rtty', modes.NATIVE_RX_MODES)
+        for mode in (*psk.PSK_VARIANTS, 'rtty'):
+            self.assertNotIn(mode, modes.FLDIGI_MODES)
+            self.assertIn('Built-in', modes.decoder_for(mode))
+        self.assertIn('psk', modes.DIGITAL_MODES)
+        self.assertIn('cw_deepcw_multi', modes.DIGITAL_MODES)
+        self.assertEqual(modes.FLDIGI_MODE_NAMES['cw'], 'CW')
 
     def test_cw_encoder_remains_independent(self):
         a = digital.cw_encode("E", wpm=20, sample_rate=16000)
