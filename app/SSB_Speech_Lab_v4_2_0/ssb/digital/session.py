@@ -1,0 +1,311 @@
+"""Digital decoding session lifecycle, audio streams and text feeds."""
+from __future__ import annotations
+import queue
+import threading
+import time
+import numpy as np
+from ssb.radio.flrig import FLRIG
+from ssb.radio.ic7300 import civ
+from ssb.support.tools import ensure_tool, find_tool
+from .deepcw import DeepCwDecoder
+from .cw_scan import preferred_input
+from .fldigi import FldigiAdapter, FLDIGI
+from .modes import DEEPCW_MODES, FLDIGI_MODES, FLDIGI_MODE_NAMES, MODE_LABELS
+
+class DigitalSession:
+    """Live capture -> decoder -> text buffer. CW is decoded in-process."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.stream = None
+        self.thread = None
+        self.stop_evt = threading.Event()
+        self.mode = 'cw'
+        self.device = None
+        self.sample_rate = 48000
+        self.decoder = None
+        self.entries = []
+        self.seq = 0
+        self.status = 'stopped'
+        self.error = ''
+        self.wpm = 0.0
+        self._poll_thread = None
+        self._feed_thread = None
+        self._feed_q = None
+        self._adapter = None
+        self._multi_text = {}
+        self._multi_started = set()
+        self._multi_any = False
+
+    def _append_text(self, text):
+        if not text:
+            return
+        with self.lock:
+            self.seq += 1
+            self.entries.append({'seq': self.seq, 'text': text})
+            if len(self.entries) > 2000:
+                del self.entries[:500]
+
+    def _deepcw_channel_text(self, hz, text):
+        if not text.strip():
+            return
+        self._multi_any = True
+        key = next((k for k in self._multi_text if abs(k - hz) <= 30), hz)
+        self._multi_text[key] = (self._multi_text.get(key, '') + text)[-4000:]
+        if key not in self._multi_started:
+            self._multi_started.add(key)
+            chunk = f"\n[{key} Hz] {text.strip()}"
+        else:
+            chunk = text
+        self._append_text(chunk)
+
+    def _deepcw_decoder(self, mode, tone_hz, wpm, lo=None, hi=None):
+        multi = mode == 'cw_deepcw_multi'
+        return DeepCwDecoder(
+            mode='multi' if multi else 'single',
+            tone_hz=tone_hz, wpm=wpm, input_rate=self.sample_rate,
+            lo_hz=lo if lo else 100.0, hi_hz=hi if hi else 3000.0,
+            auto_tone=not multi,
+            on_text=None if multi else self._append_text,
+            on_channel_text=self._deepcw_channel_text if multi else None,
+            on_status=lambda message: setattr(self, 'error', message),
+        )
+
+    def _reset_deepcw_state(self, mode):
+        self.mode = mode
+        self.error = ''
+        self.entries = []
+        self.seq = 0
+        self._multi_text = {}
+        self._multi_started = set()
+        self._multi_any = False
+
+    def _deepcw_queue_worker(self, decoder):
+        try:
+            while not self.stop_evt.is_set():
+                try:
+                    block = self._feed_q.get(timeout=0.1)
+                except queue.Empty:
+                    continue
+                decoder.feed(block, time.monotonic() * 1000)
+            decoder.finish()
+        except Exception as error:
+            self.error = str(error)
+        finally:
+            with self.lock:
+                if not self.stop_evt.is_set():
+                    self.status = 'stopped'
+
+    def _start_deepcw_live(self, device_id, mode, tone_hz, wpm, lo=None, hi=None):
+        import sounddevice as sd
+        self._reset_deepcw_state(mode)
+        self.device = device_id
+        self.decoder = self._deepcw_decoder(mode, tone_hz, wpm, lo, hi)
+        self.wpm = 0.0
+        sd.check_input_settings(device=self.device, channels=1,
+                                samplerate=self.sample_rate, dtype='float32')
+        self.stop_evt.clear()
+        self.status = 'running'
+        self._feed_q = queue.Queue(maxsize=256)
+
+        def callback(indata, frames, time_info, status):
+            if self.stop_evt.is_set():
+                return
+            try:
+                self._feed_q.put_nowait(indata[:, 0].copy())
+            except queue.Full:
+                pass
+
+        self._poll_thread = threading.Thread(target=self._deepcw_queue_worker,
+                                             args=(self.decoder,), daemon=True)
+        self._poll_thread.start()
+        self.stream = sd.InputStream(device=self.device, channels=1,
+                                     samplerate=self.sample_rate, dtype='float32',
+                                     blocksize=2048, callback=callback)
+        self.stream.start()
+
+    def _start_deepcw_file(self, path, mode, tone_hz, wpm, lo=None, hi=None):
+        import soundfile as sf
+        from scipy.signal import resample_poly
+        self._reset_deepcw_state(mode)
+        self.device = str(path)
+        self.decoder = self._deepcw_decoder(mode, tone_hz, wpm, lo, hi)
+        self.wpm = 0.0
+        x, fs = sf.read(str(path), dtype='float32', always_2d=True)
+        x = x[:, 0]
+        if fs != self.sample_rate:
+            x = resample_poly(x, self.sample_rate, int(fs)).astype(np.float32)
+        rms = float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) if x.size else 0.0
+        if rms > 1e-7:
+            x = np.clip(x * (0.1 / rms), -1.0, 1.0).astype(np.float32)
+        self.stop_evt.clear()
+        self.status = 'running'
+
+        def worker():
+            try:
+                step = self.sample_rate // 10
+                for index in range(0, x.size, step):
+                    if self.stop_evt.is_set():
+                        break
+                    self.decoder.feed(x[index:index + step],
+                                      index / self.sample_rate * 1000)
+                if not self.stop_evt.is_set():
+                    self.decoder.finish()
+                    if mode == 'cw_deepcw_multi' and not self._multi_any:
+                        self._append_text('\n(no keyed CW stream found)')
+            except Exception as error:
+                self.error = str(error)
+            finally:
+                with self.lock:
+                    if not self.stop_evt.is_set():
+                        self.status = 'stopped'
+
+        self._poll_thread = threading.Thread(target=worker, daemon=True)
+        self._poll_thread.start()
+
+    def _start_deepcw_stream(self, mode, tone_hz, wpm, lo=None, hi=None):
+        self._reset_deepcw_state(mode)
+        self.device = 'stream'
+        self.decoder = self._deepcw_decoder(mode, tone_hz, wpm, lo, hi)
+        self.wpm = 0.0
+        self.stop_evt.clear()
+        self.status = 'running'
+        self._feed_q = queue.Queue(maxsize=512)
+        self._feed_thread = threading.Thread(target=self._deepcw_queue_worker,
+                                              args=(self.decoder,), daemon=True)
+        self._feed_thread.start()
+
+    def _attach_fldigi(self, mode):
+        """Delegate decoding to fldigi, starting it (and flrig) when needed. Lock held."""
+        if find_tool('fldigi') is None:
+            raise RuntimeError('fldigi is not installed (looked in /Applications/Media)')
+        ensure_tool('fldigi', FLDIGI.status)
+        try:
+            # flrig must not take the serial port while CI-V drives the radio.
+            if not civ.STARTED.is_set():
+                ensure_tool('flrig', FLRIG.status, timeout=8.0)
+        except Exception:
+            pass
+        adapter = FldigiAdapter()
+        if not adapter.status().get('available'):
+            raise RuntimeError('fldigi is running but its XML-RPC did not answer; enable XML-RPC in fldigi settings')
+        adapter.set_mode(FLDIGI_MODE_NAMES.get(mode, mode))
+        self._adapter = adapter
+        self.decoder = None
+        self.stop_evt.clear()
+        self.status = 'running'
+
+        def poll():
+            while not self.stop_evt.is_set():
+                text = adapter.read()
+                if text:
+                    with self.lock:
+                        self.seq += 1
+                        self.entries.append({'seq': self.seq, 'text': text})
+                        if len(self.entries) > 2000:
+                            del self.entries[:500]
+                self.stop_evt.wait(0.2)
+
+        self._poll_thread = threading.Thread(target=poll, daemon=True)
+        self._poll_thread.start()
+
+    def start(self, device_id, mode='cw_deepcw', tone_hz=700, wpm=15, lo=None, hi=None):
+        if device_id in (None, '', -1):
+            device_id = preferred_input()
+        with self.lock:
+            if self._feed_thread is not None and not self._feed_thread.is_alive():
+                self._feed_thread = None
+            if self._poll_thread is not None and not self._poll_thread.is_alive():
+                self._poll_thread = None
+            if self.stream is not None or self._feed_thread is not None or self._poll_thread is not None:
+                raise RuntimeError('Digital decode is already running')
+            if mode in DEEPCW_MODES:
+                self._start_deepcw_live(device_id, mode, tone_hz, wpm, lo, hi)
+                return
+            self.mode = mode
+            self.device = device_id
+            self.error = ''
+            self.entries = []
+            self.seq = 0
+            if mode in FLDIGI_MODES:
+                self._attach_fldigi(mode)
+                return
+            if mode == 'js8call':
+                raise RuntimeError('JS8Call integration is not implemented yet')
+            raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} live decode is not implemented yet')
+
+    def start_file(self, path, mode='cw_deepcw', tone_hz=700.0, wpm=15.0, lo=None, hi=None):
+        if mode in DEEPCW_MODES:
+            with self.lock:
+                if self.stream is not None or self._poll_thread is not None:
+                    raise RuntimeError('Digital decode is already running')
+            self._start_deepcw_file(path, mode, tone_hz, wpm, lo, hi)
+            return
+        if mode in FLDIGI_MODES:
+            raise RuntimeError('fldigi cannot decode the app stream; choose a DeepCW mode')
+        raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} file decode is not implemented yet')
+
+    def start_stream(self, mode='cw_deepcw', tone_hz=700.0, wpm=15.0, lo=None, hi=None):
+        """Decode a stream fed with feed(); used for live captures and tests."""
+        with self.lock:
+            if self.stream is not None or self._feed_thread is not None or self._poll_thread is not None:
+                raise RuntimeError('Digital decode is already running')
+        if mode in DEEPCW_MODES:
+            self._start_deepcw_stream(mode, tone_hz, wpm, lo, hi)
+            return
+        if mode in FLDIGI_MODES:
+            # fldigi decodes from the radio's own audio device; an app stream
+            # cannot be handed to it, so read its RX buffer instead.
+            self.mode = mode
+            self.device = 'stream'
+            self.error = ''
+            self.entries = []
+            self.seq = 0
+            self._attach_fldigi(mode)
+            return
+        raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} stream decode is not implemented yet')
+
+    def feed(self, block):
+        with self.lock:
+            q = self._feed_q
+        if q is None:
+            raise RuntimeError('Digital stream feed is not running')
+        x = np.asarray(block, dtype=np.float32)
+        try:
+            q.put_nowait(x)
+        except queue.Full:
+            pass
+
+    def stop(self):
+        self.stop_evt.set()
+        if self.stream is not None:
+            try:
+                self.stream.stop()
+                self.stream.close()
+            except Exception:
+                pass
+            self.stream = None
+        if self._poll_thread is not None:
+            self._poll_thread.join(timeout=3.0)
+            self._poll_thread = None
+        if self._feed_thread is not None:
+            self._feed_thread.join(timeout=3.0)
+            self._feed_thread = None
+            self._feed_q = None
+        self._adapter = None
+        with self.lock:
+            self.status = 'stopped'
+
+    def set_wpm(self, wpm):
+        with self.lock:
+            if self.decoder is not None:
+                self.decoder.wpm = float(wpm or 0.0)
+
+    def text_since(self, since=0):
+        with self.lock:
+            return [e for e in self.entries if e['seq'] > int(since)]
+
+    def channels(self):
+        with self.lock:
+            return [{'hz': int(hz), 'text': self._multi_text[hz]}
+                    for hz in sorted(self._multi_text)]

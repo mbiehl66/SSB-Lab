@@ -1,0 +1,42 @@
+name: Modular frontend and digital-mode smoke checks
+on:
+  push:
+    branches:
+      - main
+      - refactor/modular-ui-and-digital-modes-20261122
+    paths:
+      - 'app/SSB_Speech_Lab_v4_2_0/**'
+      - 'tests/**'
+      - '.github/workflows/modular-structure-smoke.yml'
+  pull_request:
+    paths:
+      - 'app/SSB_Speech_Lab_v4_2_0/**'
+      - 'tests/**'
+      - '.github/workflows/modular-structure-smoke.yml'
+  workflow_dispatch:
+
+jobs:
+  module-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python source syntax and module boundaries
+        run: |
+          python -m compileall -q app/SSB_Speech_Lab_v4_2_0/ssb
+          python -m pip install --quiet numpy scipy
+          python -m unittest discover -s tests -p 'test_digital_modules.py' -v
+      - name: Deterministic frontend and worklet bundles
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python build_frontend.py --check
+          python build_worklets.py --check
+          node --check ssb/interface/app_ui.js
+      - name: Existing digital mode and frontend regressions
+        run: node --test tests/digital_mode_blanker.test.cjs tests/frontend_bundle.test.cjs
