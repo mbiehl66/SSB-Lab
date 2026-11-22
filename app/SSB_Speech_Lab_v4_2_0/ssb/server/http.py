@@ -31,6 +31,18 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = True
     tls_context = None
 
+    def handle_error(self, request, client_address):
+        """Ignore expected browser disconnects at the HTTP keep-alive boundary.
+
+        The client can cancel an idle TCP connection while the handler waits in
+        BaseHTTPRequestHandler.handle_one_request(), outside _dispatch's try.
+        Unexpected exceptions still use the normal full traceback.
+        """
+        if isinstance(sys.exc_info()[1],
+                      (ConnectionResetError, BrokenPipeError, ConnectionAbortedError)):
+            return
+        super().handle_error(request, client_address)
+
     def get_request(self):
         """Accept TLS or plain HTTP on one port.
 
