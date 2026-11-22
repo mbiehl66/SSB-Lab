@@ -35,6 +35,15 @@ def shift(a,seconds):
 def waveforms(offset,gain,scenario):
     a=synth(WANTED,'RTTY',1000)
     b=synth(NEIGHBOR,'RTTY',1000+offset)
+    if scenario.startswith('noisy_'):
+        raw,truth,neighbor=waveforms(offset,gain,scenario[6:])
+        # Continuous Gaussian interference throughout the 350-ms transition:
+        # no zero-energy gap may be assumed. Define 12 dB SNR relative to
+        # wanted-burst RMS prior to speech-band receiver filtering.
+        noise_std=float(np.sqrt(np.mean(a.astype(np.float64)**2)))*10**(-12/20)
+        rng=np.random.default_rng(6024+offset*17+gain)
+        raw=raw+noise_std*rng.standard_normal(len(raw)).astype(np.float32)
+        return raw.astype(np.float32),truth,neighbor
     level=10**(gain/20)
     if scenario=='overlap':
         n=max(len(a),len(b))
@@ -67,7 +76,7 @@ def decode(x,contest):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument('--group',choices=('near','middle','far','handoff','smoke'),required=True)
+    p.add_argument('--group',choices=('near','middle','far','handoff','noise','smoke'),required=True)
     p.add_argument('--out',type=Path,required=True)
     args=p.parse_args()
     if args.group=='near': cases=[(offset,gain,'overlap') for offset in (5,10) for gain in GAINS_DB]
@@ -82,6 +91,10 @@ def main():
                for kind in ('neighbor_only','handoff')]
         cases.extend((offset,gain,'roundtrip')
                      for offset in (20,30,40,50) for gain in (0,6))
+    elif args.group=='noise':
+        cases=[(offset,6,scenario)
+               for offset in (20,30,40,50)
+               for scenario in ('noisy_handoff','noisy_neighbor_only')]
     else:cases=[(30,0,'clean'),(30,6,'neighbor_only')]
     rows=[]
     for offset,gain,scenario in cases:
@@ -141,7 +154,7 @@ def main():
         raise AssertionError('Tone separation or locked centre violated')
     if args.group=='smoke' and rows[0]['decoder_length']<3:
         raise AssertionError('Guard rejected a clean selected RTTY signal')
-    if args.group=='handoff':
+    if args.group in ('handoff','noise'):
         failures=[(r['offset_hz'],r['competitor_gain_db'],r['scenario'],
                    r['decoder_text'],r['cer_wanted'])
                   for r in rows if not r['exact_expected_text']]
