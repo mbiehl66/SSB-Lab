@@ -52,5 +52,64 @@ Limitations: pilot n=2 seed realizations per condition; strong 30 Hz interferer 
 
 ## BPSK31
 
-The BPSK31 jobs in this same run were not yet complete when this section was written; do not infer their results from QPSK31.
+The BPSK31 results are now complete and documented in the next section.
 
+
+### Completed BPSK31 (2 seeds, 14 cases)
+
+Both BPSK31 GitHub jobs succeeded. Results are the same 26 streaming filter configurations and seven conditions per seed as QPSK31, but with the BPSK31 receiver. Mean unweighted CERs are not independent character-pool estimates.
+
+| Filter configuration | Mean CER | First-eight CER | 30 Hz adjacent +6 dB CER | Gaussian -12 dB CER | Seed 0 mean CER | Seed 1 mean CER |
+|---|---:|---:|---:|---:|---:|---:|
+| `raw` | 5.33% | 10.71% | 22.53% | 11.32% | 3.99% | 6.67% |
+| `bp_only` | 5.64% | 15.18% | 21.37% | 14.65% | 3.65% | 7.62% |
+| `level1` | 4.03% | 13.39% | 15.81% | 11.32% | 2.99% | 5.08% |
+| `bp_level1` | 4.19% | 12.50% | 15.76% | 11.32% | 2.99% | 5.40% |
+| `level2` | 4.67% | 11.61% | 20.21% | 11.37% | 2.99% | 6.35% |
+| `bp_level2` | 4.19% | 12.50% | 15.76% | 11.32% | 2.99% | 5.40% |
+| `level3` | 4.03% | 13.39% | 15.76% | 11.37% | 2.99% | 5.08% |
+| `bp_level3` | 5.97% | 16.07% | 27.08% | 11.32% | 4.32% | 7.62% |
+| `multi_only2` | 4.37% | 13.39% | 15.81% | 11.32% | 3.65% | 5.08% |
+| `without_multi2` | 4.50% | 11.61% | 20.21% | 10.21% | 2.66% | 6.35% |
+| `mask_only2` | 4.37% | 13.39% | 15.81% | 11.32% | 3.65% | 5.08% |
+| `without_mask2` | 4.03% | 13.39% | 14.65% | 12.48% | 2.99% | 5.08% |
+| `spectral_only2` | 4.51% | 11.61% | 19.10% | 11.37% | 2.99% | 6.03% |
+| `without_spectral2` | 4.37% | 13.39% | 15.81% | 11.32% | 3.65% | 5.08% |
+| `multi_low_vs2` | 3.88% | 13.39% | 14.65% | 11.37% | 2.99% | 4.76% |
+| `multi_high_vs2` | 4.67% | 11.61% | 20.21% | 11.37% | 2.99% | 6.35% |
+| `mask_low_vs2` | 4.67% | 11.61% | 21.37% | 10.21% | 2.99% | 6.35% |
+| `mask_high_vs2` | 3.88% | 13.39% | 14.65% | 11.37% | 2.99% | 4.76% |
+| `spectral_low_vs2` | 4.19% | 13.39% | 18.04% | 10.21% | 2.99% | 5.40% |
+| `spectral_high_vs2` | 4.03% | 13.39% | 15.76% | 11.37% | 2.99% | 5.08% |
+| `bp_without_multi2` | 3.87% | 12.50% | 14.65% | 11.32% | 2.66% | 5.08% |
+| `bp_without_mask2` | 3.41% | 7.14% | 7.98% | 13.59% | 3.32% | 3.49% |
+| `bp_without_spectral2` | 4.84% | 12.50% | 15.76% | 12.43% | 3.65% | 6.03% |
+| `bp_multi_only2` | 5.02% | 12.50% | 16.98% | 12.43% | 4.32% | 5.71% |
+| `bp_mask_only2` | 4.69% | 12.50% | 16.98% | 12.43% | 3.99% | 5.40% |
+| `bp_spectral_only2` | 4.99% | 10.71% | 17.98% | 14.70% | 2.99% | 6.98% |
+
+### Cross-mode results and limitations
+
+| Profile | BPSK31 CER | QPSK31 CER |
+|---|---:|---:|
+| `raw` | 5.33% | 15.40% |
+| `level1` | 4.03% | 14.91% |
+| `level2` | 4.67% | 13.25% |
+| `level3` | 4.03% | 16.05% |
+| `bp_only` | 5.64% | 15.25% |
+| `bp_level1` | 4.19% | 15.26% |
+| `bp_level2` | 4.19% | 14.60% |
+| `bp_level3` | 5.97% | 14.76% |
+| `without_mask2` | 4.03% | 15.58% |
+| `bp_without_mask2` | 3.41% | 11.89% |
+| `spectral_high_vs2` | 4.03% | 12.75% |
+| `without_multi2` | 4.50% | 13.09% |
+
+- **Level 1 compared with level 2**: BPSK31 4.03% vs 4.67%, and QPSK31 14.91% vs 13.25%. There is no universal monotonic improvement with stronger suppression.
+- The lowest screened mean CER in **both modes** is `bp_without_mask2` (bandpass on, multi=.04, mask disabled, spectral=.34): BPSK31 3.41% vs raw 5.33%; QPSK31 11.89% vs raw 15.40%. The pattern occurs in both seeded mean CERs, but this configuration was selected from 26 profiles using those same cases.
+- Most of the gain is from **30 Hz adjacent-channel +6 dB**: BPSK31 raw 22.53% vs `bp_without_mask2` 7.98%; QPSK31 raw 93.02% vs `bp_without_mask2` 71.81%. This is a targeted interference result, not a general AWGN advantage.
+- In the **BPSK31 Gaussian -12 dB case**, `bp_without_mask2` is worse than raw: 13.59% versus 11.32%; this precludes an unconditional claim that the selected filter is globally better.
+- **Spectral-only strength tuning** also makes a difference: increasing the level-2 spectral strength from .34 to .39 while holding multi=.04, mask=.20 gives BPSK31 4.03% and QPSK31 12.75%. Removing mask **without bandpass** is not uniformly beneficial.
+- BPSK31 `bp_without_mask2` is 3.32% in seed 0 and 3.49% in seed 1, vs raw 3.99% and 6.67%. QPSK31 seed-specific differences and the entire 26-profile table are above.
+
+**Decision:** these data support that stage-level changes affect CER and identify `bp_without_mask2` as a candidate for a pre-registered, independent held-out validation, **not** a new production default. No changes were made to main, normal bandpass settings, notch filtering, or neural suppression. GitHub Actions retains every per-case row as a JSON artifact for 90 days and the aggregate results are persisted here.
