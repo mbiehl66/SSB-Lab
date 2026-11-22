@@ -45,7 +45,8 @@ MODE_LABELS = {'cw': 'CW (fldigi)', 'cw_builtin': 'CW (built-in)', 'cw_multi': '
 
 
 def _psk_receiver(mode, tone_hz, reverse=False, filter_profile=None,
-                  qpsk_streaming_tracking=False, qpsk_traceback_symbols=32):
+                  qpsk_streaming_tracking=False, qpsk_traceback_symbols=32,
+                  qpsk_early_survivor_release=False):
     """Staged streaming PSK RX: default fixed BPSK FIR, optional QPSK tracker.
 
     BPSK Kaiser filter has no input lookahead/buffer. The QPSK 24-symbol
@@ -62,8 +63,10 @@ def _psk_receiver(mode, tone_hz, reverse=False, filter_profile=None,
         from pydigi_vendor.qpsk_tracking import StreamingQPSKTracker
         return StreamingQPSKTracker(tone_hz=tone_hz, speed=speed,
                                     reverse=bool(reverse),
-                                    traceback_symbols=qpsk_traceback_symbols)
-    if not is_qpsk and qpsk_traceback_symbols != 32:
+                                    traceback_symbols=qpsk_traceback_symbols,
+                                    early_survivor_release=qpsk_early_survivor_release)
+    if not is_qpsk and (qpsk_traceback_symbols != 32 or
+                        qpsk_early_survivor_release):
         raise ValueError("Traceback option applies to QPSK only")
     if filter_profile is None:
         filter_profile = 'baseline' if is_qpsk else 'kaiser055'
@@ -72,7 +75,8 @@ def _psk_receiver(mode, tone_hz, reverse=False, filter_profile=None,
                         speed=speed,
                         reverse=bool(reverse),
                         filter_profile=filter_profile,
-                        qpsk_traceback_symbols=qpsk_traceback_symbols)
+                        qpsk_traceback_symbols=qpsk_traceback_symbols,
+                        qpsk_early_survivor_release=qpsk_early_survivor_release)
 
 def preferred_tx_output(sd=None):
     """Resolve a radio USB *output* automatically, without a UI selector.
