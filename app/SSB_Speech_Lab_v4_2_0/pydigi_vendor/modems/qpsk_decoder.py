@@ -3,7 +3,7 @@
 
 Shared pydigi-derived PSK front end and Varicode layer (GPLv3+).
 The five-bit phase table follows https://www.arrl.org/psk31-spec .
-16-state Viterbi with 32-symbol traceback is stateful across blocks.
+16-state Viterbi with configurable (default 32-symbol) traceback is stateful across blocks.
 The QPSK constellation is sideband-sensitive (default USB sense).
 """
 from __future__ import annotations
@@ -28,11 +28,20 @@ class QPSKDecoder(PSKDecoder):
     TRACEBACK = 32
 
     def __init__(self, baud=31.25, sample_rate=8000, frequency=1000,
-                 afc_enabled=False, squelch_enabled=True, reverse=False):
+                 afc_enabled=False, squelch_enabled=True, reverse=False,
+                 traceback_symbols=32):
         if afc_enabled:
             raise NotImplementedError("QPSK AFC has not been validated")
         super().__init__(baud=baud, sample_rate=sample_rate, frequency=frequency,
                          afc_enabled=False, squelch_enabled=squelch_enabled)
+        if (isinstance(traceback_symbols, bool) or
+                not isinstance(traceback_symbols, int) or
+                not 8 <= traceback_symbols <= 64):
+            raise ValueError("QPSK Viterbi traceback must be an integer from 8 to 64 symbols")
+        # Trellis traceback is *algorithmic latency*, not an audio buffer:
+        # 32 symbols = 1024ms (31.25 baud) / 512ms (62.5 baud).
+        # A shorter depth releases bits earlier but might degrade FEC.
+        self.TRACEBACK = traceback_symbols
         self.reverse = bool(reverse)
         self._reset_viterbi()
 
@@ -143,6 +152,7 @@ class QPSKDecoder(PSKDecoder):
         values.update({
             "modulation": "QPSK",
             "viterbi_traceback_symbols": self.TRACEBACK,
+            "viterbi_traceback_delay_ms": round(1000.0*self.TRACEBACK/self.baud,3),
             "viterbi_bits_emitted": self.bits_decoded,
             "dcd_method": "qpsk_viterbi_survivor_path_cost",
             "viterbi_path_cost": float(self._viterbi_error),
