@@ -45,13 +45,24 @@ const send=m=>{
 };
 if(args.mode==='conv'){
  const L=Number(config.level||0);
- const strength=L===2?{mask:.20,spectral:.34,multi:.04}:
-   L===3?{mask:.22,spectral:.39,multi:.06}:null;
- Object.assign(params,{enable_nr:L!==0,fast_path:L===0,
-   chain_order:['multi','mask','spectral'],
-   chain_enabled:{mask:L!==0,spectral:L!==0,multi:L!==0},
-   chain_strength:strength||{mask:0,spectral:0,multi:0}});
- send({type:'parameters',params,bypass:L===0});
+ const presets={
+   1:{mask:.18,spectral:.28,multi:.02},
+   2:{mask:.20,spectral:.34,multi:.04},
+   3:{mask:.22,spectral:.39,multi:.06}
+ };
+ if(!Number.isInteger(L)||L<0||L>3)throw Error('Unsupported conventional preset '+L);
+ const strength=config.chain_strength||presets[L]||{mask:0,spectral:0,multi:0};
+ const allowed=['multi','mask','spectral'];
+ for(const stage of allowed)if(!Number.isFinite(Number(strength[stage]))||
+    Number(strength[stage])<0||Number(strength[stage])>1)
+      throw Error('Invalid strength '+stage);
+ const enabled=Object.fromEntries(allowed.map(x=>[x,
+   !!(config.chain_enabled?config.chain_enabled[x]:Number(strength[x])>0)]));
+ const isOn=Object.values(enabled).some(Boolean);
+ Object.assign(params,{enable_nr:isOn,fast_path:!isOn,
+   chain_order:config.chain_order||['multi','mask','spectral'],
+   chain_enabled:enabled,chain_strength:strength});
+ send({type:'parameters',params,bypass:!isOn});
 }else{
  send({type:'frontParameters',params});
  send({type:'settings',wet:Number(config.wet||0),
