@@ -1,0 +1,4198 @@
+{
+  "source": "SSB Lab project QPSK generator + no-buffer symbol-rate receiver, no external TX",
+  "run": "https://github.com/mbiehl66/SSB-Lab/actions/runs/44975233750",
+  "run_job": 137063524081,
+  "stage": "31_acquisition",
+  "note": "Development sweep: two messages/seeds; no independent external-modem compatibility; not a significance test; receiver had no ground-truth noise labels",
+  "summary": {
+    "phase": "acquisition",
+    "speed": 31,
+    "rows": 120,
+    "summary": [
+      {
+        "preamble": 64,
+        "traceback": 16,
+        "acquire": 12,
+        "clean_0_cer": 0,
+        "clean_offset_cer": 0,
+        "snr0_offset_cer": 0,
+        "fading_offset_cer": 0.375,
+        "first_char_median_s": 2.9226,
+        "noise_false_chars": 0,
+        "total_mean_cer": 0.075
+      },
+      {
+        "preamble": 64,
+        "traceback": 16,
+        "acquire": 16,
+        "clean_0_cer": 0,
+        "clean_offset_cer": 0,
+        "snr0_offset_cer": 0,
+        "fading_offset_cer": 0.53571,
+        "first_char_median_s": 2.9226,
+        "noise_false_chars": 0,
+        "total_mean_cer": 0.10714
+      },
+      {
+        "preamble": 64,
+        "traceback": 16,
+        "acquire": 20,
+        "clean_0_cer": 0,
+        "clean_offset_cer": 0,
+        "snr0_offset_cer": 0,
+        "fading_offset_cer": 0.53571,
+        "first_char_median_s": 2.9226,
+        "noise_false_chars": 0,
+        "total_mean_cer": 0.10714
+      },
+      {
+        "preamble": 64,
+        "traceback": 16,
+        "acquire": 24,
+        "clean_0_cer": 0,
+        "clean_offset_cer": 0,
+        "snr0_offset_cer": 0,
+        "fading_offset_cer": 0.53571,
+        "first_char_median_s": 2.9226,
+        "noise_false_chars": 0,
+        "total_mean_cer": 0.10714
+      },
+      {
+        "preamble": 64,
+        "traceback": 16,
+        "acquire": 32,
+        "clean_0_cer": 0,
+        "clean_offset_cer": 0,
+        "snr0_offset_cer": 0,
+        "fading_offset_cer": 1,
+        "first_char_median_s": 2.9226,
+        "noise_false_chars": 0,
+        "total_mean_cer": 0.2
+      },
+      {
+        "preamble": 64,
+        "traceback": 24,
+        "acquire": 12,
+        "clean_0_cer": 0,
+        "clean_offset_cer": 0,
+        "snr0_offset_cer": 0,
+        "fading_offset_cer": 0.33929,
+        "first_char_median_s": 3.1787,
+        "noise_false_chars": 0,
+        "total_mean_cer": 0.06786
+      },
+      {
+        "preamble": 64,
+        "traceback": 24,
+        "acquire": 16,
+        "clean_0_cer": 0,
+        "clean_offset_cer": 0,
+        "snr0_offset_cer": 0,
+        "fading_offset_cer": 0.51786,
+        "first_char_median_s": 3.1787,
+        "noise_false_chars": 0,
+        "total_mean_cer": 0.10357
+      },
+      {
+        "preamble": 64,
+        "traceback": 24,
+        "acquire": 20,
+        "clean_0_cer": 0,
+        "clean_offset_cer": 0,
+        "snr0_offset_cer": 0,
+        "fading_offset_cer": 0.53571,
+        "first_char_median_s": 3.1787,
+        "noise_false_chars": 0,
+        "total_mean_cer": 0.10714
+      },
+      {
+        "preamble": 64,
+        "traceback": 24,
+        "acquire": 24,
+        "clean_0_cer": 0,
+        "clean_offset_cer": 0,
+        "snr0_offset_cer": 0,
+        "fading_offset_cer": 0.51786,
+        "first_char_median_s": 3.1787,
+        "noise_false_chars": 0,
+        "total_mean_cer": 0.10357
+      },
+      {
+        "preamble": 64,
+        "traceback": 24,
+        "acquire": 32,
+        "clean_0_cer": 0,
+        "clean_offset_cer": 0,
+        "snr0_offset_cer": 0,
+        "fading_offset_cer": 1,
+        "first_char_median_s": 3.1787,
+        "noise_false_chars": 0,
+        "total_mean_cer": 0.2
+      }
+    ]
+  },
+  "rows": [
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 12,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 1.0001,
+      "real_time_factor": 0.0847,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 12,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9869,
+      "real_time_factor": 0.0836,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5169,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 12,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9916,
+      "real_time_factor": 0.084,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.7222,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 12,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9927,
+      "real_time_factor": 0.0841,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0445,
+          "gain_against_nominal": 0.7418,
+          "coherence": 0.6873
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 12,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.143
+      },
+      "decoded_chars": 9,
+      "reference_chars": 28,
+      "cer": 0.678571,
+      "false_chars": null,
+      "first_char_audio_s": 8.064,
+      "first_char_after_data_start_s": 6.016,
+      "elapsed_wall_s": 0.9823,
+      "real_time_factor": 0.0832,
+      "correction_events": [
+        {
+          "at_symbol": 204,
+          "at_s": 6.528,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0479,
+          "gain_against_nominal": 0.7131,
+          "coherence": 0.6533
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'PSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 12,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4088,
+      "real_time_factor": 0.0818,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 16,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9614,
+      "real_time_factor": 0.0814,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 16,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9706,
+      "real_time_factor": 0.0822,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.4965,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 16,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9661,
+      "real_time_factor": 0.0818,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.6807,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 16,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9687,
+      "real_time_factor": 0.082,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0344,
+          "gain_against_nominal": 0.5699,
+          "coherence": 0.7433
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 16,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.143
+      },
+      "decoded_chars": 0,
+      "reference_chars": 28,
+      "cer": 1,
+      "false_chars": null,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.9708,
+      "real_time_factor": 0.0822,
+      "correction_events": [
+        {
+          "at_symbol": 336,
+          "at_s": 10.752,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0128,
+          "gain_against_nominal": 0.6667,
+          "coherence": 0.902
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 16,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4144,
+      "real_time_factor": 0.0829,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 20,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9691,
+      "real_time_factor": 0.0821,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 20,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9659,
+      "real_time_factor": 0.0818,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5315,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 20,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9615,
+      "real_time_factor": 0.0814,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5751,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 20,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9994,
+      "real_time_factor": 0.0846,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0258,
+          "gain_against_nominal": 0.5304,
+          "coherence": 0.807
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 20,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.143
+      },
+      "decoded_chars": 0,
+      "reference_chars": 28,
+      "cer": 1,
+      "false_chars": null,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.9653,
+      "real_time_factor": 0.0818,
+      "correction_events": [
+        {
+          "at_symbol": 340,
+          "at_s": 10.88,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0108,
+          "gain_against_nominal": 0.571,
+          "coherence": 0.9176
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 20,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4082,
+      "real_time_factor": 0.0816,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 24,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9612,
+      "real_time_factor": 0.0814,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 24,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9622,
+      "real_time_factor": 0.0815,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5168,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 24,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9668,
+      "real_time_factor": 0.0819,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.6192,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 24,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9839,
+      "real_time_factor": 0.0833,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0273,
+          "gain_against_nominal": 0.6177,
+          "coherence": 0.7961
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 24,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.143
+      },
+      "decoded_chars": 0,
+      "reference_chars": 28,
+      "cer": 1,
+      "false_chars": null,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.9643,
+      "real_time_factor": 0.0817,
+      "correction_events": [
+        {
+          "at_symbol": 336,
+          "at_s": 10.752,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0125,
+          "gain_against_nominal": 0.6019,
+          "coherence": 0.9047
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 24,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4078,
+      "real_time_factor": 0.0816,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 32,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9795,
+      "real_time_factor": 0.083,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 32,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9771,
+      "real_time_factor": 0.0827,
+      "correction_events": [
+        {
+          "at_symbol": 32,
+          "at_s": 1.024,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.525,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 32,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9634,
+      "real_time_factor": 0.0816,
+      "correction_events": [
+        {
+          "at_symbol": 32,
+          "at_s": 1.024,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.6192,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 32,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.9013,
+      "first_char_after_data_start_s": 0.8533,
+      "elapsed_wall_s": 0.9666,
+      "real_time_factor": 0.0819,
+      "correction_events": [
+        {
+          "at_symbol": 32,
+          "at_s": 1.024,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0234,
+          "gain_against_nominal": 0.598,
+          "coherence": 0.8239
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 32,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.143
+      },
+      "decoded_chars": 0,
+      "reference_chars": 28,
+      "cer": 1,
+      "false_chars": null,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.9638,
+      "real_time_factor": 0.0816,
+      "correction_events": [
+        {
+          "at_symbol": 352,
+          "at_s": 11.264,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0257,
+          "gain_against_nominal": 0.5714,
+          "coherence": 0.8205
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 32,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4083,
+      "real_time_factor": 0.0817,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 12,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9727,
+      "real_time_factor": 0.0824,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 12,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9629,
+      "real_time_factor": 0.0815,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5169,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 12,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9683,
+      "real_time_factor": 0.082,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.7222,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 12,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9736,
+      "real_time_factor": 0.0825,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0445,
+          "gain_against_nominal": 0.7418,
+          "coherence": 0.6873
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 12,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.143
+      },
+      "decoded_chars": 10,
+      "reference_chars": 28,
+      "cer": 0.642857,
+      "false_chars": null,
+      "first_char_audio_s": 8,
+      "first_char_after_data_start_s": 5.952,
+      "elapsed_wall_s": 0.9678,
+      "real_time_factor": 0.082,
+      "correction_events": [
+        {
+          "at_symbol": 204,
+          "at_s": 6.528,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0479,
+          "gain_against_nominal": 0.7131,
+          "coherence": 0.6533
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 12,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4096,
+      "real_time_factor": 0.0819,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 16,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9662,
+      "real_time_factor": 0.0818,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 16,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9651,
+      "real_time_factor": 0.0817,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.4965,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 16,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9666,
+      "real_time_factor": 0.0819,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.6807,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 16,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.964,
+      "real_time_factor": 0.0816,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0344,
+          "gain_against_nominal": 0.5699,
+          "coherence": 0.7433
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 16,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.143
+      },
+      "decoded_chars": 0,
+      "reference_chars": 28,
+      "cer": 1,
+      "false_chars": null,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.9715,
+      "real_time_factor": 0.0823,
+      "correction_events": [
+        {
+          "at_symbol": 336,
+          "at_s": 10.752,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0128,
+          "gain_against_nominal": 0.6667,
+          "coherence": 0.902
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 16,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4111,
+      "real_time_factor": 0.0822,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 20,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9659,
+      "real_time_factor": 0.0818,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 20,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9723,
+      "real_time_factor": 0.0823,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5315,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 20,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9631,
+      "real_time_factor": 0.0816,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5751,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 20,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9795,
+      "real_time_factor": 0.083,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0258,
+          "gain_against_nominal": 0.5304,
+          "coherence": 0.807
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 20,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.143
+      },
+      "decoded_chars": 0,
+      "reference_chars": 28,
+      "cer": 1,
+      "false_chars": null,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.9681,
+      "real_time_factor": 0.082,
+      "correction_events": [
+        {
+          "at_symbol": 340,
+          "at_s": 10.88,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0108,
+          "gain_against_nominal": 0.571,
+          "coherence": 0.9176
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 20,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4101,
+      "real_time_factor": 0.082,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 24,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9633,
+      "real_time_factor": 0.0816,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 24,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9663,
+      "real_time_factor": 0.0818,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5168,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 24,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9923,
+      "real_time_factor": 0.084,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.6192,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 24,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9868,
+      "real_time_factor": 0.0836,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0273,
+          "gain_against_nominal": 0.6177,
+          "coherence": 0.7961
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 24,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.143
+      },
+      "decoded_chars": 0,
+      "reference_chars": 28,
+      "cer": 1,
+      "false_chars": null,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.9839,
+      "real_time_factor": 0.0833,
+      "correction_events": [
+        {
+          "at_symbol": 336,
+          "at_s": 10.752,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0125,
+          "gain_against_nominal": 0.6019,
+          "coherence": 0.9047
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 24,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4069,
+      "real_time_factor": 0.0814,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 32,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9632,
+      "real_time_factor": 0.0816,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 32,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9701,
+      "real_time_factor": 0.0822,
+      "correction_events": [
+        {
+          "at_symbol": 32,
+          "at_s": 1.024,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.525,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 32,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9696,
+      "real_time_factor": 0.0821,
+      "correction_events": [
+        {
+          "at_symbol": 32,
+          "at_s": 1.024,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.6192,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 32,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.1573,
+      "first_char_after_data_start_s": 1.1093,
+      "elapsed_wall_s": 0.9637,
+      "real_time_factor": 0.0816,
+      "correction_events": [
+        {
+          "at_symbol": 32,
+          "at_s": 1.024,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0234,
+          "gain_against_nominal": 0.598,
+          "coherence": 0.8239
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'CQ DE VE3LZR TEST QPSK 599 K'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 32,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.143
+      },
+      "decoded_chars": 0,
+      "reference_chars": 28,
+      "cer": 1,
+      "false_chars": null,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.9681,
+      "real_time_factor": 0.082,
+      "correction_events": [
+        {
+          "at_symbol": 352,
+          "at_s": 11.264,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0257,
+          "gain_against_nominal": 0.5714,
+          "coherence": 0.8205
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 631141,
+      "replication": 0,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 32,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4118,
+      "real_time_factor": 0.0824,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 12,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9758,
+      "real_time_factor": 0.0826,
+      "correction_events": [
+        {
+          "at_symbol": 192,
+          "at_s": 6.144,
+          "from_hz": 1000,
+          "to_hz": 1002,
+          "step_hz": 2,
+          "path_cost": 0.2941,
+          "gain_against_nominal": 0.4319,
+          "coherence": 0.8225
+        },
+        {
+          "at_symbol": 324,
+          "at_s": 10.368,
+          "from_hz": 1002,
+          "to_hz": 1000.5,
+          "step_hz": -1.5,
+          "path_cost": 0.0101,
+          "gain_against_nominal": 0.1496,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1000.5,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 12,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9726,
+      "real_time_factor": 0.0824,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5169,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 12,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9802,
+      "real_time_factor": 0.083,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.7222,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 12,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9765,
+      "real_time_factor": 0.0827,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0101,
+          "gain_against_nominal": 0.7963,
+          "coherence": 0.9252
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 12,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.119
+      },
+      "decoded_chars": 26,
+      "reference_chars": 28,
+      "cer": 0.071429,
+      "false_chars": null,
+      "first_char_audio_s": 3.648,
+      "first_char_after_data_start_s": 1.6,
+      "elapsed_wall_s": 0.9752,
+      "real_time_factor": 0.0826,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0185,
+          "gain_against_nominal": 0.7802,
+          "coherence": 0.8656
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'Z QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 12,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.41,
+      "real_time_factor": 0.082,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 16,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9829,
+      "real_time_factor": 0.0832,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 16,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9938,
+      "real_time_factor": 0.0842,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.4965,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 16,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.982,
+      "real_time_factor": 0.0832,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.6807,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 16,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9698,
+      "real_time_factor": 0.0821,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.014,
+          "gain_against_nominal": 0.6092,
+          "coherence": 0.8933
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 16,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.119
+      },
+      "decoded_chars": 26,
+      "reference_chars": 28,
+      "cer": 0.071429,
+      "false_chars": null,
+      "first_char_audio_s": 3.648,
+      "first_char_after_data_start_s": 1.6,
+      "elapsed_wall_s": 0.968,
+      "real_time_factor": 0.082,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0288,
+          "gain_against_nominal": 0.5745,
+          "coherence": 0.7916
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'Z QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 16,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4084,
+      "real_time_factor": 0.0817,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 20,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.965,
+      "real_time_factor": 0.0817,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 20,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9675,
+      "real_time_factor": 0.0819,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5315,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 20,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.965,
+      "real_time_factor": 0.0817,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5751,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 20,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9626,
+      "real_time_factor": 0.0815,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0204,
+          "gain_against_nominal": 0.5799,
+          "coherence": 0.8464
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 20,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.119
+      },
+      "decoded_chars": 26,
+      "reference_chars": 28,
+      "cer": 0.071429,
+      "false_chars": null,
+      "first_char_audio_s": 3.648,
+      "first_char_after_data_start_s": 1.6,
+      "elapsed_wall_s": 0.9651,
+      "real_time_factor": 0.0817,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0521,
+          "gain_against_nominal": 0.5569,
+          "coherence": 0.657
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'Z QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 20,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4084,
+      "real_time_factor": 0.0817,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 24,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9667,
+      "real_time_factor": 0.0819,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 24,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9658,
+      "real_time_factor": 0.0818,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5168,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 24,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9691,
+      "real_time_factor": 0.0821,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.6192,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 24,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9615,
+      "real_time_factor": 0.0814,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0187,
+          "gain_against_nominal": 0.6306,
+          "coherence": 0.8589
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 24,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.119
+      },
+      "decoded_chars": 26,
+      "reference_chars": 28,
+      "cer": 0.071429,
+      "false_chars": null,
+      "first_char_audio_s": 3.648,
+      "first_char_after_data_start_s": 1.6,
+      "elapsed_wall_s": 0.9642,
+      "real_time_factor": 0.0817,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0503,
+          "gain_against_nominal": 0.5957,
+          "coherence": 0.6636
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'Z QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 24,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4102,
+      "real_time_factor": 0.082,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 32,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9692,
+      "real_time_factor": 0.0821,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 32,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9626,
+      "real_time_factor": 0.0815,
+      "correction_events": [
+        {
+          "at_symbol": 32,
+          "at_s": 1.024,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.525,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 32,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9625,
+      "real_time_factor": 0.0815,
+      "correction_events": [
+        {
+          "at_symbol": 32,
+          "at_s": 1.024,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.6192,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 32,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 2.944,
+      "first_char_after_data_start_s": 0.896,
+      "elapsed_wall_s": 0.9872,
+      "real_time_factor": 0.0836,
+      "correction_events": [
+        {
+          "at_symbol": 32,
+          "at_s": 1.024,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0174,
+          "gain_against_nominal": 0.5952,
+          "coherence": 0.8695
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 32,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.119
+      },
+      "decoded_chars": 0,
+      "reference_chars": 28,
+      "cer": 1,
+      "false_chars": null,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.9789,
+      "real_time_factor": 0.0829,
+      "correction_events": [
+        {
+          "at_symbol": 320,
+          "at_s": 10.24,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.1227,
+          "gain_against_nominal": 0.5016,
+          "coherence": 0.7018
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 16,
+      "acquisition_symbols": 32,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.413,
+      "real_time_factor": 0.0826,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 12,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9707,
+      "real_time_factor": 0.0822,
+      "correction_events": [
+        {
+          "at_symbol": 192,
+          "at_s": 6.144,
+          "from_hz": 1000,
+          "to_hz": 1002,
+          "step_hz": 2,
+          "path_cost": 0.2941,
+          "gain_against_nominal": 0.4319,
+          "coherence": 0.8225
+        },
+        {
+          "at_symbol": 324,
+          "at_s": 10.368,
+          "from_hz": 1002,
+          "to_hz": 1000.5,
+          "step_hz": -1.5,
+          "path_cost": 0.0101,
+          "gain_against_nominal": 0.1496,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1000.5,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 12,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9668,
+      "real_time_factor": 0.0819,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5169,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 12,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9619,
+      "real_time_factor": 0.0815,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.7222,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 12,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9644,
+      "real_time_factor": 0.0817,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0101,
+          "gain_against_nominal": 0.7963,
+          "coherence": 0.9252
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 12,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.119
+      },
+      "decoded_chars": 27,
+      "reference_chars": 28,
+      "cer": 0.035714,
+      "false_chars": null,
+      "first_char_audio_s": 3.52,
+      "first_char_after_data_start_s": 1.472,
+      "elapsed_wall_s": 0.9649,
+      "real_time_factor": 0.0817,
+      "correction_events": [
+        {
+          "at_symbol": 12,
+          "at_s": 0.384,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0185,
+          "gain_against_nominal": 0.7802,
+          "coherence": 0.8656
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'RZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 12,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4076,
+      "real_time_factor": 0.0815,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 16,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9716,
+      "real_time_factor": 0.0823,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 16,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9752,
+      "real_time_factor": 0.0826,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.4965,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 16,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9688,
+      "real_time_factor": 0.082,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.6807,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 16,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9717,
+      "real_time_factor": 0.0823,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.014,
+          "gain_against_nominal": 0.6092,
+          "coherence": 0.8933
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 16,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.119
+      },
+      "decoded_chars": 27,
+      "reference_chars": 28,
+      "cer": 0.035714,
+      "false_chars": null,
+      "first_char_audio_s": 3.52,
+      "first_char_after_data_start_s": 1.472,
+      "elapsed_wall_s": 0.9794,
+      "real_time_factor": 0.0829,
+      "correction_events": [
+        {
+          "at_symbol": 16,
+          "at_s": 0.512,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0288,
+          "gain_against_nominal": 0.5745,
+          "coherence": 0.7916
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'RZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 16,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4168,
+      "real_time_factor": 0.0834,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 20,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9714,
+      "real_time_factor": 0.0823,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 20,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9753,
+      "real_time_factor": 0.0826,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5315,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 20,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9767,
+      "real_time_factor": 0.0827,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5751,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 20,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.974,
+      "real_time_factor": 0.0825,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0204,
+          "gain_against_nominal": 0.5799,
+          "coherence": 0.8464
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 20,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.119
+      },
+      "decoded_chars": 26,
+      "reference_chars": 28,
+      "cer": 0.071429,
+      "false_chars": null,
+      "first_char_audio_s": 3.904,
+      "first_char_after_data_start_s": 1.856,
+      "elapsed_wall_s": 0.9729,
+      "real_time_factor": 0.0824,
+      "correction_events": [
+        {
+          "at_symbol": 20,
+          "at_s": 0.64,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0521,
+          "gain_against_nominal": 0.5569,
+          "coherence": 0.657
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'Z QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 20,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4146,
+      "real_time_factor": 0.0829,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 24,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.969,
+      "real_time_factor": 0.0821,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 24,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9685,
+      "real_time_factor": 0.082,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.5168,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 24,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9657,
+      "real_time_factor": 0.0818,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.6192,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 24,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9641,
+      "real_time_factor": 0.0816,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0187,
+          "gain_against_nominal": 0.6306,
+          "coherence": 0.8589
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 24,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.119
+      },
+      "decoded_chars": 27,
+      "reference_chars": 28,
+      "cer": 0.035714,
+      "false_chars": null,
+      "first_char_audio_s": 3.52,
+      "first_char_after_data_start_s": 1.472,
+      "elapsed_wall_s": 0.969,
+      "real_time_factor": 0.0821,
+      "correction_events": [
+        {
+          "at_symbol": 24,
+          "at_s": 0.768,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0503,
+          "gain_against_nominal": 0.5957,
+          "coherence": 0.6636
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'RZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 24,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4081,
+      "real_time_factor": 0.0816,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 32,
+      "condition": "clean0",
+      "waveform": {
+        "offset_hz": 0,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9756,
+      "real_time_factor": 0.0826,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 32,
+      "condition": "clean-5",
+      "waveform": {
+        "offset_hz": -5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9656,
+      "real_time_factor": 0.0818,
+      "correction_events": [
+        {
+          "at_symbol": 32,
+          "at_s": 1.024,
+          "from_hz": 1000,
+          "to_hz": 995,
+          "step_hz": -5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.525,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 995,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 32,
+      "condition": "clean+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": null,
+        "qsb_depth_db": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9654,
+      "real_time_factor": 0.0818,
+      "correction_events": [
+        {
+          "at_symbol": 32,
+          "at_s": 1.024,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0,
+          "gain_against_nominal": 0.6192,
+          "coherence": 1
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 32,
+      "condition": "awgn0+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 0,
+        "snr_db_post_qsb": 0
+      },
+      "decoded_chars": 28,
+      "reference_chars": 28,
+      "cer": 0,
+      "false_chars": null,
+      "first_char_audio_s": 3.2,
+      "first_char_after_data_start_s": 1.152,
+      "elapsed_wall_s": 0.9735,
+      "real_time_factor": 0.0824,
+      "correction_events": [
+        {
+          "at_symbol": 32,
+          "at_s": 1.024,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.0174,
+          "gain_against_nominal": 0.5952,
+          "coherence": 0.8695
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "'QRZ QRZ DE W2NCC PSK TEST 73'"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 32,
+      "condition": "awgn0qsb12+5",
+      "waveform": {
+        "offset_hz": 5,
+        "snr_db_pre_qsb": 0,
+        "qsb_depth_db": 12,
+        "snr_db_post_qsb": -4.119
+      },
+      "decoded_chars": 0,
+      "reference_chars": 28,
+      "cer": 1,
+      "false_chars": null,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.9707,
+      "real_time_factor": 0.0822,
+      "correction_events": [
+        {
+          "at_symbol": 320,
+          "at_s": 10.24,
+          "from_hz": 1000,
+          "to_hz": 1005,
+          "step_hz": 5,
+          "path_cost": 0.1227,
+          "gain_against_nominal": 0.5016,
+          "coherence": 0.7018
+        }
+      ],
+      "carrier_hz": 1005,
+      "excerpt": "''"
+    },
+    {
+      "speed": 31,
+      "phase": "acquisition",
+      "text_seed": 633140,
+      "replication": 1,
+      "preamble_symbols": 64,
+      "traceback_symbols": 24,
+      "acquisition_symbols": 32,
+      "condition": "noise_only",
+      "waveform": {
+        "offset_hz": null,
+        "initial_audio_s": 5
+      },
+      "decoded_chars": 0,
+      "reference_chars": null,
+      "cer": null,
+      "false_chars": 0,
+      "first_char_audio_s": null,
+      "first_char_after_data_start_s": null,
+      "elapsed_wall_s": 0.4118,
+      "real_time_factor": 0.0824,
+      "correction_events": [],
+      "carrier_hz": 1000,
+      "excerpt": "''"
+    }
+  ]
+}
