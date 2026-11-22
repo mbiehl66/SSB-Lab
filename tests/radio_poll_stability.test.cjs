@@ -10,7 +10,7 @@ test('transient null VFO responses do not clear frequency or controls',async()=>
              {available:false,hz:null},
              {available:true,hz:7200000}];
  const updates=[];
- const ctx={live:{rigHz:null},api:async()=>data.shift(),$:()=>null,
+ const ctx={window:{addEventListener(){},removeEventListener(){}},live:{rigHz:null},api:async()=>data.shift(),$:()=>null,
   document:{activeElement:null},syncTuneArrows(){}};
  vm.runInNewContext(code,ctx);
  ctx.updateRigBar=hz=>{updates.push(hz);ctx.live.rigHz=hz;};
@@ -20,7 +20,7 @@ test('transient null VFO responses do not clear frequency or controls',async()=>
 });
 test('overlapping rig polls are serialized',async()=>{
  let resolveFetch,requests=0;
- const ctx={live:{rigHz:null},api:()=>{requests++;return new Promise(resolve=>resolveFetch=resolve);},
+ const ctx={window:{addEventListener(){},removeEventListener(){}},live:{rigHz:null},api:()=>{requests++;return new Promise(resolve=>resolveFetch=resolve);},
   $:()=>null,document:{activeElement:null},syncTuneArrows(){}};
  vm.runInNewContext(code,ctx);
  ctx.updateRigBar=hz=>{ctx.live.rigHz=hz;};
