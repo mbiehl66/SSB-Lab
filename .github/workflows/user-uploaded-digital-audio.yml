@@ -21,6 +21,8 @@ jobs:
       - name: Verify multimedia decoder and Python dependencies
         run: |
           set -eux
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg
           ffmpeg -version | head -1
           python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3'
       - name: Run actual staged PSK or RTTY receiver on independent recordings
