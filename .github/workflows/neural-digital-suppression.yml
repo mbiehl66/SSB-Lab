@@ -5,6 +5,7 @@ on:
       - experiment/digital-mode-noise-suppression-bench-20261122
     paths:
       - .github/workflows/neural-digital-suppression.yml
+      - app/SSB_Speech_Lab_v4_2_0/tests/benchmark_neural_digital_suppression_20261122.py
   workflow_dispatch:
 jobs:
   compare-neural:
@@ -44,6 +45,7 @@ jobs:
         working-directory: app/SSB_Speech_Lab_v4_2_0
         run: |
           set -o pipefail
+          python -m py_compile tests/benchmark_neural_digital_suppression_20261122.py
           python -u tests/benchmark_neural_digital_suppression_20261122.py \
             --mode ${{ matrix.mode }} \
             --engine ${{ matrix.engine }} \
