@@ -202,9 +202,10 @@ class ContestRttyStream:
             text = self._pending
             self._pending = ''
             return text
-        if not valid and self._bad_observations >= 3:
-            # Signal lost or a stronger distinct pair has arrived: silence
-            # this channel rather than automatically following that station.
+        if self.guard.status == 'adjacent_ambiguous' and self._bad_observations >= 2:
+            # Suppress only when a coherent *different* pair is identified.
+            # Missing pair evidence during MARK idle is not a station switch:
+            # muting on absence of two peaks caused clean Baudot deletions.
             self.suppressed_characters += len(result)
             return ''
         return result
