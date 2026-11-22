@@ -12,7 +12,7 @@ test('the full browser UI initializes and mode buttons respond to clicks',async(
  const consoleErrors=[];
  virtualConsole.on('jsdomError',e=>consoleErrors.push(String(e)));
  const dom=new JSDOM(read('ssb/interface/interface.html'),{
-  url:'http://127.0.0.1:50029/',runScripts:'outside-only',
+  url:'http://127.0.0.1:50029/',runScripts:'dangerously',
   pretendToBeVisual:true,virtualConsole
  });
  const w=dom.window;
@@ -35,8 +35,13 @@ test('the full browser UI initializes and mode buttons respond to clicks',async(
   w.matchMedia=()=>({matches:false,addListener(){},removeListener(){}});
   // The server loads digital_ui.js as its own classic script before app_ui.js.
   for(const script of ['ssb/digital/digital_ui.js','ssb/interface/app_ui.js']){
-   try{w.eval(read(script));}
-   catch(e){assert.fail(script+' failed on browser startup: '+(e.stack||e));}
+   // Real classic <script> tags share a global lexical environment; separate
+   // eval() calls do not, causing artificial undefined appMode errors.
+   const tag=w.document.createElement('script');
+   tag.textContent=read(script);
+   w.document.body.append(tag);
+   assert.equal(consoleErrors.length,0,
+     script+' failed during page startup: '+consoleErrors.join(' | '));
   }
   const digital=w.document.getElementById('mode-digital');
   assert.ok(digital,'Digital control missing');
