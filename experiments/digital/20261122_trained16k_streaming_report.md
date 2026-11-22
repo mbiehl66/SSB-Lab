@@ -71,3 +71,71 @@ All values below use **the actual trained 16 kHz model and live streaming workle
 **Interpretation:** Bandpass plus level 2 beats raw by only 0.625 percentage points. There is no independent-seed confidence interval for this tiny two-seed pilot. RTTY's noise-only false character problem remains regardless of filter. The strong +6 dB adjacent RTTY interferer results in ~94–97% CER across all configurations and should not be treated as ordinary background noise. At -5 dB Gaussian noise, the raw CER is 17.19%, bandpass + level 2 yields 15.63%, 80% neural yields 29.69%, and 100% neural yields 82.81%. This supports bypassing speech-trained neural preprocessing for RTTY but does not establish statistical superiority of conventional filtering.
 
 [Verified run and archived detailed rows](https://github.com/mbiehl66/SSB-Lab/actions/runs/45030266571).
+
+## Completed BPSK31 and QPSK31 streaming benchmark
+
+Both mode jobs succeeded in the [same GitHub Actions run](https://github.com/mbiehl66/SSB-Lab/actions/runs/45030266571). These are **mean per-case CERs over 10 known-text cases per mode** (2 seeded messages × 5 conditions). The preplanned conditions were clean, Gaussian at -5 dB, Gaussian at 0 dB with 12 dB QSB, adjacent project-generated interfering signal at +6 dB, and recorded HF audio at 0 dB (recorded HF audio includes actual transmissions, not noise-only). The tests used the exact trained ONNX SHA above, app-generated AudioWorklet code on 128-sample chunks, 20 ms model packets, and the staged experimental PSK decoders (not fldigi). No production defaults were altered.
+
+| Filter profile | BPSK31 mean CER | QPSK31 mean CER |
+|---|---:|---:|
+| Unfiltered | 5.19% | 19.30% |
+| Bandpass only | 4.96% | 19.77% |
+| Conventional 2 | 4.26% | 16.51% |
+| Conventional 3 | 3.37% | 20.43% |
+| Bandpass + conventional 2 | 3.37% | 18.62% |
+| Bandpass + conventional 3 | 5.64% | 18.85% |
+| DPDFNet-8 60% wet | 5.20% | 22.09% |
+| DPDFNet-8 80% wet | 6.53% | 22.32% |
+| DPDFNet-8 95% wet | 5.47% | 21.83% |
+| DPDFNet-8 100% wet | 4.56% | 19.78% |
+| Bandpass + DPDFNet-8 60% | 5.20% | 22.33% |
+| Bandpass + DPDFNet-8 80% | 7.25% | 22.33% |
+| Bandpass + DPDFNet-8 95% | 5.94% | 21.61% |
+| Bandpass + DPDFNet-8 100% | 5.71% | 20.24% |
+
+### BPSK31: characteristic errors and impaired conditions
+
+| Filter profile | First 8-character CER | Remainder CER | +6 dB adjacent CER | Gaussian 0 dB + QSB CER | Gaussian -5 dB CER | Recorded HF 0 dB CER |
+|---|---:|---:|---:|---:|---:|---:|
+| Unfiltered | 11.25% | 3.88% | 22.53% | 3.44% | 0.00% | 0.00% |
+| Bandpass only | 12.50% | 3.31% | 21.37% | 3.44% | 0.00% | 0.00% |
+| Conventional 2 | 11.25% | 2.73% | 20.21% | 1.11% | 0.00% | 0.00% |
+| Conventional 3 | 13.75% | 1.11% | 15.76% | 1.11% | 0.00% | 0.00% |
+| Bandpass + conventional 2 | 13.75% | 1.11% | 15.76% | 1.11% | 0.00% | 0.00% |
+| Bandpass + conventional 3 | 18.75% | 2.73% | 27.08% | 1.11% | 0.00% | 0.00% |
+| DPDFNet-8 60% wet | 21.25% | 1.67% | 18.09% | 1.11% | 0.00% | 2.27% |
+| DPDFNet-8 80% wet | 21.25% | 3.27% | 26.98% | 1.11% | 0.00% | 0.00% |
+| DPDFNet-8 95% wet | 22.50% | 1.67% | 19.41% | 0.00% | 0.00% | 2.27% |
+| DPDFNet-8 100% wet | 7.50% | 3.89% | 19.46% | 3.33% | 0.00% | 0.00% |
+| Bandpass + DPDFNet-8 60% | 22.50% | 1.41% | 16.93% | 1.11% | 0.00% | 3.44% |
+| Bandpass + DPDFNet-8 80% | 20.00% | 4.43% | 27.08% | 3.44% | 0.00% | 1.16% |
+| Bandpass + DPDFNet-8 95% | 20.00% | 2.81% | 21.73% | 0.00% | 0.00% | 1.16% |
+| Bandpass + DPDFNet-8 100% | 10.00% | 4.73% | 26.28% | 1.11% | 0.00% | 1.16% |
+
+### QPSK31: characteristic errors and impaired conditions
+
+| Filter profile | First 8-character CER | Remainder CER | +6 dB adjacent CER | Gaussian 0 dB + QSB CER | Gaussian -5 dB CER | Recorded HF 0 dB CER |
+|---|---:|---:|---:|---:|---:|---:|
+| Unfiltered | 23.75% | 18.29% | 93.02% | 3.49% | 0.00% | 0.00% |
+| Bandpass only | 22.50% | 19.14% | 96.51% | 2.33% | 0.00% | 0.00% |
+| Conventional 2 | 20.00% | 15.71% | 80.23% | 2.33% | 0.00% | 0.00% |
+| Conventional 3 | 22.50% | 19.95% | 96.51% | 5.66% | 0.00% | 0.00% |
+| Bandpass + conventional 2 | 21.25% | 18.00% | 90.75% | 2.33% | 0.00% | 0.00% |
+| Bandpass + conventional 3 | 21.25% | 18.29% | 91.91% | 2.33% | 0.00% | 0.00% |
+| DPDFNet-8 60% wet | 25.00% | 21.43% | 98.89% | 3.49% | 0.00% | 0.00% |
+| DPDFNet-8 80% wet | 26.25% | 21.43% | 100.00% | 3.49% | 0.00% | 0.00% |
+| DPDFNet-8 95% wet | 30.00% | 20.00% | 100.00% | 3.49% | 0.00% | 0.00% |
+| DPDFNet-8 100% wet | 22.50% | 19.14% | 95.40% | 3.49% | 0.00% | 0.00% |
+| Bandpass + DPDFNet-8 60% | 25.00% | 21.71% | 97.73% | 3.49% | 0.00% | 0.00% |
+| Bandpass + DPDFNet-8 80% | 25.00% | 21.71% | 98.89% | 3.49% | 0.00% | 0.00% |
+| Bandpass + DPDFNet-8 95% | 30.00% | 19.73% | 98.89% | 3.49% | 0.00% | 0.00% |
+| Bandpass + DPDFNet-8 100% | 21.25% | 20.00% | 98.89% | 2.33% | 0.00% | 0.00% |
+
+### Interpretation and restrictions
+
+- BPSK31: level 3 or bandpass + level 2 gives 3.37% mean CER, compared with 5.19% raw. At the dominant adjacent-interference condition, raw is 22.53% versus 15.76% for these two profiles. **Bandpass plus level 3 is worse than raw** (5.64% overall); combining more filtering is not automatically advantageous.
+- QPSK31: conventional level 2 alone gives 16.51% versus raw 19.30%; under +6 dB adjacent interference it gives 80.23% versus raw 93.02%, still high error. Level 3 alone gives 20.43% and performs worse than raw. Noise-only controls were not part of the BPSK31 or QPSK31 profile matrix.
+- 80% trained DPDFNet-8 yields **6.53% BPSK31 and 22.32% QPSK31 CER**; with bandpass it yields 7.25% and 22.33%. These comparisons do not support a digital decoding benefit for the 80% wet setting in this two-seed pilot.
+- Early character errors are measured through edit-operation alignment to the first 8 reference characters, **not timestamped symbol-level onset damage**. Under 80% wet, BPSK31 first-8 CER is 21.25% vs 11.25% raw; QPSK31 is 26.25% vs 23.75% raw. Non-neural filters also change timing/acquisition and can affect these numbers.
+- These tests are deterministic GitHub CI streaming simulations using the actual AudioWorklet processors, a controlled 40 ms packet delivery, and stateful neural resampling, **not** a Mac browser/network/USB audio performance test. Cases are highly correlated; only two message/noise seeds and one strong adjacent interferer were used. There is no confidence interval or independent third-party decoder validation. Do not call these optimized production settings on this evidence alone.
+
