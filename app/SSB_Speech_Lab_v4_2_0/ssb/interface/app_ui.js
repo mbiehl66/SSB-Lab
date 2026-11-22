@@ -3132,7 +3132,7 @@ async function usbStart(){
   live.usbSource.port.onmessage=e=>{if(e.data?.type==='state')live.pcmQueued=e.data.queued;};
   live.capture={device:cap.device,name:cap.name,abort:null};
   livePcmStart(live.usbSource);
-  await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=3.35');
+  await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=3.36');
   live.ifNode=new AudioWorkletNode(live.ctx,'ssb-if-auto',{outputChannelCount:[1]});
   if(live.ifCarrier)try{live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});}catch(e){}
   live.ifAutoSide=null;
