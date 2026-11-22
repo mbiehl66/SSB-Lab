@@ -1,0 +1,67 @@
+name: Digital mode decoded CER versus app noise suppression filters
+on:
+  push:
+    branches:
+      - experiment/digital-mode-noise-suppression-bench-20261122
+  workflow_dispatch:
+jobs:
+  smoke:
+    name: Validate five modems and filter pipelines
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install DSP and accuracy dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3'
+      - name: Verify script imports, output shapes, exact clean-mode decoding
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile tests/benchmark_digital_noise_suppressors_20261122.py tests/test_digital_noise_suppressors.py
+          python -m unittest discover -s tests -p 'test_digital_noise_suppressors.py' -v
+  matrix:
+    needs: smoke
+    name: "${{ matrix.mode }} / ${{ matrix.group }} digital suppression vs known text"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 48
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [BPSK31, BPSK63, QPSK31, QPSK63, RTTY]
+        group: [causal, single, combo]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install numerical DSP tests
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3'
+      - name: Download exact-SHA independently recorded HF interference
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/digital_filters
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
+            -o /tmp/digital_filters/hf.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          echo '2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6  /tmp/digital_filters/hf.wav' | sha256sum --check
+      - name: Decode the exact same noise-distorted text with each filter
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_digital_noise_suppressors_20261122.py \
+            --mode '${{ matrix.mode }}' \
+            --group '${{ matrix.group }}' \
+            --hf /tmp/digital_filters/hf.wav \
+            --out /tmp/digital_filters/result_${{ matrix.mode }}_${{ matrix.group }}.json \
+            | tee /tmp/digital_filters/log_${{ matrix.mode }}_${{ matrix.group }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: modem-suppression-${{ matrix.mode }}-${{ matrix.group }}
+          path: |
+            /tmp/digital_filters/result_${{ matrix.mode }}_${{ matrix.group }}.json
+            /tmp/digital_filters/log_${{ matrix.mode }}_${{ matrix.group }}.txt
+          retention-days: 90
