@@ -1,0 +1,31 @@
+name: Two-station DeepCW filter benchmark
+on:
+  push:
+    branches:
+      - experiment/cw-two-station-filter-benchmark-20261122
+    paths:
+      - ".github/workflows/cw-two-station-filter-benchmark.yml"
+      - "experiments/cw/two_station_filters.py"
+  workflow_dispatch:
+jobs:
+  cw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install DeepCW test dependencies
+        run: python -m pip install "numpy>=1.26,<3" "scipy>=1.12,<2" "onnxruntime>=1.20,<2"
+      - name: Run matched filter benchmark with actual bundled DeepCW
+        run: python -u experiments/cw/two_station_filters.py --out experiments/cw/two_station_filter_results.jsonl --pilot
+      - name: Retain per-case decodes and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deepcw-two-station-filters
+          path: |
+            experiments/cw/two_station_filter_results.jsonl
+            experiments/cw/two_station_filter_results.summary.json
+          if-no-files-found: warn
