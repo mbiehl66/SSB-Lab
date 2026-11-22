@@ -1,0 +1,56 @@
+# Streaming PSK31 conventional-filter level 1 and individual-stage screen
+
+**Experiment:** 2026-11-22 | **GitHub Actions:** https://github.com/mbiehl66/SSB-Lab/actions/runs/45033021742 | **Branch:** experiment/trained-dpdf8-digital-stream-20261122
+
+## Experimental protocol
+
+The application's *generated* `worklets/live_worklet.js` code is executed at 48 kHz with persistent DSP state across contiguous 128-sample AudioWorklet render quanta in Node.js. The staged GPLv3+ pydigi streaming receivers decode successive 4096-sample chunks. **This is not an offline STFT comparison; it is also not live hardware or fldigi.** Each seed uses the same known-text PSK message and impairment realization for every profile, with a new clean processor state per profile. No neural filter, notch, blanker, gate or output level-matching stage is used. Bandpass is 945–1055 Hz for PSK31.
+
+Production level strengths: L1=(multi 0.02, mask 0.18, spectral 0.28), L2=(0.04,0.20,0.34), L3=(0.06,0.22,0.39). All stages use their production implementation and the order multi→mask→spectral. One-factor tests change one strength from level 2 to its level-1 or level-3 value while holding other strengths unchanged. Single-stage and leave-one-stage-out tests likewise use production code.
+
+Each PSK mode has two distinct original messages/noise seeds × seven noise conditions: clean, Gaussian -5 dB, 0 dB Gaussian with 12 dB fading, 30 Hz adjacent interferer +6 dB, recorded on-air HF interference 0 dB (contains transmissions), Gaussian -12 dB, and 50 Hz adjacent interferer +3 dB. Mean CER is an unweighted mean of fourteen per-message CERs, **not a pooled character count**. First-eight-character CER is edit-operation aligned; it is not a measurement of exact transition milliseconds.
+
+Limitations: pilot n=2 seed realizations per condition; strong 30 Hz interferer contributes disproportionally to total CER; receivers are staged experimental pydigi, not independently generated off-air PSK text or current production fldigi; Node worklet timing is deterministic rather than macOS browser/USB/HF realtime. No confidence interval or holdout is established.
+
+## Completed QPSK31 (2 seeds, 14 cases)
+
+| Filter configuration | Mean CER | First-eight CER | 30 Hz adjacent +6 dB CER | Gaussian -12 dB CER |
+|---|---:|---:|---:|---:|
+| `raw` | 15.40% | 22.32% | 93.02% | 11.32% |
+| `bp_only` | 15.25% | 19.64% | 96.51% | 7.93% |
+| `level1` | 14.91% | 21.43% | 91.86% | 10.21% |
+| `bp_level1` | 15.26% | 19.64% | 95.40% | 9.10% |
+| `level2` | 13.25% | 19.64% | 80.23% | 10.21% |
+| `bp_level2` | 14.60% | 19.64% | 90.75% | 9.10% |
+| `level3` | 16.05% | 21.43% | 96.51% | 10.21% |
+| `bp_level3` | 14.76% | 19.64% | 91.91% | 9.10% |
+| `multi_only2` | 15.41% | 20.54% | 96.51% | 10.21% |
+| `without_multi2` | 13.09% | 19.64% | 79.07% | 10.21% |
+| `mask_only2` | 13.09% | 18.75% | 80.23% | 10.21% |
+| `without_mask2` | 15.58% | 21.43% | 96.51% | 10.21% |
+| `spectral_only2` | 15.41% | 20.54% | 96.51% | 10.21% |
+| `without_spectral2` | 13.09% | 18.75% | 80.23% | 10.21% |
+| `multi_low_vs2` | 14.25% | 21.43% | 87.21% | 10.21% |
+| `multi_high_vs2` | 13.10% | 18.75% | 80.34% | 10.21% |
+| `mask_low_vs2` | 13.60% | 19.64% | 82.66% | 10.21% |
+| `mask_high_vs2` | 15.26% | 21.43% | 94.29% | 10.21% |
+| `spectral_low_vs2` | 13.25% | 19.64% | 80.23% | 10.21% |
+| `spectral_high_vs2` | 12.75% | 19.64% | 73.41% | 10.21% |
+| `bp_without_multi2` | 15.26% | 19.64% | 95.40% | 9.10% |
+| `bp_without_mask2` | 11.89% | 16.96% | 71.81% | 9.10% |
+| `bp_without_spectral2` | 14.60% | 19.64% | 90.75% | 9.10% |
+| `bp_multi_only2` | 15.42% | 19.64% | 95.40% | 10.21% |
+| `bp_mask_only2` | 14.26% | 16.96% | 88.42% | 9.10% |
+| `bp_spectral_only2` | 15.43% | 19.64% | 95.40% | 10.26% |
+
+### QPSK31 interpretation
+
+- Raw CER 15.40%, level-1 14.91%, level-2 13.25%, level-3 16.05%.
+- The screen's lowest mean CER is `bp_without_mask2` 11.89%, versus `bp_level2` 14.60% and raw 15.40%. This reflects the 30 Hz adjacent-station condition in particular (71.81% vs raw 93.02%).
+- Increasing only the spectral stage from .34 to .39 while holding multi=.04 and mask=.20 yielded 12.75% CER. Removing mask without bandpass did **not** help (`without_mask2` 15.58%), indicating a bandpass × mask interaction, not a universally harmful mask.
+- The highest QPSK performance in this tiny set is an exploratory parameter-selection result, not production proof. Independent additional seed/transmitter/noise validation is required before changing defaults.
+
+## BPSK31
+
+The BPSK31 jobs in this same run were not yet complete when this section was written; do not infer their results from QPSK31.
+
