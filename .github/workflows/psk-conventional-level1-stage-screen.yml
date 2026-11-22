@@ -1,0 +1,59 @@
+name: PSK31 level 1 and individual conventional filter stages — streaming screen
+on:
+  push:
+    branches: [experiment/trained-dpdf8-digital-stream-20261122]
+    paths:
+      - '.github/workflows/psk-conventional-level1-stage-screen.yml'
+      - 'app/SSB_Speech_Lab_v4_2_0/tests/benchmark_streaming_psk_conventional_grid_20261122.py'
+      - 'app/SSB_Speech_Lab_v4_2_0/tests/stream_audio_worklet.js'
+  workflow_dispatch:
+jobs:
+  screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [BPSK31, QPSK31]
+        rep: [0, 1]
+    name: "PSK streaming stages ${{ matrix.mode }} seed${{ matrix.rep }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Install receiver, DSP and comparison dependencies
+        run: |
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4'
+      - name: Verify generated application AudioWorklet has not drifted
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python build_worklets.py --check
+          node --check tests/stream_audio_worklet.js
+          python -m py_compile tests/benchmark_streaming_psk_conventional_grid_20261122.py
+      - name: Acquire hash-pinned HF recording that contains actual on-air transmissions
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pskcf
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 -o /tmp/pskcf/hf.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          echo '2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6  /tmp/pskcf/hf.wav' | sha256sum --check
+      - name: Measure CER on continuous 128-frame live worklet, all stage combinations
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_streaming_psk_conventional_grid_20261122.py \
+            --mode '${{ matrix.mode }}' --rep '${{ matrix.rep }}' \
+            --hf /tmp/pskcf/hf.wav \
+            --out /tmp/pskcf/result_${{ matrix.mode }}_${{ matrix.rep }}.json \
+            | tee /tmp/pskcf/result_${{ matrix.mode }}_${{ matrix.rep }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: psk-conventional-${{ matrix.mode }}-seed${{ matrix.rep }}
+          path: |
+            /tmp/pskcf/result_${{ matrix.mode }}_${{ matrix.rep }}.json
+            /tmp/pskcf/result_${{ matrix.mode }}_${{ matrix.rep }}.log
+          retention-days: 90
