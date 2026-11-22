@@ -3,6 +3,10 @@ on:
   push:
     branches:
       - experiment/digital-mode-noise-suppression-bench-20261122
+    paths:
+      - '.github/workflows/digital-suppression-matrix.yml'
+      - 'app/SSB_Speech_Lab_v4_2_0/tests/benchmark_digital_noise_suppressors_20261122.py'
+      - 'app/SSB_Speech_Lab_v4_2_0/tests/test_digital_noise_suppressors.py'
   workflow_dispatch:
 jobs:
   smoke:
