@@ -2,6 +2,16 @@
 let digitalLastFldigiRaw='';
 let digitalChannels={};
 let rttyPreviousDsp=null;
+let rttyRetuneTimer=null;
+function digitalRttyBandEdited(){
+ if(remotePage()||appMode!=='digital'||$('digital-mode')?.value!=='rtty')return;
+ if(!digitalFeedStarted&&!String($('digital-status')?.textContent||'').startsWith('Decoding'))return;
+ clearTimeout(rttyRetuneTimer);
+ rttyRetuneTimer=setTimeout(()=>{
+  rttyRetuneTimer=null;
+  if(appMode==='digital'&&$('digital-mode')?.value==='rtty')digitalReset(false);
+ },450);
+}
 function selectedDigitalToneHz(){
  const lo=Number($('band_low')?.value),hi=Number($('band_high')?.value);
  return Number.isFinite(lo)&&Number.isFinite(hi)&&hi>lo?(lo+hi)/2:1000;
@@ -268,6 +278,7 @@ function digitalFeedStop(){
  digitalFeedDetach();
 }
 async function digitalReset(clearText=false){
+ clearTimeout(rttyRetuneTimer);rttyRetuneTimer=null;
  if(remotePage()){
   remoteCommand({type:'digital_reset'});
   if(clearText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
