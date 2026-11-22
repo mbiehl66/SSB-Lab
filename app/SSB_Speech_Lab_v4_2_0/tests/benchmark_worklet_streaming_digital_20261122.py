@@ -14,7 +14,7 @@ Paired configurations use the same generated audio. Do not use these small
 pilot outcomes to set production defaults without independent holdout.
 """
 from __future__ import annotations
-import argparse, hashlib, json, subprocess, tempfile, time
+import argparse, hashlib, json, os, subprocess, tempfile, time
 from pathlib import Path
 
 import numpy as np
@@ -118,6 +118,17 @@ def main():
     ap.add_argument("--quick",action="store_true",help="smoke clean case, only 1 seed")
     ap.add_argument("--delivery-ms",type=int,default=40)
     args=ap.parse_args()
+    checkpoint = os.environ.get("SSB_DPDF8_16K_TRAINED_ONNX")
+    if args.engine == "dpdfnet":
+        if not checkpoint:
+            raise RuntimeError("Trained DPDFNet-8 16 kHz model unavailable: "
+                               "set SSB_DPDF8_16K_TRAINED_ONNX; no pretrained fallback")
+        checkpoint_path = Path(checkpoint).expanduser().resolve(strict=True)
+        if not checkpoint_path.is_file() or checkpoint_path.suffix.lower() != ".onnx":
+            raise RuntimeError("SSB-trained 16 kHz DPDFNet-8 must be an ONNX file")
+        model_sha = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
+    else:
+        model_sha = None
     source_sha=hashlib.sha256(args.hf.read_bytes()).hexdigest()
     if source_sha!=SHA_REAL:raise RuntimeError("HF source SHA mismatch")
     hf=read_real_noise(args.hf,start=180,duration=30)
@@ -181,7 +192,8 @@ def main():
             for condition in sorted({r["condition"] for r in known})})
     output=dict(benchmark="actual app streaming audio worklets and 20-ms stateful neural model",
        status="measured",mode=args.mode,engine=args.engine,seeds=(1 if args.quick else args.seeds),
-       model_id=("dpdfnet8 (16 kHz)" if args.engine=="dpdfnet" else "RNNoise pretrained"),
+       model_id=("dpdfnet8_16khz_SSB_finetuned" if args.engine=="dpdfnet" else "RNNoise pretrained"),
+       trained_onnx_sha256=model_sha,
        source_sha256=source_sha,profiles=sorted(summary),summary=summary,rows=rows,
        limitations=[
         "Actual generated AudioWorklet code, but Node VM simulation not browser device",
