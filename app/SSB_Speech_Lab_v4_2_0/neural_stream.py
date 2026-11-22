@@ -63,11 +63,11 @@ class StreamBackend:
         self.model_above_one = 0
         if engine == 'dpdfnet':
             import dpdfnet
-            # Speech communications are narrow-band. The 8 kHz DPDFNet-8 is
+            # Speech communications are narrow-band. The 16 kHz DPDFNet-8 is
             # intentionally selected, not the 48 kHz high-bandwidth variant.
             # StreamEnhancer handles input/output resampling while retaining RNN state.
-            self.model = dpdfnet.StreamEnhancer(model='dpdfnet8_8khz')
-            self.model_name = 'DPDFNet-8 8 kHz'
+            self.model = dpdfnet.StreamEnhancer(model='dpdfnet8')
+            self.model_name = 'DPDFNet-8 16 kHz'
         elif model_variant == 'radio':
             from radio_rnnoise import RadioRNNoise
             self.model = RadioRNNoise()
