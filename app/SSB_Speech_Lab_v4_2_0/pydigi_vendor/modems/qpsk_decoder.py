@@ -29,7 +29,8 @@ class QPSKDecoder(PSKDecoder):
 
     def __init__(self, baud=31.25, sample_rate=8000, frequency=1000,
                  afc_enabled=False, squelch_enabled=True, reverse=False,
-                 traceback_symbols=32):
+                 traceback_symbols=32,
+                 early_survivor_release=False, min_release_symbols=12):
         if afc_enabled:
             raise NotImplementedError("QPSK AFC has not been validated")
         super().__init__(baud=baud, sample_rate=sample_rate, frequency=frequency,
@@ -41,7 +42,13 @@ class QPSKDecoder(PSKDecoder):
         # Trellis traceback is *algorithmic latency*, not an audio buffer:
         # 32 symbols = 1024ms (31.25 baud) / 512ms (62.5 baud).
         # A shorter depth releases bits earlier but might degrade FEC.
+        if (isinstance(min_release_symbols, bool) or
+                not isinstance(min_release_symbols, int) or
+                not 8 <= min_release_symbols <= traceback_symbols):
+            raise ValueError("Min survivor release symbols must be integer in 8..traceback")
         self.TRACEBACK = traceback_symbols
+        self.early_survivor_release = bool(early_survivor_release)
+        self.min_release_symbols = min_release_symbols
         self.reverse = bool(reverse)
         self._reset_viterbi()
 
@@ -63,6 +70,8 @@ class QPSKDecoder(PSKDecoder):
         # observed differential phase transitions independently.
         self._transition_activity = 0.0
         self.bits_decoded = 0
+        self.early_release_count = 0
+        self.emitted_depths = []
 
     def reset(self):
         super().reset()
@@ -137,15 +146,53 @@ class QPSKDecoder(PSKDecoder):
             self.dcd_active = True
         self._metrics = next_metrics
         self._history.append((decisions, decisions_bit))
+        # Mathematically safe early output: if ALL finite current survivor
+        # paths share the same oldest decoded bit, no future Viterbi survivor
+        # can reverse it. No estimated noise level or fixed 16-symbol
+        # truncation is required; in ambiguous audio continue to the
+        # original full TRACEBACK maximum. No AUDIO buffering or replay.
+        if (self.early_survivor_release and
+                len(self._history) >= self.min_release_symbols):
+            bit = self._agreed_oldest_bit()
+            if bit is not None:
+                depth=len(self._history)
+                self._history.popleft()
+                self.early_release_count += 1
+                self.emitted_depths.append(depth)
+                self.bits_decoded += 1
+                self._rx_bit(bool(bit))
+                return
         if len(self._history) > self.TRACEBACK:
             state = int(np.argmin(self._metrics))
             recovered = 0
             for states, bits in reversed(self._history):
                 recovered = int(bits[state])
                 state = int(states[state])
+            self.emitted_depths.append(len(self._history))
             self._history.popleft()
             self.bits_decoded += 1
             self._rx_bit(bool(recovered))
+
+    def _agreed_oldest_bit(self):
+        """Return an irreversible oldest trellis bit, or None if ambiguous.
+
+        A surviving future path descends from one of today's finite
+        16-state survivors. If they ALL agree on the oldest bit, future
+        observations cannot change that bit. This is stronger than a
+        cost-margin/probability heuristic.
+        """
+        agreed = None
+        for current in np.flatnonzero(np.isfinite(self._metrics)):
+            state = int(current)
+            oldest = 0
+            for parents, bits in reversed(self._history):
+                oldest = int(bits[state])
+                state = int(parents[state])
+            if agreed is None:
+                agreed = oldest
+            elif oldest != agreed:
+                return None
+        return agreed
 
     def get_stats(self) -> dict:
         values = super().get_stats()
@@ -153,6 +200,13 @@ class QPSKDecoder(PSKDecoder):
             "modulation": "QPSK",
             "viterbi_traceback_symbols": self.TRACEBACK,
             "viterbi_traceback_delay_ms": round(1000.0*self.TRACEBACK/self.baud,3),
+            "viterbi_early_release_enabled": self.early_survivor_release,
+            "viterbi_early_release_min_symbols": self.min_release_symbols,
+            "viterbi_early_released_bits": self.early_release_count,
+            "viterbi_median_release_symbols": (
+                float(np.median(self.emitted_depths)) if self.emitted_depths else None),
+            "viterbi_max_release_symbols": (
+                max(self.emitted_depths) if self.emitted_depths else None),
             "viterbi_bits_emitted": self.bits_decoded,
             "dcd_method": "qpsk_viterbi_survivor_path_cost",
             "viterbi_path_cost": float(self._viterbi_error),
