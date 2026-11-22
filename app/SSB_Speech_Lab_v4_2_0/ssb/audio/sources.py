@@ -15,12 +15,10 @@ from urllib.parse import parse_qs, unquote
 import numpy as np
 
 from ssb import config
-from ssb.audio.recorder import Recorder
-from ssb.radio.ic7300.if_auto import demodulate_if_48k_to_16k, identify_wav
-from ssb.suppression.cf.job import JOB
+from ssb.audio.state import RECORDER
+from ssb.radio.if_audio import demodulate_if_48k_to_16k, identify_wav
+from ssb.suppression.cf import service as jobs
 from ssb.support.router import ROUTER
-
-RECORDER = Recorder()
 
 
 def convert_upload(raw_path: Path, stamp: str, name: str):
@@ -98,10 +96,7 @@ def convert_capture(raw_path: Path):
 def spectrum(self, u):
     from scipy import signal as scipy_signal
     import soundfile as sf
-    with JOB.lock:
-        path = JOB.selected
-    if path is None or not path.is_file():
-        raise FileNotFoundError('Load a recording first')
+    path = jobs.require_source()
     with sf.SoundFile(str(path)) as sfh:
         fs = sfh.samplerate
         # Compute spectra of spaced windows throughout the recording,
@@ -132,20 +127,14 @@ def spectrum(self, u):
 
 @ROUTER.get('/api/source')
 def source(self, u):
-    with JOB.lock:
-        path = JOB.selected
-    if path is None or not path.is_file():
-        raise FileNotFoundError('Load a recording first')
+    path = jobs.require_source()
     return self._send_audio(path)
 
 
 @ROUTER.get('/api/audio')
 def processed_track(self, u):
     name = parse_qs(u.query).get('file', [''])[0]
-    with JOB.lock:
-        if JOB.result is None or name not in [x['file'] for x in JOB.result.get('tracks', [])]:
-            raise FileNotFoundError('Track is unavailable')
-        p = JOB.output_dir / name
+    p = jobs.track_path(name)
     return self._send_audio(p)
 
 
@@ -157,9 +146,7 @@ def devices(self, u):
 
 @ROUTER.post('/api/upload')
 def upload(self, u):
-    with JOB.lock:
-        if JOB.busy or RECORDER.status()['active']:
-            raise RuntimeError('Stop the current job before selecting another recording')
+    jobs.ensure_selection_allowed(RECORDER.status()['active'])
     name = unquote(parse_qs(u.query).get('name', ['recording.wav'])[0])
     name = Path(name.replace('\\', '/')).name
     # Accept common compressed formats; decode with FFmpeg to a stable
@@ -189,10 +176,7 @@ def upload(self, u):
             converted.unlink(missing_ok=True)
         raw_path.unlink(missing_ok=True)
         raise
-    with JOB.lock:
-        JOB.selected = converted
-        JOB.result = None
-        JOB.error = ''
+    jobs.select_source(converted)
     return self._respond_json({'selected': str(converted),
                                'source_name': name, 'duration': round(info.duration, 1),
                                'converted': name.lower().endswith(('.mp3', '.m4a', '.aac', '.opus', '.wma')),
@@ -204,9 +188,8 @@ def upload(self, u):
 @ROUTER.post('/api/record/start')
 def record_start(self, u):
     o = self._read_json()
-    with JOB.lock:
-        if JOB.busy:
-            raise RuntimeError('Wait until processing completes')
+    if jobs.is_busy():
+        raise RuntimeError('Wait until processing completes')
     dev = o.get('device')
     if dev in (None, ''):
         raise ValueError('No capture device selected. Scan devices and choose the radio input.')
@@ -223,10 +206,7 @@ def record_stop(self, u):
     # Retain the original capture on disk for reproducibility;
     # feed the converted AF variant to the DSP/file preview.
     converted, detection = convert_capture(raw_path)
-    with JOB.lock:
-        JOB.selected = converted
-        JOB.result = None
-        JOB.error = ''
+    jobs.select_source(converted)
     result.update({'file': str(converted), 'raw_file': str(raw_path),
                    'input_type': detection['mode'].upper(),
                    'input_uncertain': detection['uncertain']})

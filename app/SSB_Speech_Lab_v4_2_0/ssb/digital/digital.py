@@ -4,8 +4,8 @@ Implementation modules own each independent responsibility. Importing this
 facade retains the original API used by the routes and external clients.
 """
 from __future__ import annotations
-from ssb.radio.flrig import FLRIG
-from ssb.radio.ic7300 import civ
+from ssb.radio.service import ptt_controller
+FLRIG = ptt_controller()  # Backwards-compatible alias; radio package owns it
 from ssb.support.tools import ensure_tool, find_tool, tools
 from .deepcw import DeepCwDecoder, available as deepcw_available
 from .cw_encoder import MORSE, REVERSE, _ramp, cw_encode

@@ -28,10 +28,7 @@ imports no package and is the bottom of the graph.
 - **Routes register themselves.** A package decorates its handlers with
   `@ROUTER.get('/api/…')` / `@ROUTER.post('/api/…')` and registers static files
   with `ROUTER.asset('/name.js', path)`. There is no central route table.
-- **Imports point downwards.** A package may import `ssb.config`,
-  `ssb.support`, and another feature package's public API (for example
-  `ssb.radio.flrig`, `ssb.suppression.cf.job`). It never reaches into another
-  package's private state or route handlers.
+- **Imports point downwards.** A package may import `ssb.config`, `ssb.support`, and another package's explicitly published `service.py` API. Internal mutable state, route handlers and private implementation objects must not cross package boundaries.
 - **Runtime architecture is unchanged.** Packages are a source-layout change:
   URL paths, worklet names, audio graph ports and control messages stay stable.
 
@@ -73,3 +70,37 @@ python3 build_frontend.py --check
 
 The next UI contract migration may replace shared globals and inline handlers
 with explicit feature APIs, but must be regression-tested independently.
+
+## Phase 3: explicit package contracts
+
+- `ssb/suppression/cf/service.py` is the public offline-job API for selection,
+  processing arbitration, selected source, results, and status snapshots.
+  Only the CF package directly accesses `JOB`.
+- `ssb/audio/service.py` exposes recording status and lifecycle controls
+  without exposing `RECORDER` to other feature packages.
+- `ssb/radio/service.py` exposes serial ownership safety checks and PTT.
+  Digital modes no longer inspect IC-7300 CI-V global state directly.
+- `ssb/radio/if_audio.py` exposes IF classification/demodulation to the
+  audio conversion package without importing IC-7300 implementation paths.
+- `ssb/server/network.py` owns LAN listener lifetime; `server/control.py`
+  exposes asynchronous listener shutdown. App startup remains the composition root.
+
+### Frontend contracts
+
+`interface.html` now uses declarative `data-ssb-handler` markers instead
+of executable inline event attributes. The maintained
+`ssb/interface/js/dom_events.js` binds the original handlers through
+`addEventListener` and is last in the frontend bundle. The browser build ID
+comes from rendered HTML's `data-ui-build` attribute.
+
+The classic-script bundle still deliberately retains the original shared
+lexical scope and audio-node initialization order. It is not yet a collection
+of independently imported ES modules. Further state isolation must be
+paired with full browser/audio-graph regression tests. AudioWorklet modules
+remain standalone with no dynamic per-sample imports.
+
+### Enforcement
+
+GitHub Actions compiles Python, tests public service contracts, checks
+cross-package private imports using AST, verifies deterministic bundles,
+checks browser event registration, and runs mode-switch regressions.

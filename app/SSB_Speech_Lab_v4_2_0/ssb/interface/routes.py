@@ -5,7 +5,6 @@ import hashlib
 import json
 import sys
 import time
-from threading import Thread
 from urllib.parse import parse_qs
 
 from ssb import config
@@ -13,12 +12,11 @@ from ssb.audio.sources import RECORDER
 from ssb.interface import monitor  # registers /api/monitor/*
 from ssb.interface.bridge import BRIDGE, host_claim, host_free, host_touch
 from ssb.server import lan
-from ssb.server.state import SERVERS
 from ssb.suppression.cf.job import JOB
-from ssb.suppression.neural import sessions as neural_sessions
-from ssb.suppression.neural.neural_stream import installed_models
+from ssb.suppression.neural import service as neural_service
 from ssb.support.router import ROUTER
 from ssb.server.lifecycle import ACTIVITY
+from ssb.server.control import stop_all_listeners_async
 
 # Frontend source modules are assembled into one classic script, preserving
 # global declaration/initialization order and the inline-handler API.
@@ -131,7 +129,7 @@ def lan_start(self, u):
     """Open the LAN listener from the local window, once, on the fixed port."""
     if not self._is_local():
         raise PermissionError('Only the local window can enable network access')
-    from ssb.server import start_network_listener
+    from ssb.server.network import start_network_listener
     start_network_listener(tls=True)
     return self._respond_json(lan.state())
 
@@ -141,14 +139,14 @@ def lan_stop(self, u):
     """Close the LAN listener; the local window keeps running."""
     if not self._is_local():
         raise PermissionError('Only the local window can disable network access')
-    from ssb.server import stop_network_listener
+    from ssb.server.network import stop_network_listener
     stop_network_listener()
     return self._respond_json(lan.state())
 
 
 @ROUTER.get('/api/capabilities')
 def capabilities(self, u):
-    engines = installed_models()
+    engines = neural_service.installed_models()
     return self._respond_json({'engines': engines,
                                'neural_ready': any(v['installed'] for v in engines.values()),
                                'neural_mode': 'live_streaming', 'python': sys.executable})
@@ -238,9 +236,8 @@ def remote_command(self, u):
 
 @ROUTER.post('/api/quit')
 def quit_app(self, u):
-    neural_sessions.close_all()
+    neural_service.close_all()
     if RECORDER.status()['active']:
         RECORDER.stop()
     self._respond_json({'stopped': True})
-    for srv in SERVERS:
-        Thread(target=srv.shutdown, daemon=True).start()
+    stop_all_listeners_async()

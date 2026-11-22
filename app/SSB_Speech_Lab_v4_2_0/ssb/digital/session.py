@@ -4,8 +4,7 @@ import queue
 import threading
 import time
 import numpy as np
-from ssb.radio.flrig import FLRIG
-from ssb.radio.ic7300 import civ
+from ssb.radio import service as radio_service
 from ssb.support.tools import ensure_tool, find_tool
 from .deepcw import DeepCwDecoder
 from .cw_scan import preferred_input
@@ -182,8 +181,7 @@ class DigitalSession:
         ensure_tool('fldigi', FLDIGI.status)
         try:
             # flrig must not take the serial port while CI-V drives the radio.
-            if not civ.STARTED.is_set():
-                ensure_tool('flrig', FLRIG.status, timeout=8.0)
+            radio_service.ensure_flrig(timeout=8.0)
         except Exception:
             pass
         adapter = FldigiAdapter()

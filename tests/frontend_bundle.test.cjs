@@ -18,3 +18,20 @@ test('HTML loads generated script and stylesheet without inline implementations'
   assert.doesNotMatch(html, /<style>/i);
   assert.doesNotMatch(html, /<script>\s*[\s\S]{1000}/i);
 });
+
+test('UI build token is read from HTML rather than raw external JavaScript', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'ssb/interface/interface.html'), 'utf8');
+  const foundation = fs.readFileSync(path.join(ROOT,'ssb/interface/js/foundation.js'), 'utf8');
+  assert.match(html, /data-ui-build="__UI_BUILD__"/);
+  assert.match(foundation, /document\.documentElement\.dataset\.uiBuild/);
+  assert.doesNotMatch(foundation, /UI_BUILD=__UI_BUILD__/);
+});
+test('all native DOM event attributes were migrated to explicit listeners', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'ssb/interface/interface.html'), 'utf8');
+  const handlers = fs.readFileSync(path.join(ROOT, 'ssb/interface/js/dom_events.js'), 'utf8');
+  assert.doesNotMatch(html, /\son(?:click|change|input|keydown|keyup|pointerdown|pointerup|mousedown|mouseup|focus|blur|submit|wheel)=/i);
+  const targets = [...html.matchAll(/data-ssb-handler="(e\d+)"/g)].map(x=>x[1]);
+  assert.equal(new Set(targets).size, targets.length);
+  for (const id of targets) assert.ok(handlers.includes("['" + id + "'"), id);
+  assert.equal(targets.length, 115); // stable static interface contract
+});

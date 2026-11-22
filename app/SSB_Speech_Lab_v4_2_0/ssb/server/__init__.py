@@ -18,19 +18,18 @@ from ssb.server import http as http_transport
 from ssb.server.http import Handler, Server
 from ssb.server.state import SERVERS
 from ssb.server.lifecycle import ACTIVITY, INACTIVE_TIMEOUT
+from ssb.server.network import start_network_listener, stop_network_listener
 
 _shutdown_started = threading.Event()
 _shutdown_done = threading.Event()
 _shutdown_lock = threading.Lock()
-_lan_start_lock = threading.Lock()
-_lan_server = None
 
 # Route and asset registration happens on import.
 from ssb.audio import routes as audio_routes          # noqa: F401
 from ssb.audio import sources as audio_sources        # noqa: F401
 from ssb.audio.feed import AUDIO
 from ssb.audio.voice import VOICE
-from ssb.audio.sources import RECORDER
+from ssb.audio.service import recording_status, stop_recording, recording_devices
 from ssb.digital import routes as digital_routes      # noqa: F401
 from ssb.interference import routes as interference_routes  # noqa: F401
 from ssb.interface import routes as interface_routes  # noqa: F401
@@ -79,8 +78,8 @@ def _release_and_close():
         except Exception:
             pass
         try:
-            if RECORDER.status()['active']:
-                RECORDER.stop()
+            if recording_status()['active']:
+                stop_recording()
         except Exception:
             pass
         for srv in SERVERS:
@@ -95,74 +94,6 @@ def _release_and_close():
                 pass
     finally:
         _shutdown_done.set()
-
-
-def start_network_listener(tls=None):
-    """Open the fixed LAN listener once and return it; None when already up.
-
-    ``tls=None`` follows the launch environment. The interface passes True so
-    a click behaves like Run_with_Network_Access.command, with the certificate
-    that remote Safari needs for audio.
-    """
-    global _lan_server
-    with _lan_start_lock:
-        if lan.LISTEN_PORT:
-            return None
-        try:
-            lan_server = Server(('0.0.0.0', config.LAN_PORT), Handler)
-        except OSError as e:
-            raise OSError(f'LAN port {config.LAN_PORT} is unavailable: {e.strerror or e}') from e
-        use_tls = config.TLS_ENABLED if tls is None else bool(tls)
-        try:
-            if use_tls:
-                # Per-connection wrapping also leaves plain HTTP working when a
-                # browser is given a bare IP and defaults to http://.
-                lan_server.tls_context = lan.tls_context()
-        except Exception:
-            lan_server.server_close()
-            raise
-        config.TLS_ENABLED = use_tls
-        config.LAN_ENABLED = True
-        lan.LISTEN_PORT = lan_server.server_port
-        _lan_server = lan_server
-        SERVERS.append(lan_server)
-        key = lan.access_key()
-        scheme = 'https' if use_tls else 'http'
-        print('Network access enabled. On this Wi-Fi, open one of:', flush=True)
-        for host in lan.lan_hosts():
-            print(f'  {scheme}://{host}:{lan_server.server_port}/?key={key}', flush=True)
-        print('  Other devices cannot connect? Allow incoming connections for ' + sys.executable +
-              ' in System Settings > Network > Firewall, or run: sudo /usr/libexec/ApplicationFirewall/socketfilterfw --add '
-              + sys.executable, flush=True)
-        if use_tls:
-            print('  iPad/iPhone: install ' + str(config.USER_DATA / 'tls-cert.pem') +
-                  ' as a profile and trust it under Settings > General > About > Certificate Trust Settings,'
-                  ' otherwise Safari blocks audio capture and AudioWorklet.', flush=True)
-        threading.Thread(target=lan_server.serve_forever, kwargs={'poll_interval': 0.3}, daemon=True).start()
-        return lan_server
-
-
-def stop_network_listener():
-    """Close the LAN listener; the loopback app keeps serving."""
-    global _lan_server
-    with _lan_start_lock:
-        srv = _lan_server
-        _lan_server = None
-        if srv is not None:
-            try:
-                srv.shutdown()
-            except Exception:
-                pass
-            try:
-                srv.server_close()
-            except Exception:
-                pass
-            try:
-                SERVERS.remove(srv)
-            except ValueError:
-                pass
-        lan.LISTEN_PORT = 0
-        config.LAN_ENABLED = False
 
 
 def main():
@@ -189,7 +120,7 @@ def main():
     if not os.environ.get('SSB_LAB_NO_BROWSER'):
         _open_browser(url)
 
-    threading.Thread(target=lambda: RECORDER.devices(force=True), daemon=True).start()
+    threading.Thread(target=lambda: recording_devices(force=True), daemon=True).start()
     threading.Thread(target=ownership.radio_watch, daemon=True).start()
 
     def activity_watchdog():

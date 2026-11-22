@@ -45,3 +45,7 @@ Validation from repository root:
     cd app/SSB_Speech_Lab_v4_2_0
     python3 build_frontend.py --check
     python3 build_worklets.py --check
+
+Digital route handlers now consume public `ssb.suppression.cf.service`
+recording-selection methods and the `ssb.radio.service` PTT interface,
+not private job locks or CI-V ownership globals.

@@ -8,20 +8,20 @@ import numpy as np
 
 from ssb import config
 from ssb.digital import digital
-from ssb.radio import flrig
-from ssb.suppression.cf.job import JOB
+from ssb.radio import service as radio_service
+from ssb.suppression.cf import service as jobs
 from ssb.support import tools
 from ssb.support.router import ROUTER
 
 DIGITAL = digital.DigitalSession()
-DIGITAL_TX = digital.Transmitter(flrig.FLRIG)
+DIGITAL_TX = digital.Transmitter(radio_service.ptt_controller())
 
 
 @ROUTER.get('/api/digital/status')
 def digital_status(self, u):
     return self._respond_json({'tools': tools.tools(), 'fldigi': digital.FLDIGI.status(),
                                'if_carrier': config.if_carrier(),
-                               'ptt': flrig.FLRIG.status(), 'tx': DIGITAL_TX.status(),
+                               'ptt': radio_service.ptt_status(), 'tx': DIGITAL_TX.status(),
                                'session': {'status': DIGITAL.status, 'mode': DIGITAL.mode,
                                            'device': DIGITAL.device, 'error': DIGITAL.error,
                                            'wpm': DIGITAL.wpm},
@@ -43,8 +43,7 @@ def digital_tune(self, u):
     fname = str(obj.get('file') or '')
     src = Path(fname) if fname else None
     if src is not None and not src.exists():
-        with JOB.lock:
-            src = JOB.selected if JOB.selected and JOB.selected.exists() else None
+        src = jobs.available_source()
     best = digital.find_cw_note(obj.get('device'), float(obj.get('seconds', 3)),
                                 file_path=src if src is not None else None,
                                 lo=obj.get('lo'), hi=obj.get('hi'))
@@ -71,8 +70,7 @@ def digital_start(self, u):
                                    'decoder': digital.decoder_for(DIGITAL.mode)})
     fname = str(obj.get('file') or '')
     if fname:
-        with JOB.lock:
-            src = JOB.selected if JOB.selected and JOB.selected.exists() else None
+        src = jobs.available_source()
         if src is None:
             cand = Path(fname)
             src = cand if cand.exists() else None
@@ -137,8 +135,8 @@ def digital_tx_stop(self, u):
 @ROUTER.post('/api/digital/ptt')
 def digital_ptt(self, u):
     obj = self._read_json()
-    ok = flrig.FLRIG.key(bool(obj.get('on')))
-    return self._respond_json({'ok': ok, 'ptt': flrig.FLRIG.status()})
+    ok = radio_service.set_ptt(bool(obj.get('on')))
+    return self._respond_json({'ok': ok, 'ptt': radio_service.ptt_status()})
 
 
 @ROUTER.post('/api/digital/log')

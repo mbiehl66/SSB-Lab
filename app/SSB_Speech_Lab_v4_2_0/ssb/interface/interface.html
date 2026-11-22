@@ -1,41 +1,41 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-ui-build="__UI_BUILD__"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SSB Speech Lab · v4.5.13</title>
 <link rel="stylesheet" href="/app_styles.css?v=__UI_BUILD__"></head><body>
 <main>
-<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><label class="auto-off" title="Shut the app down after this many minutes without an active window"><span>Auto-off</span><input id="auto-off-min" type="number" min="1" max="1440" step="1" value="10" inputmode="numeric" onchange="saveAutoOff()"><span>min</span></label><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.5.13<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="status-stack"><div class="tag" id="health">● Ready</div><button type="button" id="lan-enable" class="mini" hidden onclick="toggleNetworkAccess()" aria-pressed="false" title="Toggle the fixed HTTPS address for other devices on this Wi-Fi">Network</button></div></header>
+<header><div class="logo"><button type="button" class="glyph" id="quit-app" title="Quit the local application" data-ssb-handler="e001">Quit</button><label class="auto-off" title="Shut the app down after this many minutes without an active window"><span>Auto-off</span><input id="auto-off-min" type="number" min="1" max="1440" step="1" value="10" inputmode="numeric" data-ssb-handler="e002"><span>min</span></label><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.5.13<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" data-ssb-handler="e003">SSB</button><button type="button" id="mode-digital" data-ssb-handler="e004">Digital</button></div><div class="status-stack"><div class="tag" id="health">● Ready</div><button type="button" id="lan-enable" class="mini" hidden aria-pressed="false" title="Toggle the fixed HTTPS address for other devices on this Wi-Fi" data-ssb-handler="e005">Network</button></div></header>
 <div class="layout"><div class="stack">
 <section class="panel source-compact"><div class="rowjust input-title-row"><h2>Inputs</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
 <div class="live-stack input-stack">
 <div class="live-row"><span class="live-label">Source</span><div class="input-line">
 <fieldset class="source-options"><legend class="sr-only">Select source</legend>
-<label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio</span></label>
-<label class="source-choice"><input type="radio" name="input-source" id="tabfile" value="file" checked onchange="tab('file')"><span>Audio file</span></label></fieldset>
-<span class="input-actions"><button class="primary" id="live-play" onclick="livePlay()">▶ Play</button><button id="live-record" class="warn" onclick="toggleRecord()">● Record</button></span></div></div>
-<div class="live-row"><label for="rig-owner" class="live-label">Interface</label><select id="rig-owner" onchange="setRadioOwner(this.value)" title="Radio control transport">
+<label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" data-ssb-handler="e006"><span>Live audio</span></label>
+<label class="source-choice"><input type="radio" name="input-source" id="tabfile" value="file" checked data-ssb-handler="e007"><span>Audio file</span></label></fieldset>
+<span class="input-actions"><button class="primary" id="live-play" data-ssb-handler="e008">▶ Play</button><button id="live-record" class="warn" data-ssb-handler="e009">● Record</button></span></div></div>
+<div class="live-row"><label for="rig-owner" class="live-label">Interface</label><select id="rig-owner" title="Radio control transport" data-ssb-handler="e010">
 <option value="civ">CI-V · IC-7300</option>
 <option value="flrig">flrig</option>
 <option value="kx2">Hamlib · KX2</option>
 <option value="kx3">Hamlib · KX3</option>
 </select></div>
-<div id="pane-file"><div class="live-row"><label for="source" class="live-label">File</label><div class="input-line"><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"></div></div><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled></div></div>
+<div id="pane-file"><div class="live-row"><label for="source" class="live-label">File</label><div class="input-line"><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" data-ssb-handler="e011"></div></div><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" disabled data-ssb-handler="e012"></div></div>
 <div id="pane-usb" class="hidden"><div class="live-row"><span class="live-label">Input</span><div class="input-line">
 <span id="usb-auto-label">Select an audio input device</span>
-<details class="advanced" id="usb-device-details"><summary>Change device</summary><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select><button type="button" id="usb-rescan" onclick="rescanAudioInputs()" title="Re-scan the capture devices reported by the server">Rescan</button><button type="button" onclick="applyUsbDevice()">OK</button></details>
-<button type="button" id="if-mode-btn" data-mode="if" onclick="toggleIfMode()" title="Click to switch between IF and AF">IF</button>
-<button type="button" id="if-carrier-toggle" onclick="toggleIfCarrier()" title="Set the IF carrier">Set IF</button>
-<button type="button" id="if-sideband-btn" onclick="cycleIfSideband()" title="Sideband (click to cycle)">SSB</button>
+<details class="advanced" id="usb-device-details"><summary>Change device</summary><select id="usb-monitor-device" data-ssb-handler="e013"><option value="">Auto-detect USB audio / system default</option></select><button type="button" id="usb-rescan" title="Re-scan the capture devices reported by the server" data-ssb-handler="e014">Rescan</button><button type="button" data-ssb-handler="e015">OK</button></details>
+<button type="button" id="if-mode-btn" data-mode="if" title="Click to switch between IF and AF" data-ssb-handler="e016">IF</button>
+<button type="button" id="if-carrier-toggle" title="Set the IF carrier" data-ssb-handler="e017">Set IF</button>
+<button type="button" id="if-sideband-btn" title="Sideband (click to cycle)" data-ssb-handler="e018">SSB</button>
 </div></div>
 <select id="if-sideband" hidden><option value="auto" selected>Auto</option><option value="usb">USB</option><option value="lsb">LSB</option></select>
 <div hidden>
 <details class="advanced" id="usb-capture-options" ontoggle="syncRecordToggle()"><summary>Recording options</summary>
 <div class="control"><label for="device">Capture device</label><select id="device"><option>Refresh to scan devices</option></select></div>
-<div class="buttonrow compact"><button onclick="devices()">Refresh</button><button class="primary" onclick="recordStart()" id="startrec">● Record</button><button class="warn" onclick="recordStop()" id="stoprec" disabled>■ Stop</button></div>
+<div class="buttonrow compact"><button data-ssb-handler="e019">Refresh</button><button class="primary" id="startrec" data-ssb-handler="e020">● Record</button><button class="warn" id="stoprec" disabled data-ssb-handler="e021">■ Stop</button></div>
 <div class="meter"><div id="meterfill"></div></div><div class="metric"><span id="duration">00:00</span><span id="peak">Input peak: —</span></div>
 </details>
 <div class="fine" id="usb-monitor-status"></div></div>
 
-<div class="control control-inline gone" id="if-carrier-box" style="margin:6px 0 0"><label for="if-carrier"><strong>IF carrier</strong></label><input type="number" id="if-carrier" value="12000" min="8000" max="15500" step="100"> Hz <button type="button" onclick="setIfCarrier()">Save</button></div>
+<div class="control control-inline gone" id="if-carrier-box" style="margin:6px 0 0"><label for="if-carrier"><strong>IF carrier</strong></label><input type="number" id="if-carrier" value="12000" min="8000" max="15500" step="100"> Hz <button type="button" data-ssb-handler="e022">Save</button></div>
 </div>
 </div>
 <div class="status hidden" id="message"></div><div class="fine" id="live-status" aria-live="polite" hidden></div></section>
@@ -46,16 +46,16 @@
 <div class="live-row">
  <span class="live-label">Listening mode</span>
  <div class="contest-buttons" role="group" aria-label="Listening latency mode">
-  <button id="mode-contest" type="button" title="Contest · lowest latency" aria-pressed="false" onclick="selectListeningMode('contest')">Contest</button>
-  <button id="mode-casual" type="button" title="Casual · full enhancement" aria-pressed="true" class="active" onclick="selectListeningMode('casual')">Casual</button>
+  <button id="mode-contest" type="button" title="Contest · lowest latency" aria-pressed="false" data-ssb-handler="e023">Contest</button>
+  <button id="mode-casual" type="button" title="Casual · full enhancement" aria-pressed="true" class="active" data-ssb-handler="e024">Casual</button>
  </div>
 </div>
 <div class="live-row">
  <label id="engine-label" for="live-engine" class="live-label">Enhancement</label>
  <div class="engine-buttons" role="group" aria-labelledby="engine-label">
-  <button type="button" data-engine="off" onclick="selectEnhancementEngine('off')">Off</button>
-  <button type="button" data-engine="conventional" onclick="selectEnhancementEngine('conventional')">Conventional</button>
-  <button type="button" data-engine="dpdfnet" onclick="selectEnhancementEngine('dpdfnet')">DPDFNet-8</button>
+  <button type="button" data-engine="off" data-ssb-handler="e025">Off</button>
+  <button type="button" data-engine="conventional" data-ssb-handler="e026">Conventional</button>
+  <button type="button" data-engine="dpdfnet" data-ssb-handler="e027">DPDFNet-8</button>
  </div>
  <select id="live-engine" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="conventional" selected>Conventional DSP</option><option value="dpdfnet">DPDFNet-8 · 16 kHz</option></select>
 </div>
@@ -63,15 +63,15 @@
  <div class="live-row">
   <span class="live-label">Suppression</span>
   <div class="suppression-nav" role="group" aria-label="Suppression level controls">
-   <button type="button" id="suppression-less" onclick="stepSuppressionLevel(-1)" aria-label="Decrease suppression level">− Less</button>
+   <button type="button" id="suppression-less" aria-label="Decrease suppression level" data-ssb-handler="e028">− Less</button>
    <output id="suppression-label" class="suppression-readout" aria-live="polite" aria-label="Current suppression level">4 / 10</output>
-   <button type="button" class="primary" id="suppression-more" onclick="stepSuppressionLevel(1)" aria-label="Increase suppression level">More +</button>
+   <button type="button" class="primary" id="suppression-more" aria-label="Increase suppression level" data-ssb-handler="e029">More +</button>
   </div>
  </div>
  <div class="fine live-values" id="suppression-values">Mask 25% · Spectral 50% · Wiener 10%</div>
  <div class="live-row">
   <label for="gate-profile" class="live-label">Time gate</label>
-  <select id="gate-profile" onchange="applyGateProfile(this.value)" aria-label="Time-gate operating profile">
+  <select id="gate-profile" aria-label="Time-gate operating profile" data-ssb-handler="e030">
    <option value="off">Off — recommended for weak continuous speech</option>
    <option value="gentle">Gentle: −35 dBFS / 6 dB</option>
    <option value="moderate">Moderate: −32 dBFS / 10 dB</option>
@@ -83,7 +83,7 @@
 <div id="neural-quick" class="live-group hidden" aria-label="Neural quick settings">
  <div class="live-row neural">
   <label for="neural-wet" class="live-label">Neural mix</label>
-  <input id="neural-wet" type="range" min="80" max="100" value="95" step="5" oninput="neuralWetChanged()">
+  <input id="neural-wet" type="range" min="80" max="100" value="95" step="5" data-ssb-handler="e031">
   <output id="neural-wet-readout">100% neural</output>
  </div>
 </div>
@@ -99,32 +99,32 @@
 </div>
 <div class="stack"><section class="panel" id="front-end-control"><div class="rowjust"><h2><span class="sectionnum">2</span>Receiver filters</h2><span class="tag">Always in signal path</span></div>
 <div class="control-area"><section class="controlgroup" id="bandpass-group" aria-label="Bandpass filters">
-<input type="checkbox" id="enable_bandpass" checked hidden onchange="toggleStage(this)">
+<input type="checkbox" id="enable_bandpass" checked hidden data-ssb-handler="e032">
 <div class="bandpass-row">
-<div class="band-presets" id="band-presets-ssb" aria-label="SSB bandwidth presets"><button type="button" onclick="setBandEdges(500,2500)" data-low="500" data-high="2500">2.0 kHz</button><button type="button" onclick="setBandEdges(300,2700)" data-low="300" data-high="2700">2.4 kHz</button><button type="button" onclick="setBandEdges(150,2850)" data-low="150" data-high="2850">2.7 kHz</button><button type="button" onclick="setBandEdges(80,3000)" data-low="80" data-high="3000">3.0 kHz</button></div>
-<div class="band-presets hidden" id="band-presets-digital" aria-label="Digital bandwidth presets"><button type="button" onclick="setDigitalBand(100)" data-width="100">100 Hz</button><button type="button" onclick="setDigitalBand(200)" data-width="200">200 Hz</button><button type="button" onclick="setDigitalBand(500)" data-width="500">500 Hz</button><button type="button" onclick="setDigitalBand(1000)" data-width="1000">1 kHz</button><button type="button" onclick="setBandEdges(80,3000)" data-low="80" data-high="3000">3 kHz</button></div>
-<button type="button" id="filter-type" class="filter-type" onclick="toggleBandOrder()" aria-label="Bandpass filter type" aria-pressed="false">Filter type · Standard</button>
+<div class="band-presets" id="band-presets-ssb" aria-label="SSB bandwidth presets"><button type="button" data-low="500" data-high="2500" data-ssb-handler="e033">2.0 kHz</button><button type="button" data-low="300" data-high="2700" data-ssb-handler="e034">2.4 kHz</button><button type="button" data-low="150" data-high="2850" data-ssb-handler="e035">2.7 kHz</button><button type="button" data-low="80" data-high="3000" data-ssb-handler="e036">3.0 kHz</button></div>
+<div class="band-presets hidden" id="band-presets-digital" aria-label="Digital bandwidth presets"><button type="button" data-width="100" data-ssb-handler="e037">100 Hz</button><button type="button" data-width="200" data-ssb-handler="e038">200 Hz</button><button type="button" data-width="500" data-ssb-handler="e039">500 Hz</button><button type="button" data-width="1000" data-ssb-handler="e040">1 kHz</button><button type="button" data-low="80" data-high="3000" data-ssb-handler="e041">3 kHz</button></div>
+<button type="button" id="filter-type" class="filter-type" aria-label="Bandpass filter type" aria-pressed="false" data-ssb-handler="e042">Filter type · Standard</button>
 </div>
-<div class="control"><div class="control-top"><label for="band_shift"><strong>Band centre</strong></label><output id="band_shift_out">1625 Hz</output></div><div class="band-bar" id="band_shift_bar" role="slider" tabindex="0" aria-label="Band centre" aria-controls="band_shift"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_shift" min="130" max="3750" step="10" value="1625" aria-hidden="true" tabindex="-1" oninput="bandCentreChanged(this.value)"></div>
+<div class="control"><div class="control-top"><label for="band_shift"><strong>Band centre</strong></label><output id="band_shift_out">1625 Hz</output></div><div class="band-bar" id="band_shift_bar" role="slider" tabindex="0" aria-label="Band centre" aria-controls="band_shift"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_shift" min="130" max="3750" step="10" value="1625" aria-hidden="true" tabindex="-1" data-ssb-handler="e043"></div>
 
-<div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><div class="band-bar" id="band_low_bar" role="slider" tabindex="0" aria-label="Lower cutoff" aria-controls="band_low"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_low" min="80" max="3000" step="1" value="80" aria-hidden="true" tabindex="-1" oninput="changeBand(this)"></div>
-<div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><div class="band-bar" id="band_high_bar" role="slider" tabindex="0" aria-label="Upper cutoff" aria-controls="band_high"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_high" min="100" max="3000" step="1" value="3000" aria-hidden="true" tabindex="-1" oninput="changeBand(this)"></div></div>
+<div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><div class="band-bar" id="band_low_bar" role="slider" tabindex="0" aria-label="Lower cutoff" aria-controls="band_low"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_low" min="80" max="3000" step="1" value="80" aria-hidden="true" tabindex="-1" data-ssb-handler="e044"></div>
+<div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><div class="band-bar" id="band_high_bar" role="slider" tabindex="0" aria-label="Upper cutoff" aria-controls="band_high"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_high" min="100" max="3000" step="1" value="3000" aria-hidden="true" tabindex="-1" data-ssb-handler="e045"></div></div>
 <select id="band_order" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="4" selected>Standard</option><option value="8">Sharp</option></select>
-<div class="spectrum-wrap"><div class="rowjust"><strong>Receiver input vs actual audible output</strong><small id="spectrum-kind">Waiting for audio</small><button type="button" id="remote-listen" class="mini" hidden onclick="remoteListenToggle()" title="Play the audio processed on the host machine here">Hear audio</button></div>
+<div class="spectrum-wrap"><div class="rowjust"><strong>Receiver input vs actual audible output</strong><small id="spectrum-kind">Waiting for audio</small><button type="button" id="remote-listen" class="mini" hidden title="Play the audio processed on the host machine here" data-ssb-handler="e046">Hear audio</button></div>
 <canvas id="spectrum" width="760" height="235" role="img" aria-label="Audio frequency spectrum with bandpass edges and automatic or manual notch markers. Drag the highlighted passband to shift it."></canvas>
 <div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Sent to speakers (after final filter)</span><span class="legend-notch">Notch</span></div>
 <div class="scope-bar">
 <div class="wf-switch" role="group" aria-label="Waterfall source">
-<button type="button" id="wf-band" onclick="setWaterfallView('scope')">Band scope</button>
-<button type="button" id="wf-audio" onclick="setWaterfallView('audio')">Audio</button></div>
-<div class="scope-head"><button type="button" class="tune-arrow" id="tune-down-fast" onpointerdown="tuneFastStart(-1,event)" onpointerup="tuneFastStop()" onpointercancel="tuneFastStop()" onlostpointercapture="tuneFastStop()" aria-label="Tune down fast" title="Hold: 1 kHz per step, repeating while held" disabled>◀◀</button><button type="button" class="tune-arrow" id="tune-down" onclick="tuneRigBy(-100)" aria-label="Tune down 0.1 kHz" title="Tune down 0.1 kHz" disabled>◀</button><span class="scope-freq" id="scope-freq">—</span><button type="button" class="tune-arrow" id="tune-up" onclick="tuneRigBy(100)" aria-label="Tune up 0.1 kHz" title="Tune up 0.1 kHz" disabled>▶</button><button type="button" class="tune-arrow" id="tune-up-fast" onpointerdown="tuneFastStart(1,event)" onpointerup="tuneFastStop()" onpointercancel="tuneFastStop()" onlostpointercapture="tuneFastStop()" aria-label="Tune up fast" title="Hold: 1 kHz per step, repeating while held" disabled>▶▶</button></div>
+<button type="button" id="wf-band" data-ssb-handler="e047">Band scope</button>
+<button type="button" id="wf-audio" data-ssb-handler="e048">Audio</button></div>
+<div class="scope-head"><button type="button" class="tune-arrow" id="tune-down-fast" onpointercancel="tuneFastStop()" onlostpointercapture="tuneFastStop()" aria-label="Tune down fast" title="Hold: 1 kHz per step, repeating while held" disabled data-ssb-handler="e049">◀◀</button><button type="button" class="tune-arrow" id="tune-down" aria-label="Tune down 0.1 kHz" title="Tune down 0.1 kHz" disabled data-ssb-handler="e050">◀</button><span class="scope-freq" id="scope-freq">—</span><button type="button" class="tune-arrow" id="tune-up" aria-label="Tune up 0.1 kHz" title="Tune up 0.1 kHz" disabled data-ssb-handler="e051">▶</button><button type="button" class="tune-arrow" id="tune-up-fast" onpointercancel="tuneFastStop()" onlostpointercapture="tuneFastStop()" aria-label="Tune up fast" title="Hold: 1 kHz per step, repeating while held" disabled data-ssb-handler="e052">▶▶</button></div>
 <div class="scope-meta"><span id="rig-meter" class="rig-meter">S-units: —</span></div>
 </div>
 <div class="scope-wrap" id="scope-wrap"><canvas id="panadapter" width="760" height="128" role="img" aria-label="Radio band scope waterfall from the transceiver, newest row at the top" hidden></canvas><div class="scope-cursor" id="scope-cursor" hidden></div></div>
 <div class="rig-band-track" id="rig-band-track" hidden><div class="rig-band-zone" id="rig-band-zone"></div><div class="rig-band-tick" id="rig-band-tick"></div><div class="rig-band-cursor" id="rig-band-cursor"></div></div>
 <div class="scope-axis" id="scope-axis" aria-hidden="true" hidden></div>
 <div id="wf-audio-block">
-<div class="waterfall-cap"><span id="waterfall-title">Audio waterfall · filtered</span><span class="wf-source" role="group" aria-label="Waterfall signal source"><button type="button" id="wf-input" onclick="setWaterfallSource('input')">Input</button><button type="button" id="wf-filtered" onclick="setWaterfallSource('filtered')">Filtered</button></span><span id="waterfall-span">3.0 kHz · −110 to 0 dBFS</span></div>
+<div class="waterfall-cap"><span id="waterfall-title">Audio waterfall · filtered</span><span class="wf-source" role="group" aria-label="Waterfall signal source"><button type="button" id="wf-input" data-ssb-handler="e053">Input</button><button type="button" id="wf-filtered" data-ssb-handler="e054">Filtered</button></span><span id="waterfall-span">3.0 kHz · −110 to 0 dBFS</span></div>
 <canvas id="waterfall" width="760" height="128" role="img" aria-label="Scrolling waterfall of the received signal, newest row at the top"></canvas>
 <div class="waterfall-axis" id="waterfall-axis" aria-hidden="true"></div>
 </div>
@@ -140,67 +140,67 @@
  </div>
 </div></div>
 
-</section><section class="controlgroup" aria-labelledby="group-01"><div class="grouphead"><span class="groupnum">01</span><div class="grouptext"><h3 id="group-01">Impulse blanking</h3></div></div><input type="checkbox" id="enable_blanker" checked hidden><div class="control"><div class="control-top"><label for="blank_threshold"><strong>Detection threshold</strong></label><output id="blank_threshold_out" for="blank_threshold"></output></div><input type="range" id="blank_threshold" min="0" max="25" step="1" value="11" oninput="updateControl(this)"></div><div class="control"><div class="control-top"><label for="blank_max_ms"><strong>Maximum impulse duration</strong></label><output id="blank_max_ms_out" for="blank_max_ms"></output></div><input type="range" id="blank_max_ms" min="0.5" max="5" step="0.5" value="2" oninput="updateControl(this)"></div><div class="control"><label for="blanker-mode"><strong>Impulse blanker algorithm</strong></label><select id="blanker-mode" onchange="blankerAlgorithmChanged()"><option value="classic">Classic (zero lookahead; Contest default)</option><option value="v3" selected>Adaptive v3 (evaluated; 12 ms lookahead)</option></select></div></section><section class="controlgroup" aria-labelledby="group-02"><div class="grouphead"><span class="groupnum">02</span><div class="grouptext"><h3 id="group-02">Notch and comb filtering</h3><p>Automatic tracking of persistent interference.</p></div></div><input type="checkbox" id="enable_notch" checked hidden>
-<div class="control"><div class="control-top"><label for="notch"><strong>Interference suppression strength</strong></label><output id="notch_out"></output></div><input type="range" id="notch" min="0" max="1" step="0.05" value="0.95" oninput="updateControl(this)"></div>
-<div class="control"><label class="check"><input type="checkbox" id="solar_comb" onchange="solarCombChanged()"> <strong>Solar comb: persistent-tone tracking (experimental)</strong></label>
+</section><section class="controlgroup" aria-labelledby="group-01"><div class="grouphead"><span class="groupnum">01</span><div class="grouptext"><h3 id="group-01">Impulse blanking</h3></div></div><input type="checkbox" id="enable_blanker" checked hidden><div class="control"><div class="control-top"><label for="blank_threshold"><strong>Detection threshold</strong></label><output id="blank_threshold_out" for="blank_threshold"></output></div><input type="range" id="blank_threshold" min="0" max="25" step="1" value="11" data-ssb-handler="e055"></div><div class="control"><div class="control-top"><label for="blank_max_ms"><strong>Maximum impulse duration</strong></label><output id="blank_max_ms_out" for="blank_max_ms"></output></div><input type="range" id="blank_max_ms" min="0.5" max="5" step="0.5" value="2" data-ssb-handler="e056"></div><div class="control"><label for="blanker-mode"><strong>Impulse blanker algorithm</strong></label><select id="blanker-mode" data-ssb-handler="e057"><option value="classic">Classic (zero lookahead; Contest default)</option><option value="v3" selected>Adaptive v3 (evaluated; 12 ms lookahead)</option></select></div></section><section class="controlgroup" aria-labelledby="group-02"><div class="grouphead"><span class="groupnum">02</span><div class="grouptext"><h3 id="group-02">Notch and comb filtering</h3><p>Automatic tracking of persistent interference.</p></div></div><input type="checkbox" id="enable_notch" checked hidden>
+<div class="control"><div class="control-top"><label for="notch"><strong>Interference suppression strength</strong></label><output id="notch_out"></output></div><input type="range" id="notch" min="0" max="1" step="0.05" value="0.95" data-ssb-handler="e058"></div>
+<div class="control"><label class="check"><input type="checkbox" id="solar_comb" data-ssb-handler="e059"> <strong>Solar comb: persistent-tone tracking (experimental)</strong></label>
 <small>Tracks stable comb frequencies automatically.</small></div>
 <div id="solar-comb-status" class="selected">Solar comb off</div>
-<div class="control"><label class="check"><input type="checkbox" id="furnace_comb" onchange="furnaceCombChanged()"> <strong>Furnace comb: dense drifting-line tracking (experimental)</strong></label><small>Tracks the blower's narrow, moving lines without assuming a fixed lattice.</small><label class="mini-check"><input type="checkbox" id="furnace_filter_low" onchange="furnaceCombChanged()"> filter 0–800 Hz too</label></div>
+<div class="control"><label class="check"><input type="checkbox" id="furnace_comb" data-ssb-handler="e060"> <strong>Furnace comb: dense drifting-line tracking (experimental)</strong></label><small>Tracks the blower's narrow, moving lines without assuming a fixed lattice.</small><label class="mini-check"><input type="checkbox" id="furnace_filter_low" data-ssb-handler="e061"> filter 0–800 Hz too</label></div>
 <div id="furnace-comb-status" class="selected">Furnace comb off</div>
-<div class="rowjust" style="margin-top:8px;gap:8px;align-items:center"><small id="solar-summary" aria-live="polite">Solar tracking: learning</small><button type="button" onclick="saveSolarDiagnostics()" title="Download timestamped tracked line frequencies, widths, depths, and lock state">Export tracker CSV</button></div>
-<div class="control"><div class="control-top"><label for="solar-margin"><strong>Solar notch extra width</strong></label><output id="solar-margin-out">0 Hz</output></div><input id="solar-margin" type="range" min="0" max="16" step="1" value="0" oninput="solarMarginChanged()"></div>
-<div class="control"><label class="check"><input type="checkbox" id="notch_manual" onchange="manualNotchChanged()"> Manual notch position / detailed controls</label></div>
-<div id="notch-extra" class="advanced-detail hidden"><div class="control"><div class="control-top"><label for="notch_frequency"><strong>Manual centre frequency</strong></label><output id="notch_frequency_out"></output></div><input type="range" id="notch_frequency" min="150" max="3700" step="10" value="1200" oninput="updateControl(this)"><small>This is audio frequency, not the HF dial frequency. Drag to move the orange marker in the spectrum.</small></div>
-<div class="control"><div class="control-top"><label for="notch_width"><strong>Manual notch width (FWHM)</strong></label><output id="notch_width_out"></output></div><input type="range" id="notch_width" min="2" max="60" step="2" value="8" oninput="updateControl(this)"></div>
-<div class="control"><div class="control-top"><label for="notch_threshold"><strong>Automatic detector threshold (when automatic resumes)</strong></label><output id="notch_threshold_out"></output></div><input type="range" id="notch_threshold" min="6" max="30" step="1" value="14" oninput="updateControl(this)"></div></div>
-<div class="control"><label class="check"><input type="checkbox" id="adjacent_enable" onchange="sendLiveSettings();drawSpectrum()"> <strong>Additional adjacent-channel rejection</strong></label>
+<div class="rowjust" style="margin-top:8px;gap:8px;align-items:center"><small id="solar-summary" aria-live="polite">Solar tracking: learning</small><button type="button" title="Download timestamped tracked line frequencies, widths, depths, and lock state" data-ssb-handler="e062">Export tracker CSV</button></div>
+<div class="control"><div class="control-top"><label for="solar-margin"><strong>Solar notch extra width</strong></label><output id="solar-margin-out">0 Hz</output></div><input id="solar-margin" type="range" min="0" max="16" step="1" value="0" data-ssb-handler="e063"></div>
+<div class="control"><label class="check"><input type="checkbox" id="notch_manual" data-ssb-handler="e064"> Manual notch position / detailed controls</label></div>
+<div id="notch-extra" class="advanced-detail hidden"><div class="control"><div class="control-top"><label for="notch_frequency"><strong>Manual centre frequency</strong></label><output id="notch_frequency_out"></output></div><input type="range" id="notch_frequency" min="150" max="3700" step="10" value="1200" data-ssb-handler="e065"><small>This is audio frequency, not the HF dial frequency. Drag to move the orange marker in the spectrum.</small></div>
+<div class="control"><div class="control-top"><label for="notch_width"><strong>Manual notch width (FWHM)</strong></label><output id="notch_width_out"></output></div><input type="range" id="notch_width" min="2" max="60" step="2" value="8" data-ssb-handler="e066"></div>
+<div class="control"><div class="control-top"><label for="notch_threshold"><strong>Automatic detector threshold (when automatic resumes)</strong></label><output id="notch_threshold_out"></output></div><input type="range" id="notch_threshold" min="6" max="30" step="1" value="14" data-ssb-handler="e067"></div></div>
+<div class="control"><label class="check"><input type="checkbox" id="adjacent_enable" data-ssb-handler="e068"> <strong>Additional adjacent-channel rejection</strong></label>
 </div>
-<div class="control"><div class="control-top"><label for="adjacent_frequency"><strong>Reject frequency</strong></label><output id="adjacent_frequency_out">3100 Hz</output></div><input type="range" id="adjacent_frequency" min="150" max="4200" step="10" value="3100" oninput="updateControl(this)"></div>
-<div class="control"><div class="control-top"><label for="adjacent_width"><strong>Reject bandwidth (−3 dB edges)</strong></label><output id="adjacent_width_out">300 Hz</output></div><input type="range" id="adjacent_width" min="60" max="800" step="20" value="300" oninput="updateControl(this)">
+<div class="control"><div class="control-top"><label for="adjacent_frequency"><strong>Reject frequency</strong></label><output id="adjacent_frequency_out">3100 Hz</output></div><input type="range" id="adjacent_frequency" min="150" max="4200" step="10" value="3100" data-ssb-handler="e069"></div>
+<div class="control"><div class="control-top"><label for="adjacent_width"><strong>Reject bandwidth (−3 dB edges)</strong></label><output id="adjacent_width_out">300 Hz</output></div><input type="range" id="adjacent_width" min="60" max="800" step="20" value="300" data-ssb-handler="e070">
 </div>
 <div id="notch-status" class="selected">Automatic tracking enabled</div>
 </section></div></section>
-<section class="panel" id="conventional-control"><div class="rowjust"><h2><span class="sectionnum">3</span>Conventional enhancement</h2><div class="buttonrow"><button onclick="saveUserPreset()">Save settings</button><button onclick="loadUserPreset()">Restore saved</button><button onclick="preset()">Reset</button></div></div>
+<section class="panel" id="conventional-control"><div class="rowjust"><h2><span class="sectionnum">3</span>Conventional enhancement</h2><div class="buttonrow"><button data-ssb-handler="e071">Save settings</button><button data-ssb-handler="e072">Restore saved</button><button data-ssb-handler="e073">Reset</button></div></div>
 <div class="control-area"><section class="controlgroup" aria-labelledby="group-03"><input type="checkbox" id="enable_nr" checked hidden>
 
 <div id="chain-list" class="chain-list">
-<div class="chain-item" data-chain="spectral"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_spectral" checked onchange="chainChanged()"> Spectral suppressor</label><div><button type="button" aria-label="Move spectral earlier" onclick="moveChain('spectral',-1)">↑</button> <button type="button" aria-label="Move spectral later" onclick="moveChain('spectral',1)">↓</button></div></div><div class="control"><div class="control-top"><label for="nr">Strength</label><output id="nr_out"></output></div><input type="range" id="nr" min="0" max="1" step="0.005" value="0.3" oninput="updateControl(this)"></div></div>
-<div class="chain-item" data-chain="multi"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_multi" onchange="chainChanged()"> Two-frame Wiener filter</label><div><button type="button" aria-label="Move multi-frame earlier" onclick="moveChain('multi',-1)">↑</button> <button type="button" aria-label="Move multi-frame later" onclick="moveChain('multi',1)">↓</button></div></div><div class="control"><div class="control-top"><label for="multi_strength">Strength</label><output id="multi_strength_out"></output></div><input type="range" id="multi_strength" min="0" max="1" step="0.01" value="0.3" oninput="updateControl(this)"></div></div>
-<div class="chain-item" data-chain="mask"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_mask" onchange="chainChanged()"> Time-frequency soft mask</label><div><button type="button" aria-label="Move mask earlier" onclick="moveChain('mask',-1)">↑</button> <button type="button" aria-label="Move mask later" onclick="moveChain('mask',1)">↓</button></div></div><div class="control"><div class="control-top"><label for="mask_strength">Strength</label><output id="mask_strength_out"></output></div><input type="range" id="mask_strength" min="0" max="1" step="0.01" value="0.3" oninput="updateControl(this)"></div></div>
+<div class="chain-item" data-chain="spectral"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_spectral" checked data-ssb-handler="e074"> Spectral suppressor</label><div><button type="button" aria-label="Move spectral earlier" data-ssb-handler="e075">↑</button> <button type="button" aria-label="Move spectral later" data-ssb-handler="e076">↓</button></div></div><div class="control"><div class="control-top"><label for="nr">Strength</label><output id="nr_out"></output></div><input type="range" id="nr" min="0" max="1" step="0.005" value="0.3" data-ssb-handler="e077"></div></div>
+<div class="chain-item" data-chain="multi"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_multi" data-ssb-handler="e078"> Two-frame Wiener filter</label><div><button type="button" aria-label="Move multi-frame earlier" data-ssb-handler="e079">↑</button> <button type="button" aria-label="Move multi-frame later" data-ssb-handler="e080">↓</button></div></div><div class="control"><div class="control-top"><label for="multi_strength">Strength</label><output id="multi_strength_out"></output></div><input type="range" id="multi_strength" min="0" max="1" step="0.01" value="0.3" data-ssb-handler="e081"></div></div>
+<div class="chain-item" data-chain="mask"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_mask" data-ssb-handler="e082"> Time-frequency soft mask</label><div><button type="button" aria-label="Move mask earlier" data-ssb-handler="e083">↑</button> <button type="button" aria-label="Move mask later" data-ssb-handler="e084">↓</button></div></div><div class="control"><div class="control-top"><label for="mask_strength">Strength</label><output id="mask_strength_out"></output></div><input type="range" id="mask_strength" min="0" max="1" step="0.01" value="0.3" data-ssb-handler="e085"></div></div>
 </div>
-<div class="control"><label class="check"><input id="adaptive_wide_noise" type="checkbox" onchange="sendLiveSettings()"> <strong>Fast fluctuating broadband-noise tracking (experimental)</strong></label><small>For wide, time-varying noise rather than the 60/120 Hz solar comb. Applies only to Conventional enhancement. Faster noise-floor updates can also weaken unvoiced consonants; A/B test on a real signal. Does not add lookahead.</small></div>
+<div class="control"><label class="check"><input id="adaptive_wide_noise" type="checkbox" data-ssb-handler="e086"> <strong>Fast fluctuating broadband-noise tracking (experimental)</strong></label><small>For wide, time-varying noise rather than the 60/120 Hz solar comb. Applies only to Conventional enhancement. Faster noise-floor updates can also weaken unvoiced consonants; A/B test on a real signal. Does not add lookahead.</small></div>
 <div class="selected" id="chain-summary">Spectral → Multi → Mask · enabled: Spectral</div>
-<div class="control"><label class="check"><input id="enable_gate" type="checkbox" onchange="chainChanged()"> Additional time gate AFTER the ordered chain</label><small>Time gate is a separate time-domain stage and does not participate in FFT-stage ordering.</small></div>
+<div class="control"><label class="check"><input id="enable_gate" type="checkbox" data-ssb-handler="e087"> Additional time gate AFTER the ordered chain</label><small>Time gate is a separate time-domain stage and does not participate in FFT-stage ordering.</small></div>
 <div id="gate-controls">
 <div class="control"><div class="control-top"><label for="gate_threshold"><strong>Gate threshold</strong></label><output id="gate_threshold_out"></output></div>
-<input type="range" id="gate_threshold" min="-65" max="-10" step="1" value="-34" oninput="updateControl(this)"><small>Absolute audio RMS level (dBFS) below which quiet intervals may be attenuated. Raise cautiously; weak words can be cut off.</small></div>
+<input type="range" id="gate_threshold" min="-65" max="-10" step="1" value="-34" data-ssb-handler="e088"><small>Absolute audio RMS level (dBFS) below which quiet intervals may be attenuated. Raise cautiously; weak words can be cut off.</small></div>
 <div class="control"><div class="control-top"><label for="gate_depth"><strong>Quiet-interval attenuation</strong></label><output id="gate_depth_out"></output></div>
-<input type="range" id="gate_depth" min="0" max="40" step="2" value="16" oninput="updateControl(this)"><small>Attenuation when closed (dB), not complete silence; 0 dB disables the gate.</small></div>
+<input type="range" id="gate_depth" min="0" max="40" step="2" value="16" data-ssb-handler="e089"><small>Attenuation when closed (dB), not complete silence; 0 dB disables the gate.</small></div>
 <div class="control"><div class="control-top"><label for="gate_hold"><strong>Hold open</strong></label><output id="gate_hold_out"></output></div>
-<input type="range" id="gate_hold" min="0" max="240" step="10" value="80" oninput="updateControl(this)"><small>Time after the level falls before closing; preserves short speech pauses.</small></div>
+<input type="range" id="gate_hold" min="0" max="240" step="10" value="80" data-ssb-handler="e090"><small>Time after the level falls before closing; preserves short speech pauses.</small></div>
 <div class="control"><div class="control-top"><label for="gate_release"><strong>Gate release</strong></label><output id="gate_release_out"></output></div>
-<input type="range" id="gate_release" min="20" max="400" step="10" value="140" oninput="updateControl(this)"><small>Fade-out time for quiet intervals. Fast release may pump or clip syllable endings.</small></div>
+<input type="range" id="gate_release" min="20" max="400" step="10" value="140" data-ssb-handler="e091"><small>Fade-out time for quiet intervals. Fast release may pump or clip syllable endings.</small></div>
 </div></section></div></section>
 <div class="panel" id="neural-control"><h2><span class="sectionnum">4</span>Neural enhancement</h2>
 <div id="neural-perf" hidden></div><div id="neural-continuity" hidden></div>
 <p class="fine" id="neural-health">Checking installed models…</p>
 <div class="neural-always">
 <div class="neural-settings-grid">
-<div class="control"><label class="check"><input type="checkbox" id="dpdf-input-guard" onchange="neuralSettings()"> DPDFNet input peak conditioner (experimental, default OFF)</label><div class="fine" id="dpdf-guard-status">Input peak conditioner: off</div></div>
+<div class="control"><label class="check"><input type="checkbox" id="dpdf-input-guard" data-ssb-handler="e092"> DPDFNet input peak conditioner (experimental, default OFF)</label><div class="fine" id="dpdf-guard-status">Input peak conditioner: off</div></div>
 <div class="control"><label id="neural-artifact-label"><strong>Neural frequency softening</strong></label>
  <select id="neural-artifact" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="off">Off</option><option value="mild" selected>Mild</option><option value="strong">Strong</option></select>
  <div class="neural-option-buttons" role="group" aria-labelledby="neural-artifact-label">
- <button type="button" data-setting="neural-artifact" data-value="off" onclick="chooseNeuralSetting('neural-artifact','off')" title="Use the model's full output band">Off</button>
- <button type="button" data-setting="neural-artifact" data-value="mild" onclick="chooseNeuralSetting('neural-artifact','mild')" title="Blend a 2.75 kHz low-passed copy into the model output">Mild</button>
- <button type="button" data-setting="neural-artifact" data-value="strong" onclick="chooseNeuralSetting('neural-artifact','strong')" title="Blend a 2.35 kHz low-passed copy into the model output">Strong</button></div></div>
+ <button type="button" data-setting="neural-artifact" data-value="off" title="Use the model's full output band" data-ssb-handler="e093">Off</button>
+ <button type="button" data-setting="neural-artifact" data-value="mild" title="Blend a 2.75 kHz low-passed copy into the model output" data-ssb-handler="e094">Mild</button>
+ <button type="button" data-setting="neural-artifact" data-value="strong" title="Blend a 2.35 kHz low-passed copy into the model output" data-ssb-handler="e095">Strong</button></div></div>
 <div class="control"><label id="neural-block-label"><strong>Neural streaming block</strong></label>
  <select id="neural-block" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="20" selected>20 ms</option><option value="30">30 ms</option><option value="40">40 ms</option></select>
  <div class="neural-option-buttons" role="group" aria-labelledby="neural-block-label">
- <button type="button" data-setting="neural-block" data-value="20" onclick="chooseNeuralSetting('neural-block','20')">20 ms</button>
- <button type="button" data-setting="neural-block" data-value="30" onclick="chooseNeuralSetting('neural-block','30')">30 ms</button>
- <button type="button" data-setting="neural-block" data-value="40" onclick="chooseNeuralSetting('neural-block','40')">40 ms</button></div></div>
+ <button type="button" data-setting="neural-block" data-value="20" data-ssb-handler="e096">20 ms</button>
+ <button type="button" data-setting="neural-block" data-value="30" data-ssb-handler="e097">30 ms</button>
+ <button type="button" data-setting="neural-block" data-value="40" data-ssb-handler="e098">40 ms</button></div></div>
 <div class="control"><label for="neural-buffer"><strong>Neural A/B stream buffer</strong></label>
- <select id="neural-buffer" onchange="chooseNeuralSetting('neural-buffer',this.value)">
+ <select id="neural-buffer" data-ssb-handler="e099">
  <option value="40">40 ms · lowest</option><option value="60">60 ms</option><option value="80">80 ms</option><option value="120" selected>120 ms</option><option value="240">240 ms</option><option value="500">500 ms</option><option value="1200">1200 ms</option></select></div>
 </div>
 </div>
@@ -208,13 +208,13 @@
 <section class="panel" id="final-output-control"><h2><span class="sectionnum">5</span>Shared final output</h2>
 <section class="controlgroup" id="output-group" aria-labelledby="group-05">
 
-<div class="control"><label class="check"><input type="checkbox" id="level_match" checked onchange="sendLiveSettings()"> RMS restoration · on/off (both engines)</label></div>
-<div class="control"><label class="check"><input type="checkbox" id="lufs_target" checked onchange="sendLiveSettings()"> Normalize to -14 LUFS</label><small>K-weighted loudness gain before the peak guard, gated so it does not lift noise between words. Applies to the speakers and to the remote monitor stream, which share this output stage.</small>
-<label class="check sub-check"><input type="checkbox" id="audible-target-enable" onchange="sendLiveSettings()"> Speech-only loudness floor (part of the same loudness stage)</label>
-<div class="sub-control"><div class="control-top"><label for="audible-target-db"><strong>Target speech RMS</strong></label><output id="audible-target-label">−24 dBFS</output></div><input id="audible-target-db" type="range" min="-36" max="-18" value="-24" step="2" oninput="document.getElementById('audible-target-label').textContent=this.value+' dBFS';sendLiveSettings()"></div></div>
-<div class="control"><label for="output-rms-mode"><strong>Shared RMS algorithm</strong></label><select id="output-rms-mode" onchange="sendLiveSettings()"><option value="speech" selected>Speech-aware</option><option value="classic">Classic</option></select></div>
-<div class="control"><label for="vad-mode"><strong>Experimental voice activity detector</strong></label><select id="vad-mode" onchange="stopVad();live.vadError=false;sendLiveSettings()"><option value="off">Baseline modulation detector (unchanged)</option><option value="cnn_gru" selected>CNN-GRU v7 + guarded RMS gain (recommended)</option><option value="webrtc">Hybrid single WebRTC VAD (v4.0.4)</option><option value="dual">Dual WebRTC VAD + mild Wiener probe + guided noise PSD (v4aw.10)</option></select><div class="fine" id="vad-cnn-controls" style="margin-top:6px">CNN-GRU controls: Attack <input id="vad-attack" type="number" min="10" max="300" value="40" style="width:55px"> ms · Hold <input id="vad-hold" type="number" min="0" max="500" value="120" style="width:55px"> ms · Release <input id="vad-release" type="number" min="20" max="1500" value="300" style="width:60px"> ms · Threshold <input id="vad-threshold" type="number" min="0.01" max="0.99" step="0.01" value="0.50" style="width:55px"> <button onclick="stopVad();live.vadError=false;sendLiveSettings()">Apply VAD settings</button></div><div class="fine" id="vad-status">VAD: CNN-GRU v7 selected (guards upward RMS gain).</div></div>
-<div class="control"><div class="control-top"><label for="gain"><strong>Final output gain</strong></label><output id="gain_out"></output></div><input type="range" id="gain" min="0.2" max="4" step="0.2" value="1" oninput="updateControl(this)"></div>
+<div class="control"><label class="check"><input type="checkbox" id="level_match" checked data-ssb-handler="e100"> RMS restoration · on/off (both engines)</label></div>
+<div class="control"><label class="check"><input type="checkbox" id="lufs_target" checked data-ssb-handler="e101"> Normalize to -14 LUFS</label><small>K-weighted loudness gain before the peak guard, gated so it does not lift noise between words. Applies to the speakers and to the remote monitor stream, which share this output stage.</small>
+<label class="check sub-check"><input type="checkbox" id="audible-target-enable" data-ssb-handler="e102"> Speech-only loudness floor (part of the same loudness stage)</label>
+<div class="sub-control"><div class="control-top"><label for="audible-target-db"><strong>Target speech RMS</strong></label><output id="audible-target-label">−24 dBFS</output></div><input id="audible-target-db" type="range" min="-36" max="-18" value="-24" step="2" data-ssb-handler="e103"></div></div>
+<div class="control"><label for="output-rms-mode"><strong>Shared RMS algorithm</strong></label><select id="output-rms-mode" data-ssb-handler="e104"><option value="speech" selected>Speech-aware</option><option value="classic">Classic</option></select></div>
+<div class="control"><label for="vad-mode"><strong>Experimental voice activity detector</strong></label><select id="vad-mode" data-ssb-handler="e105"><option value="off">Baseline modulation detector (unchanged)</option><option value="cnn_gru" selected>CNN-GRU v7 + guarded RMS gain (recommended)</option><option value="webrtc">Hybrid single WebRTC VAD (v4.0.4)</option><option value="dual">Dual WebRTC VAD + mild Wiener probe + guided noise PSD (v4aw.10)</option></select><div class="fine" id="vad-cnn-controls" style="margin-top:6px">CNN-GRU controls: Attack <input id="vad-attack" type="number" min="10" max="300" value="40" style="width:55px"> ms · Hold <input id="vad-hold" type="number" min="0" max="500" value="120" style="width:55px"> ms · Release <input id="vad-release" type="number" min="20" max="1500" value="300" style="width:60px"> ms · Threshold <input id="vad-threshold" type="number" min="0.01" max="0.99" step="0.01" value="0.50" style="width:55px"> <button data-ssb-handler="e106">Apply VAD settings</button></div><div class="fine" id="vad-status">VAD: CNN-GRU v7 selected (guards upward RMS gain).</div></div>
+<div class="control"><div class="control-top"><label for="gain"><strong>Final output gain</strong></label><output id="gain_out"></output></div><input type="range" id="gain" min="0.2" max="4" step="0.2" value="1" data-ssb-handler="e107"></div>
 </section></section>
 
 </div></div>
@@ -222,25 +222,25 @@
 <section class="panel" id="digital-panel" hidden>
 <div class="rowjust"><h2>Digital modes</h2><span class="tag">Receive unless PTT is available</span></div>
 <div class="digital-mode-row">
-<div class="control-inline"><label for="digital-mode"><strong>Mode</strong></label><select id="digital-mode" onchange="digitalModeTouched=true;if(appMode==='digital')digitalReset(true);"></select></div>
-<div class="control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="15" min="5" max="45" step="1" oninput="digitalWpmHint(this.value)"></div>
-<button type="button" onclick="digitalReset()">Reset decode</button>
+<div class="control-inline"><label for="digital-mode"><strong>Mode</strong></label><select id="digital-mode" data-ssb-handler="e108"></select></div>
+<div class="control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="15" min="5" max="45" step="1" data-ssb-handler="e109"></div>
+<button type="button" data-ssb-handler="e110">Reset decode</button>
 </div>
 <pre id="digital-text" class="digital-text" aria-live="polite"></pre>
 <div class="control"><label for="digital-tx-text"><strong>Transmit text</strong></label>
-<textarea id="digital-tx-text" rows="5" placeholder="Type a message. Enter sends, Shift+Enter adds a line, Esc stops." onkeydown="digitalKey(event)"></textarea>
+<textarea id="digital-tx-text" rows="5" placeholder="Type a message. Enter sends, Shift+Enter adds a line, Esc stops." data-ssb-handler="e111"></textarea>
 <div class="rowjust" style="margin-top:8px">
-<button id="digital-send" class="primary" onclick="digitalSend()">Send (Enter)</button>
-<button id="digital-abort" class="warn" onclick="digitalAbort()">Stop (Esc)</button>
+<button id="digital-send" class="primary" data-ssb-handler="e112">Send (Enter)</button>
+<button id="digital-abort" class="warn" data-ssb-handler="e113">Stop (Esc)</button>
 <label class="check"><input type="checkbox" id="digital-ptt" checked> Key PTT (rig)</label>
 <span id="digital-tx" class="tx-indicator">TX</span>
 </div></div>
 <div class="fine" id="digital-status">Idle.</div>
 <div class="rowjust" style="margin-top:10px;gap:8px;flex-wrap:wrap">
 <input id="digital-call" placeholder="Call" style="max-width:120px">
-<input id="digital-freq" placeholder="MHz" type="number" step="0.001" style="max-width:110px" oninput="digitalFreqManual=true">
+<input id="digital-freq" placeholder="MHz" type="number" step="0.001" style="max-width:110px" data-ssb-handler="e114">
 <input id="digital-rst" placeholder="RST" value="599" style="max-width:80px">
-<button onclick="digitalLog()">Log QSO to RumLogNG</button>
+<button data-ssb-handler="e115">Log QSO to RumLogNG</button>
 </div>
 <div class="hint" id="digital-input">Input: system default</div>
 <div class="fine" id="digital-tools"></div>

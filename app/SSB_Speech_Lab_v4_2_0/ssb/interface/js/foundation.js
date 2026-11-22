@@ -6,7 +6,7 @@ let lanAudio=false,shareNode=null,shareBusy=false,remoteCtx=null,remoteGain=null
 let hostCmdSeq=0,hostBridgeTimer=null,remoteStateTimer=null,remoteLastState=null,bandDragging=false,hostPlaying=false,applyingRemoteParams=false;
 let hostClaimPending=false,hostLoop=false;
 const HOST_ID=Math.random().toString(36).slice(2)+Date.now().toString(36);
-const UI_BUILD=__UI_BUILD__;
+const UI_BUILD=Number(document.documentElement.dataset.uiBuild);
 function staleReload(){
  const now=Date.now(),last=Number(sessionStorage.getItem('ssbStaleReload')||0);
  if(now-last<5000)return;
