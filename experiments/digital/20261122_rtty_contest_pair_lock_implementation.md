@@ -50,3 +50,25 @@ An independent off-air RTTY source and macOS audio-device test remain necessary 
 - `.github/workflows/rtty-contest-pair-lock-cf1.yml`: CI and retained JSON/log artifacts
 
 **No files on main were changed.**
+
+---
+
+## Superseding implementation: per-burst mark-preamble lock + continuous-noise carrier activity
+
+**Update 2026-11-22:** The earlier spectral pair guard documented above failed after a valid station ceased transmitting. It was **replaced** by the new `MarkPreambleGuard` and `ContestRttyStream` in `ssb/digital/rtty_contest.py`. The older handoff failure is retained above as historical evidence, not the current outcome.
+
+The new design requires a verified **220 ms contiguous MARK preamble at the operator-selected mark frequency** at the start of *each* RTTY burst. The full preamble audio is buffered and replayed on acceptance so leading Baudot characters are not lost. Mark and space remain `centre±85 Hz`, together exactly 170 Hz apart; no AFC or automatic frequency hopping is allowed. A **120 ms interval without a detected RTTY carrier** invalidates the prior acquisition, so a following station has to qualify independently. Carrier activity now uses 40 ms spectral peak prominence against a local noise floor instead of an absolute-RMS-only silence test; that allows the detector to rearm through continuous Gaussian background noise.
+
+### Verified streaming tests
+
+- [Initial full five-job pass, original burst version](https://github.com/mbiehl66/SSB-Lab/actions/runs/45042221155): all five jobs successful using *actual app-generated* conventional CF level 1 at 48 kHz in stateful 128-sample quanta plus sequential RTTY decoding.
+- Original handoff case: wanted `CQ CQ DE VA3AAA TEST 599 599 K` followed after 350 ms by a +6 dB stronger neighboring `QRZ QRZ DE W6BBB RYRY 599 73 K` at **+5, +10, +20, +30, +40 and +50 Hz**. The decoder returned *exactly* the 30-character wanted message and **zero characters from the neighbor** in all six cases (0% wanted CER). The unguarded modem returned both conversations.
+- Overlapping simultaneous transmissions: at **+20, +30, +40, +50 Hz**, a neighbor 6 dB weaker yielded **0% wanted CER**; equal-power or +6 dB stronger neighbors were **muted**, avoiding incorrect station attribution in these tests. For +5/+10 Hz weak neighbors also yielded 0% CER, while overlapping equal/strong neighbors were muted. These are one synthetic message and waveform realization per condition, not statistical confidence bounds.
+- [Continuous-noise burst-detection test run](https://github.com/mbiehl66/SSB-Lab/actions/runs/45042697143), noise job: added **Gaussian background at 12 dB pre-bandpass SNR throughout the signal and 350-ms gap**. At offsets **+20,+30,+40,+50 Hz**, a +6 dB stronger neighboring RTTY transmission after the wanted one produced **exactly the wanted text and nothing else (0% CER)**, and each neighbor-only control produced no text.
+- The same continuous-noise revision passed the `DigitalSession` Python and JavaScript build/syntax smoke checks with a clean 30-character message decoded exactly.
+
+### Scope and remaining validation
+
+The expanded `handoff` CI screen checks weaker/equal/stronger competitors and A→B→A reacquisition. Its latest result should be consulted before recommending a merge. This remains an **experimental receiver**: real contest transmissions may use shorter/no MARK preambles, overlapping carriers can create undecodable mixtures, continuous noise is only one synthetic realization/SNR, and the 40-ms carrier detector's threshold has not been independently calibrated over variable RF/IF/AGC levels. Do not infer production-grade station identification, on-air carrier-detect performance, or Mac audio-device timing from these Node/Python simulations.
+
+The required **CF1 conventional default + 820–1180 Hz bandpass** is preserved on this feature branch. The separate `rtty_fldigi` fallback has also been added to `DIGITAL_MODES` to ensure it appears as a selectable mode rather than merely existing in internal adapter mappings. No main-branch change.
