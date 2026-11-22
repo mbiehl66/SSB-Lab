@@ -84,7 +84,7 @@ class ViterbiEarlyRelease(unittest.TestCase):
                     b=collect(x,speed,True)
                     self.assertEqual(b["bits"][:len(a["bits"])],a["bits"])
                     self.assertFalse(b["diag"]["afc_enabled"])
-                    self.assertLessEqual(b["diag"]["viterbi_max_recent_release_symbols"],33) if b["diag"]["viterbi_max_release_symbols"] is not None else None
+                    self.assertLessEqual(b["diag"]["viterbi_max_recent_release_symbols"],33) if b["diag"]["viterbi_max_recent_release_symbols"] is not None else None
 
     def test_early_mode_chunk_invariance(self):
         for rate in (31,63):
