@@ -167,9 +167,9 @@ def decode(x, offset):
 
 def plan(pilot):
     # Same synthetic conversation and noise realization for every filter in one cell.
-    offsets = [25, 40, 60, 100]
+    offsets = [25, 35, 40, 45, 50, 60, 75, 100]
     snrs = [-8, 0]
-    seeds = [11] if pilot else [11, 23]
+    seeds = [11] if pilot else [11, 23, 43, 57, 71]
     for offset in offsets:
         for snr in snrs:
             for seed in seeds:
