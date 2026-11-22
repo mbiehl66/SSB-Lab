@@ -26,6 +26,7 @@ MIN_NEIGHBOR_OFFSET_HZ = 35.0
 MAX_NEIGHBOR_OFFSET_HZ = 70.0
 NOTCH_WIDTH_HZ = 28.0
 NEIGHBOR_TRIGGER_RELATIVE_DB = -12.0
+MIN_COMPETITOR_FLOOR_MARGIN_DB = 16.5
 NARROW_MARK_SPACE_HZ = 22.0
 
 
@@ -51,6 +52,7 @@ class SelectiveRttyStream:
         self.neighbor_offset_hz = None
         self.neighbor_center_hz = None
         self.neighbor_relative_db = None
+        self.neighbor_floor_margin_db = None
         self.notches_enabled = False
         self._replay_chunks = 0
 
@@ -78,7 +80,13 @@ class SelectiveRttyStream:
         offset = float(max(offsets, key=pair))
         other = pair(offset)
         self.neighbor_relative_db = float(10 * np.log10(other/selected))
-        if self.neighbor_relative_db < NEIGHBOR_TRIGGER_RELATIVE_DB:
+        # Avoid choosing a random FFT fluctuation in broadband noise.
+        local = (((hz > self.mark_hz-80) & (hz < self.mark_hz+80)) |
+                 ((hz > self.space_hz-80) & (hz < self.space_hz+80)))
+        floor = float(np.median(power[local])) + 1e-18
+        self.neighbor_floor_margin_db = float(10 * np.log10(other/floor))
+        if (self.neighbor_relative_db < NEIGHBOR_TRIGGER_RELATIVE_DB or
+                self.neighbor_floor_margin_db < MIN_COMPETITOR_FLOOR_MARGIN_DB):
             return
 
         self.neighbor_offset_hz = offset
@@ -138,6 +146,7 @@ class SelectiveRttyStream:
             'competing_pair_center_hz': self.neighbor_center_hz,
             'competing_pair_offset_hz': self.neighbor_offset_hz,
             'competing_pair_relative_db': self.neighbor_relative_db,
+            'competing_pair_floor_margin_db': self.neighbor_floor_margin_db,
             'adjacent_notches_enabled': self.notches_enabled,
             'notch_width_hz': NOTCH_WIDTH_HZ,
             'tone_detector_cutoff_hz': NARROW_MARK_SPACE_HZ,
