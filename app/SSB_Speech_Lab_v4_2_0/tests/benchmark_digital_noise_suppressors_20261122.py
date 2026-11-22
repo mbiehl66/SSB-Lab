@@ -64,38 +64,41 @@ def synth(text,mode,hz):
     return psk_encode(text,modulation=mod,speed=speed,tone_hz=hz)
 
 
-def receiver(mode):
-    if mode=="RTTY":return StreamingRTTY(tone_hz=1000,use_ita2=False)
+def receiver(mode,tone_hz=1000):
+    if mode=="RTTY":return StreamingRTTY(tone_hz=tone_hz,use_ita2=False)
     speed=63 if mode.endswith("63") else 31
     if mode.startswith("Q"):
-        return StreamingQPSKTracker(tone_hz=1000,speed=speed,
+        return StreamingQPSKTracker(tone_hz=tone_hz,speed=speed,
             acquire_symbols=24,traceback_symbols=32,
             early_survivor_release=True,early_min_symbols=16)
-    return StreamingPSK(tone_hz=1000,modulation="bpsk",speed=speed,
+    return StreamingPSK(tone_hz=tone_hz,modulation="bpsk",speed=speed,
                         filter_profile="kaiser055")
 
 
-def apply_filter(x,mode,profile):
+def apply_filter(x,mode,profile,tone_hz=1000):
     x=np.asarray(x,dtype=np.float32)
     if profile=="raw":return x.copy(),"causal_passthrough"
     baud=45.45 if mode=="RTTY" else (62.5 if mode.endswith("63") else 31.25)
     if profile in ("bp_wide","bp_target","bp_tight","bp_target_notch_1030"):
         if profile=="bp_wide":
-            lo,hi=(650,1450) if mode=="RTTY" else (700,1300)
+            lo,hi=((tone_hz-350,tone_hz+350) if mode=="RTTY" else
+                   (tone_hz-300,tone_hz+300))
         elif profile=="bp_tight":
-            lo,hi=(865,1135) if mode=="RTTY" else (1000-0.92*baud,1000+0.92*baud)
+            lo,hi=((tone_hz-135,tone_hz+135) if mode=="RTTY" else
+                   (tone_hz-0.92*baud,tone_hz+0.92*baud))
         else:
-            lo,hi=(820,1180) if mode=="RTTY" else (1000-1.75*baud,1000+1.75*baud)
+            lo,hi=((tone_hz-180,tone_hz+180) if mode=="RTTY" else
+                   (tone_hz-1.75*baud,tone_hz+1.75*baud))
         sos=butter(4,[lo,hi],btype="bandpass",fs=SR,output="sos")
         y=sosfilt(sos,x.astype(np.float64))
         if profile=="bp_target_notch_1030":
             # Narrow notch: can reject strong signal at 1030Hz, but may harm
             # wanted PSK at +-30Hz; consider as QRM-specific experimental.
-            b,a=iirnotch(1030,35,fs=SR)
+            b,a=iirnotch(tone_hz+30,35,fs=SR)
             y=lfilter(b,a,y)
         return np.asarray(y,dtype=np.float32),"causal_iir_stateful"
     if profile=="notch_1030":
-        b,a=iirnotch(1030,35,fs=SR)
+        b,a=iirnotch(tone_hz+30,35,fs=SR)
         return lfilter(b,a,x).astype(np.float32),"causal_iir_stateful"
     order=["spectral","mask","multi"]
     if profile=="spectral_025": strengths={"spectral":.25}
@@ -118,8 +121,8 @@ def apply_filter(x,mode,profile):
     return run_chain(x,SR,order,enabled,full),"offline_stft_NOT_yet_streamable"
 
 
-def decode(x,mode):
-    rx=receiver(mode)
+def decode(x,mode,tone_hz=1000):
+    rx=receiver(mode,tone_hz=tone_hz)
     t=time.perf_counter()
     out=[]
     for i in range(0,len(x),4096):out.append(rx.process(x[i:i+4096]))
