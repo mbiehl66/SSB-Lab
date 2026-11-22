@@ -23,7 +23,7 @@ from pydigi_vendor.transmit import psk_encode, rtty_encode
 from pydigi_vendor.streaming import StreamingPSK
 from pydigi_vendor.rtty_streaming import StreamingRTTY
 from experimental_qpsk_blind_acquisition import BlindQPSKAcquirer
-from benchmark_psk_filter_pilot import set_filter
+from benchmark_psk_filter_pilot import set_filter, read_real_noise
 from benchmark_psk_freesound_preview import get_public_preview, load_mono
 
 SR=48000
@@ -136,7 +136,8 @@ def main():
     wanted=(rtty_encode(ref,tone_hz=1000) if mod=="rtty" else
             psk_encode(ref,modulation=mod,speed=speed,tone_hz=1000))
     rng=np.random.default_rng(SEED+int(round(speed))+(500 if mod=="qpsk" else 0))
-    recorded=read_wav(opts.recorded_rtty,offset_s=600,duration_s=30)
+    recorded=read_real_noise(opts.recorded_rtty,start=600,duration=30)
+    print('QSB_AWGN_SOURCE_W6IWI '+json.dumps({'decoded_samples':len(recorded),'sr':SR}),flush=True)
     sha=hashlib.sha256(opts.recorded_rtty.read_bytes()).hexdigest()
     if sha!="2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6":
         raise ValueError("W6IWI source SHA mismatch "+sha)
