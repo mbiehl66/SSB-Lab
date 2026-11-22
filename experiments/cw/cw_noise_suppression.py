@@ -6,6 +6,7 @@ import argparse,json,sys,time
 from pathlib import Path
 from collections import defaultdict
 import numpy as np
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from experiments.cw import two_station_filters as base
 from ssb.suppression.cf.broadband_chain import run_chain
 
