@@ -67,7 +67,7 @@ class TestRealtimeBPSK(unittest.TestCase):
                         self.assertFalse(rx.decoder.afc_enabled)
 
     def test_app_receiver_defaults_to_fixed_bpsk_without_changing_qpsk(self):
-        from digital import _psk_receiver
+        from ssb.digital.psk import psk_receiver as _psk_receiver
         for name,expected in (("psk31","kaiser055"),
                               ("psk63","kaiser055"),
                               ("qpsk31","baseline"),
