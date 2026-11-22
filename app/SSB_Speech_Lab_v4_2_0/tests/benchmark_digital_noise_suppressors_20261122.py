@@ -34,7 +34,8 @@ from pydigi_vendor.transmit import psk_encode,rtty_encode
 from pydigi_vendor.streaming import StreamingPSK
 from pydigi_vendor.qpsk_tracking import StreamingQPSKTracker
 from pydigi_vendor.rtty_streaming import StreamingRTTY
-from benchmark_digital_awgn_qsb_20261121 import mix,draw_gaussian,repeat_to,read_wav
+from benchmark_digital_awgn_qsb_20261121 import mix,draw_gaussian,repeat_to
+from benchmark_psk_filter_pilot import read_real_noise
 
 SR=48000
 SHA_REAL="2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6"
@@ -159,9 +160,9 @@ def main():
     args=p.parse_args()
     digest=hashlib.sha256(args.hf.read_bytes()).hexdigest()
     if digest!=SHA_REAL:raise RuntimeError("Wrong HF background: "+digest)
-    # Independent actual HF recorded 7086-kHz SSB/RTTY receiver audio;
-    # new 370–405s background window, not a noise-only recording.
-    source=read_wav(args.hf,offset_s=370,duration_s=32)
+    # Independent actual HF recorded 7086-kHz receiver audio;
+    # use a window independently validated by earlier benchmarks.
+    source=read_real_noise(args.hf,start=180,duration=30)
     rows=[]
     for rep in range(2):
         ref,seed,samples=cases(args.mode,rep,source)
@@ -210,7 +211,7 @@ def main():
     payload=dict(scope="Experimental known-text digital decoding with actual app DSP suppressors",
                  target_mode=args.mode,profile_group=args.group,
                  source="https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav",
-                 source_sha256=digest,source_window_s=[370,402],
+                 source_sha256=digest,source_window_s=[180,210],
                  actual_hf_contains_transmissions=True,
                  transmitter="SSB Lab's own PSK/RTTY TX modulator",
                  snr_definition="200-3500 Hz pre-QSB audio-band RMS, NOT Eb/N0",
