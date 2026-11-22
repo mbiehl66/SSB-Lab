@@ -38,7 +38,7 @@ class SelectedPairGuard:
     """
     def __init__(self, center_hz: float, sample_rate: int = SAMPLE_RATE,
                  window_seconds: float = 1.0, hop_seconds: float = 0.25,
-                 guard_db: float = 4.0, max_competitor_db: float = 3.0):
+                 guard_db: float = 4.0, max_competitor_db: float = 0.75):
         rtty_band_edges(center_hz)
         if int(sample_rate) != SAMPLE_RATE:
             raise ValueError('48 kHz streaming input is required')
@@ -152,6 +152,10 @@ class ContestRttyStream:
         self.modem = StreamingRTTY(tone_hz=self.tone_hz,
                                    use_ita2=use_ita2)
         self._pending = ''
+        self._locked = False
+        self._good_observations = 0
+        self._bad_observations = 0
+        self._previous_observation = 0
         self.suppressed_characters = 0
 
     def process(self, audio):
@@ -162,23 +166,40 @@ class ContestRttyStream:
         valid = self.guard.feed(x)
         if not self.guard_enabled:
             return result
-        if not self.guard.ready:
-            # Full 1-s acquisition before emitting *any* text. Bound the
-            # pending text to avoid retaining arbitrary noise indefinitely.
+        if self.guard.observations != self._previous_observation:
+            self._previous_observation = self.guard.observations
+            if valid:
+                self._good_observations += 1
+                self._bad_observations = 0
+            else:
+                self._bad_observations += 1
+                self._good_observations = 0
+        if not self._locked:
+            # Do not discard the first Baudot characters merely because the
+            # first 1-second FFT contains mostly the 300-ms MARK preamble.
+            # Require two positive 250-ms-spaced windows before releasing
+            # this bounded acquisition buffer to the UI.
             self._pending = (self._pending + result)[-256:]
-            return ''
-        if not valid:
-            self.suppressed_characters += len(self._pending) + len(result)
+            if self._good_observations < 2:
+                return ''
+            self._locked = True
+            text = self._pending
             self._pending = ''
+            return text
+        if not valid and self._bad_observations >= 3:
+            # Signal lost or a stronger distinct pair has arrived: silence
+            # this channel rather than automatically following that station.
+            self.suppressed_characters += len(result)
             return ''
-        text = self._pending + result
-        self._pending = ''
-        return text
+        return result
 
     def diagnostics(self):
         return {
             **self.modem.diagnostics(), **self.guard.diagnostics(),
             'guard_enabled': self.guard_enabled,
+            'acquisition_confirmed': self._locked,
+            'good_observations': self._good_observations,
+            'bad_observations': self._bad_observations,
             'suppressed_characters': self.suppressed_characters,
             'decoder_kind': 'contest-rtty-fixed-pair',
         }
