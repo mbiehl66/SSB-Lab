@@ -1,0 +1,107 @@
+name: Trained 16 kHz DPDFNet-8 streaming digital CER, real AudioWorklets
+on:
+  push:
+    branches: [experiment/trained-dpdf8-digital-stream-20261122]
+    paths:
+      - '.github/workflows/digital-trained-dpdf8-streaming.yml'
+      - 'app/SSB_Speech_Lab_v4_2_0/tests/**'
+      - 'app/SSB_Speech_Lab_v4_2_0/pydigi_vendor/**'
+  workflow_dispatch:
+env:
+  SSB_LAB_DPDF_MODEL: '16k-ssb'
+  PYTHONUNBUFFERED: '1'
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Install app DSP backend and modem dependencies
+        run: |
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3' 'dpdfnet>=0.6,<0.7'
+      - name: Verify generated worklets and exact bundled fine-tuned checkpoint
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python build_worklets.py --check
+          node --check tests/stream_audio_worklet.js
+          python -m py_compile tests/benchmark_worklet_streaming_digital_20261122.py
+          python - <<'PY'
+          from ssb.suppression.neural.neural_stream import _dpdf_model_choice,DPDF_SSB_MODEL
+          import hashlib
+          name,p=_dpdf_model_choice()
+          assert name=='dpdfnet8' and p==DPDF_SSB_MODEL and p.is_file(),(name,p)
+          print("TRAINED_DPDF8_MODEL "+str(p))
+          print("TRAINED_DPDF8_SHA256 "+hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - name: Download SHA-pinned off-air RTTY recording
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dpdf8_live
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 -o /tmp/dpdf8_live/hf.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          echo '2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6  /tmp/dpdf8_live/hf.wav' | sha256sum --check
+      - name: Test live worklet and trained model over genuine streamed packets
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        shell: bash
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_worklet_streaming_digital_20261122.py \
+            --mode BPSK31 --engine dpdfnet --quick \
+            --hf /tmp/dpdf8_live/hf.wav --out /tmp/dpdf8_live/smoke.json \
+            | tee /tmp/dpdf8_live/smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fine-tuned-dpdf8-stream-smoke
+          path: /tmp/dpdf8_live/smoke.*
+          retention-days: 90
+  paired:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [BPSK31, QPSK31, RTTY]
+    name: "Trained DPDF8 streaming ${{ matrix.mode }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Install DSP model, streaming and modem dependencies
+        run: |
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3' 'dpdfnet>=0.6,<0.7'
+      - name: Verify exact built worklets
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: python build_worklets.py --check
+      - name: Download recorded HF signal with SHA verification
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dpdf8_live
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 -o /tmp/dpdf8_live/hf.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          echo '2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6  /tmp/dpdf8_live/hf.wav' | sha256sum --check
+      - name: Process paired signals through app 128-sample worklets and trained neural 20-ms streams
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_worklet_streaming_digital_20261122.py \
+            --mode '${{ matrix.mode }}' --engine dpdfnet --seeds 2 \
+            --hf /tmp/dpdf8_live/hf.wav \
+            --out /tmp/dpdf8_live/result_${{ matrix.mode }}.json \
+            | tee /tmp/dpdf8_live/result_${{ matrix.mode }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fine-tuned-dpdf8-stream-${{ matrix.mode }}
+          path: |
+            /tmp/dpdf8_live/result_${{ matrix.mode }}.json
+            /tmp/dpdf8_live/result_${{ matrix.mode }}.log
+          retention-days: 90
