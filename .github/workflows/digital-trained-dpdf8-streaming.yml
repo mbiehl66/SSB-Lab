@@ -1,11 +1,5 @@
 name: Trained 16 kHz DPDFNet-8 streaming digital CER, real AudioWorklets
 on:
-  push:
-    branches: [experiment/trained-dpdf8-digital-stream-20261122]
-    paths:
-      - '.github/workflows/digital-trained-dpdf8-streaming.yml'
-      - 'app/SSB_Speech_Lab_v4_2_0/tests/**'
-      - 'app/SSB_Speech_Lab_v4_2_0/pydigi_vendor/**'
   workflow_dispatch:
 env:
   SSB_LAB_DPDF_MODEL: '16k-ssb'
