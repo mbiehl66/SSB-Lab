@@ -201,7 +201,7 @@ def run(args):
                  "Two seeds × four signal conditions only: not powered for fine differences",
                  "Conventionals are app broadband_chain OFFLINE STFT approximations, not real-time verified",
                  "RNNoise is pretrained speech model, not user's radio-trained checkpoint",
-                 "DPDFNet is app-configured DPDFNet-8, not uploaded DPDFNet-2",
+                 "DPDFNet is DPDFNet-8 native 16kHz on this experimental branch, not uploaded DPDFNet-2",
                  "Neural lag aligned to dry for each example; DPDF uses non-oracle input/output correlation",
                  "First8 CER partitions aligned reference edit operations, not exact timed-symbol onset",
                  "No carrier validity / DCD tuning; no CW implementation in this pilot"],
