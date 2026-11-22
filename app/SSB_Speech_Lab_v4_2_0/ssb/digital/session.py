@@ -372,7 +372,10 @@ class DigitalSession:
         try:
             q.put_nowait(x)
         except queue.Full:
-            pass
+            # A dropped block invalidates both CW mark/gap timing and
+            # PSK/RTTY symbol continuity. Fail visibly instead of silently.
+            self.error = (f'{self.mode.upper()} RX audio overrun: '
+                          'a block was dropped; restart the decoder')
 
     def stop(self):
         self.stop_evt.set()

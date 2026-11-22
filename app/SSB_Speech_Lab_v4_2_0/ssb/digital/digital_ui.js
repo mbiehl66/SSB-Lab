@@ -3,13 +3,13 @@ let digitalLastFldigiRaw='';
 let digitalChannels={};
 let digitalPskMod='bpsk', digitalPskRate=31, digitalToneManual=false, digitalTxToneManual=false;
 let digitalReceiverTone=null, digitalFeedTap=null;
-let digitalPskFeedTail=Promise.resolve(), digitalPskFeedPending=0, digitalPskFeedGeneration=0;
+let digitalFeedTail=Promise.resolve(), digitalFeedPending=0, digitalFeedGeneration=0;
 function digitalSelectedMode(){
  const mode=$('digital-mode').value;
  return mode==='psk'?(digitalPskMod==='qpsk'?'qpsk':'psk')+String(digitalPskRate):mode;
 }
 function digitalNativeMode(){return ['psk','rtty'].includes($('digital-mode').value);}
-function digitalQpskTracking(){return digitalSelectedMode().startsWith('qpsk')&&digitalQpskTracking();}
+function digitalQpskTracking(){return digitalSelectedMode().startsWith('qpsk')&&!!$('digital-qpsk-tracking')?.checked;}
 function digitalPskRefresh(){
  const isPsk=$('digital-mode').value==='psk';
  const options=$('digital-psk-options');if(options)options.hidden=!isPsk;
@@ -255,28 +255,29 @@ function digitalFeedStreamWanted(){
 }
 function digitalFeedAttach(){
  if(live.feedNode||!digitalFeedStreamWanted())return;
- digitalFeedTap=digitalNativeMode()?live.analyser:live.procAnalyser;
+ // Decode the radio's demodulated, PRE-suppression signal for every built-in
+ // mode. Speech enhancers can erase CW dits and change PSK/RTTY timing.
+ digitalFeedTap=live.analyser;
  live.feedNode=live.ctx.createScriptProcessor(8192,1,1);
  live.feedNode.onaudioprocess=e=>{
   if(!digitalFeedStarted||appMode!=='digital')return;
   const d=e.inputBuffer.getChannelData(0);
   const packet=new Blob([new Float32Array(d).buffer]);
-  if(!digitalNativeMode()){
-   api('/api/digital/feed','POST',packet).catch(()=>{});
+  // All digital modes require uninterrupted, ordered PCM. Separate HTTP
+  // requests may otherwise reach the backend out of order, even for CW.
+  if(digitalFeedPending>=6){
+   $('digital-status').textContent='Digital RX audio feed overrun: dropped samples. Restart decode.';
    return;
   }
-  // Differential PSK and serial RTTY require samples in order.
-  if(digitalPskFeedPending>=4){
-   $('digital-status').textContent='Native modem audio feed overrun; restart RX.';
-   return;
-  }
-  const generation=digitalPskFeedGeneration;
-  digitalPskFeedPending++;
-  digitalPskFeedTail=digitalPskFeedTail.catch(()=>{}).then(()=>{
-   if(!digitalFeedStarted||generation!==digitalPskFeedGeneration)return;
+  const generation=digitalFeedGeneration;
+  digitalFeedPending++;
+  digitalFeedTail=digitalFeedTail.catch(()=>{}).then(()=>{
+   if(!digitalFeedStarted||generation!==digitalFeedGeneration)return;
    return api('/api/digital/feed','POST',packet);
-  }).catch(()=>{$('digital-status').textContent='Native modem feed interrupted; restart RX.';})
-    .finally(()=>{digitalPskFeedPending--;});
+  }).catch(()=>{
+   if(generation===digitalFeedGeneration)
+    $('digital-status').textContent='Digital RX audio feed failed. Restart decode.';
+  }).finally(()=>{digitalFeedPending--;});
  };
  digitalFeedTap.connect(live.feedNode);
  live.feedNode.connect(live.silent);
@@ -300,7 +301,7 @@ async function digitalFeedStart(preserveText=false){
  }catch(e){digitalFeedDetach();$('digital-status').textContent='Feed start failed: '+e.message;}
 }
 function digitalFeedStop(){
- digitalPskFeedGeneration++;
+ digitalFeedGeneration++;
  if(digitalFeedStarted){
   digitalFeedStarted=false;digitalFeedAgc=0;
   try{api('/api/digital/stop','POST').catch(()=>{});}catch(e){}
@@ -345,6 +346,9 @@ async function digitalPollText(){
    renderDigitalText();
   }else if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   digitalTxState(s.tx);
+  // Decoder errors occurred in the Python worker and are not HTTP failures.
+  // Surface them instead of leaving a misleading 'Decoding...' indicator.
+  if(s.session?.error) $('digital-status').textContent='RX error: '+s.session.error;
   // Follow fldigi only while a fldigi-backed mode is selected. A user who
   // picked DeepCW keeps the built-in decoder even when fldigi is open and is
   // itself sitting in CW.

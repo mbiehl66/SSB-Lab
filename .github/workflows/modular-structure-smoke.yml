@@ -30,7 +30,7 @@ jobs:
       - name: Python source syntax and module boundaries
         run: |
           python -m compileall -q app/SSB_Speech_Lab_v4_2_0/ssb app/SSB_Speech_Lab_v4_2_0/pydigi_vendor
-          python -m pip install --quiet numpy scipy soundfile
+          python -m pip install --quiet numpy scipy soundfile onnxruntime
           python -m unittest discover -s tests -p 'test_*.py' -v
       - name: Native modem reference tests (no radio)
         working-directory: app/SSB_Speech_Lab_v4_2_0
@@ -46,4 +46,4 @@ jobs:
           node --check ssb/interface/app_ui.js
           node --check ssb/digital/digital_ui.js
       - name: Existing digital mode and frontend regressions
-        run: node --test tests/digital_mode_blanker.test.cjs tests/frontend_bundle.test.cjs tests/browser_event_contract.test.cjs tests/digital_tx_preview.test.cjs
+        run: node --test tests/digital_mode_blanker.test.cjs tests/frontend_bundle.test.cjs tests/browser_event_contract.test.cjs tests/digital_tx_preview.test.cjs tests/digital_live_cw_feed.test.cjs

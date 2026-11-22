@@ -1,6 +1,7 @@
 """ONNX sessions and STFT tensor preparation for DeepCW."""
 from __future__ import annotations
 import json
+import math
 import threading
 import numpy as np
 from .deepcw_constants import MODEL_DIR
