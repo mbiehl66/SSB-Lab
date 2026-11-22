@@ -46,3 +46,28 @@ This single clean example shows onset errors for several wet/dry mixtures but no
 ## Paired noisy-signal matrix
 
 The CI test includes separate BPSK31, QPSK31 and RTTY jobs, two messages/noise seeds each, with clean, Gaussian at -5 dB and 0 dB+QSB, adjacent +6 dB signal, off-air interference at 0 dB, and RTTY noise-only control. Results must be scored and recorded only when those jobs complete. No values are inferred or copied from old stock-model benchmarks.
+
+## RTTY, two seeds / ten known-text cases — completed
+
+All values below use **the actual trained 16 kHz model and live streaming worklets**. The RTTY noise-only control is 12 s total over two seeds, separate from the 10 known-text cases.
+
+| Profile | CER | First 8 chars CER | Remaining chars CER | Noise-only false chars |
+|---|---:|---:|---:|---:|
+| Raw | 31.56% | 31.25% | 31.67% | 27 |
+| Bandpass | 31.25% | 30.00% | 31.67% | 25 |
+| Conventional level 2 | 33.75% | 28.75% | 35.42% | 27 |
+| Conventional level 3 | 33.75% | 28.75% | 35.42% | 28 |
+| Bandpass + conventional level 2 | **30.94%** | 27.50% | 32.08% | 25 |
+| Bandpass + conventional level 3 | 33.13% | 28.75% | 34.58% | 23 |
+| Neural 60% | 37.81% | 58.75% | 30.83% | 25 |
+| Neural 80% | 40.31% | 68.75% | 30.83% | 28 |
+| Neural 95% | 47.19% | 75.00% | 37.92% | 26 |
+| Neural 100% | 65.63% | 67.50% | 65.00% | 12 |
+| Bandpass + neural 60% | 38.13% | 56.25% | 32.08% | 27 |
+| Bandpass + neural 80% | 37.50% | 57.50% | 30.83% | 26 |
+| Bandpass + neural 95% | 38.75% | 61.25% | 31.25% | 23 |
+| Bandpass + neural 100% | 52.50% | 62.50% | 49.17% | 16 |
+
+**Interpretation:** Bandpass plus level 2 beats raw by only 0.625 percentage points. There is no independent-seed confidence interval for this tiny two-seed pilot. RTTY's noise-only false character problem remains regardless of filter. The strong +6 dB adjacent RTTY interferer results in ~94–97% CER across all configurations and should not be treated as ordinary background noise. At -5 dB Gaussian noise, the raw CER is 17.19%, bandpass + level 2 yields 15.63%, 80% neural yields 29.69%, and 100% neural yields 82.81%. This supports bypassing speech-trained neural preprocessing for RTTY but does not establish statistical superiority of conventional filtering.
+
+[Verified run and archived detailed rows](https://github.com/mbiehl66/SSB-Lab/actions/runs/45030266571).
