@@ -1,0 +1,58 @@
+name: Four-mode adaptive PSK audio-policy heldout validation
+on:
+  push:
+    branches:
+      - experiment/psk31-63-adaptive-receiver-20261122
+  workflow_dispatch:
+jobs:
+  adaptive-psk:
+    name: "Adaptive PSK ${{ matrix.mode }} heldout"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [BPSK31, BPSK63, QPSK31, QPSK63]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install reproducible numerical DSP dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3'
+      - name: Get SHA-pinned independent recorded HF interference
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/adaptive_psk
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
+            -o /tmp/adaptive_psk/hf.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          echo '2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6  /tmp/adaptive_psk/hf.wav' | sha256sum --check
+      - name: Four-mode PSK adaptive state and policy safety tests
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python -m py_compile tests/experimental_adaptive_psk.py tests/test_adaptive_psk.py tests/benchmark_psk_adaptive_heldout.py
+          python -m unittest discover -s tests -p 'test_adaptive_psk.py' -v
+          python -m unittest discover -s tests -p 'test_psk31_pydigi.py' -v
+          python -m unittest discover -s tests -p 'test_qpsk_survivor_dcd.py' -v
+      - name: Validate policy against fresh reference text, seeds, and HF interference windows
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        shell: bash
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_psk_adaptive_heldout.py \
+            --mode '${{ matrix.mode }}' \
+            --recorded-rtty /tmp/adaptive_psk/hf.wav \
+            --replications 2 \
+            --out /tmp/adaptive_psk/results_${{ matrix.mode }}.json \
+            | tee /tmp/adaptive_psk/log_${{ matrix.mode }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adaptive-psk-${{ matrix.mode }}
+          path: |
+            /tmp/adaptive_psk/results_${{ matrix.mode }}.json
+            /tmp/adaptive_psk/log_${{ matrix.mode }}.txt
+          retention-days: 90
