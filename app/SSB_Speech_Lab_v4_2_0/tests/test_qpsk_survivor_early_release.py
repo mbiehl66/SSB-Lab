@@ -61,7 +61,7 @@ class ViterbiEarlyRelease(unittest.TestCase):
                 self.assertLess(early["first"],fixed["first"])
                 self.assertEqual(early["bits"][:len(fixed["bits"])],fixed["bits"])
                 self.assertGreater(early["diag"]["viterbi_early_released_bits"],0)
-                self.assertLess(early["diag"]["viterbi_median_release_symbols"],33)
+                self.assertLess(early["diag"]["viterbi_median_recent_release_symbols"],33)
 
     def test_same_hard_decisions_on_impaired_audio(self):
         for speed in (31,63):
@@ -84,7 +84,7 @@ class ViterbiEarlyRelease(unittest.TestCase):
                     b=collect(x,speed,True)
                     self.assertEqual(b["bits"][:len(a["bits"])],a["bits"])
                     self.assertFalse(b["diag"]["afc_enabled"])
-                    self.assertLessEqual(b["diag"]["viterbi_max_release_symbols"],33) if b["diag"]["viterbi_max_release_symbols"] is not None else None
+                    self.assertLessEqual(b["diag"]["viterbi_max_recent_release_symbols"],33) if b["diag"]["viterbi_max_release_symbols"] is not None else None
 
     def test_early_mode_chunk_invariance(self):
         for rate in (31,63):
