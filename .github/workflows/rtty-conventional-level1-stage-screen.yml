@@ -1,0 +1,59 @@
+name: RTTY level 1 and individual conventional filter stages — streaming screen
+on:
+  push:
+    branches: [experiment/trained-dpdf8-digital-stream-20261122]
+    paths:
+      - '.github/workflows/rtty-conventional-level1-stage-screen.yml'
+      - 'app/SSB_Speech_Lab_v4_2_0/tests/benchmark_streaming_rtty_conventional_grid_20261122.py'
+      - 'app/SSB_Speech_Lab_v4_2_0/tests/stream_audio_worklet.js'
+  workflow_dispatch:
+jobs:
+  screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [0, 1]
+        group: [broadband, interference]
+    name: "RTTY stages seed${{ matrix.rep }} ${{ matrix.group }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Install DSP, experimental RTTY modem and comparison dependencies
+        run: |
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4'
+      - name: Verify exact generated application worklets and test syntax
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          python build_worklets.py --check
+          node --check tests/stream_audio_worklet.js
+          python -m py_compile tests/benchmark_streaming_rtty_conventional_grid_20261122.py
+      - name: Download and validate original recorded HF background
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rttycf
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 -o /tmp/rttycf/hf.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          echo '2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6  /tmp/rttycf/hf.wav' | sha256sum --check
+      - name: Measure continuous RTTY worklet stage ablations and noise-only spurious characters
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_streaming_rtty_conventional_grid_20261122.py \
+            --rep '${{ matrix.rep }}' --group '${{ matrix.group }}' \
+            --hf /tmp/rttycf/hf.wav \
+            --out /tmp/rttycf/result_seed${{ matrix.rep }}_${{ matrix.group }}.json \
+            | tee /tmp/rttycf/result_seed${{ matrix.rep }}_${{ matrix.group }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rtty-conventional-seed${{ matrix.rep }}-${{ matrix.group }}
+          path: |
+            /tmp/rttycf/result_seed${{ matrix.rep }}_${{ matrix.group }}.json
+            /tmp/rttycf/result_seed${{ matrix.rep }}_${{ matrix.group }}.log
+          retention-days: 90
