@@ -1,12 +1,7 @@
-name: Digital preset 2/3 vs aligned neural wet mixtures
+name: DEPRECATED offline pilot (manual only, no RNNoise)
 on:
-  push:
-    branches:
-      - experiment/digital-preset2-3-neural80-20261122
-    paths:
-      - .github/workflows/digital-preset-wet-mix.yml
-      - app/SSB_Speech_Lab_v4_2_0/tests/benchmark_digital_preset_wet_mix_20261122.py
   workflow_dispatch:
+
 jobs:
   pilot:
     name: "${{ matrix.mode }} / ${{ matrix.engine }} presets and wet 60-100"
@@ -16,7 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         mode: [BPSK31, QPSK31, RTTY]
-        engine: [rnnoise, dpdfnet]
+        engine: [dpdfnet]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
