@@ -1,0 +1,60 @@
+name: Optional actual speech-neural suppression on digital modems
+on:
+  push:
+    branches:
+      - experiment/digital-mode-noise-suppression-bench-20261122
+    paths:
+      - .github/workflows/neural-digital-suppression.yml
+  workflow_dispatch:
+jobs:
+  compare-neural:
+    name: "${{ matrix.mode }} digital decoding with ${{ matrix.engine }} speech denoiser"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [BPSK31, QPSK31, RTTY]
+        engine: [rnnoise, dpdfnet]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install digital modem and optional speech-neural dependencies
+        shell: bash
+        run: |
+          set -e
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3'
+          if [ '${{ matrix.engine }}' = 'rnnoise' ]; then
+            python -m pip install pyrnnoise || echo 'OPTIONAL RNNoise installation unavailable: report will mark missing'
+          else
+            python -m pip install 'dpdfnet>=0.6,<0.7' || echo 'OPTIONAL DPDFNet installation unavailable: report will mark missing'
+          fi
+      - name: Download actual recorded HF background with pinned SHA
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ssb_digital_neural
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
+            -o /tmp/ssb_digital_neural/hf.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          echo '2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6  /tmp/ssb_digital_neural/hf.wav' | sha256sum --check
+      - name: Score true known-text CER or explicitly record unavailable backend
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_neural_digital_suppression_20261122.py \
+            --mode ${{ matrix.mode }} \
+            --engine ${{ matrix.engine }} \
+            --hf /tmp/ssb_digital_neural/hf.wav \
+            --out /tmp/ssb_digital_neural/result_${{ matrix.mode }}_${{ matrix.engine }}.json \
+            | tee /tmp/ssb_digital_neural/log_${{ matrix.mode }}_${{ matrix.engine }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: neural-digital-${{ matrix.mode }}-${{ matrix.engine }}
+          path: |
+            /tmp/ssb_digital_neural/result_${{ matrix.mode }}_${{ matrix.engine }}.json
+            /tmp/ssb_digital_neural/log_${{ matrix.mode }}_${{ matrix.engine }}.txt
+          retention-days: 90
