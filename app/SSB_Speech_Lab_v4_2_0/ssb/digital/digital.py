@@ -23,7 +23,7 @@ from ssb.radio.ic7300 import civ
 from ssb.support.tools import ensure_tool, find_tool, tools
 
 from .deepcw import DeepCwDecoder, available as deepcw_available
-from .rtty_contest import ContestRttyStream, RTTY_CF1, rtty_band_edges
+from .rtty_contest import ContestRttyStream, RTTY_CF1, RTTY_CF_ORDER, rtty_band_edges
 from .rtty_pair_frame import PairFrameRTTY
 from .rtty_selective import SelectiveRttyStream
 
