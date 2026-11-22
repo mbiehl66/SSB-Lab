@@ -61,6 +61,21 @@ class TestStreamingQPSKTracker(unittest.TestCase):
                 self.assertEqual(d["carrier_correction_count"],0)
                 self.assertLessEqual(abs(d["carrier_tone_now_hz"]-1000),1e-8)
 
+    def test_app_factory_opt_in_without_default_change(self):
+        from digital import _psk_receiver
+        for speed in (31,63):
+            name=f"qpsk{speed}"
+            regular=_psk_receiver(name,1000)
+            self.assertIsInstance(regular,StreamingPSK)
+            self.assertNotIsInstance(regular,StreamingQPSKTracker)
+            experimental=_psk_receiver(name,1000,
+                                       qpsk_streaming_tracking=True)
+            self.assertIsInstance(experimental,StreamingQPSKTracker)
+            self.assertFalse(hasattr(experimental,"_pending"))
+            self.assertFalse(experimental.decoder.afc_enabled)
+        with self.assertRaises(ValueError):
+            _psk_receiver("psk31",1000,qpsk_streaming_tracking=True)
+
     def test_not_an_audio_buffer_and_delay_means_symbols(self):
         rx=StreamingQPSKTracker(speed=31)
         short=np.zeros(1024,dtype=np.float32)
