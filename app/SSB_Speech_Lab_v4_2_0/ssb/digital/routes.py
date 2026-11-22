@@ -17,6 +17,12 @@ DIGITAL = digital.DigitalSession()
 DIGITAL_TX = digital.Transmitter(flrig.FLRIG)
 
 
+def _selected_tone(obj):
+    fallback = 1000.0 if obj.get('mode') == 'rtty' else 700.0
+    return float(obj.get('tone_hz', fallback))
+
+
+
 @ROUTER.get('/api/digital/status')
 def digital_status(self, u):
     return self._respond_json({'tools': tools.tools(), 'fldigi': digital.FLDIGI.status(),
@@ -26,6 +32,15 @@ def digital_status(self, u):
                                            'device': DIGITAL.device, 'error': DIGITAL.error,
                                            'wpm': DIGITAL.wpm},
                                'channels': DIGITAL.channels(),
+                               'rtty_pair': (DIGITAL.decoder.diagnostics()
+                                   if DIGITAL.mode == 'rtty' and DIGITAL.decoder is not None
+                                   else None),
+                               'rtty_filter_default': {
+                                   'level': 1,
+                                   'order': list(digital.RTTY_CF_ORDER),
+                                   'strengths': digital.RTTY_CF1,
+                                   'band_half_width_hz': 180,
+                               },
                                'modes': [{'id': m, 'label': digital.MODE_LABELS[m],
                                           'decoder': digital.decoder_for(m)}
                                          for m in digital.DIGITAL_MODES]})
@@ -65,7 +80,7 @@ def digital_start(self, u):
     obj = self._read_json()
     if obj.get('stream'):
         DIGITAL.start_stream(str(obj.get('mode', 'cw_deepcw')),
-                             float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)),
+                             _selected_tone(obj), float(obj.get('wpm', 15)),
                              obj.get('lo'), obj.get('hi'))
         return self._respond_json({'started': True, 'stream': True, 'mode': DIGITAL.mode,
                                    'decoder': digital.decoder_for(DIGITAL.mode)})
@@ -79,12 +94,12 @@ def digital_start(self, u):
         if src is None:
             raise ValueError('Load a file before decoding it')
         DIGITAL.start_file(src, str(obj.get('mode', 'cw_deepcw')),
-                           float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)),
+                           _selected_tone(obj), float(obj.get('wpm', 15)),
                            obj.get('lo'), obj.get('hi'))
         return self._respond_json({'started': True, 'mode': DIGITAL.mode, 'file': str(src),
                                    'decoder': digital.decoder_for(DIGITAL.mode)})
     DIGITAL.start(obj.get('device'), str(obj.get('mode', 'cw_deepcw')),
-                  float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)),
+                  _selected_tone(obj), float(obj.get('wpm', 15)),
                   obj.get('lo'), obj.get('hi'))
     return self._respond_json({'started': True, 'mode': DIGITAL.mode,
                                'decoder': digital.decoder_for(DIGITAL.mode)})
@@ -123,7 +138,7 @@ def digital_feed(self, u):
 def digital_tx(self, u):
     obj = self._read_json()
     DIGITAL_TX.send(str(obj.get('text', '')), str(obj.get('mode', 'cw')),
-                    float(obj.get('wpm', 20)), float(obj.get('tone_hz', 700)),
+                    float(obj.get('wpm', 20)), _selected_tone(obj),
                     obj.get('device'), bool(obj.get('ptt', True)))
     return self._respond_json({'sending': True})
 
