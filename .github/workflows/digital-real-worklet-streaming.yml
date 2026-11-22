@@ -1,13 +1,5 @@
 name: Streaming AudioWorklet digital suppression, DPDFNet-8 16 kHz
 on:
-  push:
-    branches:
-      - experiment/digital-preset2-3-neural80-20261122
-    paths:
-      - .github/workflows/digital-real-worklet-streaming.yml
-      - app/SSB_Speech_Lab_v4_2_0/tests/stream_audio_worklet.js
-      - app/SSB_Speech_Lab_v4_2_0/tests/benchmark_worklet_streaming_digital_20261122.py
-      - app/SSB_Speech_Lab_v4_2_0/neural_stream.py
   workflow_dispatch:
 jobs:
   smoke:
@@ -69,11 +61,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install DSP modem and exact app inference backend
+      - name: Install DSP modem and trained DPDFNet runtime
         run: |
-          set -e
-          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3'
-          python -m pip install 'dpdfnet>=0.6,<0.7'
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3' 'dpdfnet>=0.6,<0.7'
       - name: Verify current live app worklets are reproducible
         working-directory: app/SSB_Speech_Lab_v4_2_0
         run: python build_worklets.py --check
