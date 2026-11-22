@@ -181,6 +181,7 @@ def main():
             for condition in sorted({r["condition"] for r in known})})
     output=dict(benchmark="actual app streaming audio worklets and 20-ms stateful neural model",
        status="measured",mode=args.mode,engine=args.engine,seeds=(1 if args.quick else args.seeds),
+       model_id=("dpdfnet8 (16 kHz)" if args.engine=="dpdfnet" else "RNNoise pretrained"),
        source_sha256=source_sha,profiles=sorted(summary),summary=summary,rows=rows,
        limitations=[
         "Actual generated AudioWorklet code, but Node VM simulation not browser device",
@@ -190,7 +191,7 @@ def main():
         "Neural dry/wet alignment uses the actual neural_worklet.js adaptive/fixed alignment",
         "No speaker output RMS/limiter to alter decoder signal",
         "PSK modes also have their internal decoder FIR; this tests adding filters",
-        "Pretrained RNNoise or DPDFNet-8, not user-trained radio weights or DPDFNet-2",
+        "DPDFNet-8 native 16 kHz via app StreamBackend, not user DPDFNet-2",
         "Small pilot from SSB Lab transmitter; no independent external known-text transmitter",
         "First-8-character error segmentation is reference-aligned, not precise timed-edge detection",
         "CW external binary not present in this test; RTTY noise-only false characters measured",
