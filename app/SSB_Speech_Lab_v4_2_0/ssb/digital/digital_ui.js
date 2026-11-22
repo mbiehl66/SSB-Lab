@@ -321,8 +321,13 @@ async function digitalPollText(){
    const state=p.pair_lock_status==='selected_pair'?'selected pair confirmed':
      p.pair_lock_status==='adjacent_ambiguous'?'adjacent tone pair detected — text guarded':
      'pair not confirmed';
+   const selectiveStatus=(s.session?.mode==='rtty_selective')
+     ? (!p.selective_ready?' · analyzing nearby carriers (initial 2 s)':
+        p.adjacent_notches_enabled?' · neighboring pair notch at '+Number(p.competing_pair_center_hz).toFixed(1)+' Hz':
+        ' · no strong adjacent pair detected')
+     : '';
    $('digital-status').textContent='RTTY '+center.toFixed(1)+' Hz · mark '+Number(p.mark_hz).toFixed(1)+
-     ' / space '+Number(p.space_hz).toFixed(1)+' Hz · '+state;
+     ' / space '+Number(p.space_hz).toFixed(1)+' Hz · '+state+selectiveStatus;
   }
   // Follow fldigi only while a fldigi-backed mode is selected. A user who
   // picked DeepCW keeps the built-in decoder even when fldigi is open and is
