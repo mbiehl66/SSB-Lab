@@ -28,9 +28,9 @@ class RealFFT {
 }
 
 
-function initializeConventionalState(ctx){
+function initializeConventionalState(ctx, frameSize=2048){
   const self=ctx;
-    ctx.N=2048;ctx.H=512;ctx.mask=ctx.N-1;
+    ctx.N=frameSize;ctx.H=frameSize>>2;ctx.mask=ctx.N-1;
     ctx.ring=new Float64Array(ctx.N);
     ctx.dry=new Float32Array(ctx.N*2);
     ctx.post12=new Float32Array(ctx.N*2);

@@ -499,9 +499,9 @@ class RealFFT {
 }
 
 
-function initializeConventionalState(ctx){
+function initializeConventionalState(ctx, frameSize=2048){
   const self=ctx;
-    ctx.N=2048;ctx.H=512;ctx.mask=ctx.N-1;
+    ctx.N=frameSize;ctx.H=frameSize>>2;ctx.mask=ctx.N-1;
     ctx.ring=new Float64Array(ctx.N);
     ctx.dry=new Float32Array(ctx.N*2);
     ctx.post12=new Float32Array(ctx.N*2);
@@ -675,7 +675,7 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
     initializeConventionalInterference(this);
     this.dryWet=1;this.dryWetTarget=1;
     this.params={blank_threshold:11,blank_max_ms:2,notch:0.7,notch_width:8,notch_threshold:14,nr:.3,gain:1,
-      enable_blanker:true,blanker_mode:'classic',enable_notch:true,enable_nr:true,fast_path:false,enable_bandpass:true, band_low:250,band_high:2950,notch_manual:false,notch_frequency:1200, nr_method:'spectral',
+      enable_blanker:true,blanker_mode:'classic',enable_notch:true,enable_nr:true,fast_path:false,low_latency:false,enable_bandpass:true, band_low:250,band_high:2950,notch_manual:false,notch_frequency:1200, nr_method:'spectral',
       chain_order:['spectral','multi','mask'],chain_enabled:{spectral:true,mask:false,multi:false},
       chain_strength:{spectral:.3,mask:.3,multi:.3},adaptive_wide_noise:false,level_match:true,enable_gate:false, gate_threshold:-34,gate_depth:16,gate_hold:80,gate_release:140};
     initializeConventionalControls(this);
@@ -697,17 +697,24 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
     }
     if(m.type==='parameters'){
       const oldFast=!!this.params.fast_path;
+      const oldLow=!!this.params.low_latency;
       const newFast=Object.prototype.hasOwnProperty.call(m.params||{},'fast_path')?!!m.params.fast_path:oldFast;
-      if(oldFast!==newFast){
+      const newLow=Object.prototype.hasOwnProperty.call(m.params||{},'low_latency')?!!m.params.low_latency:oldLow;
+      const oldKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled]);
+      const oldBlanker=this.params.blanker_mode,oldBlankEnabled=this.params.enable_blanker;
+      Object.assign(this.params,m.params);
+      if(oldLow!==newLow){
+        // Contest uses a 1024-sample STFT (21 ms) so conventional suppression
+        // still runs while the total remains inside the 50 ms latency budget.
+        initializeConventionalState(this,newLow?1024:2048);
+        initializeConventionalControls(this);
+      }else if(oldFast!==newFast){
         // Clear latent overlap-add content before either zero-delay/FFT mode is entered.
         // This runs on a control message, never in the 48-kHz tick loop.
         this.samples=0;this.ring.fill(0);this.dry.fill(0);this.post12.fill(0);
         this.outRing.fill(0);this.normRing.fill(0);
         initializeConventionalControls(this);
       }
-      const oldKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled]);
-      const oldBlanker=this.params.blanker_mode,oldBlankEnabled=this.params.enable_blanker;
-      Object.assign(this.params,m.params);
       if((oldBlanker!==this.params.blanker_mode || oldBlankEnabled!==this.params.enable_blanker) && this.fs===48000)this.v3Blanker=new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12});
       const newKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled]);
       if(oldKey!==newKey){this.wideConfidence=0;

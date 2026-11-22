@@ -1,1 +1,1 @@
-"""Radio-specific code; this branch only needs the IC-7300 IF path."""
+"""Rig control: serial-port ownership, flrig, Hamlib, and the IC-7300 package."""

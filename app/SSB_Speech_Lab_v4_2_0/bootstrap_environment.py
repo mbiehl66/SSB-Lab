@@ -131,9 +131,9 @@ def install_neural() -> list[str]:
     if verify(('dpdfnet',)):
         try:
             run(VENV_PYTHON, '-c',
-                'import dpdfnet; dpdfnet.download("dpdfnet8_8khz")')
+                'import dpdfnet; dpdfnet.download("dpdfnet8")')
         except subprocess.CalledProcessError as exc:
-            errors.append(f'DPDFNet-8 8 kHz weights: {exc}')
+            errors.append(f'DPDFNet-8 16 kHz weights: {exc}')
     return errors
 
 
@@ -173,7 +173,7 @@ def setup(mode: str) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description='Setup isolated SSB Speech Lab v4.2.4 environment')
+    parser = argparse.ArgumentParser(description='Setup isolated SSB Speech Lab v4.5.13 environment')
     parser.add_argument('--mode', choices=['launch', 'neural'], default='launch')
     args = parser.parse_args()
     if not (MIN_VERSION <= sys.version_info[:2] < MAX_VERSION_EXCLUSIVE):

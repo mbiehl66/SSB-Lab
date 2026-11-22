@@ -26,7 +26,7 @@ class IfAutoClassifier {
     this.ih=qs.map(q=>new IfAutoBiquad(fs,'hp',8400,q));
     this.il=qs.map(q=>new IfAutoBiquad(fs,'lp',15800,q));
     this.afEnergy=0;this.ifEnergy=0;this.samples=0;
-    this.mode='detecting';this.db=0;this.votes=0;this.proposed='';this.updateAt=0;
+    this.mode='detecting';this.db=0;this.votes=0;this.proposed='';this.updateAt=0;this.manual=null;
     this.smoothing=1-Math.exp(-1/(fs*.09));
   }
   step(x){
@@ -40,6 +40,7 @@ class IfAutoClassifier {
     if(this.samples-this.updateAt < Math.round(this.fs*.10)) return null;
     this.updateAt=this.samples;
     this.db=10*Math.log10(Math.max(this.ifEnergy,1e-16)/Math.max(this.afEnergy,1e-16));
+    if(this.manual){this.mode=this.manual;return {mode:this.mode,db:this.db,changed:false,signalPresent:true};}
     const loud=Math.max(this.ifEnergy,this.afEnergy)>1e-11; // ~ -110 dBFS in power
     const proposed= !loud?null : this.db>13?'if':this.db < -13?'af':null;
     if(proposed && proposed===this.proposed)this.votes++;
@@ -54,11 +55,31 @@ class IfAutoClassifier {
     return {mode:this.mode,db:this.db,changed,signalPresent:loud};
   }
 }
+class IfSideFilter {
+  constructor(fs,lo,hi,n=255){
+    this.n=n;this.i=0;this.buf=new Float32Array(n);this.h=new Float32Array(n);
+    const mid=(n-1)/2;
+    for(let k=0;k<n;k++){
+      const m=k-mid,w=0.54-0.46*Math.cos(2*Math.PI*k/(n-1));
+      const v=m===0?2*(hi-lo)/fs:(Math.sin(2*Math.PI*hi*m/fs)-Math.sin(2*Math.PI*lo*m/fs))/(Math.PI*m);
+      this.h[k]=v*w;
+    }
+  }
+  tick(x){
+    const n=this.n,buf=this.buf,h=this.h;
+    buf[this.i]=x;
+    let idx=this.i,y=0;
+    for(let k=0;k<n;k++){y+=h[k]*buf[idx];idx=idx===0?n-1:idx-1;}
+    this.i=this.i+1===n?0:this.i+1;
+    return y;
+  }
+}
 class SsbIfAuto extends AudioWorkletProcessor {
   constructor(){
     super();
     if(sampleRate!==48000)throw Error('SSB IF decoder requires 48 kHz AudioContext');
     this.fs=sampleRate;this.detect=new IfAutoClassifier(this.fs);
+    this.detect.manual='if';this.detect.mode='if';
     const qs6=[0.51763809,0.70710678,1.93185165];
     const qs4=[0.5411961001,1.3065629649];
     // After 12 kHz mixing, reject the 24 kHz image before producing baseband.
@@ -67,11 +88,19 @@ class SsbIfAuto extends AudioWorkletProcessor {
     this.clock=0;this.state='detecting';this.mix=0;this.outputPeak=0;
     // Carrier is estimated by the host from the raw USB spectrum (300-2700 Hz
     // audio window search); 12 kHz is only the initial guess.
-    this.carrier=12000;this.phase=0;
+    this.carrier=12000;this.phase=0;this.omega=2*Math.PI*this.carrier/this.fs;
+    this.side='usb';
+    this.usbFilter=new IfSideFilter(this.fs,12300,16000);
+    this.lsbFilter=new IfSideFilter(this.fs,8000,11700);
     this.port.onmessage=e=>{
       const d=e.data;
       if(d?.type==='reset'){this.detect=new IfAutoClassifier(this.fs);this.state='detecting';this.mix=0;}
-      else if(d?.type==='carrier'&&Number.isFinite(d.hz)){this.carrier=Math.max(8000,Math.min(16000,d.hz));}
+      else if(d?.type==='carrier'&&Number.isFinite(d.hz)){this.carrier=Math.max(8000,Math.min(16000,d.hz));this.omega=2*Math.PI*this.carrier/this.fs;}
+      else if(d?.type==='sideband'&&['usb','lsb','auto'].includes(d.side)){this.side=d.side==='auto'?'usb':d.side;}
+      else if(d?.type==='mode'&&['auto','if','af'].includes(d.mode)){
+        this.detect.manual=d.mode==='auto'?null:d.mode;
+        if(d.mode!=='auto')this.detect.mode=d.mode;
+      }
     };
   }
   process(inputs,outputs){
@@ -84,9 +113,15 @@ class SsbIfAuto extends AudioWorkletProcessor {
       if(state && (state.changed || this.detect.samples%24000<128)){
         this.port.postMessage({type:'input-mode',mode:state.mode,confidenceDb:+state.db.toFixed(1),present:state.signalPresent,carrierHz:+this.carrier.toFixed(0)});
       }
-      this.phase+=2*Math.PI*this.carrier/this.fs;
+      this.phase+=this.omega;
       if(this.phase>2*Math.PI)this.phase-=2*Math.PI;
-      let bb=x*(2*Math.cos(this.phase));
+      let bb;
+      if(this.side==='usb'||this.side==='lsb'){
+        const xf=this.side==='usb'?this.usbFilter.tick(x):this.lsbFilter.tick(x);
+        bb=xf*(2*Math.cos(this.phase));
+      }else{
+        bb=x*(2*Math.cos(this.phase));
+      }
       for(const f of this.baseLP)bb=f.tick(bb);
       for(const f of this.baseHP)bb=f.tick(bb);
       // For AF, preserve original samples exactly; for IF, output decoded AF.

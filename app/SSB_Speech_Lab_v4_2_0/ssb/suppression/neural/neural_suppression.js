@@ -60,6 +60,11 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
       if (m.type === 'resetBlanker') {if(this.front.v3Blanker)this.front.v3Blanker=new AdaptiveRingBlankerV3(48000,{lookaheadMs:12});return;}
       if (m.type === 'frontParameters'){this.front.configure(m.params);return;}
       if (m.type === 'frontNotches'){this.front.setNotches(m.notches,m.solarComb);return;}
+      if (m.type === 'buffer') {
+        const ms = Number(m.ms);
+        if (Number.isFinite(ms) && ms >= 20 && ms <= 5000) this.delay = Math.round(this.fs * ms / 1000);
+        return;
+      }
       if (m.type === 'settings') {
         this.bypass = !!m.bypass;
         this.wet = Math.max(0, Math.min(1, +m.wet));

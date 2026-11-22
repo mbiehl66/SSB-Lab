@@ -7,29 +7,31 @@ owns the function; do not edit another package's internals for a local change.
 
 | Package | Owns | Change here for |
 | --- | --- | --- |
-| `ssb/server/` | HTTP listener and request dispatch | transport and dispatch |
-| `ssb/interface/` | `interface.html`, version/status endpoints | page behaviour, UI-only endpoints |
-| `ssb/audio/` | recorder, upload/import conversion, spectrum/source serving, output RMS worklet | recordings, file conversion, output metering/limiting |
-| `ssb/radio/ic7300/` | IF detection and IF demodulation | anything IC-7300 IF specific |
+| `ssb/server/` | HTTP/HTTPS listeners, access key and TLS, request dispatch | transport, ports, access rules |
+| `ssb/interface/` | `interface.html`, remote-control bridge, host lease, monitor broadcast, version/status/quit | page behaviour, remote mirroring, UI-only endpoints |
+| `ssb/audio/` | live capture feed, recorder, upload/import conversion, spectrum/source serving, output RMS worklet | device capture, recordings, file conversion, output metering/limiting |
+| `ssb/radio/` | serial-port ownership (CI-V, flrig, Hamlib), flrig process control and PTT, Hamlib profiles | rig ownership, flrig/Hamlib lifecycle |
+| `ssb/radio/ic7300/` | CI-V CAT, band scope, IF detection and IF demodulation | anything IC-7300 specific |
 | `ssb/suppression/cf/` | conventional/spectral suppression, live worklet chain, offline pipeline and job state, self-test | conventional NR, offline processing, level handling |
 | `ssb/suppression/neural/` | DPDFNet/RNNoise stream backends, neural worklet, VAD, session transport | neural engines, VAD, inference protocol |
 | `ssb/interference/` | impulse blankers, notch/bandpass front end, solar-comb tracker | blanking, notches, band edges, front-end worklet |
-| `ssb/support/` | URL router | shared plumbing |
+| `ssb/digital/` | DeepCW CW, fldigi bridge, RTTY/PSK/Olivia, transmit, RumLogNG logging | digital modes only |
+| `ssb/support/` | URL router, external application discovery/launch | shared plumbing |
 
-`ssb/config.py` holds the shared paths. It imports no package and is the
-bottom of the graph.
+`ssb/config.py` holds paths, environment switches and the settings file. It
+imports no package and is the bottom of the graph.
 
 ## Rules
 
-- **One owner per function.** A change to the IF path, a suppression engine or
-  the interface touches only that package.
+- **One owner per function.** A change to the IC-7300, a suppression engine,
+  the interface or a digital mode touches only that package.
 - **Routes register themselves.** A package decorates its handlers with
   `@ROUTER.get('/api/…')` / `@ROUTER.post('/api/…')` and registers static files
   with `ROUTER.asset('/name.js', path)`. There is no central route table.
 - **Imports point downwards.** A package may import `ssb.config`,
   `ssb.support`, and another feature package's public API (for example
-  `ssb.suppression.cf.job`). It never reaches into another package's private
-  state or route handlers.
+  `ssb.radio.flrig`, `ssb.suppression.cf.job`). It never reaches into another
+  package's private state or route handlers.
 - **Runtime architecture is unchanged.** Packages are a source-layout change:
   URL paths, worklet names, audio graph ports and control messages stay stable.
 
@@ -42,6 +44,10 @@ bottom of the graph.
 python3 build_worklets.py          # regenerate
 python3 build_worklets.py --check  # verify, used by the launcher
 ```
+
+Bundles: `front_end_worklet.js` and `live_worklet.js` share the interference
+stages; `neural_worklet.js` adds the neural stage; `output_worklet.js` and
+`pcm_source_worklet.js` come from `ssb/audio/`.
 
 ## Adding a feature
 

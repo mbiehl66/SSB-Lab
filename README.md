@@ -4,7 +4,7 @@ Code repository for the SSB Speech Lab project: a browser-based SSB audio proces
 
 ## Download the app only
 
-The application is published as its own release asset. Open **Releases** and download the latest `v*` ZIP: it contains only `app/SSB_Speech_Lab_v4_2_0/` — the browser app, worklets, modules, launcher, and requirements — with no experiments, data, tools, or research site. Extract it and run `Update_or_Run_v4_2.command` as described in the app's own `README.md`.
+The application is published as its own release asset. Open **Releases** and download the latest `v*` ZIP: it contains only `app/SSB_Speech_Lab_v4_2_0/` — the browser app, its `ssb/` packages, generated worklets, launcher, and requirements — with no experiments, data, tools, or research site. Extract it and run `Update_or_Run_v4_2.command` as described in the app's own `README.md`.
 
 The bundle is built by `.github/workflows/release-app.yml` on every `v*` tag, or manually from the Actions tab. Cloning the repository or using **Code → Download ZIP** still fetches the whole project.
 
@@ -18,11 +18,11 @@ Requires Python 3 and the macOS `unzip` utility. If macOS refuses to execute the
 
 ## Repository contents
 
-- `app/SSB_Speech_Lab_v4_2_0/` — complete v4.2.4 application snapshot (the directory keeps its v4.2.0 name to preserve links), including the worklets, modules, launch scripts, and requirements. The trained VAD checkpoint is not stored in this repository; provide it separately in the documented `models/` location when needed.
+- `app/SSB_Speech_Lab_v4_2_0/` — complete v4.5.12 application snapshot (the directory keeps its v4.2.0 name to preserve links), including the `ssb/` packages, generated worklets, launch scripts, requirements, and the vendored DeepCW CW models. The trained VAD checkpoint is not stored in this repository; provide it separately in `app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/` when needed.
 - `tools/asr-evaluation/` — project-level offline ASR installation, verification, and batch WER evaluation tools.
 - `tools/asr-downloader/` — ASR model download and offline bundle preparation scripts.
 
-The source archives for this snapshot were supplied on 2 November 2026. The application’s own `README.md` and `PIPELINE.md` document its installation and processing chain. The ASR evaluation directory has its own usage guide.
+The source archives for this snapshot were supplied on 2 November 2026; the application snapshot is now v4.5.12 (17 November 2026), and v4.5.8 replaced the cw-dit CW wrapper with the DeepCW CNN+CTC engine. The application’s own `README.md` and `PIPELINE.md` document its installation and processing chain, and `TEST_RESULTS_4.5.8.md` documents the DeepCW integration. The ASR evaluation directory has its own usage guide.
 
 ## Research and experimental results
 
@@ -30,6 +30,7 @@ The `experiments/` directories contain versioned DSP/neural evaluation scripts, 
 
 Additional archived results:
 
+- `experiments/furnace-solar-comb-20261115/README.md` — implementation and test evidence for the solar and furnace comb notchers: detection statistics on both furnace recordings, the 8 ms hop-coverage study, live tracker checks, app A/B-gain results, and audio-only MP4 listening excerpts.
 - `experiments/rnnoise-real-noise-20261107/REPORT.md` — stock/trained RNNoise and onset variants tested against Gaussian-free uploaded solar/furnace noise, with and without soft receiver band-pass; full report, but the original private run workspace is not bundled.
 - `experiments/rnnoise-fresh-gaussian-20261107/RESULTS.md` — a separate two-clip Gaussian holdout summary; full per-clip outputs not available at synchronization.
 - `experiments/rnnoise-expanded-qsb-20261108/REPORT.md` — **RETRACTED:** two-second-reset training did not satisfy the required 20-second settling/QSB context. Historical tables must not be used for model selection or training-effect claims.

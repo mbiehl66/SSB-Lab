@@ -23,6 +23,77 @@ from ssb.support.router import ROUTER
 RECORDER = Recorder()
 
 
+def convert_upload(raw_path: Path, stamp: str, name: str):
+    """Decode an uploaded take to 48 kHz, then to 16 kHz AF or demodulated IF.
+
+    Returns ``(converted, info, detection)``; raises with a user-facing message.
+    """
+    import soundfile as sf
+    converted = config.UPLOAD_DIR / (stamp + Path(name).stem + '.wav')
+    if converted == raw_path:
+        converted = config.UPLOAD_DIR / (stamp + Path(name).stem + '_decoded.wav')
+    exe = shutil.which('ffmpeg')
+    if not exe:
+        raise RuntimeError('FFmpeg is missing. Install it with: brew install ffmpeg')
+    # Preserve IF above 8 kHz by decoding to 48 kHz FIRST.
+    # Using the first channel avoids phase cancellation if a stereo audio
+    # capture duplicated/delayed the IF on ch 2.
+    temp48 = config.UPLOAD_DIR / (stamp + Path(name).stem + '_48k_unclassified.wav')
+    try:
+        cmd = [exe, '-nostdin', '-hide_banner', '-loglevel', 'error', '-y',
+               '-i', str(raw_path), '-map', '0:a:0', '-vn',
+               '-af', 'pan=mono|c0=c0', '-ar', '48000',
+               '-c:a', 'pcm_s24le', str(temp48)]
+        completed = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   timeout=180, check=False)
+        if completed.returncode != 0:
+            detail = completed.stderr.decode('utf-8', errors='replace').strip()
+            raise ValueError('Cannot decode this audio file: ' + (detail[-360:] or 'FFmpeg failed'))
+        detection = identify_wav(temp48)
+        if detection['mode'] == 'if':
+            demodulate_if_48k_to_16k(temp48, converted, config.if_carrier())
+        else:
+            # Audio files must be 16 kHz for the offline DSP.
+            cmd = [exe, '-nostdin', '-hide_banner', '-loglevel', 'error', '-y',
+                   '-i', str(temp48), '-ar', '16000', '-c:a', 'pcm_s16le', str(converted)]
+            completed = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                       timeout=180, check=False)
+            if completed.returncode != 0:
+                raise ValueError('Cannot resample AF recording')
+    finally:
+        temp48.unlink(missing_ok=True)
+    info = sf.info(str(converted))
+    if info.channels != 1 or info.frames < 8000:
+        raise ValueError('Audio file too short or invalid (minimum 0.5 seconds).')
+    if info.duration > 3600:
+        raise ValueError('Recording is too long (limit 60 minutes).')
+    return converted, info, detection
+
+
+def convert_capture(raw_path: Path):
+    """Keep the 48 kHz capture, produce the 16 kHz AF variant for processing."""
+    import soundfile as sf
+    info = sf.info(str(raw_path))
+    if info.samplerate != 48000:
+        raise ValueError('Recording rate must be 48 kHz for automatic IF detection; original capture preserved')
+    detection = identify_wav(raw_path)
+    converted = raw_path.with_name(raw_path.stem + '_AF.wav')
+    if detection['mode'] == 'if':
+        demodulate_if_48k_to_16k(raw_path, converted, config.if_carrier())
+    else:
+        exe = shutil.which('ffmpeg')
+        if not exe:
+            raise RuntimeError('Install ffmpeg for AF recording conversion')
+        completed = subprocess.run([exe, '-nostdin', '-v', 'error', '-y',
+                                    '-i', str(raw_path), '-ar', '16000', '-ac', '1',
+                                    '-c:a', 'pcm_s16le', str(converted)],
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   timeout=180, check=False)
+        if completed.returncode:
+            raise ValueError('AF recording resampling failed')
+    return converted, detection
+
+
 @ROUTER.get('/api/spectrum')
 def spectrum(self, u):
     from scipy import signal as scipy_signal
@@ -80,7 +151,8 @@ def processed_track(self, u):
 
 @ROUTER.get('/api/devices')
 def devices(self, u):
-    return self._respond_json({'devices': RECORDER.devices()})
+    force = 'refresh=1' in (u.query or '')
+    return self._respond_json({'devices': RECORDER.devices(force)})
 
 
 @ROUTER.post('/api/upload')
@@ -101,9 +173,7 @@ def upload(self, u):
         raise ValueError('File must be smaller than 350 MB.')
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f_')
     raw_path = config.UPLOAD_DIR / (stamp + name)
-    converted = config.UPLOAD_DIR / (stamp + Path(name).stem + '.wav')
-    if converted == raw_path:
-        converted = config.UPLOAD_DIR / (stamp + Path(name).stem + '_decoded.wav')
+    converted = None
     try:
         with raw_path.open('wb') as f:
             remain = length
@@ -113,44 +183,10 @@ def upload(self, u):
                     raise IOError('Incomplete file upload')
                 f.write(buf)
                 remain -= len(buf)
-        exe = shutil.which('ffmpeg')
-        if not exe:
-            raise RuntimeError('FFmpeg is missing. Install it with: brew install ffmpeg')
-        # Preserve IF above 8 kHz by decoding to 48 kHz FIRST. Using the first
-        # channel avoids phase cancellation if a stereo capture duplicated or
-        # delayed the IF on channel 2.
-        temp48 = config.UPLOAD_DIR / (stamp + Path(name).stem + '_48k_unclassified.wav')
-        try:
-            cmd = [exe, '-nostdin', '-hide_banner', '-loglevel', 'error', '-y',
-                   '-i', str(raw_path), '-map', '0:a:0', '-vn',
-                   '-af', 'pan=mono|c0=c0', '-ar', '48000',
-                   '-c:a', 'pcm_s24le', str(temp48)]
-            completed = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                       timeout=180, check=False)
-            if completed.returncode != 0:
-                detail = completed.stderr.decode('utf-8', errors='replace').strip()
-                raise ValueError('Cannot decode this audio file: ' + (detail[-360:] or 'FFmpeg failed'))
-            detection = identify_wav(temp48)
-            if detection['mode'] == 'if':
-                demodulate_if_48k_to_16k(temp48, converted)
-            else:
-                # Audio files must be 16 kHz for the offline DSP.
-                cmd = [exe, '-nostdin', '-hide_banner', '-loglevel', 'error', '-y',
-                       '-i', str(temp48), '-ar', '16000', '-c:a', 'pcm_s16le', str(converted)]
-                completed = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                           timeout=180, check=False)
-                if completed.returncode != 0:
-                    raise ValueError('Cannot resample AF recording')
-        finally:
-            temp48.unlink(missing_ok=True)
-        import soundfile as sf
-        info = sf.info(str(converted))
-        if info.channels != 1 or info.frames < 8000:
-            raise ValueError('Audio file too short or invalid (minimum 0.5 seconds).')
-        if info.duration > 3600:
-            raise ValueError('Recording is too long (limit 60 minutes).')
+        converted, info, detection = convert_upload(raw_path, stamp, name)
     except Exception:
-        converted.unlink(missing_ok=True)
+        if converted is not None:
+            converted.unlink(missing_ok=True)
         raw_path.unlink(missing_ok=True)
         raise
     with JOB.lock:
@@ -171,7 +207,10 @@ def record_start(self, u):
     with JOB.lock:
         if JOB.busy:
             raise RuntimeError('Wait until processing completes')
-    device = int(o['device'])
+    dev = o.get('device')
+    if dev in (None, ''):
+        raise ValueError('No capture device selected. Scan devices and choose the radio input.')
+    device = int(dev)
     filepath = config.CAPTURE_DIR / (datetime.now().strftime('LiveAudio_%Y-%m-%d_%H-%M-%S') + '.wav')
     path = RECORDER.start(device, filepath)
     return self._respond_json({'file': path})
@@ -181,27 +220,9 @@ def record_start(self, u):
 def record_stop(self, u):
     result = RECORDER.stop()
     raw_path = Path(result['file'])
-    # Retain the original capture on disk for reproducibility; feed the
-    # converted AF variant to the DSP/file preview.
-    import soundfile as sf
-    info = sf.info(str(raw_path))
-    if info.samplerate != 48000:
-        raise ValueError('Recording rate must be 48 kHz for automatic IF detection; original capture preserved')
-    detection = identify_wav(raw_path)
-    converted = raw_path.with_name(raw_path.stem + '_AF.wav')
-    if detection['mode'] == 'if':
-        demodulate_if_48k_to_16k(raw_path, converted)
-    else:
-        exe = shutil.which('ffmpeg')
-        if not exe:
-            raise RuntimeError('Install ffmpeg for AF recording conversion')
-        completed = subprocess.run([exe, '-nostdin', '-v', 'error', '-y',
-                                    '-i', str(raw_path), '-ar', '16000', '-ac', '1',
-                                    '-c:a', 'pcm_s16le', str(converted)],
-                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                   timeout=180, check=False)
-        if completed.returncode:
-            raise ValueError('AF recording resampling failed')
+    # Retain the original capture on disk for reproducibility;
+    # feed the converted AF variant to the DSP/file preview.
+    converted, detection = convert_capture(raw_path)
     with JOB.lock:
         JOB.selected = converted
         JOB.result = None

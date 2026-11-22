@@ -1,10 +1,10 @@
-# SSB Speech Lab v4.2.4 — modular audio pipeline
+# SSB Speech Lab v4.5.13 — modular audio pipeline
 
 ## Design goal
 
-v4.2.4 adds USB/LSB/Auto IF sideband selection with round-IF snapping and a drift-following solar comb tracker; v4.2.3 changes the interface layout (separate Display and Bandpass boxes, Noise blanking box, meters under the S/N bar) and the IF decoder now estimates the IF carrier from the raw USB spectrum instead of assuming 12 kHz. The audio DSP chain, worklet names, graph ports and control messages are otherwise unchanged. v4.2.2 derives from v4.2.1, 4.2.0 and 4.1.4, preserving worklet modularity, the Contest/Casual graph and CNN-GRU v7 VAD. v4.2.2 sets the measured conventional chain order (mask -> spectral -> multi-frame at 50/25/10), adds the stacked S-meter and in-band S/N meters under the spectrum, and removes the SNR-calibrated strength table, which measured worse than the fixed level-4 setting at -10 dB. All real-time worklet names, graph ports, and UI control messages remain unchanged. The primary purpose is to let future work target one subsystem without editing all worklets.
+v4.5.8 replaces the cw-dit CW decoder with the DeepCW CNN+CTC engine (wide single-channel model plus one narrow decoder per detected carrier) and removes the bundled `cwdit` binary; v4.3.01 adds digital modes (built-in CW, external decoders, flrig PTT, RumLogNG logging) on a separate branch; v4.2.4 adds USB/LSB/Auto IF sideband selection with round-IF snapping and a drift-following solar comb tracker; v4.2.3 changes the interface layout (separate Display and Bandpass boxes, Noise blanking box, meters under the S/N bar) and the IF decoder now estimates the IF carrier from the raw USB spectrum instead of assuming 12 kHz. The audio DSP chain, worklet names, graph ports and control messages are otherwise unchanged. v4.2.2 derives from v4.2.1, 4.2.0 and 4.1.4, preserving worklet modularity, the Contest/Casual graph and CNN-GRU v7 VAD. v4.2.2 sets the measured conventional chain order (mask -> spectral -> multi-frame at 50/25/10), adds the stacked S-meter and in-band S/N meters under the spectrum, and removes the SNR-calibrated strength table, which measured worse than the fixed level-4 setting at -10 dB. All real-time worklet names, graph ports, and UI control messages remain unchanged. The primary purpose is to let future work target one subsystem without editing all worklets.
 
-## Runtime signal graph (maintained by interface.html)
+## Runtime signal graph (maintained by `ssb/interface/interface.html`)
 
 Radio/file capture → optional IF demodulation → impulse blanker → input bandpass → adaptive/notch interference control → conventional *or* neural suppression → shared output RMS/ALC and limiter → **same** output bandpass → audible speaker samples.
 
@@ -41,7 +41,7 @@ python3 build_worklets.py
 python3 build_worklets.py --check
 ```
 
-The build tool deterministically concatenates the package sources into **four standalone AudioWorklet deployment files** (`worklets/front_end_worklet.js`, `worklets/live_worklet.js`, `worklets/neural_worklet.js`, `worklets/output_worklet.js`). These generated files are served to browsers unchanged using the existing HTTP routes. There are **no new HTTP requests or asynchronous imports** in the realtime audio path. Adaptive blanker v3, when explicitly selected, adds **12 ms (576 samples) of receiver lookahead** at 48 kHz; Classic and Contest add no blanker lookahead. Existing Node VM and browser clients therefore continue to use the same worklet names.
+The build tool deterministically concatenates the package sources into **five standalone AudioWorklet deployment files** (`worklets/front_end_worklet.js`, `worklets/live_worklet.js`, `worklets/neural_worklet.js`, `worklets/output_worklet.js`, `worklets/pcm_source_worklet.js`). These generated files are served to browsers unchanged using the existing HTTP routes. There are **no new HTTP requests or asynchronous imports** in the realtime audio path. Adaptive blanker v3, when explicitly selected, adds **12 ms (576 samples) of receiver lookahead** at 48 kHz; Classic and Contest add no blanker lookahead. Existing Node VM and browser clients therefore continue to use the same worklet names.
 
 Developer regression tests are maintained outside the end-user distribution. Before deployment, verify generated worklets with `python3 build_worklets.py --check`.
 

@@ -7,7 +7,7 @@ class SpeechAwareRMS {
     this.aModBase=1-Math.exp(-1/(fs*.75));
     this.gain=1;this.hang=0;this.quiet=0;this.seen=0;this.active=false;this.limited=false;
     this.highEvidenceSamples=0;this.trustedSpeech=false;this.pauseGain=1;
-    this.pauseAttenuationDb=0;this.snrProxy=0;
+    this.pauseAttenuationDb=0;this.snrProxy=0;this.suppressionDb=0;
     this.pauseOpen=1-Math.exp(-1/(fs*.012)); // reopen promptly at speech onset
     this.pauseClose=1-Math.exp(-1/(fs*.20));
     this.levels=[1e-7,1e-7,1e-7];
@@ -20,6 +20,11 @@ class SpeechAwareRMS {
     // 24 dB headroom can restore neural models whose output is much quieter
     // than the common receiver reference; peak control lives AFTER this AGC.
     this.maxBoost=Math.pow(10,24/20);this.minGain=1/this.maxBoost;
+    // Suppression knee for level restoration. Neural models lose level as well
+    // as noise, so the neural engine gets a wider knee and a nonzero floor
+    // (both set from the UI). The floor keeps weak speech audible after the
+    // model has attenuated it; the final limiter absorbs the extra peaks.
+    this.restoreTaperDb=12;this.restoreFloor=0;
     this.targetDb=0;this.modulationDb=0;
     this.audibleTargetEnabled=false;this.audibleTargetDb=-24;
     this.absoluteGainDb=0;
@@ -73,6 +78,10 @@ class SpeechAwareRMS {
       this.refPower+=(((hasPost12?post12:ref)**2)-this.refPower)*this.aSlow;
       this.procPower+=((proc*proc)-this.procPower)*this.aSlow;
     }
+    // A large processed/reference gap is the signature of a model that has
+    // removed stationary noise. Use it to close the noise-only gate even when
+    // the energy detector mistakes blower modulation for speech.
+    this.suppressionDb=10*Math.log10(Math.max(this.refPower,1e-12)/Math.max(this.procPower,1e-12));
     let target=1;
     if(enabled){
       target=Math.sqrt(Math.max(this.refPower,1e-12)/Math.max(this.procPower,1e-12));
@@ -85,6 +94,10 @@ class SpeechAwareRMS {
         target=Math.max(target,Math.sqrt(speechPower/this.procPower));
       }
       target=Math.max(this.minGain,Math.min(this.audibleTargetEnabled?Math.pow(10,36/20):this.maxBoost,target));
+      // Do not restore what a strong suppressor removed.  Otherwise small
+      // suppression fluctuations swing the AGC by many dB (audible pumping).
+      const restore=Math.max(this.restoreFloor,Math.min(1,1-this.suppressionDb/this.restoreTaperDb));
+      target=1+(target-1)*restore;
       this.targetDb=20*Math.log10(target);
       this.absoluteGainDb=this.audibleTargetEnabled?this.targetDb:0;
     }
@@ -109,8 +122,15 @@ class SpeechAwareRMS {
     // Moderate noise-only *pause* reduction after high-confidence speech,
     // using an attack/hold/release so uncertain or weak syllables remain audible.
     // A scalar output gain cannot remove noise under simultaneous speech.
-    const safePause=enabled && this.trustedSpeech && !this.active && this.quiet>this.fs*.45;
-    const pauseTarget=safePause?Math.pow(10,-10/20):1;
+    // Gate only after a real speech pause: at strong suppression the
+    // processed/reference gap stays high between syllables, and gating on that
+    // alone closed and reopened the output every syllable (audible pumping).
+    const suppressedNoise=!this.trustedSpeech && this.suppressionDb>12;
+    const quietEnough=!this.active && this.quiet>this.fs*.45;
+    const noiseOnly=suppressedNoise && !this.active && this.quiet>this.fs*2.0;
+    const safePause=enabled && quietEnough &&
+      (this.trustedSpeech || this.quiet>this.fs*2.0 || suppressedNoise);
+    const pauseTarget=safePause?Math.pow(10,(noiseOnly?-30:-10)/20):1;
     const aPause=pauseTarget<this.pauseGain?this.pauseClose:this.pauseOpen;
     this.pauseGain+=(pauseTarget-this.pauseGain)*aPause;
     this.pauseAttenuationDb=Math.round(200*Math.log10(Math.max(this.pauseGain,1e-8)))/10;
@@ -189,10 +209,104 @@ class FinalAudioBandLimit {
 }
 
 
+// Loudness target: ITU-R BS.1770-4 K-weighting and a rolling 3 s short-term
+// measure, then a slow gain that brings speech to a fixed output loudness.
+// This is deliberately the LAST level stage before the peak guard, so the
+// same processed audio reaches local speakers and the remote monitor stream.
+class LufsTarget {
+ constructor(fs){
+  this.fs=fs;
+  // BS.1770-4 K-weighting (pre-filter high shelf, then the RLB high-pass).
+  this.s1b=[1.53512485958697,-2.69169618940638,1.19839281085285];
+  this.s1a=[1,-1.69065929318241,0.73248077421585];
+  this.s2b=[1,-2,1];
+  this.s2a=[1,-1.99004745483398,0.99007225036621];
+  this.z11=0;this.z12=0;this.z21=0;this.z22=0;
+  this.blockLen=Math.round(fs*.4);
+  this.fill=0;this.sum=0;
+  this.blocks=new Float64Array(8);   // 400 ms each -> 3.2 s short-term window
+  this.blockAt=0;this.blockCount=0;
+  this.lufs=null;this.fastLufs=null;this.validAt=-1e12;this.samples=0;
+  this.gain=1;this.target=1;
+  // 150 ms pull-down catches a loud burst; 1.5 s release keeps the gain stable.
+  this.aAttack=1-Math.exp(-1/(fs*.15));
+  this.aRelease=1-Math.exp(-1/(fs*1.5));
+  this.enabled=true;this.targetDb=-14;
+ }
+ kWeight(x){
+  const y1=this.s1b[0]*x+this.z11;
+  this.z11=this.s1b[1]*x-this.s1a[1]*y1+this.z12;
+  this.z12=this.s1b[2]*x-this.s1a[2]*y1;
+  const y2=this.s2b[0]*y1+this.z21;
+  this.z21=this.s2b[1]*y1-this.s2a[1]*y2+this.z22;
+  this.z22=this.s2b[2]*y1-this.s2a[2]*y2;
+  return y2;
+ }
+ /* Measure the sample that actually reaches the listener. Metering a stage
+    earlier measured energy the final band limit removes, which biased the
+    target low; the correction is therefore applied one block behind. */
+ measure(x,vadFraction){
+  if(!this.enabled)return;
+  this.samples++;
+  const k=this.kWeight(x);
+  this.sum+=k*k;
+  if(++this.fill<this.blockLen)return;
+  const ms=this.sum/this.blockLen;
+  this.fill=0;this.sum=0;
+  const blockLufs=-0.691+10*Math.log10(Math.max(ms,1e-20));
+  // One-block loudness for the meter: the 3 s figure is too slow to watch a
+  // syllable or a peak.
+  if(blockLufs>-70)this.fastLufs=blockLufs;
+  // Only speech-like blocks may move the target: VAD evidence or a block
+  // clearly above the noise floor. Room noise must never set the loudness.
+  const speech=(vadFraction>.2)||Math.sqrt(ms)>Math.pow(10,-50/20);
+  // Blocks below the absolute BS.1770 gate carry no loudness information.
+  this.blocks[this.blockAt]=blockLufs>-70?ms:0;
+  this.blockAt=(this.blockAt+1)%this.blocks.length;
+  if(this.blockCount<this.blocks.length)this.blockCount++;
+  let total=0,count=0;
+  for(let i=0;i<this.blockCount;i++){const p=this.blocks[i];if(p>0){total+=p;count++;}}
+  if(!count){this.lufs=null;return;}
+  if(!speech)return;
+  // BS.1770 relative gate: pauses inside the window must not drag the
+  // measured loudness down, or speech would be pushed above the target.
+  const gate=(total/count)*.1;
+  let gated=0,gatedCount=0;
+  for(let i=0;i<this.blockCount;i++){
+   const p=this.blocks[i];
+   if(p>=gate){gated+=p;gatedCount++;}
+  }
+  const mean=gatedCount?gated/gatedCount:total/count;
+  this.lufs=-0.691+10*Math.log10(mean);
+  this.validAt=this.samples;
+  // The measurement already contains the current gain, so correct it
+  // multiplicatively; a plain delta would settle where the two gains meet.
+  const wanted=20*Math.log10(Math.max(this.gain,1e-8))+this.targetDb-this.lufs;
+  this.target=Math.pow(10,Math.max(-12,Math.min(18,wanted))/20);
+ }
+ gainNow(speaking){
+  if(!this.enabled)return 1;
+  // After 3 s without a usable measurement, go back to unity instead of
+  // holding a boost that would only amplify hiss.
+  if(this.samples-this.validAt>this.fs*3)this.target=1;
+  const up=this.target>this.gain;
+  // Never lift the gain between words: that is what raised the noise floor.
+  // Pulling down is always allowed, so peaks are still caught quickly.
+  if(up&&!speaking)return this.gain;
+  const a=up?this.aRelease:this.aAttack;
+  this.gain+=(this.target-this.gain)*a;
+  return this.gain;
+ }
+ db(){return this.lufs===null?null:Math.round(this.lufs*10)/10;}
+ fastDb(){return this.fastLufs===null?null:Math.round(this.fastLufs*10)/10;}
+ gainDb(){return Math.round(200*Math.log10(Math.max(this.gain,1e-8)))/10;}
+}
+
 // All output metering, speech/classic RMS, peak control and final band limiting.
 class OutputRmsProcessorCore extends AudioWorkletProcessor {
  constructor(){
   super();this.fs=sampleRate;this.alc=new SpeechAwareRMS(this.fs);this.bandLimit=new FinalAudioBandLimit(this.fs);
+  this.lufs=new LufsTarget(this.fs);
   this.classicIn=1e-6;this.classicOut=1e-6;this.classicGain=1;
   this.aClassic=1-Math.exp(-1/(this.fs*.8));this.aClassicGain=1-Math.exp(-1/(this.fs*.35));
   this.limitGain=Math.pow(10,24/20);this.outputPower=1e-7;
@@ -228,6 +342,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
     if(typeof m.match==='boolean')this.match=m.match;
     if(m.mode==='classic'||m.mode==='speech')this.mode=m.mode;
     if(typeof m.bypass==='boolean')this.bypass=m.bypass;
+    if(typeof m.lufsTarget==='boolean')this.lufs.enabled=m.lufsTarget;
     if(typeof m.vadEnabled==='boolean' && m.vadEnabled!==this.vadEnabled){
       this.vadEnabled=m.vadEnabled;this.vadFill=0;this.vadScore=0;this.vadAge=this.fs;
       this.vadQuietSamples=0;this.vadInhibitGain=false;
@@ -239,6 +354,8 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
     if(Number.isFinite(m.gain))this.gain=Math.max(.2,Math.min(4,m.gain));
     if(typeof m.audibleTargetEnabled==='boolean')this.alc.audibleTargetEnabled=m.audibleTargetEnabled;
     if(Number.isFinite(m.audibleTargetDb))this.alc.audibleTargetDb=Math.max(-36,Math.min(-18,m.audibleTargetDb));
+    if(Number.isFinite(m.restoreTaperDb))this.alc.restoreTaperDb=Math.max(6,Math.min(36,m.restoreTaperDb));
+    if(Number.isFinite(m.restoreFloor))this.alc.restoreFloor=Math.max(0,Math.min(.9,m.restoreFloor));
    }
   };
  }
@@ -304,6 +421,10 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    if(this.bypass)y=x;
    y*=this.gain;
    y*=this.advanceFade();
+   // Loudness normalisation sits between the RMS match and the peak guard; the
+   // gain follows the previous 3 s of final output, measured below, and only
+   // rises while the detector says there is speech.
+   y*=this.lufs.gainNow(vadFraction>.2||this.alc.active);
    // Slow peak-envelope release, rapid attack. The soft knee handles any
    // peaks arriving faster than the 3 ms envelope (no look-ahead latency).
    const demand=Math.abs(y);
@@ -319,6 +440,8 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    // This rare final guard can introduce weak harmonics during large peaks.
    const ap=Math.abs(filtered);
    out[i]=ap>.90?Math.sign(filtered)*(.90+.084*(1-Math.exp(-(ap-.90)/.084))):filtered;
+   // Loudness is measured on the sample the listener actually receives.
+   this.lufs.measure(out[i],vadFraction);
    // Meter the *actual* samples sent to the browser output after all guards.
    this.alc.levels[2]+=((out[i]*out[i])-this.alc.levels[2])*this.alc.aOutput;
    this.samples++;
@@ -326,8 +449,8 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
   if(this.samples%(this.fs/2)<out.length){
    this.port.postMessage({type:'meter',rms_speaker_db:this.alc.db(2),
     rms_gain_db:this.mode==='classic'?20*Math.log10(Math.max(1e-8,this.classicGain)):this.alc.gainDb(),
-    rms_mode:this.mode,speech_active:this.alc.active,vad_enabled:this.vadEnabled,vad_gain_inhibit:this.mode==='speech'&&this.vadInhibitGain,vad_quiet_ms:Math.round(1000*this.vadQuietSamples/this.fs),vad_fraction:this.vadEnabled?this.vadScore:null,vad_age_ms:this.vadAge*1000/this.fs,matching_target_db:this.alc.targetDb,
-    modulation_db:Math.round(this.alc.modulationDb*10)/10,peak_guard_db:Math.round(200*Math.log10(this.peakGain))/10,pause_attenuation_db:this.mode==='speech'?this.alc.pauseAttenuationDb:0,snr_proxy_db:this.alc.snrProxy,limited_samples:this.softLimitCount,clipped_samples:0});
+    rms_mode:this.mode,speech_active:this.alc.active,vad_enabled:this.vadEnabled,vad_gain_inhibit:this.mode==='speech'&&this.vadInhibitGain,vad_quiet_ms:Math.round(1000*this.vadQuietSamples/this.fs),vad_fraction:this.vadEnabled?this.vadScore:null,vad_age_ms:this.vadAge*1000/this.fs,matching_target_db:this.alc.targetDb,lufs_db:this.lufs.db(),lufs_fast_db:this.lufs.fastDb(),lufs_gain_db:this.lufs.gainDb(),lufs_target_db:this.lufs.targetDb,
+    modulation_db:Math.round(this.alc.modulationDb*10)/10,peak_guard_db:Math.round(200*Math.log10(this.peakGain))/10,pause_attenuation_db:this.mode==='speech'?this.alc.pauseAttenuationDb:0,snr_proxy_db:this.alc.snrProxy,suppression_db:Math.round(this.alc.suppressionDb*10)/10,limited_samples:this.softLimitCount,clipped_samples:0});
   }
   return true;
  }

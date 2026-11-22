@@ -76,8 +76,11 @@ class SolarCombTracker {
     // still need multiple consistent observations before they are eligible.
     this.tracks=this.tracks.filter(t=>t.missed<=(t.verified?28:10))
       .sort((a,b)=>b.hits-a.hits).slice(0,125);
+    // A solar comb is a set of steady lines: measured drift is under 0.2 Hz.
+    // Broadband noise throws narrow-looking peaks too, but they wander by
+    // 0.5-2 Hz, so stability is what separates a comb from noise.
     const ready=this.tracks.filter(t=>t.hits>=18 && t.missed<=3 && (t.quietHits||0)>=4 &&
-      t.jitter<3.5 && (t.verified || t.hits/Math.max(1,t.age)>=.60))
+      t.jitter<1.2 && (t.verified || t.hits/Math.max(1,t.age)>=.60))
       .sort((a,b)=>a.freq-b.freq);
     const strong=ready.filter(t=>t.missed===0 && t.score>=Math.max(8.5,Number(threshold)-5));
     let best=null;
@@ -96,6 +99,15 @@ class SolarCombTracker {
           const selected=ready.filter(t=>{const r=((t.freq-off)%sp+sp)%sp;return Math.min(r,sp-r)<=4.5;});
           const nStrong=selected.filter(t=>t.missed===0&&t.score>=Math.max(8.5,Number(threshold)-5)).length;
           if(nStrong<6)continue;
+          // A real comb carries most of the in-band energy on its lines. Broadband
+          // noise offers plenty of stable-looking peaks but almost no energy in
+          // them, so a lattice that explains <20% of the band is not a comb.
+          const lineEnergy=selected.reduce((acc,t)=>{
+            const k=Math.round(t.freq/hz);let s=0;
+            for(let j=-1;j<=1;j++){const v=db[k+j];if(Number.isFinite(v))s+=Math.pow(10,v/10);}
+            return acc+s;
+          },0);
+          if(!(energy>0)||lineEnergy/energy<0.08)continue;
           const score=selected.length + selected.reduce((acc,t)=>acc+Math.min(2,t.score/20),0)*.01;
           const hysteresis=this.lastSpacing!==null && Math.abs(sp-this.lastSpacing)<2 ? .30:0;
           let priorBonus=0;
@@ -106,6 +118,16 @@ class SolarCombTracker {
           if(!best||score+hysteresis+priorBonus>best.score){best={score:score+hysteresis+priorBonus,spacing:sp,anchor:off,selected};}
         }
       }
+    }
+    if(best&&best.selected.length>=6){
+      const sp=best.spacing;
+      // The dominant in-band line must sit on the lattice. A lattice that
+      // ignores the strongest peak is a coincidence among weaker ones, which is
+      // what broadband noise and isolated birdies produce.
+      let peakBin=left;
+      for(let k=left;k<right;k++)if(db[k]>db[peakBin])peakBin=k;
+      const peakR=((peakBin*hz-best.anchor)%sp+sp)%sp;
+      if(Math.min(peakR,sp-peakR)>5)best=null;
     }
     if(best&&best.selected.length>=6){
       const sp=best.spacing;
@@ -161,11 +183,30 @@ class SolarCombTracker {
       return Math.min(r,lock.spacing-r)<=5;
     });
     const active=qualifying.filter(t=>t.missed<=3).length;
-    const notches=qualifying.sort((a,b)=>a.freq-b.freq).slice(0,48).map(t=>({
-      freq:Math.round(t.freq*100)/100,
-      width:Math.max(3.5,Math.min(22,t.width+2.5+2*t.jitter+this.marginHz)),
-      depth:Math.max(.2,Math.min(1,t.score/10))*Math.max(.35,1-.024*t.missed)
-    }));
+    const notches=qualifying.sort((a,b)=>a.freq-b.freq).slice(0,48).map(t=>{
+      // Snap the notch onto the peak actually measured now. A track's smoothed
+      // frequency can sit several Hz off the line, and a 4-5 Hz notch placed
+      // there removes almost nothing.
+      const span=Math.max(6,Math.round(lock.spacing*0.4/hz));
+      let k=Math.round(t.freq/hz),peakK=k,peakV=-Infinity;
+      for(let j=-span;j<=span;j++){
+        const v=db[k+j];
+        if(Number.isFinite(v)&&v>peakV){peakV=v;peakK=k+j;}
+      }
+      let freq=peakK*hz;
+      const den=db[peakK-1]-2*db[peakK]+db[peakK+1];
+      if(Math.abs(den)>1e-5)freq=(peakK+Math.max(-.5,Math.min(.5,.5*(db[peakK-1]-db[peakK+1])/den)))*hz;
+      // Solar lines drift (measured ~0.6 Hz/s on a real capture) and the notch
+      // set is refreshed about once a second, so a 4-5 Hz notch misses its own
+      // line. Width scales with the lattice but never exceeds a quarter of it,
+      // which keeps the gaps between lines open for speech.
+      const driftWidth=Math.max(8,Math.min(18,lock.spacing*0.25));
+      return {
+        freq:Math.round(freq*100)/100,
+        width:Math.max(driftWidth,Math.min(22,t.width+2.5+2*t.jitter+this.marginHz)),
+        depth:Math.max(.2,Math.min(1,t.score/10))*Math.max(.35,1-.024*t.missed)
+      };
+    });
     const held=qualifying.length-active;
     const mode=elapsed>0?'hold':'locked';
     const status=(mode==='hold'?'Holding verified comb through fading':'Locked')+

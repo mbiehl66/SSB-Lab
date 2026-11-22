@@ -1,1 +1,1 @@
-"""The browser application: the served page and its endpoints."""
+"""The browser application: the page, its assets and the remote-control bridge."""

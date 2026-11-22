@@ -1,1 +1,1 @@
-"""Audio I/O: recordings, imports, and the output worklet."""
+"""Audio I/O: live capture, recordings, imports, and the output worklet."""

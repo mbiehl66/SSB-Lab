@@ -1,0 +1,295 @@
+/* Digital-mode UI subsystem. Adds to the base app. */
+let digitalLastFldigiRaw='';
+let digitalChannels={};
+function digitalIsMulti(){return String($('digital-mode')?.value||'').endsWith('_multi');}
+/* The transcript as one string: a single decoder stream, or the per-channel
+   text of the multi decoder. The remote page mirrors exactly this, so it must
+   not read digitalTextRaw alone (that is empty in multi mode). */
+function digitalTranscriptText(){
+ if(!digitalIsMulti())return digitalTextRaw;
+ return Object.keys(digitalChannels).sort((a,b)=>Number(a)-Number(b))
+  .map(hz=>`[${hz} Hz] ${digitalChannels[hz]}`).join('\n');
+}
+function renderDigitalText(){
+ const el=$('digital-text');if(!el)return;
+ const raw=digitalTranscriptText();
+ const safe=raw.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ const html=safe.replace(CALL_RE,m=>'<mark class="call">'+m+'</mark>');
+ el.innerHTML=html;el.scrollTop=el.scrollHeight;
+}
+let digitalWpmTimer=null;
+function digitalWpmHint(v){clearTimeout(digitalWpmTimer);digitalWpmTimer=setTimeout(()=>{api('/api/digital/wpm','POST',{wpm:Number(v)}).catch(()=>{});},350);}
+function shiftBand(d){
+ const lo=$('band_low'),hi=$('band_high');
+ let a=Number(lo.value)+d,b=Number(hi.value)+d;
+ if(a<80){b+=80-a;a=80;}
+ if(b>3800){a-=b-3800;b=3800;}
+ lo.value=Math.max(80,Math.round(a));hi.value=Math.min(3800,Math.round(b));
+ updateControl(lo);updateControl(hi);drawSpectrum();
+}
+/* Everything about a mode that is pure DOM: body class, header buttons, panels,
+   presets and the band viewport. It runs on the host AND on a remote page, so a
+   remote view mirrors the host without starting a decoder or touching audio. */
+function applyAppModeVisual(mode){
+ const digital=mode==='digital';
+ appMode=digital?'digital':'ssb';
+ document.body.classList.toggle('digital-mode',digital);
+ $('mode-ssb').classList.toggle('active',!digital);
+ $('mode-digital').classList.toggle('active',digital);
+ $('digital-panel').hidden=!digital;
+ $('band-presets-ssb').classList.toggle('hidden',digital);
+ $('band-presets-digital').classList.toggle('hidden',!digital);
+ // The 10 m window differs by mode, so rebuild the band controls now.
+ if(typeof refreshBandControls==='function')refreshBandControls();
+}
+async function setAppMode(mode){
+ mode=mode==='digital'?'digital':'ssb';
+ if(remotePage()){
+  if(mode===appMode)return;
+  remoteCommand({type:'app_mode',value:mode});
+  applyAppModeVisual(mode);
+  return;
+ }
+ if(mode===appMode)return;
+ applyAppModeVisual(mode);
+ const digital=mode==='digital';
+ if(typeof syncBandButtons==='function')syncBandButtons();
+ if(typeof applyIfSideband==='function')applyIfSideband();
+ if(digital){
+  savedNotch=$('enable_notch').checked;savedSolar=$('solar_comb').checked;
+  if($('enable_notch').checked){$('enable_notch').checked=false;toggleStage($('enable_notch'));}
+  if($('solar_comb').checked){$('solar_comb').checked=false;solarCombChanged();}
+  try{await digitalLoad();}catch(e){$('digital-status').textContent='Digital setup failed: '+e.message;}
+  try{await usbDevices();}catch(e){}
+  if(!digitalPoll)digitalPoll=setInterval(digitalPollText,400);
+  if(digitalFeedStreamWanted())await digitalFeedStart();else await digitalStart();
+  if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
+ }else{
+  await digitalStop();
+  if(digitalPoll){clearInterval(digitalPoll);digitalPoll=null;}
+  if(savedNotch&&!$('enable_notch').checked){$('enable_notch').checked=true;toggleStage($('enable_notch'));}
+  if(savedSolar&&!$('solar_comb').checked){$('solar_comb').checked=true;solarCombChanged();}
+  if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
+ }
+}
+function setBandEdges(a,b){
+ a=Math.max(80,Math.min(2900,Math.round(a)));b=Math.max(a+10,Math.min(3000,Math.round(b)));
+ if(typeof remoteCommand==='function')remoteCommand({type:'band',low:a,high:b});
+ $('band_low').value=a;$('band_high').value=b;
+ updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();if(typeof syncBandButtons==='function')syncBandButtons();drawSpectrum();
+}
+function setDigitalBand(w){
+ if(typeof remoteCommand==='function'&&remoteCommand({type:'digital_band',value:w}))return;
+ const cur=(Number($('band_low').value)+Number($('band_high').value))/2;
+ const c=Number.isFinite(cur)&&cur>0?cur:700;
+ let [a,b]=bandAround(c,w);
+ if(b>3000){b=3000;a=Math.max(80,b-w);}
+ $('band_low').value=a;$('band_high').value=b;
+ updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();if(typeof syncBandButtons==='function')syncBandButtons();drawSpectrum();
+}
+async function digitalLoad(){
+ const s=await api('/api/digital/status');
+ const keep=$('digital-mode').value;
+ $('digital-mode').innerHTML=s.modes.map(m=>{
+  const missing=/^not /.test(m.decoder||'');
+  return `<option value="${m.id}">${m.label}${missing?' — '+m.decoder:''}</option>`;
+ }).join('');
+ if(keep&&[...$('digital-mode').options].some(o=>o.value===keep))$('digital-mode').value=keep;
+ else if(!digitalModeTouched){
+  const multi=s.modes.find(m=>m.id==='cw_deepcw_multi'&&m.decoder==='DeepCW multi');
+  $('digital-mode').value=multi?'cw_deepcw_multi':'cw_deepcw';
+ }
+ $('digital-tools').textContent='fldigi '+(s.tools.fldigi?(s.fldigi&&s.fldigi.available?'running'+(s.fldigi.mode?' ['+s.fldigi.mode+']':''):'installed, not running'):'missing')+' · multimon-ng '+(s.tools.multimon_ng?'installed':'missing')+' · JS8Call '+(s.tools.js8call?'installed':'missing')+' · WSJT-X '+(s.tools.wsjtx?'installed':'missing')+' · flrig '+(s.ptt.available?'connected':'installed, not running');
+ const btns=[];
+ if(!s.tools.js8call)btns.push('<button type="button" onclick="installTool(\'js8call\')">Install JS8Call</button>');
+ $('digital-launch').innerHTML=btns.join(' ');
+ digitalTxState(s.tx);
+}
+async function digitalStart(preserveText=false){
+ const mode=$('digital-mode').value,viaFldigi=fldigiMode(mode);
+ // A remote page has no capture and no decoder: the host runs both.
+ if(remotePage()){
+  remoteCommand({type:'digital_start',mode,wpm:Number($('digital-wpm').value),
+                 lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  $('digital-status').textContent='Starting decoder on host…';
+  return;
+ }
+ if(viaFldigi){
+  $('digital-status').textContent='Starting fldigi…';
+  try{await api('/api/digital/stop','POST');}catch(e){}
+ }
+ if(!viaFldigi&&digitalFeedStreamWanted()){await digitalFeedStart(preserveText);return;}
+ if(!viaFldigi&&live.playing){
+  if(!preserveText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
+  $('digital-status').textContent='Stop the live monitor first: the browser holds the audio device.';
+  $('digital-input').textContent='Input: live audio (browser)';
+  return;
+ }
+ try{
+  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  $('digital-status').textContent='Decoding '+digitalModeLabel()+' via '+(r0.decoder||'DeepCW')+'…';
+  digitalLoad().catch(()=>{});
+  $('digital-input').textContent='Input: '+(currentFileName?currentFileName+' (file)':(($('usb-monitor-device').selectedOptions[0]?.text)||'system default'));
+  if(!preserveText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
+ }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
+}
+async function digitalStop(){
+ if(remotePage()){
+  remoteCommand({type:'digital_stop'});
+  $('digital-status').textContent='Decode stopped on host.';
+  return;
+ }
+ digitalFeedStop();
+ try{await api('/api/digital/stop','POST');}catch(e){}
+ $('digital-status').textContent='Decode stopped.';
+}
+async function installTool(name){
+ $('digital-status').textContent='Installing '+name+'… downloading, this can take a few minutes.';
+ try{
+  const r=await api('/api/digital/install','POST',{tool:name});
+  $('digital-status').textContent=r.installed?name+' installed at '+r.path:'Install did not complete.';
+  await digitalLoad();
+ }catch(e){$('digital-status').textContent='Install failed: '+e.message;}
+}
+async function launchTool(name){
+ try{
+  await api('/api/digital/launch','POST',{tool:name});
+  $('digital-status').textContent='Launching '+name+'… enable its XML-RPC option in its own settings.';
+  setTimeout(()=>{digitalLoad().catch(()=>{});},3000);
+ }catch(e){$('digital-status').textContent='Launch failed: '+e.message;}
+}
+function fldigiMode(mode){return ['cw','rtty','psk31','psk63','olivia'].includes(mode);}
+function digitalModeLabel(){
+ const option=$('digital-mode').selectedOptions[0];
+ return option?option.textContent:$('digital-mode').value;
+}
+function digitalFeedStreamWanted(){
+ // Only the host has a browser capture to feed; a remote page never does.
+ if(remotePage())return false;
+ return appMode==='digital'&&live.playing&&!fldigiMode($('digital-mode').value)&&!!live.procAnalyser&&!!live.silent;
+}
+function digitalFeedAttach(){
+ if(live.feedNode||!digitalFeedStreamWanted())return;
+ live.feedNode=live.ctx.createScriptProcessor(8192,1,1);
+ live.feedNode.onaudioprocess=e=>{
+  if(!digitalFeedStarted||appMode!=='digital')return;
+  const d=e.inputBuffer.getChannelData(0);
+  api('/api/digital/feed','POST',new Blob([new Float32Array(d).buffer])).catch(()=>{});
+ };
+ live.procAnalyser.connect(live.feedNode);
+ live.feedNode.connect(live.silent);
+}
+function digitalFeedDetach(){
+ if(!live.feedNode)return;
+ try{live.procAnalyser.disconnect(live.feedNode);}catch(e){}
+ try{live.feedNode.disconnect();}catch(e){}
+ live.feedNode.onaudioprocess=null;live.feedNode=null;
+}
+async function digitalFeedStart(preserveText=false){
+ if(digitalFeedStarted)return;
+ if(!digitalFeedStreamWanted())return;
+ digitalFeedAttach();
+ try{
+  await api('/api/digital/stop','POST').catch(()=>{});
+  const rs=await api('/api/digital/start','POST',{stream:true,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  $('digital-status').textContent='Decoding '+digitalModeLabel()+' via '+(rs.decoder||'DeepCW')+'…';
+  digitalFeedStarted=true;if(!preserveText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
+ }catch(e){digitalFeedDetach();$('digital-status').textContent='Feed start failed: '+e.message;}
+}
+function digitalFeedStop(){
+ if(digitalFeedStarted){
+  digitalFeedStarted=false;digitalFeedAgc=0;
+  try{api('/api/digital/stop','POST').catch(()=>{});}catch(e){}
+ }
+ digitalFeedDetach();
+}
+async function digitalReset(clearText=false){
+ if(remotePage()){
+  remoteCommand({type:'digital_reset'});
+  if(clearText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
+  $('digital-status').textContent='Decoder reset on host.';
+  return;
+ }
+ digitalFeedStop();
+ try{await api('/api/digital/stop','POST');}catch(e){}
+ if(clearText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
+ if(appMode==='digital')await digitalStart(!clearText);
+ // Skip anything the new decoder instance already emitted, so a preserved
+ // transcript is not appended twice.
+ try{const r=await api('/api/digital/text?since=0');digitalCursor=r.seq;}catch(e){}
+}
+const FLDIGI_MODE_MAP={CW:'cw',CWR:'cw',BPSK31:'psk31',BPSK63:'psk63',RTTY:'rtty',OLIVIA:'olivia'};
+function fldigiModeToApp(name){
+ const key=String(name||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(!key)return null;
+ if(FLDIGI_MODE_MAP[key])return FLDIGI_MODE_MAP[key];
+ if(key.includes('OLIVIA'))return 'olivia';
+ if(key.includes('RTTY'))return 'rtty';
+ if(key.includes('PSK31'))return 'psk31';
+ if(key.includes('PSK63'))return 'psk63';
+ if(key.startsWith('CW'))return 'cw';
+ return null;
+}
+async function digitalPollText(){
+ try{
+  const r=await api('/api/digital/text?since='+digitalCursor);
+  const s=await api('/api/digital/status');
+  if(digitalIsMulti()){
+   digitalChannels={};
+   (s.channels||[]).forEach(c=>{digitalChannels[c.hz]=c.text;});
+   digitalCursor=r.seq;
+   renderDigitalText();
+  }else if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
+  digitalTxState(s.tx);
+  // Follow fldigi only while a fldigi-backed mode is selected. A user who
+  // picked DeepCW keeps the built-in decoder even when fldigi is open and is
+  // itself sitting in CW.
+  if(appMode==='digital'&&s.fldigi&&s.fldigi.available&&fldigiMode($('digital-mode').value)){
+   const raw=String(s.fldigi.mode||'');
+   const target=fldigiModeToApp(raw);
+   if(target&&target!==$('digital-mode').value){
+    $('digital-mode').value=target;digitalModeTouched=true;digitalReset(true);
+   }else if(!target&&raw&&raw!==digitalLastFldigiRaw){
+    $('digital-status').textContent='fldigi is in '+raw+'; the app has no matching mode.';
+   }
+   digitalLastFldigiRaw=raw;
+  }
+  if(s.ptt&&s.ptt.vfo_hz&&!digitalFreqManual)$('digital-freq').value=(s.ptt.vfo_hz/1e6).toFixed(3);
+ }catch(e){}
+}
+function digitalTxState(tx){
+ $('digital-tx').classList.toggle('active',!!tx.active);
+ $('digital-tx').textContent=tx.active?('TX '+Math.round(tx.elapsed)+'s'):'TX';
+ if(tx.error)$('digital-status').textContent=tx.error;
+}
+async function digitalSend(){
+ const text=$('digital-tx-text').value.trim();if(!text)return;
+ if(remotePage()){
+  // The host owns the transmitter, so the text is transmitted there.
+  remoteCommand({type:'digital_send',text});
+  $('digital-tx-text').value='';
+  $('digital-status').textContent='Sent to host…';
+  return;
+ }
+ try{
+  await api('/api/digital/tx','POST',{text,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),ptt:$('digital-ptt').checked});
+  digitalTextRaw+='\nTX ▸ '+text+'\n';
+  renderDigitalText();
+  $('digital-tx-text').value='';
+  $('digital-status').textContent='Transmitting…';
+ }catch(e){$('digital-status').textContent='TX failed: '+e.message;}
+}
+async function digitalAbort(){
+ if(remotePage()){remoteCommand({type:'digital_abort'});return;}
+ try{await api('/api/digital/tx/stop','POST',{});}catch(e){}
+}
+function digitalKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();digitalSend();}if(e.key==='Escape'){e.preventDefault();digitalAbort();}}
+async function digitalLog(){
+ const call=$('digital-call').value.trim();
+ if(!call){$('digital-status').textContent='Enter a callsign first.';return;}
+ try{
+  await api('/api/digital/log','POST',{call,freq:Number($('digital-freq').value)||14.0,mode:$('digital-mode').value.toUpperCase(),rst_sent:$('digital-rst').value||'599',rst_rcvd:$('digital-rst').value||'599'});
+  $('digital-status').textContent='Logged '+call+' to RumLogNG.';
+ }catch(e){$('digital-status').textContent='Log failed: '+e.message;}
+}
+document.addEventListener('keydown',e=>{if(appMode==='digital'&&e.key==='Escape')digitalAbort();});
