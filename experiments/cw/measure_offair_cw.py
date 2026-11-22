@@ -48,3 +48,28 @@ for path in sys.argv[1:]:
   print('CANDIDATE',json.dumps(item),flush=True)
   out.append(item)
 json.dump(out,open("offair_cw_widths.json","w"),indent=2)
+
+# On NCDXF sample, investigate whether a second nearby spectral peak belongs
+# to a different transmission. Analyze each 4 s window separately, with
+# timestamps to avoid conflating two callers into the occupied width of one.
+path="NCDXF_beacons.ogg.wav"
+sr,x=wavfile.read(path)
+if x.ndim>1:x=np.mean(x,axis=1)
+x=x.astype(np.float64);x/=32768.0 if max(abs(x))>3 else 1.
+for start in np.arange(0,17,2):
+ y=x[int(start*sr):int((start+4)*sr)]
+ f,p=welch(y,fs=sr,nperseg=min(len(y),int(sr*2)),noverlap=int(sr),scaling="density")
+ vals=[]
+ for cf in (534.0,588.5):
+  center=np.max(p[abs(f-cf)<=3.0])
+  noise=np.median(p[(abs(f-cf)>95)&(abs(f-cf)<160)])
+  sel=abs(f-cf)<=45
+  pos=np.maximum(p[sel]-noise,0)
+  ff=f[sel]
+  def interval(q):
+   for half in np.arange(0,45.5,.5):
+    if pos[abs(ff-cf)<=half].sum()>=q*pos.sum():return 2*half
+  vals.append({"carrier":cf,"strength_db":round(float(10*np.log10(max(center,1e-18))),1),
+               "prom_db":round(float(10*np.log10(max(center/max(noise,1e-18),1e-18))),1),
+               "B95_near90Hz":interval(.95),"B99_near90Hz":interval(.99)})
+ print("TIME_WINDOW",json.dumps({"start_s":int(start),"end_s":int(start+4),"carriers":vals}),flush=True)
