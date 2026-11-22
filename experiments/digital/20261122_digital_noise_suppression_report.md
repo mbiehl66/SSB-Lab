@@ -77,12 +77,15 @@ Permanent rows: [BPSK63](20261122_real_uploaded_filtered_BPSK63.json), [QPSK31](
 
 Paired improvement from raw: bandpass **0.674 CER percentage points**, bootstrap 95% CI for paired difference **−1.348 to −0.061 points**; bandpass+notch **1.348 percentage points**, CI **−3.002 to +0.858**, thus no reliable proof of positive improvement, and an increase in spurious outputs. Filtering does **not** solve RTTY carrier validity/framing. [All 216 heldout RTTY rows](20261122_heldout_suppression_RTTY.json).
 
-### Four-mode holdout results available so far
+### Full five-mode independent-seed heldout results (all jobs successful)
 
 Pre-declared four-profile comparisons each use 6 new seeds ×8 conditions =48 known-text outcomes per profile plus 36 seconds of AWGN-only input. Mean CER differences and paired 95% percentile bootstrap intervals reflect seed-cluster resampling (only 6 independent clusters); intervals are descriptive, not conclusive.
 
 | Mode/profile | Raw CER | Filtered CER | Filter minus raw (percentage points) | Bootstrap 95% CI for difference |
 |---|---:|---:|---:|---|
+| **BPSK31 causal target band +1030-Hz notch** | 14.40% | **12.74%** | −1.66 (better) | [−2.84, −0.34] |
+| BPSK31 tight causal | 14.40% | 15.34% | +0.95 (worse) | [+0.18, +1.70] |
+| BPSK31 offline mask .55 | 14.40% | **12.88%** | −1.52 (better) | [−2.27, −0.91] |
 | BPSK63 target-band causal | 30.44% | 30.89% | +0.45 (worse) | [+0.05, +1.00] |
 | BPSK63 tight causal | 30.44% | 31.52% | +1.09 (worse) | [+0.19, +1.95] |
 | BPSK63 multi-frame + mask (offline) | 30.44% | 30.79% | +0.36 (worse) | [+0.18, +0.49] |
@@ -93,17 +96,31 @@ Pre-declared four-profile comparisons each use 6 new seeds ×8 conditions =48 kn
 | QPSK63 multi-frame .25 (offline) | 30.76% | 30.67% | −0.09 | [−0.63, +0.32] |
 | QPSK63 mask .25 (offline) | 30.76% | 30.81% | +0.04 | [−0.45, +0.45] |
 
-**Interpretation:** Holdout reverses the tiny BPSK63 pilot gains and favors leaving its dedicated internal Kaiser filter alone. The QPSK63 *additional tight causal passband* is the only reasonably consistent modest additional gain among these; QPSK31's notch gain is concentrated near exactly the injected +30Hz interferer and is uncertain overall. The QPSK31 notch also worsened certain Gaussian-noise cases. None of the received QPSK noise-only controls emitted false characters in these short trials; this is not proof of long-duration DCD reliability.
+**Interpretation:** BPSK31's selected fixed +30Hz notch improves paired CER in the heldout matrix because it rejects an **artificially constructed adjacent digital carrier at exactly that offset**, but it **harms non-adjacent Gaussian noise**: at −10dB injected audio SNR, its BPSK31 CER rises from 1.80% raw to 5.06%. The +30Hz notch is not a universal or automatic setting; an independent spectral interferer locator and robust gating are required. The offline BPSK31 soft mask .55 also improved paired CER on these seeds, but it cannot be deployed as a live filter without converting/validating its STFT processing and end-to-end delay.
+
+Holdout reverses the tiny BPSK63 pilot gains and favors leaving its dedicated internal Kaiser filter alone. The QPSK63 *additional tight causal passband* is the only reasonably consistent modest additional gain among these; QPSK31's notch gain is concentrated near exactly the injected +30Hz interferer and is uncertain overall. The QPSK31 notch also worsened certain Gaussian-noise cases. None of the received QPSK noise-only controls emitted false characters in these short trials; this is not proof of long-duration DCD reliability.
 
 - [BPSK63 heldout 216 rows](20261122_heldout_suppression_BPSK63.json)
 - [QPSK31 heldout 216 rows](20261122_heldout_suppression_QPSK31.json)
 - [QPSK63 heldout 216 rows](20261122_heldout_suppression_QPSK63.json)
-- BPSK31 heldout: still running when this report version was saved.
+- [BPSK31 heldout 216 rows](20261122_heldout_suppression_BPSK31.json)
 
-## Mode-specific engineering decision, subject to remaining heldout
+## Mode-specific engineering decision after all five heldout jobs
+
+**All five holdout jobs concluded successfully:** [run 44982422723](https://github.com/mbiehl66/SSB-Lab/actions/runs/44982422723) archived **1,080 raw trial rows**. These five holdouts, the 1,280-row profile-selection pilot, the 36 on-air filter comparisons and 96 neural trials total **2,492 measured trial rows** in GitHub. Four modes with zero noise-only false output in the brief controls; RTTY has severe noise-only spurious output.
+
+**Mode-selection summary (deployed defaults remain untouched):**
+
+| Digital modem variant | Normal receiver input recommendation | Conditionally useful additional filter | Main issue |
+|---|---|---|---|
+| BPSK31 | Raw audio + existing 65-tap Kaiser | Causal notch if a *specific* nearby interferer at a known offset is detected; otherwise off | Gaussian-noise CER deteriorates with fixed notch |
+| BPSK63 | Raw audio + existing 65-tap Kaiser | None consistently beneficial | QRM resistance, especially near strong same-mode station |
+| QPSK31 | Raw audio + existing tracker/FEC | Targeted notch under detected narrowband QRM, not blanket default | +30Hz strong station and fades remain difficult |
+| QPSK63 | Raw audio + optional tight causal bandpass, measured modest improvement | Tight causal bandpass candidate; verify with independent external modem | Strong adjacent QRM remains difficult |
+| RTTY 45.45 | Raw direct device audio; optional ordinary bandpass pending DCD fixes | More complex suppression not justified | Carrier detection / 76 false noise-only chars in 36s raw |
 
 **Speech denoisers should not be placed upstream of PSK/RTTY decoders**. Keep the direct device audio tap. BPSK/QPSK already have their own stateful symbol filtering and QPSK error correction; avoid noise-removal stages that distort phase or frequency modulation. Causal bandpass may sometimes be appropriate around the selected carrier, but evaluate its effect on adjacent conditions and acquisition. Fixed notches only for *identified* narrowband interference and never as global default. RTTY priority remains correct DCD/noise-only false-character rejection and framing.
 
 Not done in this experiment: live IC-7300 hardware input (not accessible remotely), independent known-text external-modem interoperability, user-uploaded furnace/solar MP4 mixing (local only, not transferred to CI), exact user DPDFNet-2 ONNX checkpoint and user-trained RNNoise weights, Mac 2048-sample audio callback CPU/overrun verification. Do not claim those tests ran.
 
-**Nothing merged into main.** Draft PR24 contains methods/results, not production changes.
+**Results finalized for this pilot, with all 5 heldout jobs successful. Nothing merged into main.** Draft PR24 contains methods/results, not production changes. CI timings on Ubuntu/GitHub runners do not guarantee Mac live audio callback behavior.
