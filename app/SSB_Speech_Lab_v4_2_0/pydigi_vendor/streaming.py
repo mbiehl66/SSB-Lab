@@ -19,7 +19,8 @@ class StreamingPSK:
     """One persistent receiver per uninterrupted 48 kHz audio session."""
 
     def __init__(self, tone_hz: float = 1000.0, sample_rate: int = 48000,
-                 modulation: str = "bpsk", speed: int = 31, reverse: bool = False):
+                 modulation: str = "bpsk", speed: int = 31, reverse: bool = False,
+                 filter_profile: str = "baseline"):
         if int(sample_rate) != 48000:
             raise ValueError("StreamingPSK expects the existing 48 kHz audio path")
         if not 200 <= float(tone_hz) <= 3500:
@@ -29,6 +30,13 @@ class StreamingPSK:
             raise ValueError("Modulation must be BPSK or QPSK")
         if int(speed) not in (31, 63):
             raise ValueError("PSK speed must be 31 or 63")
+        # This choice is made once at receiver creation. It does NOT buffer
+        # audio or reset FIR/symbol/Varicode state while streaming.
+        if filter_profile not in ("baseline", "kaiser055"):
+            raise ValueError("Invalid PSK filter profile")
+        if filter_profile == "kaiser055" and modulation != "bpsk":
+            raise ValueError("Kaiser 0.55 FIR currently validated for BPSK only")
+        self.filter_profile = filter_profile
         self.wpm = 0.0
         self.sample_rate = int(sample_rate)
         self.tone_hz = float(tone_hz)
@@ -48,6 +56,20 @@ class StreamingPSK:
         if modulation == "qpsk":
             kw["reverse"] = bool(reverse)
         self.decoder = decoder_class(**kw)
+        if self.filter_profile == "kaiser055":
+            d = self.decoder
+            internal_fs = d.sample_rate / d.decimate1
+            sps = int(round(internal_fs / d.baud))
+            if sps != 16:
+                raise RuntimeError("Unexpected PSK samples per symbol")
+            # 65 taps at 500 Hz (BPSK31) or 1000 Hz (BPSK63):
+            # FIR group delay = 32/500=64ms or 32/1000=32ms.
+            # FIR is applied to each new sample using existing stateful
+            # d.fir2_buffer; no look-ahead, classifier, or audio accumulation.
+            coeffs = firwin(4*sps + 1, 0.55*d.baud, fs=internal_fs,
+                            window=("kaiser", 6.0))
+            d.fir2_coeffs = np.asarray(coeffs, dtype=np.float64)
+            d.fir2_buffer = np.zeros(len(coeffs), dtype=np.complex128)
         self.decoder.set_text_callback(self._on_character)
 
     def _on_character(self, char: str) -> None:
@@ -77,6 +99,10 @@ class StreamingPSK:
     def diagnostics(self) -> dict:
         stats = self.decoder.get_stats()
         stats["afc_enabled"] = False
+        stats["filter_profile"] = self.filter_profile
+        stats["filter_delay_ms"] = (round(1000.0 *
+            (len(self.decoder.fir2_coeffs)-1) / 2 /
+            (self.decoder.sample_rate / self.decoder.decimate1), 3))
         stats["processed_input_samples"] = self._input_samples
         stats["long_message_verified"] = False
         stats["quality_metric_is_probability"] = False
