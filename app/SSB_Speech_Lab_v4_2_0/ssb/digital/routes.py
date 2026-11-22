@@ -18,7 +18,7 @@ DIGITAL_TX = digital.Transmitter(flrig.FLRIG)
 
 
 def _selected_tone(obj):
-    fallback = 1000.0 if obj.get('mode') in ('rtty','rtty_pair') else 700.0
+    fallback = 1000.0 if obj.get('mode') in ('rtty','rtty_pair','rtty_selective') else 700.0
     return float(obj.get('tone_hz', fallback))
 
 
@@ -33,7 +33,7 @@ def digital_status(self, u):
                                            'wpm': DIGITAL.wpm},
                                'channels': DIGITAL.channels(),
                                'rtty_pair': (DIGITAL.decoder.diagnostics()
-                                   if DIGITAL.mode in ('rtty','rtty_pair') and DIGITAL.decoder is not None
+                                   if DIGITAL.mode in ('rtty','rtty_pair','rtty_selective') and DIGITAL.decoder is not None
                                    else None),
                                'rtty_filter_default': {
                                    'level': 1,
