@@ -61,6 +61,10 @@ class SelectedPairGuard:
         self.competitor_margin_db = None
         self.strongest_competitor_offset_hz = None
         self.observations = 0
+        self.observed_mark_hz = None
+        self.observed_space_hz = None
+        self.observed_center_hz = None
+        self.observed_shift_hz = None
 
     def feed(self, block) -> bool:
         x = np.asarray(block, dtype=np.float32).reshape(-1)
@@ -77,45 +81,53 @@ class SelectedPairGuard:
         self.observations += 1
         y = self._history.astype(np.float64)
         y -= np.mean(y)
-        spectrum = np.abs(np.fft.rfft(y * np.hanning(y.size))) ** 2
-        hz = np.fft.rfftfreq(y.size, 1.0 / self.sample_rate)
+        spectrum = np.abs(np.fft.rfft(y*np.hanning(y.size)))**2
+        hz = np.fft.rfftfreq(y.size, 1.0/self.sample_rate)
 
         def bin_power(freq, radius=3.0):
-            select = (hz >= freq-radius) & (hz <= freq+radius)
-            return float(np.sum(spectrum[select])) + 1e-18
+            select=(hz>=freq-radius)&(hz<=freq+radius)
+            return float(np.sum(spectrum[select]))+1e-18
 
-        def pair_score(center):
-            # Both tones must have time-aggregated energy. No assumption
-            # that mark and space occur simultaneously in a Baudot symbol.
-            mark = bin_power(center - SHIFT_HZ / 2)
-            space = bin_power(center + SHIFT_HZ / 2)
-            return min(mark, space)
+        def carrier_peak(nominal):
+            # RTTY keying means each carrier is intermittent. A 1-s window
+            # permits frequency discrimination below 5 Hz without claiming
+            # the simultaneous presence of two tones in each symbol.
+            near=(hz>=nominal-55)&(hz<=nominal+55)
+            candidate=np.flatnonzero(near)
+            at=int(candidate[np.argmax(spectrum[candidate])])
+            return float(hz[at]),float(spectrum[at])+1e-18
 
-        target = pair_score(self.center_hz)
-        alternatives = [(shift, pair_score(self.center_hz + shift))
-                        for shift in list(range(-50, -4, 5)) +
-                                     list(range(5, 51, 5))]
-        offset, competitor = max(alternatives, key=lambda item:item[1])
-        # Evaluate the local background excluding the expected tones and
-        # ±4-Hz competitor candidates. This is a *heuristic* noise proxy.
-        local = ((hz >= self.mark_hz-65) & (hz <= self.mark_hz+65)) | (
-                  (hz >= self.space_hz-65) & (hz <= self.space_hz+65))
-        excluded = ((np.abs(hz-self.mark_hz) < 15) |
-                    (np.abs(hz-self.space_hz) < 15))
-        bg = float(np.median(spectrum[local & ~excluded])) + 1e-18
-        self.pair_evidence_db = float(10*np.log10(target/bg))
-        self.competitor_margin_db = float(10*np.log10(target/max(competitor,1e-18)))
-        self.strongest_competitor_offset_hz = float(offset)
-        # If the unwanted pair is stronger by >3 dB, explicitly mute the
-        # decoded text; never "follow" that stronger pair automatically.
-        self.pair_valid = bool(
-            self.pair_evidence_db >= self.guard_db and
-            self.competitor_margin_db >= -self.max_competitor_db
-        )
-        self.status = 'selected_pair' if self.pair_valid else (
-            'adjacent_ambiguous' if self.pair_evidence_db >= self.guard_db
-            else 'pair_not_detected'
-        )
+        fmark,pmark=carrier_peak(self.mark_hz)
+        fspace,pspace=carrier_peak(self.space_hz)
+        self.observed_mark_hz=fmark
+        self.observed_space_hz=fspace
+        self.observed_center_hz=(fmark+fspace)/2.0
+        self.observed_shift_hz=fspace-fmark
+        # Pair is structurally valid only if the two observed peaks are
+        # separated by about 170 Hz. Never combine one peak from station A
+        # with a displaced peak from station B and call it one tone pair.
+        shift_error=abs(self.observed_shift_hz-SHIFT_HZ)
+        center_error=self.observed_center_hz-self.center_hz
+        local=((hz>=self.mark_hz-65)&(hz<=self.mark_hz+65))|(
+               (hz>=self.space_hz-65)&(hz<=self.space_hz+65))
+        excluded=(np.abs(hz-fmark)<8)|(np.abs(hz-fspace)<8)
+        noise=float(np.median(spectrum[local&~excluded]))+1e-18
+        self.pair_evidence_db=float(10*np.log10(min(pmark,pspace)/noise))
+        target=min(bin_power(self.mark_hz),bin_power(self.space_hz))
+        competitor=min(bin_power(fmark),bin_power(fspace))
+        self.competitor_margin_db=float(10*np.log10(target/max(competitor,1e-18)))
+        self.strongest_competitor_offset_hz=float(center_error)
+        strong=self.pair_evidence_db>=self.guard_db
+        valid_shift=shift_error<=5.0
+        if not strong or not valid_shift:
+            self.pair_valid=False
+            self.status='pair_not_detected'
+        elif abs(center_error)>3.0:
+            self.pair_valid=False
+            self.status='adjacent_ambiguous'
+        else:
+            self.pair_valid=True
+            self.status='selected_pair'
         return self.pair_valid
 
     def diagnostics(self):
@@ -124,6 +136,10 @@ class SelectedPairGuard:
             'mark_hz': self.mark_hz,
             'space_hz': self.space_hz,
             'shift_hz': SHIFT_HZ,
+            'observed_mark_hz': self.observed_mark_hz,
+            'observed_space_hz': self.observed_space_hz,
+            'observed_center_hz': self.observed_center_hz,
+            'observed_shift_hz': self.observed_shift_hz,
             'afc_enabled': False,
             'retune_from_signal': False,
             'pair_lock_status': self.status,
