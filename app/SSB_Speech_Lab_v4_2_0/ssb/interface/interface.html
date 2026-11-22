@@ -636,17 +636,19 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div id="lan-address" class="fine" style="margin:0 0 4px"></div>
 <div class="fine" style="margin:0 0 4px">(C) 2026 Markus Biehl, VA3MQS</div>
 <div class="fine" style="margin:0 0 2px"><strong>Built with third-party software:</strong></div>
-<div class="fine">python-sounddevice and PortAudio — audio device access and streaming</div>
-<div class="fine">NumPy and SciPy — numeric DSP, filtering and resampling</div>
-<div class="fine">PyTorch and ONNX Runtime — neural model inference</div>
-<div class="fine">DPDFNet — neural speech-denoising model</div>
-<div class="fine">WebRTC VAD via webrtcvad-wheels — voice activity detection</div>
-<div class="fine">DeepCW — built-in CW decoder</div>
-<div class="fine">fldigi — CW, RTTY, PSK and Olivia modes</div>
-<div class="fine">multimon-ng — RTTY and POCSAG decoding</div>
-<div class="fine">JS8Call and WSJT-X — weak-signal digital modes</div>
-<div class="fine">flrig and Hamlib — radio control and PTT</div>
-<div class="fine" style="margin:0 0 10px">RumLogNG — QSO logging</div>
+<div class="fine">NumPy — numeric arrays and DSP kernels</div>
+<div class="fine">SciPy — STFT, resampling, Welch spectra and filtering</div>
+<div class="fine">soundfile — audio file decoding and recording</div>
+<div class="fine">python-sounddevice / PortAudio — audio device capture and playback</div>
+<div class="fine">PyTorch — runs our CNN-GRU voice activity model</div>
+<div class="fine">ONNX Runtime — ONNX inference for the built-in CW decoder</div>
+<div class="fine">DPDFNet — denoising model, streamed here without its per-chunk resampling</div>
+<div class="fine">WebRTC VAD (webrtcvad-wheels) — voice activity detection</div>
+<div class="fine">DeepCW (e04/deepcw-engine, MIT) — models and stitching logic, ported here for 48 kHz real-time and multi-channel decoding</div>
+<div class="fine">fldigi — RTTY, PSK and Olivia decoding, driven over XML-RPC</div>
+<div class="fine">flrig — rig control and PTT over XML-RPC</div>
+<div class="fine">Hamlib — rig control through rigctl/rigctld with app-local radio profiles</div>
+<div class="fine" style="margin:0 0 10px">RumLogNG — QSO logging, using the WSJT-X/N1MM datagram format</div>
 </main>
 <script src="/solar_comb.js?v=3.34"></script>
 <script src="/furnace_comb.js?v=4"></script>
