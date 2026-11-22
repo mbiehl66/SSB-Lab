@@ -48,6 +48,10 @@ test('the full browser UI initializes and mode buttons respond to clicks',async(
   digital.click();
   assert.equal(w.document.body.classList.contains('digital-mode'),true,
    'Digital button is inert; event handlers were never installed');
+  // Startup launches async probes and the Digital button triggers async
+  // mode discovery. Let their offline-fixture errors be handled BEFORE the
+  // JSDOM document is destroyed; otherwise they access a closed document.
+  await new Promise(resolve=>setTimeout(resolve,120));
   assert.equal(consoleErrors.length,0,'unexpected browser errors: '+consoleErrors.join(' | '));
  }finally{
   dom.window.close();
