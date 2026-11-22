@@ -28,7 +28,7 @@ The classifier receives no known transmitted text, injected noise level, CER, se
 
 ## Comparison protocol
 
-[Workflow](../../../.github/workflows/adaptive-psk-heldout.yml) runs unit/regression safety tests and a two-seed, two-message heldout benchmark per mode; uses W6IWI 2022 on-air RTTY received audio at a different segment (180–215 seconds vs 600–630 seconds in pilot). The decoded text from three strategies — always nominal, always enhanced, and adaptive — is compared to the *known generated message* by full-stream Levenshtein CER, plus false characters on backgrounds without a generated target. All receiver alternatives see the same waveform. A separate independent-transmitter validation remains necessary.
+[Workflow](../../.github/workflows/adaptive-psk-heldout.yml) runs unit/regression safety tests and a two-seed, two-message heldout benchmark per mode; uses W6IWI 2022 on-air RTTY received audio at a different segment (180–215 seconds vs 600–630 seconds in pilot). The decoded text from three strategies — always nominal, always enhanced, and adaptive — is compared to the *known generated message* by full-stream Levenshtein CER, plus false characters on backgrounds without a generated target. All receiver alternatives see the same waveform. A separate independent-transmitter validation remains necessary.
 
 Do not infer a lower mean CER establishes clinical/statistical significance with only two seeds, or that a clean known-text result demonstrates independent interoperability.
 
