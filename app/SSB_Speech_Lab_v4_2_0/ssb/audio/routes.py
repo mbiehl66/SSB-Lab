@@ -107,5 +107,26 @@ def voice_stop(self, u):
     return self._respond_json(VOICE.stop())
 
 
+# Remote transmit: a LAN page captures its own microphone and posts PCM here.
+# They are not localhost-only, so the normal API key check applies; the radio
+# output device and the PTT client are still the host's.
+@ROUTER.post('/api/voice/remote/start')
+def voice_remote_start(self, u):
+    self._read_json()
+    return self._respond_json(VOICE.remote_start())
+
+
+@ROUTER.post('/api/voice/remote/feed')
+def voice_remote_feed(self, u):
+    raw = self._read_body()
+    return self._respond_json({'fed': VOICE.remote_feed(raw)})
+
+
+@ROUTER.post('/api/voice/remote/stop')
+def voice_remote_stop(self, u):
+    self._read_json()
+    return self._respond_json(VOICE.remote_stop())
+
+
 ROUTER.asset('/output_worklet.js', config.WORKLET_DIR / 'output_worklet.js')
 ROUTER.asset('/pcm_source_worklet.js', config.WORKLET_DIR / 'pcm_source_worklet.js')

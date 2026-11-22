@@ -8,6 +8,7 @@ syllable gaps do not drop the radio.
 """
 from __future__ import annotations
 
+import queue
 import time
 from threading import Event, RLock, Thread
 
@@ -50,6 +51,17 @@ class VoicePTT:
         self.output_device = self._radio_output()
         self.input_name = ''
         self.output_name = ''
+        # Remote-browser microphone path: the same radio output, fed with
+        # float32 PCM posted by the remote page. Never open on the host mic.
+        self.remote_stream = None
+        self.remote_queue = queue.Queue(maxsize=64)
+        self.remote_keyed = False
+        self.remote_fed = 0
+        self.remote_underflows = 0
+        self._remote_block = 2048
+        self._remote_rest = np.zeros(0, dtype=np.float32)
+        self._remote_at = 0
+        self._remote_stop = Event()
         self._resolve_names()
         if self.input_device is not None and self.input_name and not config.setting('voice_input_name'):
             config.save_settings({'voice_input_device': self.input_device,
@@ -234,6 +246,9 @@ class VoicePTT:
         # release must not be overwritten by the earlier press completing.
         with self.ptt_lock:
             if on:
+                # One transmitter, one audio source: a local PTT replaces a
+                # remote stream instead of mixing two microphones onto the air.
+                self._close_remote()
                 self._ensure_stream()
                 self.error = ''
                 self.manual = True
@@ -258,6 +273,7 @@ class VoicePTT:
     def set_vox(self, on):
         on = bool(on)
         if on:
+            self._close_remote()
             self._ensure_stream()
             self.error = ''
             self.vox = True
@@ -295,7 +311,143 @@ class VoicePTT:
         except Exception:
             pass
 
+    # ---- remote microphone ---------------------------------------------
+    # A remote browser has no access to the host's audio devices, and the host
+    # microphone may be a headset the operator is not wearing. The remote page
+    # therefore captures its own microphone and posts float32 PCM here; the
+    # same radio output and the same PTT client are used either way.
+    def _remote_drain(self):
+        while True:
+            try:
+                self.remote_queue.get_nowait()
+            except queue.Empty:
+                return
+
+    def _remote_callback(self, outdata, frames, time_info, status):
+        """Play queued remote PCM; send silence, never a stale block, when late."""
+        out = outdata[:, 0] if outdata.ndim > 1 else outdata
+        out.fill(0)
+        filled = 0
+        while filled < frames:
+            if self._remote_at >= len(self._remote_rest):
+                try:
+                    self._remote_rest = self.remote_queue.get_nowait()
+                except queue.Empty:
+                    self.remote_underflows += 1
+                    break
+                self._remote_at = 0
+            take = min(frames - filled, len(self._remote_rest) - self._remote_at)
+            if take <= 0:
+                break
+            out[filled:filled + take] = self._remote_rest[self._remote_at:self._remote_at + take]
+            filled += take
+            self._remote_at += take
+        if status and 'underflow' not in str(status).lower():
+            self.error = str(status)
+
+    def remote_start(self):
+        """Key the radio and play the remote browser's microphone stream."""
+        import sounddevice as sd
+        with self.lock:
+            if self.remote_stream is not None:
+                return self.status()
+            # Host capture and remote PCM share one radio output: never both.
+            self._close_stream()
+            self.output_device = self._radio_output()
+            if self.output_device is None:
+                raise RuntimeError('No radio audio output device is available')
+            self._resolve_names()
+            self._remote_drain()
+            self._remote_rest = np.zeros(0, dtype=np.float32)
+            self._remote_at = 0
+            self.error = ''
+            stream = sd.OutputStream(device=self.output_device, channels=1,
+                                     samplerate=SAMPLE_RATE, dtype='float32',
+                                     blocksize=self._remote_block, latency='high',
+                                     callback=self._remote_callback)
+            stream.start()
+            self.remote_stream = stream
+            self.remote_keyed = False
+            self.remote_fed = 0
+            self._remote_stop.clear()
+            if not self.ptt_client.key(True):
+                self.error = 'PTT failed: ' + (self.ptt_client.last_error or 'flrig not reachable')
+                self._close_remote()
+                raise RuntimeError(self.error)
+            self.remote_keyed = True
+            self._keyed_at = time.monotonic()
+            self.remote_underflows = 0
+            Thread(target=self._remote_watch, daemon=True).start()
+        return self.status()
+
+    def _remote_watch(self):
+        """Hard 120 s limit, the same rule as the local PTT path."""
+        started = time.monotonic()
+        while not self._remote_stop.wait(0.5):
+            if self.remote_stream is None:
+                return
+            if time.monotonic() - started > HARD_LIMIT_S:
+                self.error = 'TX stopped: 120 s limit'
+                self.remote_stop()
+                return
+
+    def remote_feed(self, raw):
+        """Queue little-endian float32 mono PCM at 48 kHz from the remote page."""
+        if len(raw) % 4:
+            raise ValueError('Remote audio must be 32-bit float mono')
+        if self.remote_stream is None:
+            return 0
+        incoming = np.frombuffer(raw, dtype='<f4')
+        if not incoming.size:
+            return 0
+        level = float(np.sqrt(np.mean(incoming * incoming)))
+        self.level_db = float(20.0 * np.log10(max(level, 1e-7)))
+        queued = 0
+        for start in range(0, incoming.size, self._remote_block):
+            block = np.array(incoming[start:start + self._remote_block], dtype=np.float32)
+            if block.size < self._remote_block:
+                block = np.concatenate((block, np.zeros(self._remote_block - block.size,
+                                                        dtype=np.float32)))
+            while True:
+                try:
+                    self.remote_queue.put_nowait(block)
+                    break
+                except queue.Full:
+                    # Drop the oldest audio: a stale block is worse than a gap.
+                    try:
+                        self.remote_queue.get_nowait()
+                    except queue.Empty:
+                        break
+            queued += block.size
+        self.remote_fed += queued
+        return queued
+
+    def remote_stop(self):
+        self._close_remote()
+        return self.status()
+
+    def _close_remote(self):
+        self._remote_stop.set()
+        stream, self.remote_stream = self.remote_stream, None
+        was_keyed = self.remote_keyed
+        self.remote_keyed = False
+        self._remote_rest = np.zeros(0, dtype=np.float32)
+        self._remote_at = 0
+        self._remote_drain()
+        if stream is not None:
+            try:
+                stream.stop()
+                stream.close()
+            except Exception:
+                pass
+        if was_keyed:
+            try:
+                self.ptt_client.key(False)
+            except Exception:
+                pass
+
     def stop(self):
+        self._close_remote()
         self._close_stream()
         return self.status()
 
@@ -303,7 +455,9 @@ class VoicePTT:
         ptt_status = self.ptt_client.status()
         return {
             'available': bool(ptt_status.get('available')),
-            'ptt': bool(self.keyed),
+            'ptt': bool(self.keyed or self.remote_keyed),
+            'remote_keyed': bool(self.remote_keyed),
+            'remote_underflows': int(self.remote_underflows),
             'manual': bool(self.manual),
             'vox': bool(self.vox),
             'vox_active': bool(self.vox_active),

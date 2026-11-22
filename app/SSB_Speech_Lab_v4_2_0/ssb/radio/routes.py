@@ -81,6 +81,25 @@ def scope(self, u):
                                'source': 'ci-v' if CIV.available else ownership.radio_owner()})
 
 
+@ROUTER.post('/api/scope/window')
+def scope_window(self, u):
+    """Lock the radio scope to an exact window, or return it to centre mode."""
+    obj = self._read_json()
+    if not CIV.available:
+        raise RuntimeError('CI-V scope unavailable')
+    if obj.get('auto'):
+        return self._respond_json({'applied': bool(CIV.clear_scope_window()),
+                                   'lo': None, 'hi': None, 'edge': None})
+    lo = float(obj.get('lo', 0))
+    hi = float(obj.get('hi', 0))
+    if not (100_000 <= lo < hi <= 150_000_000):
+        raise ValueError('Invalid scope window')
+    edge = int(obj.get('edge', 1) or 1)
+    applied = bool(CIV.set_scope_window(lo, hi, edge))
+    return self._respond_json({'applied': applied, 'lo': lo, 'hi': hi,
+                               'edge': edge, 'error': '' if applied else CIV.error})
+
+
 @ROUTER.get('/api/rig/mode')
 def rig_mode_get(self, u):
     if CIV.available:

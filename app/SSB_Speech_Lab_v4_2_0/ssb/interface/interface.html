@@ -102,7 +102,7 @@ input.band-bar-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity
 .wf-source{display:flex;gap:4px}
 .wf-source button{padding:1px 8px;font-size:10px;line-height:1.4;border-radius:6px;color:var(--muted)}
 .wf-source button.active{color:#a0dcec;border-color:#53c5df;background:#1b3444}
-#waterfall{display:block;width:100%;height:128px;max-height:128px;border-radius:7px;background:#0a121b}
+#waterfall{display:block;width:100%;max-width:100%;height:128px;max-height:128px;border-radius:7px;background:#0a121b}
 .waterfall-axis,.scope-axis{position:relative;height:14px;margin-top:3px;font-size:10px;color:var(--muted);letter-spacing:.02em}
 .waterfall-axis span,.scope-axis span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
 .wf-switch{display:flex;gap:4px;margin:6px 0 2px}
@@ -118,14 +118,15 @@ input.band-bar-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity
 .scope-freq{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em}
 .tune-arrow{padding:3px 8px;font-size:14px;line-height:1.1;border-radius:7px;color:#cfe6ef}
 .tune-arrow:disabled{opacity:.35}
-#panadapter{display:block;width:100%;height:128px;max-height:128px;border-radius:7px;background:#080f17;border:1px solid #2c4a59}#panadapter[hidden]{display:none!important}
+#panadapter{display:block;width:100%;height:128px;max-height:128px;border-radius:7px;background:#080f17;border:1px solid #2c4a59;cursor:ew-resize;touch-action:none}#panadapter[hidden]{display:none!important}
 .rig-band{margin-top:8px}
 .rig-band-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);letter-spacing:.02em;margin:6px 1.974% 0 7.632%}
 /* Same insets as the scope canvas plot area (15 and w-15 of 760), so a signal's
    x position in the band scope is the same x position on the slider. */
-.rig-band-track{position:relative;height:10px;cursor:ew-resize;touch-action:none;margin:3px 1.974% 0 1.974%;border-radius:6px;background:#152b37;border:1px solid #2c4a59;overflow:hidden}
+.rig-band-track{position:relative;height:10px;cursor:ew-resize;touch-action:none;margin:12px 1.974% 0 1.974%;border-radius:6px;background:#152b37;border:1px solid #2c4a59;overflow:hidden}
 .rig-band-zone{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#1f4a5a,#2f6b7d);border-radius:6px}
 .rig-band-tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:#ffd166;box-shadow:0 0 4px rgba(255,209,102,.8)}
+.rig-band-cursor{position:absolute;top:-4px;bottom:-4px;width:2px;background:#53c5df;box-shadow:0 0 5px #53c5df99;pointer-events:none}
 .rig-band-row{display:flex;align-items:stretch;gap:14px;margin-top:7px}
 .rig-band-row #rig-band-buttons{flex:1;min-width:0;margin-top:0}
 .rig-band-buttons{display:grid;gap:5px}
@@ -173,7 +174,8 @@ input.band-bar-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity
 .voice-line input[type=range]{flex:1;min-width:60px}.voice-dual{gap:6px}.voice-slider{display:flex;align-items:center;gap:4px;flex:1;min-width:0}.voice-slider input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:34px;height:10px;padding:0;background:#152b37;border:1px solid #2c4a59;border-radius:6px}.voice-slider input[type=range]::-webkit-slider-runnable-track{height:8px;background:transparent;border-radius:6px}.voice-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:12px;margin-top:-2px;border-radius:2px;background:#ffd166;box-shadow:0 0 4px rgba(255,209,102,.8)}.voice-slider input[type=range]::-moz-range-track{height:8px;background:#152b37;border-radius:6px}.voice-slider input[type=range]::-moz-range-thumb{width:4px;height:12px;border:0;border-radius:2px;background:#ffd166;box-shadow:0 0 4px rgba(255,209,102,.8)}.voice-slider output{min-width:0;flex:none;font-size:10px;white-space:nowrap}.voice-slider .fine{font-size:10px;white-space:nowrap}#voice-power-out{min-width:36px;text-align:right;color:var(--accent);font-size:10px}#tuner-btn.active{background:#205c70;border-color:#94d8ea;color:#fff}.swr-label{display:inline-flex;align-items:center;justify-content:center;min-width:62px;font-size:13px;font-weight:700;color:var(--text);letter-spacing:.02em;white-space:nowrap}.swr-meter{flex:1;min-width:0}.swr-track{position:relative;height:8px;background:#152b37;border:1px solid #2c4a59;border-radius:6px;overflow:hidden}#swr-bar{height:100%;width:0;background:#69c6b0;transition:width .14s linear,background-color .15s}#swr-bar[data-level=mid]{background:#f1ba68}#swr-bar[data-level=high]{background:#ed7580}.swr-scale{position:relative;height:11px;margin-top:1px;font-size:9px;color:var(--muted)}.swr-scale span{position:absolute;top:0;transform:translateX(-50%)}.swr-scale span:first-child{transform:none}.swr-scale span:last-child{transform:translateX(-100%)}#swr-text{min-width:34px;font-size:10px;color:var(--accent);text-align:right}
 .voice-line output{min-width:58px;text-align:right;font-size:11px;color:var(--accent);font-variant-numeric:tabular-nums}
 .voice-ptt{touch-action:none;user-select:none}
-body.digital-mode #voice-panel{display:none!important}
+/* Voice transmit stays visible in digital mode: PTT, SWR, Tune, power and VOX
+   are the same server-side controls there. */
 #digital-tx-panel{display:none}
 body.digital-mode #digital-tx-panel{display:block}
 .digital-tx-btn{min-width:72px;font-weight:700;padding:6px 10px;font-size:12px}
@@ -220,7 +222,12 @@ header{margin-bottom:9px}
 .display-desk .spectrum-wrap{margin:10px 0 9px;padding:10px}
 .display-desk .spectrum-legend{margin-top:7px;gap:11px}
 #display-desk .spectrum-wrap{border:0;background:transparent;padding:0;margin:8px 0 0}
-.display-part{border:1px solid #2f4b5c;border-radius:10px;background:#0d1823;padding:10px 12px;min-width:0}
+.display-part{border:1px solid #2f4b5c;border-radius:10px;background:#0d1823;padding:10px 12px;min-width:0;overflow:hidden;position:relative}
+/* Blue VFO cursor drawn over the band scope canvas, never into it. The wrapper
+   is exactly the canvas box, so the line cannot reach the axis or the buttons. */
+.scope-wrap{position:relative;line-height:0}
+.scope-cursor{position:absolute;top:0;bottom:0;width:2px;background:#53c5df;box-shadow:0 0 5px #53c5df99;pointer-events:none;z-index:3}
+.scope-cursor[hidden]{display:none!important}
 .display-part+.display-part{margin-top:12px}
 .display-part-upper>.rowjust{margin-bottom:0}
 .display-part-lower .meters-row{margin-top:0}
@@ -333,6 +340,11 @@ header{margin-bottom:9px}
 .switch-state{font-weight:700;font-size:12px;min-width:26px;text-align:right}
 #suppression-summary{margin-top:9px;font-size:12px;line-height:1.45}
 #output-group{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
+/* The speech-only floor belongs to the LUFS loudness stage, so it sits inside
+   that control, indented, with no divider between them. */
+.sub-check{margin:4px 0 0 22px!important}
+.sub-control{margin:6px 0 0 22px}
+.sub-control .control-top{margin-bottom:4px}
 button.glyph{display:inline-flex;align-items:center;justify-content:center;width:auto;height:auto;min-width:52px;padding:9px 11px;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#e6f6fb;border:1px solid #4d7183;background:#1b3342;border-radius:10px}
 button.glyph:hover{border-color:#84d3e8;background:#204353}
 .switch-row{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
@@ -491,11 +503,11 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="wf-switch" role="group" aria-label="Waterfall source">
 <button type="button" id="wf-band" onclick="setWaterfallView('scope')">Band scope</button>
 <button type="button" id="wf-audio" onclick="setWaterfallView('audio')">Audio</button></div>
-<div class="scope-head"><button type="button" class="tune-arrow" id="tune-down" onclick="tuneRigBy(-100)" aria-label="Tune down 0.1 kHz" title="Tune down 0.1 kHz" disabled>◀</button><span class="scope-freq" id="scope-freq">—</span><button type="button" class="tune-arrow" id="tune-up" onclick="tuneRigBy(100)" aria-label="Tune up 0.1 kHz" title="Tune up 0.1 kHz" disabled>▶</button></div>
+<div class="scope-head"><button type="button" class="tune-arrow" id="tune-down-fast" onpointerdown="tuneFastStart(-1,event)" onpointerup="tuneFastStop()" onpointercancel="tuneFastStop()" onlostpointercapture="tuneFastStop()" aria-label="Tune down fast" title="Hold: 1 kHz per step, repeating while held" disabled>◀◀</button><button type="button" class="tune-arrow" id="tune-down" onclick="tuneRigBy(-100)" aria-label="Tune down 0.1 kHz" title="Tune down 0.1 kHz" disabled>◀</button><span class="scope-freq" id="scope-freq">—</span><button type="button" class="tune-arrow" id="tune-up" onclick="tuneRigBy(100)" aria-label="Tune up 0.1 kHz" title="Tune up 0.1 kHz" disabled>▶</button><button type="button" class="tune-arrow" id="tune-up-fast" onpointerdown="tuneFastStart(1,event)" onpointerup="tuneFastStop()" onpointercancel="tuneFastStop()" onlostpointercapture="tuneFastStop()" aria-label="Tune up fast" title="Hold: 1 kHz per step, repeating while held" disabled>▶▶</button></div>
 <div class="scope-meta"><span id="rig-meter" class="rig-meter">S-units: —</span></div>
 </div>
-<canvas id="panadapter" width="760" height="128" role="img" aria-label="Radio band scope waterfall from the transceiver, newest row at the top" hidden></canvas>
-<div class="rig-band-track" id="rig-band-track" hidden><div class="rig-band-zone" id="rig-band-zone"></div><div class="rig-band-tick" id="rig-band-tick"></div></div>
+<div class="scope-wrap" id="scope-wrap"><canvas id="panadapter" width="760" height="128" role="img" aria-label="Radio band scope waterfall from the transceiver, newest row at the top" hidden></canvas><div class="scope-cursor" id="scope-cursor" hidden></div></div>
+<div class="rig-band-track" id="rig-band-track" hidden><div class="rig-band-zone" id="rig-band-zone"></div><div class="rig-band-tick" id="rig-band-tick"></div><div class="rig-band-cursor" id="rig-band-cursor"></div></div>
 <div class="scope-axis" id="scope-axis" aria-hidden="true" hidden></div>
 <div id="wf-audio-block">
 <div class="waterfall-cap"><span id="waterfall-title">Audio waterfall · filtered</span><span class="wf-source" role="group" aria-label="Waterfall signal source"><button type="button" id="wf-input" onclick="setWaterfallSource('input')">Input</button><button type="button" id="wf-filtered" onclick="setWaterfallSource('filtered')">Filtered</button></span><span id="waterfall-span">3.0 kHz · −110 to 0 dBFS</span></div>
@@ -583,10 +595,11 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <section class="controlgroup" id="output-group" aria-labelledby="group-05">
 
 <div class="control"><label class="check"><input type="checkbox" id="level_match" checked onchange="sendLiveSettings()"> RMS restoration · on/off (both engines)</label></div>
+<div class="control"><label class="check"><input type="checkbox" id="lufs_target" checked onchange="sendLiveSettings()"> Normalize to -14 LUFS</label><small>K-weighted loudness gain before the peak guard, gated so it does not lift noise between words. Applies to the speakers and to the remote monitor stream, which share this output stage.</small>
+<label class="check sub-check"><input type="checkbox" id="audible-target-enable" onchange="sendLiveSettings()"> Speech-only loudness floor (part of the same loudness stage)</label>
+<div class="sub-control"><div class="control-top"><label for="audible-target-db"><strong>Target speech RMS</strong></label><output id="audible-target-label">−24 dBFS</output></div><input id="audible-target-db" type="range" min="-36" max="-18" value="-24" step="2" oninput="document.getElementById('audible-target-label').textContent=this.value+' dBFS';sendLiveSettings()"></div></div>
 <div class="control"><label for="output-rms-mode"><strong>Shared RMS algorithm</strong></label><select id="output-rms-mode" onchange="sendLiveSettings()"><option value="speech" selected>Speech-aware</option><option value="classic">Classic</option></select></div>
-<div class="control"><label class="check"><input type="checkbox" id="audible-target-enable" onchange="postOutputSettings()"> Speech-only output loudness target (experimental, default OFF)</label></div>
-<div class="control"><div class="control-top"><label for="audible-target-db"><strong>Target speech RMS</strong></label><output id="audible-target-label">−24 dBFS</output></div><input id="audible-target-db" type="range" min="-36" max="-18" value="-24" step="2" oninput="document.getElementById('audible-target-label').textContent=this.value+' dBFS';postOutputSettings()"></div>
-<div class="control"><label for="vad-mode"><strong>Experimental voice activity detector</strong></label><select id="vad-mode" onchange="stopVad();live.vadError=false;postOutputSettings()"><option value="off">Baseline modulation detector (unchanged)</option><option value="cnn_gru" selected>CNN-GRU v7 + guarded RMS gain (recommended)</option><option value="webrtc">Hybrid single WebRTC VAD (v4.0.4)</option><option value="dual">Dual WebRTC VAD + mild Wiener probe + guided noise PSD (v4aw.10)</option></select><div class="fine" id="vad-cnn-controls" style="margin-top:6px">CNN-GRU controls: Attack <input id="vad-attack" type="number" min="10" max="300" value="40" style="width:55px"> ms · Hold <input id="vad-hold" type="number" min="0" max="500" value="120" style="width:55px"> ms · Release <input id="vad-release" type="number" min="20" max="1500" value="300" style="width:60px"> ms · Threshold <input id="vad-threshold" type="number" min="0.01" max="0.99" step="0.01" value="0.50" style="width:55px"> <button onclick="stopVad();live.vadError=false;startVad()">Apply VAD settings</button></div><div class="fine" id="vad-status">VAD: CNN-GRU v7 selected (guards upward RMS gain).</div></div>
+<div class="control"><label for="vad-mode"><strong>Experimental voice activity detector</strong></label><select id="vad-mode" onchange="stopVad();live.vadError=false;sendLiveSettings()"><option value="off">Baseline modulation detector (unchanged)</option><option value="cnn_gru" selected>CNN-GRU v7 + guarded RMS gain (recommended)</option><option value="webrtc">Hybrid single WebRTC VAD (v4.0.4)</option><option value="dual">Dual WebRTC VAD + mild Wiener probe + guided noise PSD (v4aw.10)</option></select><div class="fine" id="vad-cnn-controls" style="margin-top:6px">CNN-GRU controls: Attack <input id="vad-attack" type="number" min="10" max="300" value="40" style="width:55px"> ms · Hold <input id="vad-hold" type="number" min="0" max="500" value="120" style="width:55px"> ms · Release <input id="vad-release" type="number" min="20" max="1500" value="300" style="width:60px"> ms · Threshold <input id="vad-threshold" type="number" min="0.01" max="0.99" step="0.01" value="0.50" style="width:55px"> <button onclick="stopVad();live.vadError=false;sendLiveSettings()">Apply VAD settings</button></div><div class="fine" id="vad-status">VAD: CNN-GRU v7 selected (guards upward RMS gain).</div></div>
 <div class="control"><div class="control-top"><label for="gain"><strong>Final output gain</strong></label><output id="gain_out"></output></div><input type="range" id="gain" min="0.2" max="4" step="0.2" value="1" oninput="updateControl(this)"></div>
 </section></section>
 
@@ -621,7 +634,19 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </section>
 <div id="version-status" class="selected" style="margin:22px 0 4px">Checking running app version…</div>
 <div id="lan-address" class="fine" style="margin:0 0 4px"></div>
-<div class="fine" style="margin:0 0 10px">(C) 2026 Markus Biehl, VA3MQS</div>
+<div class="fine" style="margin:0 0 4px">(C) 2026 Markus Biehl, VA3MQS</div>
+<div class="fine" style="margin:0 0 2px"><strong>Built with third-party software:</strong></div>
+<div class="fine">python-sounddevice and PortAudio — audio device access and streaming</div>
+<div class="fine">NumPy and SciPy — numeric DSP, filtering and resampling</div>
+<div class="fine">PyTorch and ONNX Runtime — neural model inference</div>
+<div class="fine">DPDFNet — neural speech-denoising model</div>
+<div class="fine">WebRTC VAD via webrtcvad-wheels — voice activity detection</div>
+<div class="fine">DeepCW — built-in CW decoder</div>
+<div class="fine">fldigi — CW, RTTY, PSK and Olivia modes</div>
+<div class="fine">multimon-ng — RTTY and POCSAG decoding</div>
+<div class="fine">JS8Call and WSJT-X — weak-signal digital modes</div>
+<div class="fine">flrig and Hamlib — radio control and PTT</div>
+<div class="fine" style="margin:0 0 10px">RumLogNG — QSO logging</div>
 </main>
 <script src="/solar_comb.js?v=3.34"></script>
 <script src="/furnace_comb.js?v=4"></script>
@@ -703,6 +728,17 @@ const RIG_BANDS=[
  {name:'12 m',lo:24.890e6,hi:24.990e6},{name:'10 m',lo:28.000e6,hi:29.000e6},
  {name:'6 m',lo:50.000e6,hi:54.000e6},{name:'2 m',lo:144.000e6,hi:148.000e6}
 ];
+/* Slider and band-scope viewport per band. RIG_BANDS keeps the full 28-29 MHz
+   for band detection; the 10 m display uses exact 500 kHz windows that match
+   the radio's fixed scope edges, so the slider, the scope axis and the blue
+   cursors always show the same frequencies. */
+const BAND_VIEWS = {
+ '10 m': {ssb:{lo:28.300e6,hi:28.800e6}, digital:{lo:28.000e6,hi:28.350e6}}
+};
+function bandViewFor(band, mode = appMode){
+ const v = BAND_VIEWS[band?.name]?.[mode === 'digital' ? 'digital' : 'ssb'];
+ return v ? {...v} : {lo:band.lo, hi:band.hi};
+}
 function rigBandFor(hz){
  for(const b of RIG_BANDS)if(hz>=b.lo&&hz<=b.hi)return b;
  return null;
@@ -719,7 +755,7 @@ function updateRigBar(hz){
  el.hidden=false;
  $('rig-band-track').hidden=false;
  if(!Number.isFinite(hz)){
-  live.rigBand=null;live.rigHz=null;
+  live.rigBand=null;live.rigBandView=null;live.rigHz=null;
   live.rigBandName='';
   setText('scope-freq','—');
   setText('rig-band-name','flrig not connected');
@@ -728,8 +764,10 @@ function updateRigBar(hz){
   $('rig-band-zone').style.width='0';
   $('rig-band-tick').style.width='0';
   $('rig-band-tick').style.left='0';
+  const off=$('rig-band-cursor');if(off)off.style.left='0';
   markBandButton(null);
   syncTuneArrows();
+  scopeCursorDraw();
   return;
  }
  live.rigHz=hz;
@@ -738,22 +776,48 @@ function updateRigBar(hz){
  const b=rigBandFor(hz);
  setText('rig-freq',fmtMhz(hz)+' MHz');
  setText('scope-freq',fmtMhz(hz)+' MHz');
- if(!b){live.rigBandName='';setText('rig-band-name','Out of band');setText('rig-band-range','');$('rig-band-zone').style.width='0';$('rig-band-tick').style.left='0';markBandButton(null);return;}
- const frac=Math.max(0,Math.min(1,(hz-b.lo)/(b.hi-b.lo)));
- const wPct=Math.max(0.5,Math.min(100,(3000/(b.hi-b.lo))*100));
+ if(!b){
+  live.rigBandName='';live.rigBandView=null;
+  setText('rig-band-name','Out of band');setText('rig-band-range','');
+  $('rig-band-zone').style.width='0';$('rig-band-tick').style.left='0';
+  const off=$('rig-band-cursor');if(off)off.style.left='0';
+  markBandButton(null);
+  scopeCursorDraw();
+  return;
+ }
+ // The slider and the band scope use the same viewport for this band and mode,
+ // so their two blue cursors sit at the same relative position.
+ const view=bandViewFor(b,appMode);
+ const frac=Math.max(0,Math.min(1,(hz-view.lo)/(view.hi-view.lo)));
+ const wPct=Math.max(0.5,Math.min(100,(3000/(view.hi-view.lo))*100));
  const left=Math.max(0,Math.min(100-wPct,frac*100-wPct/2));
  live.rigBand=b;
+ live.rigBandView=view;
  live.rigBandName=b.name;
  setText('rig-band-name',b.name);
- setText('rig-band-range',(b.lo/1e6).toFixed(3)+'–'+(b.hi/1e6).toFixed(3)+' MHz');
+ setText('rig-band-range',(view.lo/1e6).toFixed(3)+'–'+(view.hi/1e6).toFixed(3)+' MHz');
  $('rig-band-zone').style.width='100%';
  $('rig-band-tick').style.width=wPct+'%';
  $('rig-band-tick').style.left=left+'%';
+ const cur=$('rig-band-cursor');if(cur)cur.style.left=(frac*100).toFixed(3)+'%';
  markBandButton(b.name);
+ scopeCursorDraw();
+}
+/* The radio's scope stays in its own centre mode: switching it to a fixed
+   window stopped the IC-7300 sweep from following the VFO, so the band scope
+   looked dead. The slider keeps its 10 m viewport; the axis always reports the
+   span the radio is really sweeping. */
+/* Rebuild the band controls after a mode change so the 10 m bounds switch
+   between the SSB and digital windows immediately. */
+function refreshBandControls(){
+ buildBandButtons();
+ updateRigBar(live.rigHz);
+ syncTuneArrows();
+ if(typeof drawSpectrum==='function')drawSpectrum();
 }
 function syncTuneArrows(){
  const on=Number.isFinite(live.rigHz);
- for(const id of ['tune-down','tune-up']){const b=$(id);if(b)b.disabled=!on;}
+ for(const id of ['tune-down','tune-up','tune-down-fast','tune-up-fast']){const b=$(id);if(b)b.disabled=!on;}
 }
 // The scope arrows tune in 100 Hz steps (0.1 kHz). CI-V accepts a 1 Hz
 // frequency even when the radio's dial step is 1 kHz, so do not quantize here.
@@ -765,6 +829,24 @@ function tuneRigBy(deltaHz){
  api('/api/rig/set','POST',{hz})
   .catch(e=>{msg('Tune failed: '+e.message,true);pollRig();});
 }
+/* Held fast tuning: one step on press, then one step every 500 ms. Both modes
+   step 1 kHz, which is the IC-7300's dial step, so holding an arrow walks the
+   band without overshooting a signal. Release, cancel and page-hide stop it. */
+let tuneFastTimer=null;
+function tuneFastStep(){return 1000;}
+function tuneFastStart(sign,event){
+ if(event){
+  event.preventDefault();
+  try{event.currentTarget.setPointerCapture(event.pointerId);}catch(e){}
+ }
+ tuneFastStop();
+ tuneRigBy(sign*tuneFastStep());
+ tuneFastTimer=setInterval(()=>tuneRigBy(sign*tuneFastStep()),500);
+}
+function tuneFastStop(){if(tuneFastTimer){clearInterval(tuneFastTimer);tuneFastTimer=null;}}
+window.addEventListener('pointerup',tuneFastStop);
+window.addEventListener('pointercancel',tuneFastStop);
+window.addEventListener('pagehide',tuneFastStop);
 const SWITCHABLE_BANDS=['80 m','60 m','40 m','30 m','20 m','17 m','15 m','12 m','10 m'];
 function markBandButton(name){
  for(const btn of document.querySelectorAll('#rig-band-buttons button'))btn.classList.toggle('active',btn.dataset.band===name);
@@ -775,8 +857,9 @@ function buildBandButtons(){
  for(const name of SWITCHABLE_BANDS){
   const b=RIG_BANDS.find(x=>x.name===name);if(!b)continue;
   const btn=document.createElement('button');
+  const view=bandViewFor(b,appMode);
   btn.type='button';btn.textContent=name.replace(' m','');btn.dataset.band=name;
-  btn.title='Tune '+name+' ('+(b.lo/1e6).toFixed(3)+'–'+(b.hi/1e6).toFixed(3)+' MHz) with flrig';
+  btn.title='Tune '+name+' ('+(view.lo/1e6).toFixed(3)+'–'+(view.hi/1e6).toFixed(3)+' MHz)';
   btn.addEventListener('click',()=>rigBandSelect(name));
   box.appendChild(btn);
  }
@@ -811,8 +894,9 @@ async function applyRadioSideband(hz){
 }
 async function rigBandSelect(name){
  const b=RIG_BANDS.find(x=>x.name===name);if(!b)return;
- // Mid-band dial frequency, rounded to 1 kHz.
- const hz=Math.round((b.lo+b.hi)/2000)*1000;
+ // Midpoint of the displayed viewport, rounded to 1 kHz.
+ const view=bandViewFor(b,appMode);
+ const hz=Math.round((view.lo+view.hi)/2000)*1000;
  msg('Tuning '+name+'…');
  try{
   await api('/api/rig/ensure','POST',{}).catch(()=>{});
@@ -834,10 +918,10 @@ function setRigFrequency(hz){
   .catch(e=>{msg('Tune failed: '+e.message,true);pollRig();});
 }
 function rigDragTo(e){
- const b=live.rigBand;if(!b)return;
+ const view=live.rigBandView;if(!view)return;
  const r=$('rig-band-track').getBoundingClientRect();
  const frac=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
- const hz=quantizeRigFrequency(b.lo+frac*(b.hi-b.lo));
+ const hz=quantizeRigFrequency(view.lo+frac*(view.hi-view.lo));
  if(hz===live.rigHz)return;
  updateRigBar(hz);
  const now=Date.now();
@@ -846,7 +930,7 @@ function rigDragTo(e){
 function rigDragStart(e){
  // One drag at a time: a lost pointerup must never leave a listener that keeps
  // retuning the radio as the mouse moves.
- if(!live.rigBand||live.rigDragging)return;
+ if(!live.rigBandView||live.rigDragging)return;
  e.preventDefault();
  live.rigDragging=true;
  try{$('rig-band-track').setPointerCapture(e.pointerId);}catch(err){}
@@ -948,12 +1032,14 @@ function wfColour(db){
 }
 /* Radio band scope: the transceiver's own spectrum, read over CI-V. The operator
    picks which waterfall the panel shows; the choice is remembered. */
-let scopeStamp=0,scopeLive=false;
+let scopeStamp=0,scopeLive=false,scopeLast=null;
 let wfView=(()=>{try{return localStorage.getItem('ssbWaterfallView')==='audio'?'audio':'scope';}catch(e){return 'scope';}})();
 function setWaterfallView(view){
  wfView=view==='audio'?'audio':'scope';
  try{localStorage.setItem('ssbWaterfallView',wfView);}catch(e){}
  syncWaterfallView();
+ // The waterfall only has a measurable width once it is visible.
+ fitDisplayCanvases();
  if(wfView==='audio')drawSpectrum();
 }
 let wfFiltered=(()=>{try{return localStorage.getItem('ssbWaterfallFiltered')!=='0';}catch(e){return true;}})();
@@ -979,12 +1065,14 @@ function syncWaterfallView(){
  $('wf-audio-block').hidden=scope;
  $('wf-band')?.classList.toggle('active',scope);
  $('wf-audio')?.classList.toggle('active',!scope);
+ scopeCursorDraw();
 }
 function scopePaint(s){
  const c=$('panadapter');if(!c||!s.points||s.points.length<2)return;
  if(s.updated&&s.updated===scopeStamp)return;
  scopeStamp=s.updated||Date.now();
  scopeLive=true;
+ scopeLast=s;
  const ctx=c.getContext('2d'),w=c.width,h=c.height,left=15,right=w-15,span=right-left,n=s.points.length;
  // Contrast against this sweep's own range: band noise and weak signals stay
  // visible instead of a near-black strip. The radio reports 0..160 levels.
@@ -994,10 +1082,14 @@ function scopePaint(s){
  // Scroll history down one row, newest on top.
  ctx.drawImage(c,0,0,w,h-1,0,1,w,h-1);
  const img=ctx.createImageData(span,1),d=img.data;
- const range=Math.max(6,hi-lo);
+ // A quiet band reports all-zero levels. Painting that as one flat -110 strip
+ // looks like a dead scope, so fall back to a fixed 0..60 window and let the
+ // few weak blips show the sweep is still running.
+ const range=empty?60:Math.max(6,hi-lo);
+ const floorV=empty?0:lo;
  for(let x=0;x<span;x++){
   const v=s.points[Math.min(n-1,Math.floor(x*n/span))];
-  const db=empty?-110:-110+((v-lo)/range)*110;
+  const db=-110+((v-floorV)/range)*110;
   const col=wfColour(db),o=x*4;
   d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=255;
  }
@@ -1016,6 +1108,63 @@ function scopePaint(s){
   }
  }
  syncWaterfallView();
+ scopeCursorDraw();
+}
+/* Blue current-frequency cursor over the band scope: a positioned element on
+   top of the canvas, NOT a canvas stroke. Drawing into the canvas made the line
+   part of the scroll history (a smear) and repainting between sweeps blitted a
+   stale frame over newer rows. The canvas now only ever holds sweep rows. */
+function scopeCursorDraw(){
+ const c=$('panadapter'),cur=$('scope-cursor');
+ if(!c||!cur)return;
+ const s=scopeLast;
+ if(!s||c.hidden||!Number.isFinite(live.rigHz)||!Number.isFinite(s.lo)||
+    !Number.isFinite(s.hi)||s.hi<=s.lo){
+  cur.hidden=true;
+  return;
+ }
+ const left=15,right=c.width-15;
+ const f=Math.max(0,Math.min(1,(live.rigHz-s.lo)/(s.hi-s.lo)));
+ // A percentage of the canvas box: the wrapper is exactly the canvas, so the
+ // line stops at the bottom of the band scope and never runs into the axis.
+ cur.hidden=false;
+ cur.style.left=(((left+(right-left)*f)/Math.max(1,c.width))*100).toFixed(3)+'%';
+}
+/* Drag the band scope to tune. The axis comes from the radio's own sweep, so a
+   drag can never request a frequency outside what is displayed. */
+function scopePointerHz(e){
+ const s=scopeLast,c=$('panadapter');
+ if(!s||!c||!Number.isFinite(s.lo)||!Number.isFinite(s.hi)||s.hi<=s.lo)return null;
+ const r=c.getBoundingClientRect();
+ const px=(e.clientX-r.left)*(c.width/Math.max(1,r.width));
+ const left=15,right=c.width-15;
+ const f=Math.max(0,Math.min(1,(px-left)/Math.max(1,right-left)));
+ return quantizeRigFrequency(s.lo+f*(s.hi-s.lo));
+}
+let scopeDragId=null,scopeDragSent=0;
+function scopeDragMove(e){
+ const hz=scopePointerHz(e);if(hz==null)return;
+ if(hz!==live.rigHz)updateRigBar(hz);
+ const now=Date.now();
+ if(now-scopeDragSent>120){scopeDragSent=now;setRigFrequency(hz);}
+}
+function scopeDragStart(e){
+ if(!scopeLast||(e.button>0&&e.pointerType==='mouse'))return;
+ e.preventDefault();
+ scopeDragId=e.pointerId;
+ try{$('panadapter').setPointerCapture(e.pointerId);}catch(err){}
+ scopeDragMove(e);
+}
+function scopeDragEnd(e){
+ if(scopeDragId==null||e.pointerId!==scopeDragId)return;
+ scopeDragId=null;
+ const hz=scopePointerHz(e);
+ if(hz!=null){updateRigBar(hz);setRigFrequency(hz);}
+ try{$('panadapter').releasePointerCapture(e.pointerId);}catch(err){}
+}
+function scopeDragCancel(e){
+ if(scopeDragId==null||e.pointerId!==scopeDragId)return;
+ scopeDragId=null;
 }
 function updateRigOwner(){
  const el=$('rig-owner');if(!el)return;
@@ -1075,12 +1224,15 @@ let wfLast=null,wfSpan=0,wfSource=null;
 function syncWaterfallAxis(spanHz){
  const el=$('waterfall-axis');if(!el||spanHz===wfSpan)return;
  wfSpan=spanHz;
+ const cw=$('waterfall'),w=cw?cw.width:760;
+ const plot=Math.max(1,(w-15)-58);
  el.textContent='';
  for(let f=0;f<=spanHz+1;f+=500){
   const tick=document.createElement('span');
   tick.textContent=(f/1000).toFixed(1);
-  // Same margins as the canvas plot area, so a label sits over its frequency.
-  tick.style.left=((58+(745-58)*(f/spanHz))/760*100).toFixed(3)+'%';
+  // Same margins as the canvas plot area, so a label sits over its frequency,
+  // at whatever width the display column currently has.
+  tick.style.left=((58+plot*(f/spanHz))/w*100).toFixed(3)+'%';
   el.appendChild(tick);
  }
  $('waterfall-title').textContent=waterfallTitle();
@@ -1115,16 +1267,55 @@ function paintWaterfall(points,spanHz,binHz){
  }
  ctx.putImageData(img,left,0);
 }
+/* The display canvases keep a backing store as wide as their container, so a
+   remote page on a narrow screen is not a scaled 760 px image. Returns true
+   when the width actually changed and the plot must be redrawn. */
+function fitCanvas(c){
+ if(!c)return false;
+ const avail=c.parentElement?c.parentElement.clientWidth:0;
+ // A hidden part has no measurable width: keep its last real size instead of
+ // snapping back to the design width and never resizing again.
+ if(!(avail>0))return false;
+ const w=Math.max(320,Math.floor(avail));
+ if(c.width===w)return false;
+ c.width=w;
+ try{c.getContext('2d').clearRect(0,0,c.width,c.height);}catch(e){}
+ return true;
+}
+function fitDisplayCanvases(){
+ let changed=false;
+ for(const id of ['spectrum','panadapter','waterfall'])if(fitCanvas($(id)))changed=true;
+ if(!changed)return;
+ // The axis labels and the sweep history are width-dependent.
+ const span=wfSpan||3000;
+ wfSpan=0;
+ syncWaterfallAxis(span);
+ scopeStamp=0;
+ drawSpectrum();
+ if(scopeLast)scopePaint(scopeLast);
+}
 function drawSpectrum(){
- let raw=liveSpectrum;
+ let raw=liveSpectrum,rawStep=10;
  if(remotePage()&&remoteLastState){
   const s=remoteLastState;raw=s.raw;
+  // The host packs its curve into 160 points over 3500 Hz, so the bin spacing
+  // is ~22 Hz, not 10. Assuming 10 Hz squeezed the whole sweep into the left
+  // half of the canvas: the remote waterfall never matched its own axis.
+  rawStep=Number(s.rawStep)||SPECTRUM_MAX_HZ/159;
   paintSpectrum({raw:s.raw,rawStep:s.rawStep,proc:s.proc,procStep:s.procStep,notches:s.notches||[],notch:!!s.notch,bandpass:!!(s.band&&s.band.bandpass)});
  } else paintSpectrum();
  bandBarSync();
  // drawSpectrum also runs before `live` exists, so the raw tap is cached by liveScan.
- if(wfSource)paintWaterfall(wfSource.points,wfSource.spanHz,wfSource.binHz);
- else paintWaterfall(raw,3000,10);
+ if(wfSource){
+  // Two rows per new scan: the waterfall scrolls twice as fast as the scan
+  // rate, using consecutive real scans rather than duplicated rows.
+  if(live.wfDrawn!==wfSource){
+   if(live.wfPrev&&live.wfPrev.points!==wfSource.points)
+    paintWaterfall(live.wfPrev.points,live.wfPrev.spanHz,live.wfPrev.binHz);
+   live.wfPrev=wfSource;live.wfDrawn=wfSource;
+  }
+  paintWaterfall(wfSource.points,wfSource.spanHz,wfSource.binHz);
+ } else paintWaterfall(raw,3000,rawStep);
 }
 function bandCentreChanged(v){
  setBandCentrePosition(Number(v));
@@ -1444,10 +1635,26 @@ function updateSuppressionButtons(){
  $('suppression-less').title=base>1?'Go to level '+(base-1):'Minimum suppression reached';
  $('suppression-more').title=base<10?'Go to level '+(base+1):'Maximum suppression reached';
 }
+/* Called whenever a strength slider is written, including by the remote-state
+   mirror. If the chain still equals the last ladder level, label that level
+   again instead of claiming "Custom": re-applying the same values is not a
+   user edit. */
 function markCustomSuppression(){
- suppressionLevel=0;
- if($('suppression-label'))$('suppression-label').textContent='Custom';
- if($('suppression-values'))$('suppression-values').textContent='Custom strengths or sequence · stepping resumes from last preset';
+ const level=lastPresetLevel||suppressionLevel||4;
+ const [multi,mask,spec]=suppressionLadder[level-1];
+ const near=(a,b)=>Math.abs(Number(a)-b)<.006;
+ const onLadder=chainOrder().join(',')==='mask,spectral,multi' &&
+  near($('multi_strength').value,multi)&&near($('mask_strength').value,mask)&&near($('nr').value,spec);
+ if(onLadder){
+  suppressionLevel=level;
+  if($('suppression-label'))$('suppression-label').textContent=level+' / 10';
+  if($('suppression-values'))$('suppression-values').textContent='Mask '+(mask>0?Math.round(mask*100)+'%':'OFF')+
+   ' · Spectral '+Math.round(spec*100)+'% · Wiener '+(multi>0?Math.round(multi*100)+'%':'OFF');
+ }else{
+  suppressionLevel=0;
+  if($('suppression-label'))$('suppression-label').textContent='Custom';
+  if($('suppression-values'))$('suppression-values').textContent='Custom strengths or sequence · stepping resumes from last preset';
+ }
  updateSuppressionButtons();
 }
 function applySuppressionLevel(level,quiet=false){
@@ -1756,7 +1963,14 @@ function showLiveMeters(m,neural=false){
   activity.textContent=live.outputBoostNotice;
   activity.classList.add('distortion-warning');
  }else{
-  activity.textContent='RMS: '+speech+' · gain '+Number(live.outputMeter?.rms_gain_db??0).toFixed(1)+' dB · target '+Number(live.outputMeter?.matching_target_db??0).toFixed(1)+' dB · peak guard '+Number(live.outputMeter?.peak_guard_db??0).toFixed(1)+' dB · pause '+Number(live.outputMeter?.pause_attenuation_db??0).toFixed(1)+' dB'+vadMeter+gainGuard+align+' · output boost '+live.outputBoostCurrent.toFixed(1)+'×';
+  const lufsDb=live.outputMeter?.lufs_db,lufsFast=live.outputMeter?.lufs_fast_db;
+  const lufsText=(Number.isFinite(lufsDb)||Number.isFinite(lufsFast))
+   ?'LUFS '+(Number.isFinite(lufsFast)?Number(lufsFast).toFixed(1):'—')+' now · '+
+    (Number.isFinite(lufsDb)?Number(lufsDb).toFixed(1):'—')+' 3 s → '+
+    Number(live.outputMeter?.lufs_target_db??-14).toFixed(0)+' · loudness gain '+
+    Number(live.outputMeter?.lufs_gain_db??0).toFixed(1)+' dB'
+   :'LUFS measuring';
+  activity.textContent='RMS: '+speech+' · gain '+Number(live.outputMeter?.rms_gain_db??0).toFixed(1)+' dB · target '+Number(live.outputMeter?.matching_target_db??0).toFixed(1)+' dB · peak guard '+Number(live.outputMeter?.peak_guard_db??0).toFixed(1)+' dB · pause '+Number(live.outputMeter?.pause_attenuation_db??0).toFixed(1)+' dB · '+lufsText+vadMeter+gainGuard+align+' · output boost '+live.outputBoostCurrent.toFixed(1)+'×';
   activity.classList.remove('distortion-warning');
  }
 }
@@ -1794,7 +2008,7 @@ function syncNeuralButtons(){
 let neuralWetManual=false;
 function neuralWetChanged(){neuralWetManual=true;neuralSettings();}
 function neuralSettings(){
- $('neural-wet-readout').textContent=$('neural-wet').value+'% neural · '+(100-Number($('neural-wet').value))+'% filtered original';
+ $('neural-wet-readout').textContent=$('neural-wet').value+'% neural';
  $('dpdf-guard-status').textContent='Input peak conditioner: '+($('dpdf-input-guard').checked?'enabled for DPDFNet only':'off');
  if(live.neuralNode)live.neuralNode.port.postMessage({type:'settings',bypass:!suppressionOn(),wet:Number($('neural-wet').value)/100,adaptiveWet:false,artifactMode:$('neural-artifact').value,dpdfInputGuard:$('dpdf-input-guard').checked});
 }
@@ -1956,7 +2170,9 @@ async function checkVersion(){
 function isLocalHost(){return ['127.0.0.1','localhost','[::1]','::1'].includes(location.hostname);}
 function shareStart(){
  if(!lanAudio||!isLocalHost()||shareNode||!live.ctx||!live.matchLimiter||!live.silent)return;
- shareNode=live.ctx.createScriptProcessor(4096,1,1);
+ // 2048 (43 ms) instead of 4096: the monitor path adds one block of latency
+ // per hop, and this is the host side of it.
+ shareNode=live.ctx.createScriptProcessor(2048,1,1);
  shareNode.onaudioprocess=e=>{
   if(shareBusy||!lanAudio)return;
   const src=e.inputBuffer.getChannelData(0),pcm=new Int16Array(src.length);
@@ -1973,6 +2189,7 @@ async function hostTakeover(){
  try{
   const r=await (await fetch('/api/remote/host',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({id:HOST_ID,build:UI_BUILD,force:true})})).json();
+  if(r&&r.stale){staleReload();return;}
   if(r&&r.owner){hostLoop=false;if(hostBridgeTimer){clearInterval(hostBridgeTimer);hostBridgeTimer=null;}hostBridgeStart();shareStart();}
  }catch(e){}
 }
@@ -2009,18 +2226,19 @@ async function remoteStart(){
  if(remoteOn&&remoteCtx){try{await remoteCtx.resume();}catch(e){}return;}
  remoteOn=true;b.textContent='Connecting…';b.classList.add('active');
  const ctx=new (window.AudioContext||window.webkitAudioContext)();
- remoteCtx=ctx;remoteNext=ctx.currentTime+0.35;
+ // Pre-roll only has to cover one network chunk; 350 ms made Play feel slow.
+ remoteCtx=ctx;remoteNext=ctx.currentTime+0.15;
  remoteGain=ctx.createGain();remoteGain.gain.value=remoteMuted?0:1;remoteGain.connect(ctx.destination);
  // Without a gesture resume() may never settle; never await it here.
  ctx.resume().catch(()=>{});
  const ctrl=new AbortController();remoteAbort=ctrl;
- const CHUNK=2048;
+ const CHUNK=1024;
  let pos=0,pending=new Int16Array(0),streamRate=48000;
  const schedule=samples=>{
   const buf=ctx.createBuffer(1,samples.length,streamRate),d=buf.getChannelData(0);
   for(let i=0;i<samples.length;i++)d[i]=samples[i]/32768;
   const src=ctx.createBufferSource();src.buffer=buf;src.connect(remoteGain);
-  if(remoteNext<ctx.currentTime+0.1)remoteNext=ctx.currentTime+0.12;
+  if(remoteNext<ctx.currentTime+0.05)remoteNext=ctx.currentTime+0.08;
   src.start(remoteNext);remoteNext+=buf.duration;
  };
  try{
@@ -2085,6 +2303,16 @@ function applyRemoteSettings(p,send=true){
   if(p.blanker_mode)$('blanker-mode').value=p.blanker_mode;
   if(Number.isFinite(Number(p.band_order))){$('band_order').value=String(p.band_order);syncBandButtons();}
   if(p.conventional_rms_mode)$('output-rms-mode').value=p.conventional_rms_mode;
+  // Output stage: loudness, speech floor and VAD live in the same worklet.
+  if(typeof p.lufs_target==='boolean')$('lufs_target').checked=p.lufs_target;
+  if(typeof p.audible_target_enabled==='boolean')$('audible-target-enable').checked=p.audible_target_enabled;
+  if(Number.isFinite(Number(p.audible_target_db))){
+   const el=$('audible-target-db');
+   if(el){el.value=p.audible_target_db;const o=$('audible-target-label');if(o)o.textContent=el.value+' dBFS';}
+  }
+  if(p.vad_mode&&$('vad-mode').value!==p.vad_mode){
+   $('vad-mode').value=p.vad_mode;live.vadError=false;stopVad();
+  }
   if(p.chain_enabled)for(const key of ['spectral','mask','multi']){const el=$('chain_'+key);if(el)el.checked=!!p.chain_enabled[key];}
   if(p.chain_strength)for(const [key,id] of [['spectral','nr'],['multi','multi_strength'],['mask','mask_strength']]){
    const el=$(id);if(!el||!Number.isFinite(Number(p.chain_strength[key])))continue;
@@ -2099,7 +2327,36 @@ function applyRemoteSettings(p,send=true){
  }finally{applyingRemoteParams=false;}
  if(send)sendLiveSettings();
 }
-function applyRemoteCommand(cmd){
+/* A remote page can only ask the host to do these things: the host owns the
+   radio, the live capture, the decoders and the processed audio. */
+async function remoteApplyAudioDevice(cmd){
+ const sel=$('usb-monitor-device');if(!sel)return;
+ const id=cmd.id==null?'':String(cmd.id);
+ if(![...sel.options].some(o=>o.value===id))await usbDevices(true).catch(()=>{});
+ if([...sel.options].some(o=>o.value===id))sel.value=id;
+ usbManualDevice=true;
+ const details=$('usb-device-details');if(details)details.open=false;
+ await applyUsbDevice();
+}
+async function remoteDigitalStart(cmd){
+ try{await digitalLoad();}catch(e){}
+ const sel=$('digital-mode');
+ if(cmd.mode&&sel&&[...sel.options].some(o=>o.value===cmd.mode))sel.value=cmd.mode;
+ if(Number.isFinite(Number(cmd.wpm)))$('digital-wpm').value=String(Math.round(Number(cmd.wpm)));
+ if(Number.isFinite(Number(cmd.lo)))$('band_low').value=String(Math.round(Number(cmd.lo)));
+ if(Number.isFinite(Number(cmd.hi)))$('band_high').value=String(Math.round(Number(cmd.hi)));
+ if(!live.playing){
+  await usbStart();
+  if(!live.playing){
+   // Say why instead of silently doing nothing: the remote shows this text.
+   $('digital-status').textContent='Decoder not started: the host audio input is not running.';
+   return;
+  }
+ }
+ if(appMode!=='digital')await setAppMode('digital');
+ else await digitalReset(true);
+}
+async function applyRemoteCommand(cmd){
  try{
   if(cmd.type==='settings')applyRemoteSettings(cmd.params,true);
   else if(cmd.type==='engine')selectEnhancementEngine(cmd.value);
@@ -2110,6 +2367,20 @@ function applyRemoteCommand(cmd){
   else if(cmd.type==='band')setBandEdges(cmd.low,cmd.high);
   else if(cmd.type==='toggle')quickToggle(cmd.id);
   else if(cmd.type==='suppress')stepSuppressionLevel(cmd.delta);
+  else if(cmd.type==='app_mode')await setAppMode(cmd.value);
+  else if(cmd.type==='tune')tuneRigBy(Number(cmd.delta)||0);
+  else if(cmd.type==='audio_device')await remoteApplyAudioDevice(cmd);
+  else if(cmd.type==='digital_start')await remoteDigitalStart(cmd);
+  else if(cmd.type==='digital_stop')await digitalStop();
+  else if(cmd.type==='digital_reset')await digitalReset(true);
+  else if(cmd.type==='digital_send'){
+   $('digital-tx-text').value=String(cmd.text||'');
+   await digitalSend();
+  }
+  else if(cmd.type==='digital_abort')await digitalAbort();
+  else if(cmd.type==='digital_ptt'){
+   if(!!cmd.on!==digitalPttOn)await digitalPttToggle();
+  }
   else if(cmd.type==='transport'){
    if(cmd.action==='stop'){if(live.playing)liveStop();}
    else if(cmd.action==='play'){
@@ -2157,6 +2428,18 @@ function publishHostState(){
    levelText:$('suppression-values')?.textContent||'',levelLabel:$('suppression-label')?.textContent||'',
    mode:listeningMode
   },
+  appMode,
+  rigHz:Number.isFinite(live.rigHz)?live.rigHz:null,
+  // The host owns the latency figure; a remote page can only mirror it.
+  delay:{ms:Math.round(live.delaySmoothedMs||0),text:$('input-delay')?.textContent||'',title:$('input-delay')?.title||''},
+  // Built-in CW and fldigi text live in the host browser; the remote mirrors it.
+  digital:{mode:$('digital-mode').value,status:$('digital-status')?.textContent||'',
+           // The multi decoder keeps its text per channel, so publish the same
+           // rendered transcript the host shows, not the raw single-stream text.
+           text:String((typeof digitalTranscriptText==='function'?digitalTranscriptText():digitalTextRaw)||'').slice(-8000),
+           tx:!!digitalPttOn,tools:$('digital-tools')?.textContent||''},
+  voice:{ptt:!!voiceState.ptt,vox:!!voiceState.vox,error:voiceState.error||'',
+         remoteInput:!!live.remoteMic.on},
   ts:Date.now()
  };
  fetch('/api/remote/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
@@ -2177,7 +2460,8 @@ async function hostCommandLoop(){
    if(r.stale){staleReload();return;}
    if(r.owner===false){hostBridgeLose();return;}
    if((r.seq||0)>hostCmdSeq){
-    for(const c of (r.commands||[]))applyRemoteCommand(c);
+    // Commands may start audio or a decoder, so run them one at a time.
+    for(const c of (r.commands||[]))await applyRemoteCommand(c);
     hostCmdSeq=r.seq;
    }
    publishHostState();
@@ -2192,10 +2476,13 @@ function hostBridgeStart(){
   try{
    const r=await (await fetch('/api/remote/host',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:HOST_ID,build:UI_BUILD})})).json();
    hostClaimPending=false;
+   // An old page can never own the bridge; retrying would leave every remote
+   // control queued forever, so reload instead of waiting.
+   if(r.stale){staleReload();return;}
    if(!r.owner){setTimeout(()=>{if(!hostBridgeTimer)hostBridgeStart();},2000);return;}
    const init=await (await fetch('/api/remote/commands?since=0&id='+HOST_ID)).json();
    hostCmdSeq=init.seq||0;publishHostState();
-   hostLoop=true;hostBridgeTimer=setInterval(publishHostState,400);
+   hostLoop=true;hostBridgeTimer=setInterval(publishHostState,250);
    hostCommandLoop();shareStart();
   }catch(e){
    hostClaimPending=false;setTimeout(()=>{if(!hostBridgeTimer)hostBridgeStart();},2000);
@@ -2259,6 +2546,29 @@ function applyRemoteState(s){
   if(sn){sn.style.width=s.levels.snr||'0%';if(s.levels.snrLevel)sn.dataset.level=s.levels.snrLevel;}
  }
  if(typeof s.status==='string'){const ls=$('live-status');if(ls)ls.textContent=s.status;}
+ // Mode and dial frequency are host decisions: mirror them, never drive them.
+ if(s.appMode&&s.appMode!==appMode&&typeof applyAppModeVisual==='function')applyAppModeVisual(s.appMode);
+ if(Number.isFinite(s.rigHz))updateRigBar(s.rigHz);
+ // The host's real input-to-speaker latency, not a local guess.
+ if(s.delay){
+  const el=$('input-delay');
+  if(el){el.textContent=s.delay.text||'— ms';el.title=s.delay.title||'';}
+ }
+ if(s.digital){
+  const sel=$('digital-mode');
+  if(sel&&s.digital.mode&&[...sel.options].some(o=>o.value===s.digital.mode))sel.value=s.digital.mode;
+  if(typeof s.digital.text==='string'){const t=$('digital-text');if(t)t.textContent=s.digital.text;}
+  if(s.digital.status){const st=$('digital-status');if(st)st.textContent=s.digital.status;}
+  if(s.digital.tools){const tl=$('digital-tools');if(tl)tl.textContent=s.digital.tools;}
+  if(typeof s.digital.tx==='boolean')digitalPttState(s.digital.tx);
+ }
+ if(s.voice){
+  const p=$('voice-ptt'),v=$('voice-vox');
+  if(p)p.classList.toggle('active',!!s.voice.ptt);
+  if(v)v.classList.toggle('active',!!s.voice.vox);
+  if(s.voice.error||s.voice.ptt||s.voice.vox)
+   voiceSetStatus(s.voice.error?('TX: '+s.voice.error):(s.voice.ptt?'Transmitting':(s.voice.vox?'VOX armed':'Ready')),!!s.voice.error);
+ }
  drawSpectrum();
 }
 function remoteNotice(msg){const el=$('live-status');if(el&&el.textContent!==msg)el.textContent=msg;}
@@ -2273,7 +2583,13 @@ async function remoteStateTick(){
 }
 function remoteBridgeStart(){
  if(remoteStateTimer||!remotePage())return;
- remoteStateTimer=setInterval(remoteStateTick,500);remoteStateTick();
+ // 250 ms: faster waterfall rows and a fresher mirror, still light on the LAN.
+ remoteStateTimer=setInterval(remoteStateTick,250);remoteStateTick();
+ // The mode list comes from the server, so the mirrored selection can render.
+ if(typeof digitalLoad==='function')digitalLoad().catch(()=>{});
+ // Page startup ran the host microphone list before LAN state was known; now
+ // that this really is a remote page, list this device's microphones instead.
+ voiceDevices().catch(()=>{});
  // Do not open the audio stream before a gesture. On iPad Safari the context
  // stays suspended and the first tap on "Hear audio" used to stop the already
  // connected stream instead of starting playback.
@@ -2298,9 +2614,133 @@ async function voicePoll(){
   if(sens&&document.activeElement!==sens){sens.value=String(Math.round(s.vox_threshold));$('voice-vox-sensitivity-out').textContent=Math.round(s.vox_threshold)+' dBFS';}
  }catch(e){voiceSetStatus('TX unavailable: '+e.message,true);}
 }
+/* ---- remote microphone -------------------------------------------------
+   A remote page cannot reach the host's sound devices, so it captures its own
+   microphone and posts float32 PCM to /api/voice/remote/feed. The host owns the
+   radio output and the PTT client, so PTT/VOX always end at the same place. */
+function remoteMicSupported(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);}
+async function remoteMicOpen(){
+ const m=live.remoteMic;
+ if(m.on)return;
+ if(!remoteMicSupported())throw Error('Remote microphone unavailable: this page needs HTTPS (or localhost) microphone access');
+ m.stream=await navigator.mediaDevices.getUserMedia({audio:{
+  deviceId:m.deviceId?{exact:m.deviceId}:undefined,
+  echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+ const Ctx=window.AudioContext||window.webkitAudioContext;
+ m.ctx=new Ctx({sampleRate:48000,latencyHint:'interactive'});
+ if(m.ctx.sampleRate!==48000){
+  const bad=m.ctx;m.ctx=null;bad.close().catch(()=>{});
+  throw Error('This browser will not run at 48 kHz (got '+bad.sampleRate+' Hz)');
+ }
+ await m.ctx.resume().catch(()=>{});
+ m.source=m.ctx.createMediaStreamSource(m.stream);
+ m.gain=m.ctx.createGain();m.gain.gain.value=0;  // pulls the graph, hears nothing
+ m.node=m.ctx.createScriptProcessor(4096,1,1);
+ m.node.onaudioprocess=e=>{
+  const d=e.inputBuffer.getChannelData(0);
+  let s=0;for(let i=0;i<d.length;i++)s+=d[i]*d[i];
+  m.levelDb=10*Math.log10(s/d.length+1e-12);
+  if(!m.keyed||m.busySend)return;             // one request in flight, drop the rest
+  const pcm=new Float32Array(d);
+  m.busySend=true;
+  fetch('/api/voice/remote/feed',{method:'POST',
+   headers:{'Content-Type':'application/octet-stream'},body:pcm.buffer})
+   .catch(()=>{}).finally(()=>{m.busySend=false;});
+ };
+ m.source.connect(m.node);m.node.connect(m.gain);m.gain.connect(m.ctx.destination);
+ m.on=true;
+ // Device labels only exist after permission, so refresh the selector once.
+ if(!m.labelled){m.labelled=true;voiceDevices().catch(()=>{});}
+}
+async function remoteMicClose(){
+ const m=live.remoteMic;
+ m.on=false;m.busySend=false;m.levelDb=-120;
+ try{m.stream?.getTracks().forEach(t=>t.stop());}catch(e){}
+ if(m.node){m.node.onaudioprocess=null;try{m.node.disconnect();}catch(e){}}
+ try{m.source?.disconnect();}catch(e){}
+ try{m.gain?.disconnect();}catch(e){}
+ if(m.ctx){const c=m.ctx;m.ctx=null;c.close().catch(()=>{});}
+ m.stream=null;m.source=null;m.node=null;m.gain=null;
+}
+async function remoteMicKey(on){
+ const m=live.remoteMic;
+ if(on===m.keyed)return;
+ try{
+  await api(on?'/api/voice/remote/start':'/api/voice/remote/stop','POST',{});
+  m.keyed=on;
+ }catch(e){
+  m.keyed=false;
+  voiceSetStatus('Remote PTT failed: '+e.message,true);
+ }
+ voicePoll();
+}
+async function remoteMicStart(){
+ const m=live.remoteMic;
+ if(!remotePage())return;
+ try{if(!m.on)await remoteMicOpen();}catch(e){voiceSetStatus(e.message,true);throw e;}
+ await remoteMicKey(true);
+}
+async function remoteMicStop(){
+ const m=live.remoteMic;
+ if(!remotePage())return;
+ m.voxHoldUntil=0;
+ await remoteMicKey(false);
+ if(!m.vox)await remoteMicClose();
+}
+function remoteVoxStart(){
+ const m=live.remoteMic;
+ if(!remoteMicSupported()){voiceSetStatus('Remote VOX unavailable: this page needs HTTPS microphone access',true);return;}
+ m.vox=true;m.voxHoldUntil=0;
+ remoteMicOpen().then(()=>{
+  if(!m.vox)return;
+  if(m.voxTimer)clearInterval(m.voxTimer);
+  m.voxTimer=setInterval(remoteVoxTick,100);
+  voiceSetStatus('VOX armed · remote microphone');
+ }).catch(e=>{m.vox=false;voiceSetStatus('Remote VOX failed: '+e.message,true);});
+}
+function remoteVoxStop(){
+ const m=live.remoteMic;
+ m.vox=false;m.voxHoldUntil=0;
+ if(m.voxTimer){clearInterval(m.voxTimer);m.voxTimer=null;}
+ remoteMicKey(false).then(()=>remoteMicClose());
+}
+/* Remote VOX keys the host only while this browser microphone is above the
+   same sensitivity threshold, with the usual 450 ms hold. */
+async function remoteVoxTick(){
+ const m=live.remoteMic;
+ if(!m.vox||!m.on)return;
+ const now=performance.now();
+ const threshold=Number($('voice-vox-sensitivity')?.value||-38);
+ if(Number.isFinite(m.levelDb)&&m.levelDb>=threshold)m.voxHoldUntil=now+450;
+ const want=now<m.voxHoldUntil;
+ if(want!==m.keyed)await remoteMicKey(want);
+}
 async function voiceDevices(){
+ if(remotePage()){
+  const sel=$('voice-input');if(!sel)return;
+  if(!remoteMicSupported()){
+   sel.innerHTML='';sel.add(new Option('Remote microphone unavailable (needs HTTPS)',''));
+   sel.disabled=true;
+   voiceSetStatus('Remote mic unavailable: open this page over HTTPS',true);
+   return;
+  }
+  let inputs=[];
+  try{inputs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');}catch(e){}
+  let saved='';try{saved=localStorage.getItem('ssbRemoteMicId')||'';}catch(e){}
+  sel.innerHTML='';
+  sel.add(new Option(inputs.length?'Browser default microphone':'Microphone (allow on first PTT)',''));
+  inputs.forEach((d,i)=>sel.add(new Option(d.label||('Microphone '+(i+1)),d.deviceId)));
+  sel.disabled=false;
+  sel.value=inputs.some(d=>d.deviceId===saved)?saved:'';
+  live.remoteMic.deviceId=sel.value;
+  sel.title='Microphone on this device · transmitted through the host radio';
+  return;
+ }
  try{
   const d=await api('/api/voice/devices'),sel=$('voice-input');if(!sel)return;
+  // LAN state can arrive while this request is in flight; the host device list
+  // must never replace the remote one.
+  if(remotePage()){voiceDevices().catch(()=>{});return;}
   sel.innerHTML='';sel.add(new Option('Default input — '+(d.input_name||'system default'),''));
   for(const dev of d.inputs)sel.add(new Option(dev.name+' · '+dev.rate+' Hz',String(dev.id)));
   sel.value=d.input==null?'':String(d.input);
@@ -2309,6 +2749,15 @@ async function voiceDevices(){
 }
 async function voiceInputChanged(){
  const sel=$('voice-input');if(!sel)return;
+ if(remotePage()){
+  // The choice belongs to this device, so it stays in local storage.
+  live.remoteMic.deviceId=sel.value||'';
+  try{localStorage.setItem('ssbRemoteMicId',live.remoteMic.deviceId);}catch(e){}
+  if(live.remoteMic.keyed)await remoteMicKey(false);
+  if(live.remoteMic.on)await remoteMicClose();
+  voiceSetStatus('Remote microphone: '+(sel.selectedOptions[0]?.text||'default'));
+  return;
+ }
  try{await api('/api/voice/config','POST',{input_device:sel.value===''?null:Number(sel.value)});await voicePoll();}
  catch(e){voiceSetStatus('Input selection failed: '+e.message,true);}
 }
@@ -2358,10 +2807,22 @@ async function toggleTuner(){
  finally{b.disabled=false;}
 }
 async function voiceSetHeld(active){
+ // A remote page streams its own microphone when the browser allows capture.
+ // A plain-HTTP LAN origin has no mediaDevices at all, so fall back to the
+ // host microphone path: PTT must key the radio either way.
+ if(remotePage()&&remoteMicSupported()){
+  try{if(active)await remoteMicStart();else await remoteMicStop();}
+  catch(e){voiceSetStatus(e.message,true);}
+  return;
+ }
  if(active===voiceLocalHeld)return;
  voiceLocalHeld=active;
- try{await api('/api/voice/ptt','POST',{on:active});await voicePoll();}
- catch(e){voiceLocalHeld=false;voiceSetStatus('PTT failed: '+e.message,true);}
+ try{
+  await api('/api/voice/ptt','POST',{on:active});
+  await voicePoll();
+  if(remotePage()&&active)
+   voiceSetStatus('Transmitting through the host microphone · this page cannot capture audio without HTTPS');
+ }catch(e){voiceLocalHeld=false;voiceSetStatus('PTT failed: '+e.message,true);}
 }
 function voiceHold(source,on){
  if(on)voiceHolds.add(source);else voiceHolds.delete(source);
@@ -2391,6 +2852,10 @@ window.addEventListener('keyup',event=>{
 window.addEventListener('pointerup',event=>{voiceHold('pointer:'+event.pointerId,false);});
 window.addEventListener('pointercancel',event=>{voiceHold('pointer:'+event.pointerId,false);});
 async function voiceVoxToggle(){
+ if(remotePage()&&remoteMicSupported()){
+  if(live.remoteMic.vox)remoteVoxStop();else remoteVoxStart();
+  return;
+ }
  try{await api('/api/voice/vox','POST',{on:!voiceState.vox});await voicePoll();}
  catch(e){voiceSetStatus('VOX failed: '+e.message,true);}
 }
@@ -2399,7 +2864,18 @@ function voiceRelease(){
  voiceSetHeld(false);
 }
 window.addEventListener('blur',voiceRelease);
-window.addEventListener('beforeunload',()=>{try{navigator.sendBeacon('/api/voice/stop',new Blob(['{}'],{type:'application/json'}));}catch(e){}});
+/* Release this browser's microphone and unkey the host before the page goes
+   away; a closed tab must never leave the transmitter keyed. */
+function remoteMicUnload(){
+ const m=live.remoteMic;
+ if(m.voxTimer){clearInterval(m.voxTimer);m.voxTimer=null;}
+ m.vox=false;
+ if(!m.on&&!m.keyed)return;
+ m.on=false;m.keyed=false;m.busySend=false;
+ try{m.stream?.getTracks().forEach(t=>t.stop());}catch(e){}
+ try{navigator.sendBeacon('/api/voice/remote/stop',new Blob(['{}'],{type:'application/json'}));}catch(e){}
+}
+window.addEventListener('beforeunload',()=>{remoteMicUnload();try{navigator.sendBeacon('/api/voice/stop',new Blob(['{}'],{type:'application/json'}));}catch(e){}});
 let appLastActive=true,appHeartbeatTimer=null;
 function appInactive(){
  voiceRelease();
@@ -2432,7 +2908,7 @@ appHeartbeatTimer=setInterval(appHeartbeat,5000);appHeartbeat();
 document.addEventListener('visibilitychange',appHeartbeat);
 window.addEventListener('focus',appHeartbeat);
 window.addEventListener('blur',appHeartbeat);
-window.addEventListener('pagehide',()=>{try{navigator.sendBeacon('/api/voice/stop',new Blob(['{}'],{type:'application/json'}));}catch(e){}});
+window.addEventListener('pagehide',()=>{remoteMicUnload();try{navigator.sendBeacon('/api/voice/stop',new Blob(['{}'],{type:'application/json'}));}catch(e){}});
 let digitalPttOn=false,digitalPttTimer=null;
 function digitalPttState(on,error=''){
  digitalPttOn=!!on;
@@ -2444,10 +2920,18 @@ function digitalPttState(on,error=''){
  if(digitalPttOn)digitalPttTimer=setTimeout(()=>digitalPttOff('TX stopped: 120 s limit'),120000);
 }
 async function digitalPttOff(reason=''){
+ const note=reason==='TX stopped: 120 s limit'?reason:'';
+ if(remotePage()){remoteCommand({type:'digital_ptt',on:false});digitalPttState(false,note);return;}
  try{await api('/api/digital/ptt','POST',{on:false});}catch(e){}
- digitalPttState(false,reason==='TX stopped: 120 s limit'?reason:'');
+ digitalPttState(false,note);
 }
 async function digitalPttToggle(){
+ if(remotePage()){
+  const on=!digitalPttOn;
+  remoteCommand({type:'digital_ptt',on});
+  digitalPttState(on);
+  return;
+ }
  if(digitalPttOn){await digitalPttOff();return;}
  try{
   await api('/api/digital/ptt','POST',{on:true});
@@ -2607,7 +3091,7 @@ function setupWorkspace(){
  const rmsWrap=liveSection.querySelector('.rms-meters');if(rmsWrap)rmsWrap.remove();
  lower.append(metersRow);
  const activity=liveSection.querySelector('#rms-activity');if(activity)lower.append(activity);
- for(const sel of ['.scope-bar','#panadapter','#rig-band-track','#scope-axis','#wf-audio-block','#rig-band'])middle.append(bandSpectrum.querySelector(sel));
+ for(const sel of ['.scope-bar','#scope-wrap','#rig-band-track','#scope-axis','#wf-audio-block','#rig-band'])middle.append(bandSpectrum.querySelector(sel));
  // Bandpass box: sliders first, no heading or on/off switch. The bandpass is
  // always applied; the checkbox remains in the DOM for settings serialization.
  const bandPanel=document.createElement('section');bandPanel.className='bandpass-field';bandPanel.id='bandpass-panel';
@@ -2671,6 +3155,11 @@ function setupWorkspace(){
  drawSpectrum();
 }
 setupWorkspace();
+// The display column is fluid: size the canvases before the first draw and on
+// every container change, so nothing depends on a hardcoded remote resolution.
+fitDisplayCanvases();
+if(window.ResizeObserver)new ResizeObserver(()=>fitDisplayCanvases()).observe($('display-middle'));
+window.addEventListener('resize',()=>fitDisplayCanvases());
 setInterval(poll,800);poll();checkNeural();checkVersion();syncAutoOff();drawSpectrum();usbDevices();voiceDevices();voicePoll();setInterval(voicePoll,500);
 
 // Live Preview uses browser AudioWorklet DSP: settings are changed in-place.
@@ -2680,6 +3169,10 @@ const live = {
   silent:null, playing:false, position:0, started:0, requestedStop:false,
   timer:null, scanTimer:null, tracks:[], solarTracker:new SolarCombTracker(),furnaceTracker:new FurnaceCombTracker(),solarLog:[],solarLastLog:-1,preserveSolarRestart:false,restartIfMode:null,tick:0, info:'', sourceId:0,
   outputNode:null,outputMeter:null,outputBoostGain:null,finalAnalyser:null,outputBoostCurrent:1.5,outputBoostNotice:'',outputBoostNoticeTimer:null,boostCutAt:0,vadSession:null,vadStarting:false,vadGeneration:0,vadError:false,neuralNode:null, neuralStream:null, neuralDiagnostics:[], neuralModuleLoaded:false, fileRec:null, furnaceTimer:null, furnaceNotches:[], solarNotches:[], furnaceStatus:'Furnace comb off', solarStatus:'Solar off', furnaceUiTick:0, usbSource:null, usbStream:null, pcmQueued:null, ifNode:null, ifMode:null, sourceMode:null,
+  // Band slider, remote bridge and remote-microphone state.
+  rigBand:null,rigBandView:null,rigBandName:'',rigHz:null,rigDragging:false,
+  delayDisplay:null,wfPrev:null,wfDrawn:null,
+  remoteMic:{stream:null,ctx:null,source:null,node:null,gain:null,on:false,keyed:false,busySend:false,levelDb:-120,deviceId:'',labelled:false,vox:false,voxTimer:null,voxHoldUntil:0},
 };
 window.__ssbLiveReady=true;
 function liveSay(m,error=false){const el=$('live-status');if(!el)return;el.textContent=m;el.classList.toggle('error',error);}
@@ -2762,7 +3255,10 @@ function liveParams(){return {
  notch:Number($('notch').value),
  notch_width:Number($('notch_width').value),
  notch_threshold:Number($('notch_threshold').value),
- nr:Number($('nr').value),nr_method:'spectral',chain_order:chainOrder(),chain_enabled:chainEnabled(),chain_strength:chainStrength(),adaptive_wide_noise:$('adaptive_wide_noise').checked,enable_gate:$('enable_gate').checked,gate_threshold:Number($('gate_threshold').value),gate_depth:Number($('gate_depth').value),gate_hold:Number($('gate_hold').value),gate_release:Number($('gate_release').value),gain:Number($('gain').value),level_match:$('level_match').checked,conventional_rms_mode:$('output-rms-mode').value
+ nr:Number($('nr').value),nr_method:'spectral',chain_order:chainOrder(),chain_enabled:chainEnabled(),chain_strength:chainStrength(),adaptive_wide_noise:$('adaptive_wide_noise').checked,enable_gate:$('enable_gate').checked,gate_threshold:Number($('gate_threshold').value),gate_depth:Number($('gate_depth').value),gate_hold:Number($('gate_hold').value),gate_release:Number($('gate_release').value),gain:Number($('gain').value),level_match:$('level_match').checked,conventional_rms_mode:$('output-rms-mode').value,
+// Shared output stage: a remote page must be able to set these too.
+lufs_target:$('lufs_target').checked,audible_target_enabled:$('audible-target-enable').checked,
+audible_target_db:Number($('audible-target-db').value),vad_mode:$('vad-mode').value
 };}
 function processingHighHz(){return Number($('band_high').value);}
 function frontEndParams(){return liveParams();}
@@ -2791,7 +3287,10 @@ function sendLiveSettings(){
  setReceiverNotches(autoNotches,combEnabled());
  postOutputSettings();neuralSettings();drawSpectrum();}
 function postOutputSettings(){
- if(live.outputNode)live.outputNode.port.postMessage({type:'settings',match:$('level_match').checked,mode:$('output-rms-mode').value,gain:Number($('gain').value),bypass:!suppressionOn(),audibleTargetEnabled:$('audible-target-enable').checked,audibleTargetDb:Number($('audible-target-db').value),restoreTaperDb:$('live-engine').value==='conventional'?12:24,restoreFloor:$('live-engine').value==='conventional'?0:.6,finalBandLimit:$('enable_bandpass').checked,finalBandHigh:Number($('band_high').value),finalBandLow:Number($('band_low').value),finalBandOrder:Number($('band_order').value)});
+ // A remote page has no output worklet: the host owns this stage, so the
+ // setting has to travel as a command instead of being posted locally.
+ if(remotePage()){sendLiveSettings();return;}
+ if(live.outputNode)live.outputNode.port.postMessage({type:'settings',match:$('level_match').checked,mode:$('output-rms-mode').value,gain:Number($('gain').value),bypass:!suppressionOn(),lufsTarget:$('lufs_target').checked,audibleTargetEnabled:$('audible-target-enable').checked,audibleTargetDb:Number($('audible-target-db').value),restoreTaperDb:$('live-engine').value==='conventional'?12:24,restoreFloor:$('live-engine').value==='conventional'?0:.6,finalBandLimit:$('enable_bandpass').checked,finalBandHigh:Number($('band_high').value),finalBandLow:Number($('band_low').value),finalBandOrder:Number($('band_order').value)});
  if(listeningMode!=='contest' && $('vad-mode').value!=='off')startVad();else stopVad();
 }
 function vadStatus(message){$('vad-status').textContent='VAD: '+message;}
@@ -2894,7 +3393,7 @@ function liveStop(){
  if(!live.preserveSolarRestart){live.solarTracker.reset();live.furnaceTracker?.reset();autoNotches=[];live.tracks=[];}
  liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],combEnabled());
  wfSource=null;
- live.playing=false;live.sourceMode=null;live.activeEngine=null;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;$('input-delay').textContent='— ms';
+ live.playing=false;live.sourceMode=null;live.activeEngine=null;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;live.delayDisplay=null;$('input-delay').textContent='— ms';$('input-delay').title='';
  if($('usb-monitor-start')){$('usb-monitor-start').disabled=false;$('usb-monitor-stop').disabled=true;}
  if($('usb-monitor-status'))$('usb-monitor-status').textContent='Monitor stopped.';
  if($('usb-if-status'))$('usb-if-status').textContent='Automatic IF / AF detection';
@@ -3161,15 +3660,31 @@ async function rescanAudioInputs(){
 }
 async function applyUsbDevice(){
  usbManualDevice=true;
- const id=$('usb-monitor-device').value;
- if(id)localStorage.setItem('ssbLastInputDevice',id);
- const name=$('usb-monitor-device').selectedOptions[0]?.text||'';
- if(name)localStorage.setItem('ssbLastInputDeviceName',name);
+ const sel=$('usb-monitor-device');
+ const id=sel.value;
+ const name=sel.selectedOptions[0]?.text||'';
  const details=$('usb-device-details');if(details)details.open=false;
+ if(remotePage()){
+  // Capture devices belong to the host machine; ask it to switch and label the
+  // choice here, without opening anything on this device.
+  remoteCommand({type:'audio_device',id,name});
+  $('usb-auto-label').textContent=name||'system default';
+  liveSay('Asking the host to capture from '+(name||'the system default')+'…');
+  return;
+ }
+ if(id)localStorage.setItem('ssbLastInputDevice',id);
+ if(name)localStorage.setItem('ssbLastInputDeviceName',name);
  if(live.playing){liveStop();await usbStart();}
  else usbManualChoice();
 }
 async function usbStart(){
+ // Capture devices belong to the host machine; a remote page can only ask.
+ if(remotePage()){
+  remoteCommand({type:'transport',action:'play',prefer:'usb'});
+  $('usb-monitor-status').textContent='Starting host audio…';
+  liveSay('Starting the audio input on the host…');
+  return;
+ }
  if(live.playing)liveStop();
  try{await api('/api/digital/stop','POST');}catch(e){}
  const btn=$('usb-monitor-start');if(btn)btn.disabled=true;
@@ -3283,7 +3798,10 @@ function livePcmStop(){
  const c=live.capture;
  if(c&&c.abort){try{c.abort.abort();}catch(e){}c.abort=null;}
 }
-function usbStop(){if(live.sourceMode==='usb'){liveStop();liveSay('Live input stopped.');}}
+function usbStop(){
+ if(remotePage()){remoteCommand({type:'transport',action:'stop'});liveSay('Stopping the host audio input…');return;}
+ if(live.sourceMode==='usb'){liveStop();liveSay('Live input stopped.');}
+}
 function liveElapsed(){if(live.sourceMode==='usb')return live.ctx?live.ctx.currentTime-live.started:0;return live.playing&&live.ctx&&live.buffer?Math.min(live.buffer.duration,live.position+live.ctx.currentTime-live.started):live.position;}
 function audioDelayBreakdown(){
  if(!live.playing||!live.ctx)return null;
@@ -3303,7 +3821,7 @@ function audioDelayBreakdown(){
 }
 function showAudioDelay(){
  const b=audioDelayBreakdown(),el=$('input-delay');
- if(!b){el.textContent='— ms';el.title='';return;}
+ if(!b){el.textContent='— ms';el.title='';live.delayDisplay=null;return;}
  const t=performance.now(),prev=live.delayTick;
  const a=prev==null?1:1-Math.exp(-Math.max(0,t-prev)/2000);
  live.delaySmoothedMs=live.delaySmoothedMs==null?b.total:live.delaySmoothedMs+a*(b.total-live.delaySmoothedMs);
@@ -3314,6 +3832,8 @@ function showAudioDelay(){
    (b.pcmQueue?' + PCM buffer '+Math.round(b.pcmQueue)+' ms':'')+' + browser output '+Math.round(b.output)+' ms'+
    (b.live?(b.captureKnown?' + capture '+Math.round(b.capture)+' ms':' + capture latency not reported by the browser'):'')+
    '. Neural playback delay includes the model and HTTP arrival time; OS/DAC/headphone delay is not included.';
+ // Only the host can measure this; a remote page mirrors these strings.
+ live.delayDisplay={ms:Math.round(live.delaySmoothedMs),text:el.textContent,title:el.title};
 }
 function liveUpdateClock(){showAudioDelay();if(live.sourceMode==='usb')return;
  if(!live.buffer)return;
@@ -3783,14 +4303,23 @@ setDefaultBand();
 
 loadIfCarrier();
 pollRig();setInterval(pollRig,1500);$('rig-band-track').addEventListener('pointerdown',rigDragStart);
+$('panadapter').addEventListener('pointerdown',scopeDragStart);
+$('panadapter').addEventListener('pointermove',e=>{if(scopeDragId!=null&&e.pointerId===scopeDragId)scopeDragMove(e);});
+$('panadapter').addEventListener('pointerup',scopeDragEnd);
+$('panadapter').addEventListener('pointercancel',scopeDragCancel);
 buildBandButtons();
 syncWaterfallView();
+fitDisplayCanvases();
 syncSolarCombWithNotch();
 loadRadioOwner();
 syncWaterfallSource();
 pollMeter();setInterval(pollMeter,3000);
 // A page load also brings the radio port up, matching the app's own startup.
 api('/api/rig/ensure','POST',{}).catch(()=>{});
+// Leave the radio's scope in centre mode (and give it a usable span) so the
+// sweep follows the VFO. An earlier build could leave it in fixed mode, and
+// the request is idempotent, so any page load may issue it.
+api('/api/scope/window','POST',{auto:true}).catch(()=>{});
 pollScope();setInterval(pollScope,250);
 updateIfSideband();
 

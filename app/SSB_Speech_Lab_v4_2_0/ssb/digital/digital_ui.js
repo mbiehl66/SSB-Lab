@@ -2,13 +2,17 @@
 let digitalLastFldigiRaw='';
 let digitalChannels={};
 function digitalIsMulti(){return String($('digital-mode')?.value||'').endsWith('_multi');}
+/* The transcript as one string: a single decoder stream, or the per-channel
+   text of the multi decoder. The remote page mirrors exactly this, so it must
+   not read digitalTextRaw alone (that is empty in multi mode). */
+function digitalTranscriptText(){
+ if(!digitalIsMulti())return digitalTextRaw;
+ return Object.keys(digitalChannels).sort((a,b)=>Number(a)-Number(b))
+  .map(hz=>`[${hz} Hz] ${digitalChannels[hz]}`).join('\n');
+}
 function renderDigitalText(){
  const el=$('digital-text');if(!el)return;
- let raw=digitalTextRaw;
- if(digitalIsMulti()){
-  raw=Object.keys(digitalChannels).sort((a,b)=>Number(a)-Number(b))
-   .map(hz=>`[${hz} Hz] ${digitalChannels[hz]}`).join('\n');
- }
+ const raw=digitalTranscriptText();
  const safe=raw.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  const html=safe.replace(CALL_RE,m=>'<mark class="call">'+m+'</mark>');
  el.innerHTML=html;el.scrollTop=el.scrollHeight;
@@ -23,15 +27,32 @@ function shiftBand(d){
  lo.value=Math.max(80,Math.round(a));hi.value=Math.min(3800,Math.round(b));
  updateControl(lo);updateControl(hi);drawSpectrum();
 }
-async function setAppMode(mode){
- if(mode===appMode)return;
- appMode=mode;const digital=mode==='digital';
+/* Everything about a mode that is pure DOM: body class, header buttons, panels,
+   presets and the band viewport. It runs on the host AND on a remote page, so a
+   remote view mirrors the host without starting a decoder or touching audio. */
+function applyAppModeVisual(mode){
+ const digital=mode==='digital';
+ appMode=digital?'digital':'ssb';
  document.body.classList.toggle('digital-mode',digital);
  $('mode-ssb').classList.toggle('active',!digital);
  $('mode-digital').classList.toggle('active',digital);
  $('digital-panel').hidden=!digital;
  $('band-presets-ssb').classList.toggle('hidden',digital);
  $('band-presets-digital').classList.toggle('hidden',!digital);
+ // The 10 m window differs by mode, so rebuild the band controls now.
+ if(typeof refreshBandControls==='function')refreshBandControls();
+}
+async function setAppMode(mode){
+ mode=mode==='digital'?'digital':'ssb';
+ if(remotePage()){
+  if(mode===appMode)return;
+  remoteCommand({type:'app_mode',value:mode});
+  applyAppModeVisual(mode);
+  return;
+ }
+ if(mode===appMode)return;
+ applyAppModeVisual(mode);
+ const digital=mode==='digital';
  if(typeof syncBandButtons==='function')syncBandButtons();
  if(typeof applyIfSideband==='function')applyIfSideband();
  if(digital){
@@ -86,6 +107,13 @@ async function digitalLoad(){
 }
 async function digitalStart(preserveText=false){
  const mode=$('digital-mode').value,viaFldigi=fldigiMode(mode);
+ // A remote page has no capture and no decoder: the host runs both.
+ if(remotePage()){
+  remoteCommand({type:'digital_start',mode,wpm:Number($('digital-wpm').value),
+                 lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  $('digital-status').textContent='Starting decoder on host…';
+  return;
+ }
  if(viaFldigi){
   $('digital-status').textContent='Starting fldigi…';
   try{await api('/api/digital/stop','POST');}catch(e){}
@@ -106,6 +134,11 @@ async function digitalStart(preserveText=false){
  }catch(e){$('digital-status').textContent='Start failed: '+e.message;}
 }
 async function digitalStop(){
+ if(remotePage()){
+  remoteCommand({type:'digital_stop'});
+  $('digital-status').textContent='Decode stopped on host.';
+  return;
+ }
  digitalFeedStop();
  try{await api('/api/digital/stop','POST');}catch(e){}
  $('digital-status').textContent='Decode stopped.';
@@ -131,6 +164,8 @@ function digitalModeLabel(){
  return option?option.textContent:$('digital-mode').value;
 }
 function digitalFeedStreamWanted(){
+ // Only the host has a browser capture to feed; a remote page never does.
+ if(remotePage())return false;
  return appMode==='digital'&&live.playing&&!fldigiMode($('digital-mode').value)&&!!live.procAnalyser&&!!live.silent;
 }
 function digitalFeedAttach(){
@@ -169,6 +204,12 @@ function digitalFeedStop(){
  digitalFeedDetach();
 }
 async function digitalReset(clearText=false){
+ if(remotePage()){
+  remoteCommand({type:'digital_reset'});
+  if(clearText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
+  $('digital-status').textContent='Decoder reset on host.';
+  return;
+ }
  digitalFeedStop();
  try{await api('/api/digital/stop','POST');}catch(e){}
  if(clearText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
@@ -223,6 +264,13 @@ function digitalTxState(tx){
 }
 async function digitalSend(){
  const text=$('digital-tx-text').value.trim();if(!text)return;
+ if(remotePage()){
+  // The host owns the transmitter, so the text is transmitted there.
+  remoteCommand({type:'digital_send',text});
+  $('digital-tx-text').value='';
+  $('digital-status').textContent='Sent to host…';
+  return;
+ }
  try{
   await api('/api/digital/tx','POST',{text,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),ptt:$('digital-ptt').checked});
   digitalTextRaw+='\nTX ▸ '+text+'\n';
@@ -231,7 +279,10 @@ async function digitalSend(){
   $('digital-status').textContent='Transmitting…';
  }catch(e){$('digital-status').textContent='TX failed: '+e.message;}
 }
-async function digitalAbort(){try{await api('/api/digital/tx/stop','POST',{});}catch(e){}}
+async function digitalAbort(){
+ if(remotePage()){remoteCommand({type:'digital_abort'});return;}
+ try{await api('/api/digital/tx/stop','POST',{});}catch(e){}
+}
 function digitalKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();digitalSend();}if(e.key==='Escape'){e.preventDefault();digitalAbort();}}
 async function digitalLog(){
  const call=$('digital-call').value.trim();

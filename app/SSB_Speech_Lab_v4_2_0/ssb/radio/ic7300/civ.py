@@ -400,7 +400,11 @@ class CIV:
     #   27 11  waveform data output on/off   <- without this nothing streams
     #   27 14  mode  [id, 00 center | 01 fixed | ...]
     #   27 15  span  [id, 5-byte BCD of HALF the span]
+    #   27 16  fixed edge [id, 00, edge 1..4]
     #   27 1A  sweep speed [id, 00 fast | 01 mid | 02 slow]
+    #   27 1E  fixed edges [id, edge, 5-byte BCD lower, 5-byte BCD upper]
+    # Fixed mode is what lets the scope show exactly the band viewport the
+    # interface draws (for example 28.000-28.350 MHz for 10 m digital).
     def read_span(self):
         for f in self.request([0x27, 0x15, 0x00], 0.6, (0x27, 0x15)):
             if len(f) >= 10 and f[2] == 0x27 and f[3] == 0x15:
@@ -413,6 +417,59 @@ class CIV:
             if f[2] == 0xFB:
                 return True
         return False
+
+    def set_scope_fixed_edges(self, edge, lo, hi):
+        """27 1E: lower and upper edges of fixed mode, 5-byte BCD each."""
+        payload = ([0x27, 0x1E, max(1, min(4, int(edge)))] +
+                   list(hz_to_bcd(int(lo))) + list(hz_to_bcd(int(hi))))
+        for f in self.request(payload, 0.8, ((0xFB, 0xFA), None)):
+            if f[2] == 0xFB:
+                return True
+            if f[2] == 0xFA:
+                self.error = 'radio rejected the scope edges'
+                return False
+        self.error = 'no scope-edge acknowledgement from the radio'
+        return False
+
+    def set_scope_edge(self, edge):
+        """27 16 00 <edge>: which fixed edge (1..4) the scope display follows."""
+        payload = [0x27, 0x16, 0x00, max(1, min(4, int(edge)))]
+        for f in self.request(payload, 0.6, ((0xFB, 0xFA), None)):
+            if f[2] == 0xFB:
+                return True
+            if f[2] == 0xFA:
+                self.error = 'radio rejected the scope edge'
+                return False
+        self.error = 'no scope-edge acknowledgement from the radio'
+        return False
+
+    def set_scope_mode(self, mode):
+        """27 14: 00 centre, 01 fixed."""
+        for f in self.request([0x27, 0x14, int(mode)], 0.6, ((0xFB, 0xFA), None)):
+            if f[2] == 0xFB:
+                return True
+            if f[2] == 0xFA:
+                self.error = 'radio rejected the scope mode'
+                return False
+        self.error = 'no scope-mode acknowledgement from the radio'
+        return False
+
+    def set_scope_window(self, lo, hi, edge=1):
+        """Scope exactly lo..hi. Every step must be acknowledged."""
+        lo, hi = int(lo), int(hi)
+        if not (100_000 <= lo < hi <= 150_000_000):
+            raise ValueError('Invalid scope window')
+        if not self.set_scope_fixed_edges(edge, lo, hi):
+            return False
+        if not self.set_scope_edge(edge):
+            return False
+        return self.set_scope_mode(0x01)
+
+    def clear_scope_window(self):
+        """Back to centre mode with a usable span; reports the mode result."""
+        ok = self.set_scope_mode(0x00)
+        self._ensure_span(50_000)
+        return ok
 
     def _ensure_span(self, want_full=50_000):
         span = self.read_span()
