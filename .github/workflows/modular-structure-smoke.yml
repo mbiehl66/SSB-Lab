@@ -38,6 +38,10 @@ jobs:
           python -m unittest discover -s tests -p 'test_psk31_pydigi.py' -v
           python -m unittest discover -s tests -p 'test_rtty_fixed.py' -v
           python -m unittest discover -s tests -p 'test_psk_fixed_fir_realtime.py' -v
+      - name: Browser DOM startup regression (real bundled UI)
+        run: |
+          npm install --no-save jsdom@26
+          node --test tests/frontend_browser_boot.test.cjs
       - name: Deterministic frontend and worklet bundles
         working-directory: app/SSB_Speech_Lab_v4_2_0
         run: |

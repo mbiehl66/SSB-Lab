@@ -1,0 +1,50 @@
+/* Run the real HTML and bundled browser scripts with a DOM, not syntax-only
+   checks. Any synchronous initialization error prevents declarative controls
+   from registering and leaves the entire interface unresponsive. */
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const {JSDOM,VirtualConsole}=require('jsdom');
+const base=path.join(__dirname,'../app/SSB_Speech_Lab_v4_2_0');
+const read=p=>fs.readFileSync(path.join(base,p),'utf8');
+
+test('the full browser UI initializes and mode buttons respond to clicks',async()=>{
+ const virtualConsole=new VirtualConsole();
+ const consoleErrors=[];
+ virtualConsole.on('jsdomError',e=>consoleErrors.push(String(e)));
+ const dom=new JSDOM(read('ssb/interface/interface.html'),{
+  url:'http://127.0.0.1:50029/',runScripts:'outside-only',
+  pretendToBeVisual:true,virtualConsole
+ });
+ const w=dom.window;
+ try{
+  const canvasCtx=new Proxy({},{
+   get(_target,k){
+    if(k==='createImageData')return (width,height)=>({data:new Uint8ClampedArray(width*height*4)});
+    if(k==='measureText')return text=>({width:String(text).length*8});
+    if(k==='getImageData')return (_x,_y,width,height)=>({data:new Uint8ClampedArray(width*height*4)});
+    return ()=>{};
+   },
+   set(){return true;}
+  });
+  w.HTMLCanvasElement.prototype.getContext=()=>canvasCtx;
+  w.SolarCombTracker=class{reset(){} update(){return {notches:[],status:'idle'};}};
+  w.FurnaceCombTracker=class{reset(){} update(){return {notches:[],status:'idle'};}};
+  w.fetch=async()=>({ok:false,status:503,json:async()=>({error:'fixture offline'}),text:async()=>''});
+  w.scrollTo=()=>{};
+  w.ResizeObserver=undefined;
+  w.matchMedia=()=>({matches:false,addListener(){},removeListener(){}});
+  // The server loads digital_ui.js as its own classic script before app_ui.js.
+  for(const script of ['ssb/digital/digital_ui.js','ssb/interface/app_ui.js']){
+   try{w.eval(read(script));}
+   catch(e){assert.fail(script+' failed on browser startup: '+(e.stack||e));}
+  }
+  const digital=w.document.getElementById('mode-digital');
+  assert.ok(digital,'Digital control missing');
+  digital.click();
+  assert.equal(w.document.body.classList.contains('digital-mode'),true,
+   'Digital button is inert; event handlers were never installed');
+  assert.equal(consoleErrors.length,0,'unexpected browser errors: '+consoleErrors.join(' | '));
+ }finally{
+  dom.window.close();
+ }
+});
