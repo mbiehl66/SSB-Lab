@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1'
+      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'requests>=2.30,<3'
       - name: Verify QPSK default, no-buffer startup, traceback and preamble invariants
         working-directory: app/SSB_Speech_Lab_v4_2_0
         run: |
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4'
+      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'requests>=2.30,<3' 'rapidfuzz>=3,<4'
       - name: Generate true-text PSK and evaluate initial display latency and CER
         shell: bash
         working-directory: app/SSB_Speech_Lab_v4_2_0
