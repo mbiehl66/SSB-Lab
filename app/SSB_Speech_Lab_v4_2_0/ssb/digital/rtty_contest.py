@@ -118,11 +118,11 @@ class SelectedPairGuard:
         self.competitor_margin_db=float(10*np.log10(target/max(competitor,1e-18)))
         self.strongest_competitor_offset_hz=float(center_error)
         strong=self.pair_evidence_db>=self.guard_db
-        valid_shift=shift_error<=5.0
+        valid_shift=shift_error<=2.0
         if not strong or not valid_shift:
             self.pair_valid=False
             self.status='pair_not_detected'
-        elif abs(center_error)>3.0:
+        elif abs(center_error)>1.5:
             self.pair_valid=False
             self.status='adjacent_ambiguous'
         else:
