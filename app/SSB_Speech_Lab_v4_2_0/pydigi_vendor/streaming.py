@@ -20,7 +20,8 @@ class StreamingPSK:
 
     def __init__(self, tone_hz: float = 1000.0, sample_rate: int = 48000,
                  modulation: str = "bpsk", speed: int = 31, reverse: bool = False,
-                 filter_profile: str = "baseline"):
+                 filter_profile: str = "baseline",
+                 qpsk_traceback_symbols: int = 32):
         if int(sample_rate) != 48000:
             raise ValueError("StreamingPSK expects the existing 48 kHz audio path")
         if not 200 <= float(tone_hz) <= 3500:
@@ -36,6 +37,8 @@ class StreamingPSK:
             raise ValueError("Invalid PSK filter profile")
         if filter_profile == "kaiser055" and modulation != "bpsk":
             raise ValueError("Kaiser 0.55 FIR currently validated for BPSK only")
+        if modulation != "qpsk" and qpsk_traceback_symbols != 32:
+            raise ValueError("Viterbi traceback option is QPSK only")
         self.filter_profile = filter_profile
         self.wpm = 0.0
         self.sample_rate = int(sample_rate)
@@ -55,6 +58,7 @@ class StreamingPSK:
               "afc_enabled": False, "squelch_enabled": True}
         if modulation == "qpsk":
             kw["reverse"] = bool(reverse)
+            kw["traceback_symbols"] = qpsk_traceback_symbols
         self.decoder = decoder_class(**kw)
         if self.filter_profile == "kaiser055":
             d = self.decoder
