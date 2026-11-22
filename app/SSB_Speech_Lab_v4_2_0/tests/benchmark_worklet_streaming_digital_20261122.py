@@ -145,7 +145,7 @@ def main():
                 # overlap-add, *not* the broadband_chain batch implementation.
                 for bp in (False,True):
                     for level in (0,2,3):
-                        name=("bp_" if bp else "")+("only" if level==0 else f"conv{level}")
+                        name=("bp_only" if bp else "raw") if level==0 else (("bp_" if bp else "")+f"conv{level}")
                         settings=dict(level=level,bandpass=bp,low=lo,high=hi,
                                       _already_padded=True)
                         y,meta=worklet(tmp,x,"conv",settings)
