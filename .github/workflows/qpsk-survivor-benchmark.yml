@@ -1,0 +1,49 @@
+name: QPSK dynamic survivor traceback latency and CER validation
+on:
+  push:
+    branches:
+      - experiment/qpsk-survivor-convergence-20261122
+  workflow_dispatch:
+jobs:
+  real-time-dynamic-viterbi:
+    name: QPSK ${{ matrix.speed }} survivor/FEC first-character time
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        speed: [31,63]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'requests>=2.30,<3' 'rapidfuzz>=3,<4'
+      - name: Pin independent recorded HF interferer
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/qpsk_survivor
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
+            -o /tmp/qpsk_survivor/hf.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          echo '2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6  /tmp/qpsk_survivor/hf.wav' | sha256sum --check
+      - name: Recover known QPSK messages with dynamic vs fixed traceback
+        shell: bash
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: |
+          set -o pipefail
+          python -m py_compile tests/benchmark_qpsk_survivor_release.py
+          python -u tests/benchmark_qpsk_survivor_release.py \
+            --speed ${{ matrix.speed }} \
+            --hf /tmp/qpsk_survivor/hf.wav \
+            --out /tmp/qpsk_survivor/result_${{ matrix.speed }}.json \
+            | tee /tmp/qpsk_survivor/log_${{ matrix.speed }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qpsk-survivor-results-${{ matrix.speed }}
+          path: |
+            /tmp/qpsk_survivor/result_${{ matrix.speed }}.json
+            /tmp/qpsk_survivor/log_${{ matrix.speed }}.txt
+          retention-days: 90
