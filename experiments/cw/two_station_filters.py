@@ -167,7 +167,7 @@ def decode(x, offset):
 
 def plan(pilot):
     # Same synthetic conversation and noise realization for every filter in one cell.
-    offsets = [25, 35, 40, 45, 50, 60, 75, 100]
+    offsets = [100, 150, 200, 250, 300, 400]
     snrs = [-8, 0]
     seeds = [11] if pilot else [11, 23, 43, 57, 71]
     for offset in offsets:
@@ -176,7 +176,7 @@ def plan(pilot):
                 for mode in ("raw", "broad", "pair30", "pair60"):
                     yield offset, snr, seed, False, mode
     # Continuous interfering note / targeted notch, with clean controls paired.
-    for offset in (40, 100):
+    for offset in (150, 200, 300):
         for seed in seeds:
             for mode in ("raw", "broad", "notch1030", "pair60",
                          "pair60+notch1030", "notch700"):
