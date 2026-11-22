@@ -1,0 +1,38 @@
+name: DeepCW DPDFNet quick two-case pilot
+on:
+  push:
+    branches: [experiment/cw-two-station-filter-benchmark-20261122]
+    paths: [".github/workflows/cw-dpdf-quick.yml"]
+  workflow_dispatch:
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: python -m pip install 'dpdfnet==0.6.0' 'numpy>=1.26,<3' 'scipy>=1.12,<2' 'onnxruntime>=1.20,<2'
+      - name: Short clean/noisy control, full app DPDF path
+        run: |
+          python -u - <<'PY'
+          import sys,time,json
+          from pathlib import Path
+          import numpy as np
+          sys.path[:0]=['.', 'app/SSB_Speech_Lab_v4_2_0']
+          from experiments.cw.two_station_filters import make_signal,decode
+          from experiments.cw.cw_dpdf_stream import process
+          for off,snr in [(25,0),(60,-8),(100,30)]:
+             x,_=make_signal(off,snr,11,False)
+             x=np.pad(x,(0,(-len(x))%960))
+             for mode in ['raw','dpdf8']:
+                t=time.perf_counter()
+                y=x if mode=='raw' else process(x,mode,None)
+                r=decode(y,off)
+                print('QUICK_RESULT',json.dumps({
+                   'offset':off,'snr':snr,'mode':mode,'cer':r['cer'],
+                   'cer_A':r['cer_A'],'cer_B':r['cer_B'],
+                   'opened_hz':r['opened_hz'],
+                   'output_rms':float(np.sqrt(np.mean(y*y))),
+                   'elapsed_s':round(time.perf_counter()-t,1)}),flush=True)
+          PY
