@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [near, middle, far, handoff]
+        group: [near, middle, far, handoff, noise]
     name: "RTTY contest ${{ matrix.group }}"
     steps:
       - uses: actions/checkout@v4
