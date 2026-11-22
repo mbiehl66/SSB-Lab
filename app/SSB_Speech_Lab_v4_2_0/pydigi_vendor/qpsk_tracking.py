@@ -37,9 +37,11 @@ class StreamingQPSKTracker(StreamingPSK):
 
     def __init__(self, *, tone_hz=1000.0, speed=31, reverse=False,
                  acquire_symbols=24, min_coherence=0.65,
-                 max_path_cost=0.30, min_score_gain=0.18):
+                 max_path_cost=0.30, min_score_gain=0.18,
+                 traceback_symbols=32):
         super().__init__(tone_hz=tone_hz,modulation="qpsk",speed=speed,
-                         reverse=reverse,filter_profile="baseline")
+                         reverse=reverse,filter_profile="baseline",
+                         qpsk_traceback_symbols=traceback_symbols)
         if int(acquire_symbols)<12:
             raise ValueError("At least 12 symbols needed to score QPSK hypotheses")
         self.baud=31.25 if int(speed)==31 else 62.5
