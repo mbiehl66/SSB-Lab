@@ -6,8 +6,10 @@ These are not the current main branch's external-fldigi decoder integration.
 pydigi PhaseAFC feedback is disabled in StreamingPSK (staged wrapper).
 """
 from __future__ import annotations
-import re,time
+import re,time,sys
+from pathlib import Path
 import numpy as np
+sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from pydigi_vendor.transmit import psk_encode,rtty_encode
 from pydigi_vendor.streaming import StreamingPSK
 from pydigi_vendor.qpsk_tracking import StreamingQPSKTracker
