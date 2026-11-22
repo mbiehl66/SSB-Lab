@@ -36,8 +36,8 @@ class StreamingQPSKTracker(StreamingPSK):
     """48kHz audio in; plain decoded text out, no buffering or fake AFC."""
 
     def __init__(self, *, tone_hz=1000.0, speed=31, reverse=False,
-                 acquire_symbols=24, min_coherence=0.40,
-                 max_path_cost=0.48, min_score_gain=0.12):
+                 acquire_symbols=24, min_coherence=0.65,
+                 max_path_cost=0.30, min_score_gain=0.18):
         super().__init__(tone_hz=tone_hz,modulation="qpsk",speed=speed,
                          reverse=reverse,filter_profile="baseline")
         if int(acquire_symbols)<12:
@@ -58,6 +58,8 @@ class StreamingQPSKTracker(StreamingPSK):
         self._last_window=None
         self._coherence=0.0
         self._state="seeking"
+        self._tracking_vote=0
+        self._tracking_direction=0
         self._reset_window()
         dec=self.decoder
         self._original_rx_symbol=dec._rx_symbol
@@ -121,10 +123,25 @@ class StreamingQPSKTracker(StreamingPSK):
         # Once tracking is active, allow smaller but still gated updates;
         # restrict each step to at most 1.5Hz.
         if self._locked:
-            confident=(self._coherence>=self.min_coherence and
-                       best_cost<=self.max_path_cost and
-                       activity>=0.22 and gain>=0.035 and
-                       abs(chosen)>=0.45)
+            # Tracking in weak/QSB audio can otherwise chase stochastic
+            # symbols and move the NCO away from the actual carrier.
+            # Require a >=1Hz residual, clear code metric advantage, and
+            # two CONSECUTIVE windows pointing in the same direction.
+            proposed=(self._coherence>=self.min_coherence and
+                      best_cost<=self.max_path_cost and
+                      activity>=0.22 and gain>=0.12 and
+                      abs(chosen)>=1.0)
+            sign=1 if chosen>0 else -1
+            if proposed:
+                if self._tracking_direction==sign:
+                    self._tracking_vote+=1
+                else:
+                    self._tracking_vote=1
+                    self._tracking_direction=sign
+            else:
+                self._tracking_vote=0
+                self._tracking_direction=0
+            confident=proposed and self._tracking_vote>=2
         before=float(self.decoder.frequency)
         if confident:
             after=float(np.clip(before+chosen,self.initial_tone_hz-10,
@@ -141,6 +158,8 @@ class StreamingQPSKTracker(StreamingPSK):
                      "gain_against_nominal":round(gain,4),
                      "coherence":round(self._coherence,4)})
                 self._locked=True
+                self._tracking_vote=0
+                self._tracking_direction=0
                 self._state="tracking"
         else:
             self._state="holding" if self._locked else "seeking"
