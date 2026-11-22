@@ -4,7 +4,7 @@ let digitalChannels={};
 let rttyPreviousDsp=null;
 let rttyRetuneTimer=null;
 function digitalRttyBandEdited(){
- if(remotePage()||appMode!=='digital'||!['rtty','rtty_pair'].includes($('digital-mode')?.value))return;
+ if(remotePage()||appMode!=='digital'||!['rtty','rtty_pair','rtty_selective'].includes($('digital-mode')?.value))return;
  if(!digitalFeedStarted&&!String($('digital-status')?.textContent||'').startsWith('Decoding'))return;
  clearTimeout(rttyRetuneTimer);
  rttyRetuneTimer=setTimeout(()=>{
@@ -69,7 +69,7 @@ async function restoreAfterRttyContest(){
 async function digitalModeChanged(){
  digitalModeTouched=true;
  if(appMode!=='digital')return;
- if(['rtty','rtty_pair'].includes($('digital-mode').value))await applyRttyContestDefaults();
+ if(['rtty','rtty_pair','rtty_selective'].includes($('digital-mode').value))await applyRttyContestDefaults();
  else await restoreAfterRttyContest();
  await digitalReset(true);
 }
@@ -132,7 +132,7 @@ async function setAppMode(mode){
   if($('enable_notch').checked){$('enable_notch').checked=false;toggleStage($('enable_notch'));}
   if($('solar_comb').checked){$('solar_comb').checked=false;solarCombChanged();}
   try{await digitalLoad();}catch(e){$('digital-status').textContent='Digital setup failed: '+e.message;}
-  if(['rtty','rtty_pair'].includes($('digital-mode').value))await applyRttyContestDefaults();
+  if(['rtty','rtty_pair','rtty_selective'].includes($('digital-mode').value))await applyRttyContestDefaults();
   try{await usbDevices();}catch(e){}
   if(!digitalPoll)digitalPoll=setInterval(digitalPollText,400);
   if(digitalFeedStreamWanted())await digitalFeedStart();else await digitalStart();
@@ -316,7 +316,7 @@ async function digitalPollText(){
    renderDigitalText();
   }else if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   digitalTxState(s.tx);
-  if(['rtty','rtty_pair'].includes(s.session?.mode)&&s.session?.status==='running'&&s.rtty_pair){
+  if(['rtty','rtty_pair','rtty_selective'].includes(s.session?.mode)&&s.session?.status==='running'&&s.rtty_pair){
    const p=s.rtty_pair,center=Number(p.center_hz||1000);
    const state=p.pair_lock_status==='selected_pair'?'selected pair confirmed':
      p.pair_lock_status==='adjacent_ambiguous'?'adjacent tone pair detected — text guarded':
