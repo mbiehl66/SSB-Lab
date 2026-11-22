@@ -70,6 +70,14 @@ class SelectiveRttyTests(unittest.TestCase):
         self.assertAlmostEqual(diag['competing_pair_offset_hz'],50,delta=8)
         self.assertEqual((diag['mark_hz'],diag['space_hz']), (915,1085))
 
+    def test_noise_only_does_not_activate_competitor_notches(self):
+        audio=(np.random.default_rng(0)
+               .standard_normal(SR*3).astype(np.float32)*0.02)
+        got,stat=run_receiver(audio)
+        self.assertEqual(got,'')
+        self.assertFalse(stat['adjacent_notches_enabled'])
+        self.assertEqual(stat['center_hz'],1000)
+
     def test_initial_buffer_latency(self):
         tx=rtty_encode(A,tone_hz=1000)
         d=SelectiveRttyStream(tone_hz=1000)
