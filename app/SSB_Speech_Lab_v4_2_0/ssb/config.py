@@ -36,10 +36,13 @@ IF_CARRIER_RANGE = (8000.0, 15500.0)
 
 
 def ui_build():
-    """Served interface build (mtime). Stale pages must not own the bridge."""
+    """Version the page and all frontend assets so browsers reload changed code."""
     try:
-        return int((INTERFACE_DIR / 'interface.html').stat().st_mtime)
-    except OSError:
+        paths = [INTERFACE_DIR / 'interface.html', INTERFACE_DIR / 'styles.css',
+                 INTERFACE_DIR / 'app_ui.js']
+        paths.extend((INTERFACE_DIR / 'js').glob('*.js'))
+        return int(max(path.stat().st_mtime for path in paths if path.exists()))
+    except (OSError, ValueError):
         return 0
 
 

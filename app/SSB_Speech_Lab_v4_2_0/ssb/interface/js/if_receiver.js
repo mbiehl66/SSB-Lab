@@ -1,0 +1,118 @@
+function estimateIfCarrier(){
+ const an=live.ifAnalyser;if(!an||!live.ctx)return null;
+ const buf=live.ifCarrierBuf||(live.ifCarrierBuf=new Float32Array(an.frequencyBinCount));
+ an.getFloatFrequencyData(buf);
+ const fftHz=live.ctx.sampleRate/an.fftSize;
+ const lo=Math.max(1,Math.round(8500/fftHz)),hi=Math.min(buf.length-1,Math.round(15500/fftHz));
+ let max=0;
+ for(let k=lo;k<=hi;k++){const p=Math.pow(10,buf[k]/10);buf[k]=p;if(p>max)max=p;}
+ if(!(max>1e-12))return null;
+ // The occupied IF edge is the carrier: USB uses the lower edge and LSB the
+ // upper edge. Do not add a 300 Hz audio guard; on a 300 Hz-wide IF that would
+ // move the carrier by a whole passband and shift all speech frequencies.
+ const thr=max*Math.pow(10,-20/10);
+ let loBin=-1,hiBin=-1;
+ for(let k=lo;k<=hi;k++){if(buf[k]>=thr){if(loBin<0)loBin=k;hiBin=k;}}
+ if(loBin<0)return null;
+ const span=(hiBin-loBin)*fftHz;
+ const snap=f=>Math.round(f/100)*100;
+ // Which side of the IF centre carries the signal? This is the real sideband,
+ // independent of the operator's preferred listening side.
+ const centre=live.ifCarrier>=8000&&live.ifCarrier<=15500?live.ifCarrier:12000;
+ const cbin=Math.max(lo,Math.min(hi,Math.round(centre/fftHz)));
+ let above=0,below=0;
+ for(let k=lo;k<=hi;k++){if(k>cbin)above+=buf[k];else if(k<cbin)below+=buf[k];}
+ const detected=above>below?'usb':'lsb';
+ let fc,side;
+ if(span>4200){fc=((loBin+hiBin)/2)*fftHz;side='dsb';}
+ else if(span>=100){
+  const mode=$('if-sideband')?.value||'auto';
+  side=mode==='lsb'||mode==='usb'?mode:detected;
+  fc=side==='lsb'?hiBin*fftHz:loBin*fftHz;
+ } else return null;
+ if(Math.abs(fc-snap(fc))<=60)fc=snap(fc);
+ return fc>=8000&&fc<=15500?{hz:fc,side}:null;
+}
+function setIfMode(mode,post=true){
+ const m=mode==='af'?'af':'if';
+ live.ifMode=m;
+ const btn=$('if-mode-btn');
+ if(btn){btn.dataset.mode=m;btn.textContent=m==='if'?'IF':'AF';}
+ if(post)try{live.ifNode?.port.postMessage({type:'mode',mode:m});}catch(e){}
+ updateIfStatus();
+}
+function toggleIfMode(){
+ const btn=$('if-mode-btn');
+ setIfMode(btn?.dataset.mode==='af'?'if':'af');
+}
+function updateIfStatus(){
+ const m=live.ifMode;
+ const btn=$('if-mode-btn');
+ if(btn&&(m==='if'||m==='af')){btn.dataset.mode=m;btn.textContent=m==='if'?'IF':'AF';}
+}
+function toggleIfCarrier(){
+ const box=$('if-carrier-box');
+ box.classList.toggle('gone');
+ if(!box.classList.contains('gone'))$('if-carrier').focus();
+}
+function updateIfCarrierButton(){
+ const btn=$('if-carrier-toggle');
+ if(btn)btn.textContent='Set IF';
+}
+async function loadIfCarrier(){
+ // IC-7300 IF output is 12.0 kHz; hold it rather than auto-detecting.
+ live.ifCarrier=12000;live.ifManual=true;live.ifCarrierLocked=true;
+ $('if-carrier').value=12000;
+ updateIfCarrierButton();
+}
+async function setIfCarrier(){
+ const box=$('if-carrier-box');
+ try{
+  const hz=Number($('if-carrier').value);
+  if(!Number.isFinite(hz)||hz<8000||hz>15500)throw Error('Enter 8000-15500 Hz');
+  const r=await api('/api/if/carrier','POST',{hz,manual:true});
+  live.ifCarrier=Number(r.hz);live.ifManual=true;live.ifCarrierLocked=true;
+  $('if-carrier').value=Math.round(r.hz);
+  updateIfCarrierButton();updateIfStatus();
+  try{if(live.ifNode&&live.ctx&&live.ctx.state!=='closed')live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});}catch(e){}
+  box.classList.add('gone');
+ }catch(e){
+  box.classList.remove('gone');
+  let err=box.querySelector('.if-error');
+  if(!err){err=document.createElement('span');err.className='if-error';err.style.color='#ff9c9c';box.appendChild(err);}
+  err.textContent=' '+e.message;
+ }
+}
+const IF_SIDEBANDS=['auto','usb','lsb'];
+function updateIfSideband(){
+ const v=$('if-sideband').value,btn=$('if-sideband-btn');
+ if(btn){btn.textContent=v==='auto'?'SSB':v.toUpperCase();btn.classList.toggle('active',v!=='auto');}
+ const st=$('if-sideband-state');if(st)st.textContent=v.toUpperCase();
+}
+function cycleIfSideband(){
+ const sel=$('if-sideband');
+ sel.value=IF_SIDEBANDS[(IF_SIDEBANDS.indexOf(sel.value)+1)%IF_SIDEBANDS.length];
+ ifSidebandChanged();
+}
+function effectiveIfSide(){
+ const v=$('if-sideband')?.value;
+ if(v==='usb'||v==='lsb')return v;
+ if(Number.isFinite(live.rigHz))return sidebandForFrequency(live.rigHz,appMode==='digital');
+ return 'usb';
+}
+function applyIfSideband(){
+ if(!$('if-sideband')||$('if-sideband').value!=='auto')return;
+ const side=effectiveIfSide();
+ if(side===live.ifAutoSide)return;
+ live.ifAutoSide=side;
+ try{live.ifNode?.port.postMessage({type:'sideband',side});}catch(e){}
+ if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz).catch(()=>{});
+}
+function ifSidebandChanged(){
+ const v=$('if-sideband').value;
+ if(v==='usb'||v==='lsb')live.ifPreferredSide=v;
+ updateIfSideband();
+ const side=effectiveIfSide();
+ try{live.ifNode?.port.postMessage({type:'sideband',side});}catch(e){}
+ if((v==='usb'||v==='lsb')&&appMode==='ssb')api('/api/rig/mode','POST',{mode:v}).catch(()=>{});
+}

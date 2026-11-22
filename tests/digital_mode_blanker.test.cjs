@@ -86,5 +86,5 @@ test('Remote page forwards mode transition and does not locally alter controls',
 });
 
 test('Main UI has a dedicated savedBlanker state variable',()=>{
-  assert.match(html,/let appMode='ssb',savedBlanker=false,savedNotch=false/);
+  const uiSource = readFileSync(path.join(ROOT,\n  'app/SSB_Speech_Lab_v4_2_0/ssb/interface/js/comb_scan_bootstrap.js'), 'utf8');\nassert.match(uiSource,/let appMode='ssb',savedBlanker=false,savedNotch=false/);
 });

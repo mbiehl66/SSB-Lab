@@ -20,6 +20,11 @@ from ssb.suppression.neural.neural_stream import installed_models
 from ssb.support.router import ROUTER
 from ssb.server.lifecycle import ACTIVITY
 
+# Frontend source modules are assembled into one classic script, preserving
+# global declaration/initialization order and the inline-handler API.
+ROUTER.asset('/app_styles.css', config.INTERFACE_DIR / 'styles.css', 'text/css; charset=utf-8')
+ROUTER.asset('/app_ui.js', config.INTERFACE_DIR / 'app_ui.js')
+
 
 def _page_bytes():
     page = (config.INTERFACE_DIR / 'interface.html').read_bytes()

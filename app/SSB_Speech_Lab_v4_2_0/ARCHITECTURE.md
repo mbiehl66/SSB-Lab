@@ -57,3 +57,19 @@ stages; `neural_worklet.js` adds the neural stage; `output_worklet.js` and
 3. Import the package's route module in `ssb/server/__init__.py` if it is new.
 4. Verify with `python3 build_worklets.py --check`, then start the app and
    exercise the page.
+
+## Browser UI modules (phase 1)
+
+`ssb/interface/js/*.js` contains the browser UI in separately owned feature
+sources. `build_frontend.py` generates a single `ssb/interface/app_ui.js` classic
+script in source order, retaining the original shared JavaScript scope and event
+handlers. Do not edit the generated file. The HTML holds markup only and loads
+`styles.css`, `digital_ui.js` and `app_ui.js` as external assets.
+
+```sh
+python3 build_frontend.py
+python3 build_frontend.py --check
+```
+
+The next UI contract migration may replace shared globals and inline handlers
+with explicit feature APIs, but must be regression-tested independently.
