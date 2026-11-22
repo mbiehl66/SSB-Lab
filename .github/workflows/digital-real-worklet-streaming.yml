@@ -1,0 +1,108 @@
+name: Continuous AudioWorklet digital suppression and neural mixing
+on:
+  push:
+    branches:
+      - experiment/digital-preset2-3-neural80-20261122
+    paths:
+      - .github/workflows/digital-real-worklet-streaming.yml
+      - app/SSB_Speech_Lab_v4_2_0/tests/stream_audio_worklet.js
+      - app/SSB_Speech_Lab_v4_2_0/tests/benchmark_worklet_streaming_digital_20261122.py
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test signal and RNNoise package
+        run: |
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3' 'pyrnnoise>=0.1'
+      - name: Verify worklets build matches actual source
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: python build_worklets.py --check
+      - name: Download pinned on-air receiver recording
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/worklet_stream
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 -o /tmp/worklet_stream/hf.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          echo '2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6  /tmp/worklet_stream/hf.wav' | sha256sum --check
+      - name: Smoke test true worklet streaming and live neural packets
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        shell: bash
+        run: |
+          set -o pipefail
+          node --check tests/stream_audio_worklet.js
+          python -m py_compile tests/benchmark_worklet_streaming_digital_20261122.py
+          python -u tests/benchmark_worklet_streaming_digital_20261122.py \
+            --mode BPSK31 --engine rnnoise --quick \
+            --hf /tmp/worklet_stream/hf.wav \
+            --out /tmp/worklet_stream/smoke.json \
+            | tee /tmp/worklet_stream/smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: worklet-streaming-smoke
+          path: /tmp/worklet_stream/smoke.*
+  matrix:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [BPSK31, QPSK31, RTTY]
+        engine: [rnnoise, dpdfnet]
+    name: "Worklet ${{ matrix.mode }} / ${{ matrix.engine }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install DSP modem and exact app inference backend
+        run: |
+          set -e
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'soundfile>=0.12,<1' 'rapidfuzz>=3,<4' 'requests>=2.30,<3'
+          if [ '${{ matrix.engine }}' = 'rnnoise' ]; then
+            python -m pip install 'pyrnnoise>=0.1'
+          else
+            python -m pip install 'dpdfnet>=0.6,<0.7'
+          fi
+      - name: Verify current live app worklets are reproducible
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        run: python build_worklets.py --check
+      - name: Download SHA-verified real HF background
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/worklet_stream
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
+            -o /tmp/worklet_stream/hf.wav \
+            'https://w6iwi.org/rtty/audio/websdr_recording_2022-03-15T05_45_16Z_7086.0kHz.wav'
+          echo '2902cb613d86e93c6faa5c1dad6b0e9ce6bd73b230289689e8b5d2ebfab29ba6  /tmp/worklet_stream/hf.wav' | sha256sum --check
+      - name: Execute app AudioWorklet at 128 frames and model at 20ms packets
+        working-directory: app/SSB_Speech_Lab_v4_2_0
+        shell: bash
+        run: |
+          set -o pipefail
+          python -u tests/benchmark_worklet_streaming_digital_20261122.py \
+            --mode '${{ matrix.mode }}' --engine '${{ matrix.engine }}' \
+            --hf /tmp/worklet_stream/hf.wav \
+            --out /tmp/worklet_stream/result_${{ matrix.mode }}_${{ matrix.engine }}.json \
+            | tee /tmp/worklet_stream/result_${{ matrix.mode }}_${{ matrix.engine }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: worklet-stream-${{ matrix.mode }}-${{ matrix.engine }}
+          path: |
+            /tmp/worklet_stream/result_${{ matrix.mode }}_${{ matrix.engine }}.json
+            /tmp/worklet_stream/result_${{ matrix.mode }}_${{ matrix.engine }}.log
+          retention-days: 90
