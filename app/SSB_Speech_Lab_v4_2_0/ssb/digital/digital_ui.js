@@ -13,6 +13,8 @@ function digitalQpskTracking(){return digitalSelectedMode().startsWith('qpsk')&&
 function digitalPskRefresh(){
  const isPsk=$('digital-mode').value==='psk';
  const options=$('digital-psk-options');if(options)options.hidden=!isPsk;
+ const speed=$('digital-cw-speed');
+ if(speed)speed.hidden=!/^(cw|cw_deepcw|cw_deepcw_multi)$/.test($('digital-mode').value);
  const polarity=$('digital-qpsk-options');if(polarity)polarity.hidden=!(isPsk&&digitalPskMod==='qpsk');
  for(const [name,pressed] of [['bpsk',digitalPskMod==='bpsk'],['qpsk',digitalPskMod==='qpsk'],
                               ['31',digitalPskRate===31],['63',digitalPskRate===63]]){
@@ -67,7 +69,7 @@ async function digitalToneCommit(){
  if(digitalNativeMode()&&appMode==='digital'&&tone!==digitalReceiverTone){
   digitalReceiverTone=tone;
   await digitalReset(false);
-  $('digital-status').textContent='RX/TX audio centre set to '+tone+' Hz; receiver resynchronized.';
+  $('digital-status').textContent='RX centre set to '+tone+' Hz; decoder resynchronized (TX unchanged).';
  }
 }
 
@@ -190,7 +192,8 @@ async function digitalStart(preserveText=false){
                  lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null,
                  psk_mod:digitalPskMod,psk_rate:digitalPskRate,tone_hz:digitalToneHz(),
                  reverse:!!$('digital-qpsk-reverse')?.checked,
-                 qpsk_tracking:digitalQpskTracking()});
+                 qpsk_tracking:digitalQpskTracking(),
+                 auto_tune:!!$('digital-auto-tune')?.checked});
   $('digital-status').textContent='Starting decoder on host…';
   return;
  }
@@ -206,7 +209,7 @@ async function digitalStart(preserveText=false){
   return;
  }
  try{
-  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:digitalSelectedMode(),tone_hz:digitalToneHz(),reverse:!!$('digital-qpsk-reverse')?.checked,qpsk_tracking:digitalQpskTracking(),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  const r0=await api('/api/digital/start','POST',{file:currentFileName||null,device:currentFileName?null:($('usb-monitor-device')?.value||null),mode:digitalSelectedMode(),tone_hz:digitalToneHz(),reverse:!!$('digital-qpsk-reverse')?.checked,qpsk_tracking:digitalQpskTracking(),auto_tune:!!$('digital-auto-tune')?.checked,wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-status').textContent='Decoding '+digitalModeLabel()+' via '+(r0.decoder||'DeepCW')+'…';
   digitalReceiverTone=digitalToneHz();
   digitalLoad().catch(()=>{});
@@ -290,7 +293,7 @@ async function digitalFeedStart(preserveText=false){
  digitalFeedAttach();
  try{
   await api('/api/digital/stop','POST').catch(()=>{});
-  const rs=await api('/api/digital/start','POST',{stream:true,mode:digitalSelectedMode(),tone_hz:digitalToneHz(),reverse:!!$('digital-qpsk-reverse')?.checked,qpsk_tracking:digitalQpskTracking(),wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
+  const rs=await api('/api/digital/start','POST',{stream:true,mode:digitalSelectedMode(),tone_hz:digitalToneHz(),reverse:!!$('digital-qpsk-reverse')?.checked,qpsk_tracking:digitalQpskTracking(),auto_tune:!!$('digital-auto-tune')?.checked,wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-status').textContent='Decoding '+digitalModeLabel()+' via '+(rs.decoder||'DeepCW')+'…';
   digitalReceiverTone=digitalToneHz();
   digitalFeedStarted=true;if(!preserveText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
@@ -342,6 +345,27 @@ async function digitalPollText(){
    renderDigitalText();
   }else if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   digitalTxState(s.tx);
+  // Backend native receiver reports spectral acquisition without enabling
+  // pydigi's unsafe ongoing AFC. Never change the independent TX tone.
+  const tune=s.session?.rx_tuning,readout=$('digital-rx-lock');
+  if(tune&&appMode==='digital'&&digitalNativeMode()){
+   const approx=Number(tune.requested_hz),hz=Number(tune.tone_hz);
+   if(tune.state==='locked'&&Number.isFinite(hz)){
+    const refined=digitalToneHzClamp(hz);
+    if(refined!==digitalToneHz()){
+     $('digital-tone').value=String(refined);
+     digitalReceiverTone=refined;
+     digitalToneManual=true;
+     if(typeof digitalPreviewRefresh==='function')digitalPreviewRefresh();
+    }
+   }
+   if(readout){
+    const delta=Number.isFinite(approx)&&Number.isFinite(hz)?Math.round(hz-approx):0;
+    readout.textContent=tune.state==='acquiring'?'Finding RX centre near '+Math.round(hz)+' Hz…':
+      tune.state==='locked'?'RX locked '+Math.round(hz)+' Hz ('+(delta>=0?'+':'')+delta+' Hz correction)':
+      'RX '+Math.round(hz)+' Hz · no confident spectral lock; click closer to the trace';
+   }
+  }
   // Decoder errors occurred in the Python worker and are not HTTP failures.
   // Surface them instead of leaving a misleading 'Decoding...' indicator.
   if(s.session?.error) $('digital-status').textContent='RX error: '+s.session.error;

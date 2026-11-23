@@ -195,9 +195,21 @@ class DigitalSession:
                 if not self.stop_evt.is_set():
                     self.status = 'stopped'
 
-    def _native_decoder(self, mode, tone_hz, reverse=False, qpsk_tracking=False):
+    def _native_decoder(self, mode, tone_hz, reverse=False, qpsk_tracking=False,
+                        auto_tune=False):
         return build_receiver(mode, tone_hz, reverse=reverse,
-                              qpsk_tracking=qpsk_tracking)
+                              qpsk_tracking=qpsk_tracking,auto_tune=auto_tune)
+
+    def rx_tuning(self):
+        decoder = self.decoder
+        if self.mode not in NATIVE_RX_MODES or decoder is None:
+            return None
+        try:
+            return decoder.diagnostics() if hasattr(decoder,'tune_state') else {
+                'tone_hz': float(getattr(decoder,'tone_hz',1000)),
+                'state': 'manual', 'afc_enabled':False}
+        except Exception:
+            return None
 
     def _reset_native_state(self, mode, device, decoder):
         self._reset_deepcw_state(mode)
@@ -208,9 +220,9 @@ class DigitalSession:
         self.status = 'running'
 
     def _start_native_live(self, device_id, mode, tone_hz, reverse=False,
-                           qpsk_tracking=False):
+                           qpsk_tracking=False, auto_tune=False):
         import sounddevice as sd
-        decoder = self._native_decoder(mode, tone_hz, reverse, qpsk_tracking)
+        decoder = self._native_decoder(mode, tone_hz, reverse, qpsk_tracking,auto_tune)
         sd.check_input_settings(device=device_id, channels=1,
                                 samplerate=self.sample_rate, dtype='float32')
         self._reset_native_state(mode, device_id, decoder)
@@ -231,10 +243,10 @@ class DigitalSession:
         self.stream.start()
 
     def _start_native_file(self, path, mode, tone_hz, reverse=False,
-                           qpsk_tracking=False):
+                           qpsk_tracking=False, auto_tune=False):
         import soundfile as sf
         from scipy.signal import resample_poly
-        decoder = self._native_decoder(mode, tone_hz, reverse, qpsk_tracking)
+        decoder = self._native_decoder(mode, tone_hz, reverse, qpsk_tracking,auto_tune)
         self._reset_native_state(mode, str(path), decoder)
         def worker():
             try:
@@ -247,6 +259,8 @@ class DigitalSession:
                     if self.stop_evt.is_set():
                         break
                     self._append_text(decode_block(decoder, samples[pos:pos+self.sample_rate//2]))
+                if not self.stop_evt.is_set() and hasattr(decoder,'finish'):
+                    self._append_text(decoder.finish())
             except Exception as error:
                 self.error = str(error)
             finally:
@@ -256,8 +270,8 @@ class DigitalSession:
         self._poll_thread.start()
 
     def _start_native_stream(self, mode, tone_hz, reverse=False,
-                             qpsk_tracking=False):
-        decoder = self._native_decoder(mode, tone_hz, reverse, qpsk_tracking)
+                             qpsk_tracking=False,auto_tune=False):
+        decoder = self._native_decoder(mode, tone_hz, reverse, qpsk_tracking,auto_tune)
         self._reset_native_state(mode, 'stream', decoder)
         self._feed_q = queue.Queue(maxsize=512)
         self._feed_thread = threading.Thread(target=self._native_queue_worker,
@@ -298,7 +312,7 @@ class DigitalSession:
         self._poll_thread.start()
 
     def start(self, device_id, mode='cw_deepcw', tone_hz=700, wpm=15, lo=None, hi=None,
-              reverse=False, qpsk_tracking=False):
+              reverse=False, qpsk_tracking=False, auto_tune=False):
         if device_id in (None, '', -1):
             device_id = preferred_input()
         with self.lock:
@@ -312,7 +326,8 @@ class DigitalSession:
                 self._start_deepcw_live(device_id, mode, tone_hz, wpm, lo, hi)
                 return
             if mode in NATIVE_RX_MODES:
-                self._start_native_live(device_id, mode, tone_hz, reverse, qpsk_tracking)
+                self._start_native_live(device_id, mode, tone_hz, reverse, qpsk_tracking,
+                                        auto_tune)
                 return
             self.mode = mode
             self.device = device_id
@@ -327,7 +342,7 @@ class DigitalSession:
             raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} live decode is not implemented yet')
 
     def start_file(self, path, mode='cw_deepcw', tone_hz=700.0, wpm=15.0, lo=None, hi=None,
-                   reverse=False, qpsk_tracking=False):
+                   reverse=False, qpsk_tracking=False, auto_tune=False):
         if mode in DEEPCW_MODES:
             with self.lock:
                 if self.stream is not None or self._poll_thread is not None:
@@ -338,14 +353,14 @@ class DigitalSession:
             with self.lock:
                 if self.stream is not None or self._poll_thread is not None or self._feed_thread is not None:
                     raise RuntimeError('Digital decode is already running')
-            self._start_native_file(path, mode, tone_hz, reverse, qpsk_tracking)
+            self._start_native_file(path, mode, tone_hz, reverse, qpsk_tracking,auto_tune)
             return
         if mode in FLDIGI_MODES:
             raise RuntimeError('fldigi cannot decode the app stream; choose a built-in mode')
         raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} file decode is not implemented yet')
 
     def start_stream(self, mode='cw_deepcw', tone_hz=700.0, wpm=15.0, lo=None, hi=None,
-                     reverse=False, qpsk_tracking=False):
+                     reverse=False, qpsk_tracking=False, auto_tune=False):
         """Decode a stream fed with feed(); used for live captures and tests."""
         with self.lock:
             if self.stream is not None or self._feed_thread is not None or self._poll_thread is not None:
@@ -354,7 +369,7 @@ class DigitalSession:
             self._start_deepcw_stream(mode, tone_hz, wpm, lo, hi)
             return
         if mode in NATIVE_RX_MODES:
-            self._start_native_stream(mode, tone_hz, reverse, qpsk_tracking)
+            self._start_native_stream(mode, tone_hz, reverse, qpsk_tracking,auto_tune)
             return
         if mode in FLDIGI_MODES:
             # fldigi decodes from the radio's own audio device; an app stream

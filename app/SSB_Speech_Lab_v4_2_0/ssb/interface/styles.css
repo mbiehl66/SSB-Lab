@@ -406,7 +406,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 .digital-waterfall-placement{position:relative;width:100%}
 .digital-waterfall-placement canvas{display:block;max-width:100%;touch-action:none}
 .digital-tx-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.digital-tx-overlay[hidden],.digital-tx-band[hidden],.digital-tx-line[hidden],#digital-psk-options[hidden],#digital-qpsk-options[hidden]{display:none!important}
+.digital-tx-overlay[hidden],.digital-tx-band[hidden],.digital-rx-band[hidden],.digital-tx-line[hidden],#digital-cw-speed[hidden],#digital-psk-options[hidden],#digital-qpsk-options[hidden]{display:none!important}
 .digital-tx-line{position:absolute;top:0;bottom:0;width:2px;transform:translateX(-50%)}
 .digital-tx-line.centre{background:#ffdf70;box-shadow:0 0 5px #141820}
 .digital-tx-line.mark{background:#7cfaad;border-left:1px dashed #061b0c;width:3px}
@@ -421,4 +421,15 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 .digital-tune-row{margin:8px 0}
 .digital-tune-row input{width:88px}
 .digital-tx-preview-info{margin:6px 0;color:#ffd166;font-size:13px;font-weight:600}
+/* RX tuning is the default; TX remains an explicitly selected preview. */
+.digital-rx-overlay .rx-centre{background:#5cf0bd;box-shadow:0 0 6px #081420;width:2px}
+.digital-rx-overlay .rx-mark{background:#71dcff;border-left:1px dashed #071920;width:2px}
+.digital-rx-overlay .rx-space{background:#afeeff;border-left:1px dashed #071920;width:2px}
+.digital-rx-overlay .rx-label{top:24px;background:rgba(4,29,30,.92);color:#78ffd1}
+.digital-rx-band{position:absolute;top:0;bottom:0;background:rgba(95,236,187,.13);border-left:1px solid #5cf0bd;border-right:1px solid #5cf0bd}
+.digital-waterfall-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
+.digital-waterfall-actions button{font-size:12px}
+.digital-waterfall-actions button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.digital-waterfall-actions label{font-size:12px;white-space:nowrap}
+.digital-waterfall-actions #digital-rx-lock{flex:1 1 210px}
 body.digital-mode #waterfall{cursor:crosshair}
