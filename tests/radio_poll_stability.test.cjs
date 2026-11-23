@@ -30,3 +30,27 @@ test('overlapping rig polls are serialized',async()=>{
  await Promise.all([a,b]);
  assert.equal(ctx.live.rigHz,7100000);
 });
+
+test('Digital always commands USB at 7.1, 3.6 and 1.8 MHz, even without CAT VFO',async()=>{
+ const commands=[];
+ const ctx={
+  window:{addEventListener(){},removeEventListener(){}},
+  live:{rigHz:7100000},
+  appMode:'digital',
+  effectiveIfSide:()=> 'lsb', // intentionally wrong: digital must override
+  api:async(url,method,data)=>{
+   if(url==='/api/rig/mode'&&method==='POST')commands.push(data.mode);
+   return {mode:'usb'};
+  },
+  $:()=>null,document:{activeElement:null},msg(){},
+  syncTuneArrows(){}
+ };
+ vm.runInNewContext(code,ctx);
+ for(const hz of [7100000,3600000,1800000,null]) {
+  assert.equal(await ctx.applyRadioSideband(hz),'usb');
+ }
+ assert.deepEqual(commands,['usb','usb','usb','usb']);
+ ctx.appMode='ssb';
+ assert.equal(await ctx.applyRadioSideband(7100000),'lsb');
+ assert.equal(commands.at(-1),'lsb');
+});

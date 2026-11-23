@@ -131,7 +131,8 @@ async function setAppMode(mode){
  // Digital must always request USB on the physical radio, even on 40/80 m
  // and before the first valid CAT frequency arrives. Do not block CW setup
  // while a disconnected or slow CI-V controller times out.
- applyRadioSideband(live.rigHz).catch(()=>{});
+ if(typeof applyRadioSideband==='function')
+  applyRadioSideband(live.rigHz).catch(()=>{});
  if(digital){
   savedBlanker=$('enable_blanker').checked;
   // Preserve Morse elements: digital mode starts without impulse blanking.
