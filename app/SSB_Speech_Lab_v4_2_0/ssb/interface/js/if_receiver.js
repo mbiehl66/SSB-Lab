@@ -122,3 +122,59 @@ function ifSidebandChanged(){
  applyIfSideband();
  if(appMode==='ssb'&&Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
 }
+
+/* Fallback sideband selection when CAT cannot supply a VFO frequency.
+ * Determine signal occupancy relative to the *configured* IF centre.
+ * This only chooses LSB vs USB; the decoder still filters exactly 3 kHz.
+ */
+function measureIfSideband(){
+ const an=live.ifAnalyser;
+ if(!an||!live.ctx||live.ifMode!=='if')return null;
+ const len=an.frequencyBinCount;
+ let fft=live.ifLevelBuf;
+ if(!fft||fft.length!==len)fft=live.ifLevelBuf=new Float32Array(len);
+ an.getFloatFrequencyData(fft);
+ const hz=live.ctx.sampleRate/an.fftSize;
+ const centre=Number.isFinite(live.ifCarrier)?live.ifCarrier:12000;
+ const read=(lo,hi)=>{
+  let sum=0,count=0,peak=-160;
+  const start=Math.max(1,Math.ceil(lo/hz)),stop=Math.min(len-1,Math.floor(hi/hz));
+  for(let k=start;k<=stop;k++){
+   const db=fft[k];
+   if(!Number.isFinite(db))continue;
+   peak=Math.max(peak,db);
+   sum+=Math.pow(10,Math.max(-160,db)/10);
+   count++;
+  }
+  return {db:10*Math.log10(Math.max(1e-16,sum/Math.max(1,count))),peak};
+ };
+ // Exclude 200 Hz nearest the IF centre: carrier bleed may be present.
+ return {centre,below:read(centre-3000,centre-200),
+               above:read(centre+200,centre+3000)};
+}
+function updateIfSidebandFromSpectrum(measurement){
+ if(!measurement)return;
+ const {centre,below,above}=measurement;
+ const requested=$('if-sideband')?.value||'auto';
+ if(requested==='auto'&&!Number.isFinite(live.rigHz)&&live.ifNode){
+  // Inference requires a meaningful spectral difference in two consecutive
+  // observations. Do not switch on noise-only fluctuations.
+  const maxPeak=Math.max(below.peak,above.peak);
+  const diff=below.db-above.db;
+  const candidate=maxPeak>-100&&Math.abs(diff)>=8?(diff>0?'lsb':'usb'):null;
+  if(candidate && candidate===live.ifSideCandidate)live.ifSideVotes=(live.ifSideVotes||0)+1;
+  else{live.ifSideCandidate=candidate;live.ifSideVotes=candidate?1:0;}
+  if(candidate&&live.ifSideVotes>=2&&candidate!==live.ifAutoSide){
+   live.ifAutoSide=candidate;
+   live.ifNode.port.postMessage({type:'sideband',side:candidate});
+  }
+ }
+ const node=$('usb-if-status');
+ if(node){
+  const selected=effectiveIfSide().toUpperCase();
+  node.textContent='IF '+(centre/1000).toFixed(1)+' kHz · '+selected+
+   ' · below '+below.db.toFixed(0)+' dB · above '+above.db.toFixed(0)+' dB';
+  node.title='Raw IF spectrum (relative levels): '+(centre-3000)+'–'+centre+
+   ' Hz below / '+centre+'–'+(centre+3000)+' Hz above';
+ }
+}

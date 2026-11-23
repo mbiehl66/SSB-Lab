@@ -2813,7 +2813,7 @@ function liveStop(){
  if(!live.preserveSolarRestart){live.solarTracker.reset();live.furnaceTracker?.reset();autoNotches=[];live.tracks=[];}
  liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],combEnabled());
  wfSource=null;
- live.playing=false;live.sourceMode=null;live.activeEngine=null;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;live.delayDisplay=null;$('input-delay').textContent='— ms';$('input-delay').title='';
+ live.playing=false;live.sourceMode=null;live.activeEngine=null;live.pcmQueued=null;live.pcmUnderruns=0;live.pcmDropped=0;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;live.delayDisplay=null;$('input-delay').textContent='— ms';$('input-delay').title='';
  if($('usb-monitor-start')){$('usb-monitor-start').disabled=false;$('usb-monitor-stop').disabled=true;}
  if($('usb-monitor-status'))$('usb-monitor-status').textContent='Monitor stopped.';
  if($('usb-if-status'))$('usb-if-status').textContent='Automatic IF / AF detection';
@@ -3127,9 +3127,20 @@ async function usbStart(){
   await usbDevices(true).catch(()=>{});
   await livePrepareAudio();await resumeLiveContext();
   if($('live-engine').value!=='conventional')await neuralStart();
-  await live.ctx.audioWorklet.addModule('/pcm_source_worklet.js?v=1');
+  await live.ctx.audioWorklet.addModule('/pcm_source_worklet.js?v=2');
   live.usbSource=new AudioWorkletNode(live.ctx,'pcm-source',{numberOfInputs:0,outputChannelCount:[1]});
-  live.usbSource.port.onmessage=e=>{if(e.data?.type==='state')live.pcmQueued=e.data.queued;};
+  live.usbSource.port.onmessage=e=>{
+    if(e.data?.type!=='state')return;
+    live.pcmQueued=e.data.queued;
+    live.pcmUnderruns=e.data.underruns||0;
+    live.pcmDropped=e.data.droppedBlocks||0;
+    const el=$('usb-monitor-status');
+    if(el&&(live.pcmUnderruns||live.pcmDropped)){
+      const base=el.textContent.split(' · PCM ')[0];
+      el.textContent=base+' · PCM '+(live.pcmQueued*1024/48).toFixed(0)+
+        ' ms · underruns '+live.pcmUnderruns+' · stale blocks '+live.pcmDropped;
+    }
+  };
   live.capture={device:cap.device,name:cap.name,abort:null};
   livePcmStart(live.usbSource);
   await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=3.36');
@@ -3235,7 +3246,7 @@ function audioDelayBreakdown(){
  const rawCapture=NaN;
  const captureKnown=false;
  const capture=0;
- const pcmQueue=live.sourceMode==='usb'?Math.max(0,(live.pcmQueued??3)+1)*1024/48000*1000:0;
+ const pcmQueue=live.sourceMode==='usb'?Math.max(0,(live.pcmQueued??2))*1024/48000*1000:0;
  const blankerDelay=$('enable_blanker').checked&&listeningMode!=='contest'&&$('blanker-mode').value==='v3'?12:0;
  return {dsp,blankerDelay,pcmQueue,output,capture,captureKnown,
    total:Math.max(0,dsp+blankerDelay+pcmQueue+output+capture),
@@ -3582,6 +3593,62 @@ function ifSidebandChanged(){
  if(appMode==='ssb'&&Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
 }
 
+/* Fallback sideband selection when CAT cannot supply a VFO frequency.
+ * Determine signal occupancy relative to the *configured* IF centre.
+ * This only chooses LSB vs USB; the decoder still filters exactly 3 kHz.
+ */
+function measureIfSideband(){
+ const an=live.ifAnalyser;
+ if(!an||!live.ctx||live.ifMode!=='if')return null;
+ const len=an.frequencyBinCount;
+ let fft=live.ifLevelBuf;
+ if(!fft||fft.length!==len)fft=live.ifLevelBuf=new Float32Array(len);
+ an.getFloatFrequencyData(fft);
+ const hz=live.ctx.sampleRate/an.fftSize;
+ const centre=Number.isFinite(live.ifCarrier)?live.ifCarrier:12000;
+ const read=(lo,hi)=>{
+  let sum=0,count=0,peak=-160;
+  const start=Math.max(1,Math.ceil(lo/hz)),stop=Math.min(len-1,Math.floor(hi/hz));
+  for(let k=start;k<=stop;k++){
+   const db=fft[k];
+   if(!Number.isFinite(db))continue;
+   peak=Math.max(peak,db);
+   sum+=Math.pow(10,Math.max(-160,db)/10);
+   count++;
+  }
+  return {db:10*Math.log10(Math.max(1e-16,sum/Math.max(1,count))),peak};
+ };
+ // Exclude 200 Hz nearest the IF centre: carrier bleed may be present.
+ return {centre,below:read(centre-3000,centre-200),
+               above:read(centre+200,centre+3000)};
+}
+function updateIfSidebandFromSpectrum(measurement){
+ if(!measurement)return;
+ const {centre,below,above}=measurement;
+ const requested=$('if-sideband')?.value||'auto';
+ if(requested==='auto'&&!Number.isFinite(live.rigHz)&&live.ifNode){
+  // Inference requires a meaningful spectral difference in two consecutive
+  // observations. Do not switch on noise-only fluctuations.
+  const maxPeak=Math.max(below.peak,above.peak);
+  const diff=below.db-above.db;
+  const candidate=maxPeak>-100&&Math.abs(diff)>=8?(diff>0?'lsb':'usb'):null;
+  if(candidate && candidate===live.ifSideCandidate)live.ifSideVotes=(live.ifSideVotes||0)+1;
+  else{live.ifSideCandidate=candidate;live.ifSideVotes=candidate?1:0;}
+  if(candidate&&live.ifSideVotes>=2&&candidate!==live.ifAutoSide){
+   live.ifAutoSide=candidate;
+   live.ifNode.port.postMessage({type:'sideband',side:candidate});
+  }
+ }
+ const node=$('usb-if-status');
+ if(node){
+  const selected=effectiveIfSide().toUpperCase();
+  node.textContent='IF '+(centre/1000).toFixed(1)+' kHz · '+selected+
+   ' · below '+below.db.toFixed(0)+' dB · above '+above.db.toFixed(0)+' dB';
+  node.title='Raw IF spectrum (relative levels): '+(centre-3000)+'–'+centre+
+   ' Hz below / '+centre+'–'+(centre+3000)+' Hz above';
+ }
+}
+
 function applyCombNotches(){
  if(!window.__ssbLiveReady)return [];
  if($('notch_manual').checked)return [];
@@ -3639,9 +3706,8 @@ function liveScan(){
  // The audio waterfall is the demodulated audio band (AF, or IF after the
  // decoder), not the raw capture: 0-3 kHz is what the operator listens to.
  wfSource={points:liveSpectrum,spanHz:3000,binHz:10};
- if(live.sourceMode==='usb'&&live.ifMode==='if'&&live.ifNode){
- const est=estimateIfCarrier();
- if(est&&$('usb-if-status'))$('usb-if-status').title='IF '+(live.ifCarrier/1000).toFixed(1)+' kHz · '+est.side.toUpperCase();
+ if(live.sourceMode==='usb'&&live.ifMode==='if'&&live.ifNode&&live.ifModeTick%10===0){
+  updateIfSidebandFromSpectrum(measureIfSideband());
  }
  let out=null;
  if(live.procAnalyser){

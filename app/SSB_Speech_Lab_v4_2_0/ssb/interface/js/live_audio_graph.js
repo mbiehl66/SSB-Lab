@@ -216,7 +216,7 @@ function liveStop(){
  if(!live.preserveSolarRestart){live.solarTracker.reset();live.furnaceTracker?.reset();autoNotches=[];live.tracks=[];}
  liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],combEnabled());
  wfSource=null;
- live.playing=false;live.sourceMode=null;live.activeEngine=null;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;live.delayDisplay=null;$('input-delay').textContent='— ms';$('input-delay').title='';
+ live.playing=false;live.sourceMode=null;live.activeEngine=null;live.pcmQueued=null;live.pcmUnderruns=0;live.pcmDropped=0;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;live.delayDisplay=null;$('input-delay').textContent='— ms';$('input-delay').title='';
  if($('usb-monitor-start')){$('usb-monitor-start').disabled=false;$('usb-monitor-stop').disabled=true;}
  if($('usb-monitor-status'))$('usb-monitor-status').textContent='Monitor stopped.';
  if($('usb-if-status'))$('usb-if-status').textContent='Automatic IF / AF detection';
@@ -530,9 +530,20 @@ async function usbStart(){
   await usbDevices(true).catch(()=>{});
   await livePrepareAudio();await resumeLiveContext();
   if($('live-engine').value!=='conventional')await neuralStart();
-  await live.ctx.audioWorklet.addModule('/pcm_source_worklet.js?v=1');
+  await live.ctx.audioWorklet.addModule('/pcm_source_worklet.js?v=2');
   live.usbSource=new AudioWorkletNode(live.ctx,'pcm-source',{numberOfInputs:0,outputChannelCount:[1]});
-  live.usbSource.port.onmessage=e=>{if(e.data?.type==='state')live.pcmQueued=e.data.queued;};
+  live.usbSource.port.onmessage=e=>{
+    if(e.data?.type!=='state')return;
+    live.pcmQueued=e.data.queued;
+    live.pcmUnderruns=e.data.underruns||0;
+    live.pcmDropped=e.data.droppedBlocks||0;
+    const el=$('usb-monitor-status');
+    if(el&&(live.pcmUnderruns||live.pcmDropped)){
+      const base=el.textContent.split(' · PCM ')[0];
+      el.textContent=base+' · PCM '+(live.pcmQueued*1024/48).toFixed(0)+
+        ' ms · underruns '+live.pcmUnderruns+' · stale blocks '+live.pcmDropped;
+    }
+  };
   live.capture={device:cap.device,name:cap.name,abort:null};
   livePcmStart(live.usbSource);
   await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=3.36');
@@ -638,7 +649,7 @@ function audioDelayBreakdown(){
  const rawCapture=NaN;
  const captureKnown=false;
  const capture=0;
- const pcmQueue=live.sourceMode==='usb'?Math.max(0,(live.pcmQueued??3)+1)*1024/48000*1000:0;
+ const pcmQueue=live.sourceMode==='usb'?Math.max(0,(live.pcmQueued??2))*1024/48000*1000:0;
  const blankerDelay=$('enable_blanker').checked&&listeningMode!=='contest'&&$('blanker-mode').value==='v3'?12:0;
  return {dsp,blankerDelay,pcmQueue,output,capture,captureKnown,
    total:Math.max(0,dsp+blankerDelay+pcmQueue+output+capture),

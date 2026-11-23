@@ -55,9 +55,8 @@ function liveScan(){
  // The audio waterfall is the demodulated audio band (AF, or IF after the
  // decoder), not the raw capture: 0-3 kHz is what the operator listens to.
  wfSource={points:liveSpectrum,spanHz:3000,binHz:10};
- if(live.sourceMode==='usb'&&live.ifMode==='if'&&live.ifNode){
- const est=estimateIfCarrier();
- if(est&&$('usb-if-status'))$('usb-if-status').title='IF '+(live.ifCarrier/1000).toFixed(1)+' kHz · '+est.side.toUpperCase();
+ if(live.sourceMode==='usb'&&live.ifMode==='if'&&live.ifNode&&live.ifModeTick%10===0){
+  updateIfSidebandFromSpectrum(measureIfSideband());
  }
  let out=null;
  if(live.procAnalyser){

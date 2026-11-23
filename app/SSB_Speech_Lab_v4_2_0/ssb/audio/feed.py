@@ -40,7 +40,10 @@ class AudioFeed:
             return {'running': self.stream is not None, 'device': self.device,
                     'name': self.name, 'rate': self.rate,
                     'peak': round(self.peak, 4), 'rms': round(self.rms, 5),
-                    'dropped': self.dropped, 'clients': len(self.subscribers)}
+                    'dropped': self.dropped, 'clients': len(self.subscribers),
+                    'capture_latency_ms': round(float(self.stream.latency)*1000, 1)
+                        if self.stream is not None else None,
+                    'max_subscriber_queue_ms': round(1000*6*self.BLOCK/self.rate, 1)}
 
     def devices(self):
         return Recorder.devices(force=True)
@@ -128,16 +131,14 @@ class AudioFeed:
             with self.lock:
                 queues = list(self.subscribers.values())
             for q in queues:
-                try:
-                    q.put_nowait(payload)
-                except queue.Full:
-                    self.dropped += int(block.size)
+                # Never retain old speech when this subscriber falls behind.
+                self._enqueue_fresh(q, payload, int(block.size))
 
         stream = None
         try:
             stream = sd.InputStream(device=device, channels=1, samplerate=48000,
                                     blocksize=self.BLOCK, dtype='float32',
-                                    callback=callback)
+                                    latency='low', callback=callback)
             stream.start()
         except Exception:
             if stream is not None:
@@ -159,6 +160,22 @@ class AudioFeed:
             self.rms = 0.0
             self.dropped = 0
         return self.state()
+
+    def _enqueue_fresh(self, q, payload, samples):
+        """Never accumulate obsolete audio or block the capture callback."""
+        try:
+            q.put_nowait(payload)
+        except queue.Full:
+            try:
+                q.get_nowait()
+            except queue.Empty:
+                pass
+            else:
+                self.dropped += samples
+            try:
+                q.put_nowait(payload)
+            except queue.Full:
+                self.dropped += samples
 
     @staticmethod
     def _other_streams_active():
@@ -207,7 +224,7 @@ class AudioFeed:
         return self.state()
 
     def subscribe(self):
-        q = queue.Queue(maxsize=48)          # ~1 s of 21 ms blocks
+        q = queue.Queue(maxsize=6)           # <=128 ms of pending live PCM
         with self.lock:
             self.next_id += 1
             self.subscribers[self.next_id] = q
