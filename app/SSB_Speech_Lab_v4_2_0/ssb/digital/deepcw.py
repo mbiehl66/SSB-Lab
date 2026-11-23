@@ -1,18 +1,20 @@
 """Streaming DeepCW coordinator and backwards-compatible public API.
 
-Model inference, posterior/CTC decoding and multi-carrier tracking are in
-independent source modules. The DeepCwDecoder API and callbacks are unchanged.
+Model inference, posterior/CTC decoding and multi-carrier tracking are
+separated by responsibility. DeepCwDecoder and its callbacks are unchanged.
 """
 from __future__ import annotations
 import numpy as np
-from .deepcw_constants import *
+MIN_PENDING_SECONDS = 2
+STEP_SECONDS = 1
+KEEP_SECONDS = 16
 from .deepcw_model import (available, _load_sessions, _runtime_meta, _hann,
                            _spectrogram, _wide_tensor, _narrow_tensor, _run)
 from .deepcw_ctc import (_smoothstep, _view_weight, _log_softmax,
                          _to_dilated_log_probs, _decode_ctc_greedy,
                          _lane_text, PosteriorStitcher)
-from .deepcw_detect import (_percentile, _select_separated, _detect_candidates)
-from .deepcw_tracking import MultiCwTracker
+from .deepcw_tracking import (_percentile, _select_separated,
+                               _detect_candidates, MultiCwTracker)
 
 class DeepCwDecoder:
     """Streaming DeepCW decoder; accepts audio at the app's 48 kHz rate."""

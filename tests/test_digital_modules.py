@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app" / "SSB_Speech
 
 from ssb.digital import digital, modes, cw_encoder, cw_scan, session, fldigi
 from ssb.digital import transmit, qso_log, psk, rtty, deepcw, deepcw_model
-from ssb.digital import deepcw_ctc, deepcw_detect, deepcw_tracking
+from ssb.digital import deepcw_ctc, deepcw_tracking
 import numpy as np
 
 
@@ -43,12 +43,12 @@ class DigitalModuleTests(unittest.TestCase):
     def test_deepcw_components_are_delegated(self):
         self.assertIs(deepcw.PosteriorStitcher, deepcw_ctc.PosteriorStitcher)
         self.assertIs(deepcw.MultiCwTracker, deepcw_tracking.MultiCwTracker)
-        self.assertIs(deepcw._detect_candidates, deepcw_detect._detect_candidates)
+        self.assertIs(deepcw._detect_candidates, deepcw_tracking._detect_candidates)
         self.assertIs(deepcw._runtime_meta, deepcw_model._runtime_meta)
         c = [{"frequency": 700., "snr_db": 30.},
              {"frequency": 725., "snr_db": 29.},
              {"frequency": 800., "snr_db": 27.}]
-        self.assertEqual(len(deepcw_detect._select_separated(c)), 2)
+        self.assertEqual(len(deepcw_tracking._select_separated(c)), 2)
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ APP = Path(__file__).resolve().parents[1] / 'app' / 'SSB_Speech_Lab_v4_2_0'
 sys.path.insert(0, str(APP))
 
 from ssb.digital.cw_encoder import cw_encode
-from ssb.digital.deepcw_constants import MODEL_DIR
+from ssb.digital.deepcw_model import MODEL_DIR
 from ssb.digital.deepcw_model import (_runtime_meta, _spectrogram, _wide_tensor,
                                       _narrow_tensor, available)
 from ssb.digital.session import DigitalSession

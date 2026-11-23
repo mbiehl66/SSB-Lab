@@ -4,7 +4,9 @@ import json
 import math
 import threading
 import numpy as np
-from .deepcw_constants import MODEL_DIR
+from pathlib import Path
+
+MODEL_DIR = Path(__file__).resolve().parent / 'models' / 'deepcw'
 
 _sessions = None
 _sessions_lock = threading.Lock()
