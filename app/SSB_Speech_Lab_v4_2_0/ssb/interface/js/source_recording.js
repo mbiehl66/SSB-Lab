@@ -119,9 +119,11 @@ function setLevelBar(id,db){
  bar.dataset.level=db>=-3?'clip':(db>=-18?'hot':(db>=-45?'normal':'weak'));
 }
 function outputBoostBase(){
- // DPDFNet output is quieter than the shared receiver reference on weak
- // signals. Give the neural path a little more fixed makeup, before the same
- // safety limiter; the distortion guard still reduces it if it is squashed.
+ // Do not add fixed 1.5–2x makeup on the live IC-7300 receive path: the
+ // shared speech/RMS/LUFS chain already controls loudness. This otherwise
+ // drives the final compressor into sustained gain reduction on strong signals.
+ // File playback retains the previous output-level behavior.
+ if(live.sourceMode==='usb')return 1.0;
  return suppressionOn()&&$('live-engine')?.value!=='conventional'?2.0:1.5;
 }
 function clearOutputBoostNotice(){
@@ -136,8 +138,10 @@ function setOutputBoostNotice(text){
 function checkOutputBoost(){
  if(!live.outputBoostGain||!live.matchLimiter||!live.ctx)return;
  const base=outputBoostBase();
- if(live.outputBoostEngine!==live.activeEngine){
-  live.outputBoostEngine=live.activeEngine;
+ // Reset the boost not only on engine changes, but also USB/file switches.
+ const profile=live.activeEngine+':'+live.sourceMode;
+ if(live.outputBoostEngine!==profile){
+  live.outputBoostEngine=profile;
   live.outputBoostCurrent=base;clearOutputBoostNotice();live.boostCutAt=0;live.boostHot=0;
   live.outputBoostGain.gain.setTargetAtTime(base,live.ctx.currentTime,0.04);
  }
@@ -190,7 +194,7 @@ function showLiveMeters(m,neural=false){
   // noise, so allow more restoration before the taper reaches zero.
   const taperDb=neural?24:12;
   const taper=neural?Math.max(.6,Math.min(1,1-supp/taperDb)):Math.max(0,Math.min(1,1-supp/taperDb));
-  const wanted=Math.max(0.5,Math.min(8,Math.pow(10,(inputDb-speakerDb)/20)));
+  const wanted=Math.max(0.5,Math.min(live.sourceMode==='usb'?4:8,Math.pow(10,(inputDb-speakerDb)/20)));
   const target=matchOn&&speech?1+(wanted-1)*taper:1;
   live.matchGain.gain.value+=(target-live.matchGain.gain.value)*0.03;
  }
