@@ -215,6 +215,7 @@ function liveStop(){
  if(live.frontNode)try{live.frontNode.disconnect();}catch(e){}
  live.frontInputNode=null;
  live.digitalDryConnected=false; // liveStop disconnect() breaks all outgoing edges
+ live.dryAnalyserConnected=false;
  if(live.node)try{live.node.disconnect();}catch(e){}
  if(!live.preserveSolarRestart){live.solarTracker.reset();live.furnaceTracker?.reset();autoNotches=[];live.tracks=[];}
  liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],combEnabled());
@@ -230,8 +231,9 @@ function liveStop(){
  if(live.scanTimer){clearInterval(live.scanTimer);live.scanTimer=null;}
 }
 function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e){};if(live.outputNode)try{live.outputNode.disconnect();live.outputNode.port.close();}catch(e){};if(live.frontNode)try{live.frontNode.disconnect();live.frontNode.port.close();}catch(e){};if(live.analyser)try{live.analyser.disconnect();}catch(e){};if(live.combAnalyser)try{live.combAnalyser.disconnect();}catch(e){};if(live.furnaceAnalyser)try{live.furnaceAnalyser.disconnect();}catch(e){};if(live.procAnalyser)try{live.procAnalyser.disconnect();}catch(e){};
+ if(live.dryAnalyser)try{live.dryAnalyser.disconnect();}catch(e){};
  if(live.silent)try{live.silent.disconnect();}catch(e){};
- if(live.ctx){let c=live.ctx;live.ctx=null;c.close().catch(()=>{});}live.digitalNoiseSource=null;live.digitalNoiseSplitter=null;live.digitalDryGain=null;live.digitalNoiseGain=null;live.digitalMonitorGain=null;live.speechMonitorGain=null;live.buffer=null;live.loaded=false;live.node=null;live.frontNode=null;live.frontMeter=null;live.outputNode=null;live.outputMeter=null;live.ifCarrierLocked=false;live.ifEstimate=null;live.neuralModuleLoaded=false;live.tracks=[];live.solarTracker.reset();live.furnaceTracker?.reset();live.preserveSolarRestart=false;live.restartIfMode=null;live.position=0;live.fileDuration=0;live.pendingSeekRatio=null;
+ if(live.ctx){let c=live.ctx;live.ctx=null;c.close().catch(()=>{});}live.digitalNoiseSource=null;live.digitalNoiseSplitter=null;live.digitalDryGain=null;live.digitalNoiseGain=null;live.digitalMonitorGain=null;live.speechMonitorGain=null;live.buffer=null;live.loaded=false;live.node=null;live.frontNode=null;live.frontMeter=null;live.procAnalyser=null;live.dryAnalyser=null;live.outputNode=null;live.outputMeter=null;live.ifCarrierLocked=false;live.ifEstimate=null;live.neuralModuleLoaded=false;live.tracks=[];live.solarTracker.reset();live.furnaceTracker?.reset();live.preserveSolarRestart=false;live.restartIfMode=null;live.position=0;live.fileDuration=0;live.pendingSeekRatio=null;
  $('live-play').disabled=false;$('live-seek').value=0;$('live-seek').disabled=true;$('live-clock').textContent='00:00 / 00:00';liveSpectrum=null;liveProcessedSpectrum=null;autoNotches=[];drawSpectrum();
 }
 async function resumeLiveContext(){
@@ -250,6 +252,11 @@ function ensureDigitalDryConnection(){
   live.frontNode.connect(live.digitalDryGain);
   live.digitalDryConnected=true;
  }
+ // Restore the comparison tap after liveStop() disconnects all outgoing edges.
+ if(live.frontNode&&live.dryAnalyser&&!live.dryAnalyserConnected){
+  live.frontNode.connect(live.dryAnalyser);
+  live.dryAnalyserConnected=true;
+ }
 }
 function syncDigitalNoiseTap(){
  if(!live.digitalNoiseSplitter||!live.digitalNoiseGain)return;
@@ -267,6 +274,7 @@ function syncDigitalNoiseTap(){
 }
 function syncDigitalMonitorAudio(){
  if(!live.ctx||!live.speechMonitorGain||!live.digitalMonitorGain)return;
+ ensureDigitalDryConnection(); // restores pre-gain taps after engine or source switch
  syncDigitalNoiseTap();
  const digital=appMode==='digital'&&live.sourceMode==='usb'&&!!live.ifNode;
  const wet=digital&&suppressionOn()&&!!live.digitalNoiseSource&&
@@ -289,7 +297,7 @@ async function livePrepareAudio(){
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
  await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.13-v3');
  await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.5.13-v4');
- await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.13-v5');
+ await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.13-v6');
  // A page loaded without a gesture starts the context suspended. Keep the
  // stream running and resume playback on the first interaction.
  if(!live.gestureArmed){
@@ -349,11 +357,20 @@ async function livePrepareAudio(){
  live.analyser.connect(live.silent).connect(live.ctx.destination);
  live.combAnalyser=live.ctx.createAnalyser();live.combAnalyser.fftSize=32768;live.combAnalyser.smoothingTimeConstant=.55;live.combAnalyser.connect(live.silent);
  live.furnaceAnalyser=live.ctx.createAnalyser();live.furnaceAnalyser.fftSize=4096;live.furnaceAnalyser.smoothingTimeConstant=.2;live.furnaceAnalyser.connect(live.silent);
+ // Compare original audio with the post-suppression worklet output BEFORE
+ // the shared RMS/loudness worklet, output makeup, compressor or speaker gain.
+ // Use channel 0 only: channel 1 is the dry reference on both engines.
  live.procAnalyser=live.ctx.createAnalyser();
  live.procAnalyser.fftSize=16384;live.procAnalyser.smoothingTimeConstant=.78;
- live.outputNode.connect(live.procAnalyser);
- // Tap the worklet output without playing it twice. This does not buffer audio.
+ live.digitalNoiseSplitter.connect(live.procAnalyser,0);
  live.procAnalyser.connect(live.silent);
+ // When Digital suppression is off the audible monitor comes directly from
+ // the bandpass/blanker/notch front-end, not the suppression worklet.
+ live.dryAnalyser=live.ctx.createAnalyser();
+ live.dryAnalyser.fftSize=16384;live.dryAnalyser.smoothingTimeConstant=.78;
+ live.frontNode.connect(live.dryAnalyser);
+ live.dryAnalyserConnected=true;
+ live.dryAnalyser.connect(live.silent);
  live.bandHP=live.ctx.createBiquadFilter();live.bandHP.type='highpass';live.bandHP.Q.value=0.7071;
  live.bandLP=live.ctx.createBiquadFilter();live.bandLP.type='lowpass';live.bandLP.Q.value=0.7071;
  live.bandAnalyser=live.ctx.createAnalyser();live.bandAnalyser.fftSize=2048;

@@ -60,15 +60,17 @@ function liveScan(){
  }
  let out=null;
  if(live.procAnalyser){
-  // In Digital the speaker plays the clean IF feed, not the speech engine.
-  // The filtered waterfall must show what is actually sent to the speaker.
-  const outputTap=live.digitalMonitorActive?live.finalAnalyser:live.procAnalyser;
+  // Both taps use the same absolute dBFS scale, before output gain.
+  // In Digital bypass mode the actual processed audio is the front-end
+  // bandpass/blanker/notch stream, not the inactive suppression branch.
+  const outputTap=live.digitalMonitorActive&&!live.digitalMonitorSuppressed
+    ?live.dryAnalyser:live.procAnalyser;
   out=new Float32Array(outputTap.frequencyBinCount);
   outputTap.getFloatFrequencyData(out);
   const outputBinHz=live.ctx.sampleRate/outputTap.fftSize;
   liveProcessedSpectrum=Array.from({length:SPECTRUM_MAX_HZ/10+1},(_,i)=>out[Math.min(out.length-1,Math.round((i*10)/outputBinHz))]);
-  // The temporal monitor follows what reaches the speaker; the static graph
-  // above still shows the input curve for tuning and diagnostics.
+  // Neither curve includes output RMS matching, final amplification or limiter.
+  // No per-curve normalization is applied.
   wfSource={points:(wfFiltered&&liveProcessedSpectrum)?liveProcessedSpectrum:liveSpectrum,spanHz:3000,binHz:10};
   if(live.bandAnalyser){
    live.bandHP.frequency.value=Number($('band_low').value);
@@ -79,10 +81,9 @@ function liveScan(){
    live.passbandSpeakerDb=10*Math.log10(s/b.length+1e-20);
   }
  }
- // S/N of the filtered signal: blanking, bandpass, notches and enhancement
- // are already applied on the path feeding procAnalyser.
+ // Estimate S/N from the selected pre-amplification spectrum.
  updateSnrMeter(out&&out.length===bins?out:d,bins,fftHz);
- $('spectrum-kind').textContent='Live · radio AF vs speaker feed · '+$('live-engine').selectedOptions[0].text;
+ $('spectrum-kind').textContent='Live · input vs processed before output gain (same dBFS scale) · '+$('live-engine').selectedOptions[0].text;
  const solarOn=$('solar_comb').checked,furnaceOn=$('furnace_comb').checked;
  if((solarOn||furnaceOn)&&!$('notch_manual').checked){
   if(solarOn){

@@ -123,7 +123,9 @@ function outputBoostBase(){
  // shared speech/RMS/LUFS chain already controls loudness. This otherwise
  // drives the final compressor into sustained gain reduction on strong signals.
  // File playback retains the previous output-level behavior.
- if(live.sourceMode==='usb')return 1.0;
+ // LUFS control is the FINAL makeup authority. Downstream boosts would undo
+ // its ceiling and generate severe final-compressor gain reduction.
+ if($('lufs_target')?.checked || live.sourceMode==='usb')return 1.0;
  return suppressionOn()&&$('live-engine')?.value!=='conventional'?2.0:1.5;
 }
 function clearOutputBoostNotice(){
@@ -139,7 +141,7 @@ function checkOutputBoost(){
  if(!live.outputBoostGain||!live.matchLimiter||!live.ctx)return;
  const base=outputBoostBase();
  // Reset the boost not only on engine changes, but also USB/file switches.
- const profile=live.activeEngine+':'+live.sourceMode;
+ const profile=live.activeEngine+':'+live.sourceMode+':lufs='+!!$('lufs_target')?.checked;
  if(live.outputBoostEngine!==profile){
   live.outputBoostEngine=profile;
   live.outputBoostCurrent=base;clearOutputBoostNotice();live.boostCutAt=0;live.boostHot=0;
@@ -198,7 +200,8 @@ function showLiveMeters(m,neural=false){
   // The output RMS worklet already performs matched speech level restoration.
   // Adding a second gain loop on USB doubles amplification and repeatedly
   // slams strong RX audio into the final compressor. Keep external loop unity.
-  const target=live.sourceMode==='usb'?1:(matchOn&&speech?1+(wanted-1)*taper:1);
+  const target=live.sourceMode==='usb'||$('lufs_target')?.checked
+    ?1:(matchOn&&speech?1+(wanted-1)*taper:1);
   live.matchGain.gain.value+=(target-live.matchGain.gain.value)*0.03;
  }
  $('rms-demod').textContent=display(inputDb);
@@ -215,11 +218,13 @@ function showLiveMeters(m,neural=false){
  }else{
   const lufsDb=live.outputMeter?.lufs_db,lufsFast=live.outputMeter?.lufs_fast_db;
   const lufsText=(Number.isFinite(lufsDb)||Number.isFinite(lufsFast))
-   ?'LUFS '+(Number.isFinite(lufsFast)?Number(lufsFast).toFixed(1):'—')+' now · '+
-    (Number.isFinite(lufsDb)?Number(lufsDb).toFixed(1):'—')+' 3 s → '+
-    Number(live.outputMeter?.lufs_target_db??-14).toFixed(0)+' · loudness gain '+
-    Number(live.outputMeter?.lufs_gain_db??0).toFixed(1)+' dB'
-   :'LUFS measuring';
+   ?'LUFS '+(Number.isFinite(lufsFast)?Number(lufsFast).toFixed(1):'—')+' short · '+
+    (Number.isFinite(lufsDb)?Number(lufsDb).toFixed(1):'—')+' speech-gated → '+
+    Number(live.outputMeter?.lufs_target_db??-14).toFixed(0)+' nominal ('+
+    Number(live.outputMeter?.lufs_headroom_db??1.5).toFixed(1)+' LU margin) · gain '+
+    Number(live.outputMeter?.lufs_gain_db??0).toFixed(1)+' dB · '+
+    (live.outputMeter?.lufs_vad_confirmed?'VAD: speech':'VAD: hold / reduce')
+   :'LUFS measuring · VAD required for upward makeup';
   activity.textContent='RMS: '+speech+' · gain '+Number(live.outputMeter?.rms_gain_db??0).toFixed(1)+' dB · target '+Number(live.outputMeter?.matching_target_db??0).toFixed(1)+' dB · peak guard '+Number(live.outputMeter?.peak_guard_db??0).toFixed(1)+' dB · pause '+Number(live.outputMeter?.pause_attenuation_db??0).toFixed(1)+' dB · '+lufsText+vadMeter+gainGuard+align+' · output boost '+live.outputBoostCurrent.toFixed(1)+'×';
   activity.classList.remove('distortion-warning');
  }
