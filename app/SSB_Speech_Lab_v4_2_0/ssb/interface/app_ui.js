@@ -236,10 +236,11 @@ function sidebandForFrequency(hz,digital){
 // Serialize potentially overlapping mode commands from rapid SSB/Digital clicks.
 let rigModeTail=Promise.resolve();
 async function applyRadioSideband(hz){
- if(!Number.isFinite(hz))return null;
- const mode=effectiveIfSide();
+ // Digital always issues USB even before the first successful VFO poll.
+ if(!Number.isFinite(hz)&&appMode!=='digital')return null;
+ const mode=appMode==='digital'?'usb':effectiveIfSide();
  const task=rigModeTail.catch(()=>{}).then(async()=>{
-  if(mode!==effectiveIfSide())return null;
+  if(mode!==(appMode==='digital'?'usb':effectiveIfSide()))return null;
   try{
    await api('/api/rig/mode','POST',{mode});
    return mode;
@@ -307,6 +308,23 @@ function rigDragStart(e){
  window.addEventListener('pointercancel',up);
 }
 let rigPollBusy=false;
+let digitalUsbCheckAt=0;
+let digitalUsbConfirmHz=null;
+async function verifyDigitalUsb(hz){
+ if(appMode!=='digital')return;
+ const now=Date.now();
+ const changed=Number.isFinite(hz)&&hz!==digitalUsbConfirmHz;
+ if(!changed&&now-digitalUsbCheckAt<8000)return;
+ // Limit repeated CAT mode queries while allowing retuning on low bands.
+ digitalUsbCheckAt=now;digitalUsbConfirmHz=hz;
+ try{
+  const result=await api('/api/rig/mode');
+  if(appMode==='digital'&&String(result?.mode||'').trim().toLowerCase()!=='usb')
+   await applyRadioSideband(hz);
+ }catch(e){
+  // Radio absent: the worklet remains USB. Retry after the check interval.
+ }
+}
 async function pollRig(){
  // /api/rig can take longer than the polling interval on a busy CI-V bus.
  // Never stack polls or allow stale responses to overwrite a newer reading.
@@ -318,6 +336,7 @@ async function pollRig(){
   if(r&&Number.isFinite(r.hz)){
 
    rigLastValidAt=Date.now();updateRigBar(r.hz);
+   if(appMode==='digital')await verifyDigitalUsb(r.hz);
 
   }else if(!Number.isFinite(live.rigHz)){
 
@@ -1350,8 +1369,11 @@ function showLiveMeters(m,neural=false){
   // noise, so allow more restoration before the taper reaches zero.
   const taperDb=neural?24:12;
   const taper=neural?Math.max(.6,Math.min(1,1-supp/taperDb)):Math.max(0,Math.min(1,1-supp/taperDb));
-  const wanted=Math.max(0.5,Math.min(live.sourceMode==='usb'?4:8,Math.pow(10,(inputDb-speakerDb)/20)));
-  const target=matchOn&&speech?1+(wanted-1)*taper:1;
+  const wanted=Math.max(0.5,Math.min(8,Math.pow(10,(inputDb-speakerDb)/20)));
+  // The output RMS worklet already performs matched speech level restoration.
+  // Adding a second gain loop on USB doubles amplification and repeatedly
+  // slams strong RX audio into the final compressor. Keep external loop unity.
+  const target=live.sourceMode==='usb'?1:(matchOn&&speech?1+(wanted-1)*taper:1);
   live.matchGain.gain.value+=(target-live.matchGain.gain.value)*0.03;
  }
  $('rms-demod').textContent=display(inputDb);
@@ -2817,7 +2839,9 @@ function liveStop(){
  if(!live.preserveSolarRestart){live.solarTracker.reset();live.furnaceTracker?.reset();autoNotches=[];live.tracks=[];}
  liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],combEnabled());
  wfSource=null;
- live.playing=false;live.sourceMode=null;live.activeEngine=null;live.pcmQueued=null;live.pcmUnderruns=0;live.pcmDropped=0;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;live.delayDisplay=null;$('input-delay').textContent='— ms';$('input-delay').title='';
+ live.playing=false;live.sourceMode=null;live.activeEngine=null;
+ syncDigitalMonitorAudio();
+ live.pcmQueued=null;live.pcmUnderruns=0;live.pcmDropped=0;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;live.delayDisplay=null;$('input-delay').textContent='— ms';$('input-delay').title='';
  if($('usb-monitor-start')){$('usb-monitor-start').disabled=false;$('usb-monitor-stop').disabled=true;}
  if($('usb-monitor-status'))$('usb-monitor-status').textContent='Monitor stopped.';
  if($('usb-if-status'))$('usb-if-status').textContent='Automatic IF / AF detection';
@@ -2834,6 +2858,17 @@ async function resumeLiveContext(){
  if(!live.ctx)return;
  // Without a gesture resume() may never settle; never stall the stream start.
  await Promise.race([live.ctx.resume().catch(()=>{}),new Promise(r=>setTimeout(r,300))]);
+}
+// Digital modes monitor clean IF-demodulated audio. The speech DSP, RMS AGC,
+// speech VAD and compressor were changing the CW envelope and adding harmonics.
+// Both monitor paths meet at the existing master mute and remote/spectrum tap.
+function syncDigitalMonitorAudio(){
+ if(!live.ctx||!live.speechMonitorGain||!live.digitalMonitorGain)return;
+ const clean=appMode==='digital'&&live.sourceMode==='usb'&&!!live.ifNode;
+ const t=live.ctx.currentTime;
+ live.speechMonitorGain.gain.setTargetAtTime(clean?0:1,t,0.007);
+ live.digitalMonitorGain.gain.setTargetAtTime(clean?0.7:0,t,0.007);
+ live.digitalMonitorActive=clean;
 }
 async function livePrepareAudio(){
  if(live.ctx)return;
@@ -2864,10 +2899,15 @@ async function livePrepareAudio(){
  live.outputNode.connect(live.matchGain=live.ctx.createGain());live.matchGain.gain.value=1;live.matchLimiter=live.ctx.createDynamicsCompressor();live.matchLimiter.threshold.value=-3;live.matchLimiter.knee.value=0;live.matchLimiter.ratio.value=20;live.matchLimiter.attack.value=0.003;live.matchLimiter.release.value=0.15;
  // The default 2x boost belongs after all matching and before the final
  // safety limiter: suppressors, AGC and the level match keep their settings.
- live.outputBoostGain=live.ctx.createGain();live.outputBoostGain.gain.value=1.5;live.outputBoostCurrent=1.5;clearOutputBoostNotice();live.boostCutAt=0;live.boostHot=0;live.outputBoostEngine=null;
+ live.outputBoostGain=live.ctx.createGain();live.outputBoostGain.gain.value=1;live.outputBoostCurrent=1;clearOutputBoostNotice();live.boostCutAt=0;live.boostHot=0;live.outputBoostEngine=null;
  live.matchGain.connect(live.outputBoostGain);live.outputBoostGain.connect(live.matchLimiter);
- live.finalAnalyser=live.ctx.createAnalyser();live.finalAnalyser.fftSize=2048;
- live.matchLimiter.connect(live.finalAnalyser);
+ live.finalAnalyser=live.ctx.createAnalyser();live.finalAnalyser.fftSize=16384;
+ live.finalAnalyser.smoothingTimeConstant=.68;
+ live.speechMonitorGain=live.ctx.createGain();live.speechMonitorGain.gain.value=1;
+ live.digitalMonitorGain=live.ctx.createGain();live.digitalMonitorGain.gain.value=0;
+ live.matchLimiter.connect(live.speechMonitorGain);
+ live.speechMonitorGain.connect(live.finalAnalyser);
+ live.digitalMonitorGain.connect(live.finalAnalyser);
  // Mute sits after the monitor tap so the laptop can be silent while remote
  // listeners still receive the processed audio.
  live.finalAnalyser.connect(live.muteGain);live.muteGain.connect(live.ctx.destination);
@@ -3176,9 +3216,12 @@ async function usbStart(){
   // Original/Processed A/B refers to *demodulated* audio, not raw 12k IF.
   resetBlankerOnNewInput();
   live.usbSource.connect(live.ifNode);
+  // Parallel clean monitor bypasses ALL speech-only DSP and output gain.
+  live.ifNode.connect(live.digitalMonitorGain);
   attachProcessingSource(live.ifNode);
   if(live.neuralNode)live.neuralNode.port.postMessage({type:'activate'});
-  live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;shareStart();syncFurnaceTimer();
+  live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;
+  syncDigitalMonitorAudio();shareStart();syncFurnaceTimer();
   live.timer=setInterval(liveUpdateClock,100);live.scanTimer=setInterval(liveScan,100);
   if($('usb-monitor-stop'))$('usb-monitor-stop').disabled=false;stream=null;
   sendLiveSettings();
@@ -3304,7 +3347,8 @@ async function livePlay(){
   resetBlankerOnNewInput();
   live.source=live.ctx.createBufferSource();live.source.buffer=live.buffer;
   attachProcessingSource(live.source);
-  live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;shareStart();syncFurnaceTimer();
+  live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;
+  syncDigitalMonitorAudio();shareStart();syncFurnaceTimer();
   let source=live.source;
   source.onended=()=>{if(live.source!==source)return;
    const manual=live.requestedStop;
@@ -3565,8 +3609,13 @@ async function setIfCarrier(){
 }
 const IF_SIDEBANDS=['auto','usb','lsb'];
 function updateIfSideband(){
- const v=$('if-sideband').value,btn=$('if-sideband-btn');
- if(btn){btn.textContent=v==='auto'?'SSB':v.toUpperCase();btn.classList.toggle('active',v!=='auto');}
+ const forced=appMode==='digital';
+ const v=forced?'usb':$('if-sideband').value,btn=$('if-sideband-btn');
+ if(btn){
+  btn.textContent=forced?'USB · Digital':v==='auto'?'SSB':v.toUpperCase();
+  btn.classList.toggle('active',forced||v!=='auto');
+  btn.disabled=forced; // SSB LSB override must never apply to Digital.
+ }
  const st=$('if-sideband-state');if(st)st.textContent=v.toUpperCase();
 }
 function cycleIfSideband(){
@@ -3590,6 +3639,11 @@ function applyIfSideband(){
  // Mode selection is an operator action; do not send CAT mode every poll.
 }
 function ifSidebandChanged(){
+ if(appMode==='digital'){
+  updateIfSideband();
+  applyIfSideband(); // force USB in the demodulator too
+  return;
+ }
  const v=$('if-sideband').value;
  if(v==='usb'||v==='lsb')live.ifPreferredSide=v;
  updateIfSideband();
@@ -3630,7 +3684,8 @@ function updateIfSidebandFromSpectrum(measurement){
  if(!measurement)return;
  const {centre,below,above}=measurement;
  const requested=$('if-sideband')?.value||'auto';
- if(requested==='auto'&&!Number.isFinite(live.rigHz)&&live.ifNode){
+ // NEVER infer lower sideband in Digital, even when CI-V is offline.
+ if(appMode==='ssb'&&requested==='auto'&&!Number.isFinite(live.rigHz)&&live.ifNode){
   // Inference requires a meaningful spectral difference in two consecutive
   // observations. Do not switch on noise-only fluctuations.
   const maxPeak=Math.max(below.peak,above.peak);
@@ -3715,9 +3770,13 @@ function liveScan(){
  }
  let out=null;
  if(live.procAnalyser){
-  out=new Float32Array(live.procAnalyser.frequencyBinCount);
-  live.procAnalyser.getFloatFrequencyData(out);
-  liveProcessedSpectrum=Array.from({length:SPECTRUM_MAX_HZ/10+1},(_,i)=>out[Math.min(out.length-1,Math.round((i*10)/fftHz))]);
+  // In Digital the speaker plays the clean IF feed, not the speech engine.
+  // The filtered waterfall must show what is actually sent to the speaker.
+  const outputTap=live.digitalMonitorActive?live.finalAnalyser:live.procAnalyser;
+  out=new Float32Array(outputTap.frequencyBinCount);
+  outputTap.getFloatFrequencyData(out);
+  const outputBinHz=live.ctx.sampleRate/outputTap.fftSize;
+  liveProcessedSpectrum=Array.from({length:SPECTRUM_MAX_HZ/10+1},(_,i)=>out[Math.min(out.length-1,Math.round((i*10)/outputBinHz))]);
   // The temporal monitor follows what reaches the speaker; the static graph
   // above still shows the input curve for tuning and diagnostics.
   wfSource={points:(wfFiltered&&liveProcessedSpectrum)?liveProcessedSpectrum:liveSpectrum,spanHz:3000,binHz:10};

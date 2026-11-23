@@ -91,8 +91,13 @@ async function setIfCarrier(){
 }
 const IF_SIDEBANDS=['auto','usb','lsb'];
 function updateIfSideband(){
- const v=$('if-sideband').value,btn=$('if-sideband-btn');
- if(btn){btn.textContent=v==='auto'?'SSB':v.toUpperCase();btn.classList.toggle('active',v!=='auto');}
+ const forced=appMode==='digital';
+ const v=forced?'usb':$('if-sideband').value,btn=$('if-sideband-btn');
+ if(btn){
+  btn.textContent=forced?'USB · Digital':v==='auto'?'SSB':v.toUpperCase();
+  btn.classList.toggle('active',forced||v!=='auto');
+  btn.disabled=forced; // SSB LSB override must never apply to Digital.
+ }
  const st=$('if-sideband-state');if(st)st.textContent=v.toUpperCase();
 }
 function cycleIfSideband(){
@@ -116,6 +121,11 @@ function applyIfSideband(){
  // Mode selection is an operator action; do not send CAT mode every poll.
 }
 function ifSidebandChanged(){
+ if(appMode==='digital'){
+  updateIfSideband();
+  applyIfSideband(); // force USB in the demodulator too
+  return;
+ }
  const v=$('if-sideband').value;
  if(v==='usb'||v==='lsb')live.ifPreferredSide=v;
  updateIfSideband();
@@ -156,7 +166,8 @@ function updateIfSidebandFromSpectrum(measurement){
  if(!measurement)return;
  const {centre,below,above}=measurement;
  const requested=$('if-sideband')?.value||'auto';
- if(requested==='auto'&&!Number.isFinite(live.rigHz)&&live.ifNode){
+ // NEVER infer lower sideband in Digital, even when CI-V is offline.
+ if(appMode==='ssb'&&requested==='auto'&&!Number.isFinite(live.rigHz)&&live.ifNode){
   // Inference requires a meaningful spectral difference in two consecutive
   // observations. Do not switch on noise-only fluctuations.
   const maxPeak=Math.max(below.peak,above.peak);

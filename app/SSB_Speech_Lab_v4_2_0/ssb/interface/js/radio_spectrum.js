@@ -135,10 +135,11 @@ function sidebandForFrequency(hz,digital){
 // Serialize potentially overlapping mode commands from rapid SSB/Digital clicks.
 let rigModeTail=Promise.resolve();
 async function applyRadioSideband(hz){
- if(!Number.isFinite(hz))return null;
- const mode=effectiveIfSide();
+ // Digital always issues USB even before the first successful VFO poll.
+ if(!Number.isFinite(hz)&&appMode!=='digital')return null;
+ const mode=appMode==='digital'?'usb':effectiveIfSide();
  const task=rigModeTail.catch(()=>{}).then(async()=>{
-  if(mode!==effectiveIfSide())return null;
+  if(mode!==(appMode==='digital'?'usb':effectiveIfSide()))return null;
   try{
    await api('/api/rig/mode','POST',{mode});
    return mode;
@@ -206,6 +207,23 @@ function rigDragStart(e){
  window.addEventListener('pointercancel',up);
 }
 let rigPollBusy=false;
+let digitalUsbCheckAt=0;
+let digitalUsbConfirmHz=null;
+async function verifyDigitalUsb(hz){
+ if(appMode!=='digital')return;
+ const now=Date.now();
+ const changed=Number.isFinite(hz)&&hz!==digitalUsbConfirmHz;
+ if(!changed&&now-digitalUsbCheckAt<8000)return;
+ // Limit repeated CAT mode queries while allowing retuning on low bands.
+ digitalUsbCheckAt=now;digitalUsbConfirmHz=hz;
+ try{
+  const result=await api('/api/rig/mode');
+  if(appMode==='digital'&&String(result?.mode||'').trim().toLowerCase()!=='usb')
+   await applyRadioSideband(hz);
+ }catch(e){
+  // Radio absent: the worklet remains USB. Retry after the check interval.
+ }
+}
 async function pollRig(){
  // /api/rig can take longer than the polling interval on a busy CI-V bus.
  // Never stack polls or allow stale responses to overwrite a newer reading.
@@ -217,6 +235,7 @@ async function pollRig(){
   if(r&&Number.isFinite(r.hz)){
 
    rigLastValidAt=Date.now();updateRigBar(r.hz);
+   if(appMode==='digital')await verifyDigitalUsb(r.hz);
 
   }else if(!Number.isFinite(live.rigHz)){
 

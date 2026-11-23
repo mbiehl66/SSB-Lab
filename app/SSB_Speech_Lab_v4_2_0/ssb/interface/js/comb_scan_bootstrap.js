@@ -60,9 +60,13 @@ function liveScan(){
  }
  let out=null;
  if(live.procAnalyser){
-  out=new Float32Array(live.procAnalyser.frequencyBinCount);
-  live.procAnalyser.getFloatFrequencyData(out);
-  liveProcessedSpectrum=Array.from({length:SPECTRUM_MAX_HZ/10+1},(_,i)=>out[Math.min(out.length-1,Math.round((i*10)/fftHz))]);
+  // In Digital the speaker plays the clean IF feed, not the speech engine.
+  // The filtered waterfall must show what is actually sent to the speaker.
+  const outputTap=live.digitalMonitorActive?live.finalAnalyser:live.procAnalyser;
+  out=new Float32Array(outputTap.frequencyBinCount);
+  outputTap.getFloatFrequencyData(out);
+  const outputBinHz=live.ctx.sampleRate/outputTap.fftSize;
+  liveProcessedSpectrum=Array.from({length:SPECTRUM_MAX_HZ/10+1},(_,i)=>out[Math.min(out.length-1,Math.round((i*10)/outputBinHz))]);
   // The temporal monitor follows what reaches the speaker; the static graph
   // above still shows the input curve for tuning and diagnostics.
   wfSource={points:(wfFiltered&&liveProcessedSpectrum)?liveProcessedSpectrum:liveSpectrum,spanHz:3000,binHz:10};

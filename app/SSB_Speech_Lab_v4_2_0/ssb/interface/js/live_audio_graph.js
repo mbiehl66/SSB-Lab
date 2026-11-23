@@ -216,7 +216,9 @@ function liveStop(){
  if(!live.preserveSolarRestart){live.solarTracker.reset();live.furnaceTracker?.reset();autoNotches=[];live.tracks=[];}
  liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],combEnabled());
  wfSource=null;
- live.playing=false;live.sourceMode=null;live.activeEngine=null;live.pcmQueued=null;live.pcmUnderruns=0;live.pcmDropped=0;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;live.delayDisplay=null;$('input-delay').textContent='— ms';$('input-delay').title='';
+ live.playing=false;live.sourceMode=null;live.activeEngine=null;
+ syncDigitalMonitorAudio();
+ live.pcmQueued=null;live.pcmUnderruns=0;live.pcmDropped=0;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;live.delayDisplay=null;$('input-delay').textContent='— ms';$('input-delay').title='';
  if($('usb-monitor-start')){$('usb-monitor-start').disabled=false;$('usb-monitor-stop').disabled=true;}
  if($('usb-monitor-status'))$('usb-monitor-status').textContent='Monitor stopped.';
  if($('usb-if-status'))$('usb-if-status').textContent='Automatic IF / AF detection';
@@ -233,6 +235,17 @@ async function resumeLiveContext(){
  if(!live.ctx)return;
  // Without a gesture resume() may never settle; never stall the stream start.
  await Promise.race([live.ctx.resume().catch(()=>{}),new Promise(r=>setTimeout(r,300))]);
+}
+// Digital modes monitor clean IF-demodulated audio. The speech DSP, RMS AGC,
+// speech VAD and compressor were changing the CW envelope and adding harmonics.
+// Both monitor paths meet at the existing master mute and remote/spectrum tap.
+function syncDigitalMonitorAudio(){
+ if(!live.ctx||!live.speechMonitorGain||!live.digitalMonitorGain)return;
+ const clean=appMode==='digital'&&live.sourceMode==='usb'&&!!live.ifNode;
+ const t=live.ctx.currentTime;
+ live.speechMonitorGain.gain.setTargetAtTime(clean?0:1,t,0.007);
+ live.digitalMonitorGain.gain.setTargetAtTime(clean?0.7:0,t,0.007);
+ live.digitalMonitorActive=clean;
 }
 async function livePrepareAudio(){
  if(live.ctx)return;
@@ -263,10 +276,15 @@ async function livePrepareAudio(){
  live.outputNode.connect(live.matchGain=live.ctx.createGain());live.matchGain.gain.value=1;live.matchLimiter=live.ctx.createDynamicsCompressor();live.matchLimiter.threshold.value=-3;live.matchLimiter.knee.value=0;live.matchLimiter.ratio.value=20;live.matchLimiter.attack.value=0.003;live.matchLimiter.release.value=0.15;
  // The default 2x boost belongs after all matching and before the final
  // safety limiter: suppressors, AGC and the level match keep their settings.
- live.outputBoostGain=live.ctx.createGain();live.outputBoostGain.gain.value=1.5;live.outputBoostCurrent=1.5;clearOutputBoostNotice();live.boostCutAt=0;live.boostHot=0;live.outputBoostEngine=null;
+ live.outputBoostGain=live.ctx.createGain();live.outputBoostGain.gain.value=1;live.outputBoostCurrent=1;clearOutputBoostNotice();live.boostCutAt=0;live.boostHot=0;live.outputBoostEngine=null;
  live.matchGain.connect(live.outputBoostGain);live.outputBoostGain.connect(live.matchLimiter);
- live.finalAnalyser=live.ctx.createAnalyser();live.finalAnalyser.fftSize=2048;
- live.matchLimiter.connect(live.finalAnalyser);
+ live.finalAnalyser=live.ctx.createAnalyser();live.finalAnalyser.fftSize=16384;
+ live.finalAnalyser.smoothingTimeConstant=.68;
+ live.speechMonitorGain=live.ctx.createGain();live.speechMonitorGain.gain.value=1;
+ live.digitalMonitorGain=live.ctx.createGain();live.digitalMonitorGain.gain.value=0;
+ live.matchLimiter.connect(live.speechMonitorGain);
+ live.speechMonitorGain.connect(live.finalAnalyser);
+ live.digitalMonitorGain.connect(live.finalAnalyser);
  // Mute sits after the monitor tap so the laptop can be silent while remote
  // listeners still receive the processed audio.
  live.finalAnalyser.connect(live.muteGain);live.muteGain.connect(live.ctx.destination);
@@ -575,9 +593,12 @@ async function usbStart(){
   // Original/Processed A/B refers to *demodulated* audio, not raw 12k IF.
   resetBlankerOnNewInput();
   live.usbSource.connect(live.ifNode);
+  // Parallel clean monitor bypasses ALL speech-only DSP and output gain.
+  live.ifNode.connect(live.digitalMonitorGain);
   attachProcessingSource(live.ifNode);
   if(live.neuralNode)live.neuralNode.port.postMessage({type:'activate'});
-  live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;shareStart();syncFurnaceTimer();
+  live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;
+  syncDigitalMonitorAudio();shareStart();syncFurnaceTimer();
   live.timer=setInterval(liveUpdateClock,100);live.scanTimer=setInterval(liveScan,100);
   if($('usb-monitor-stop'))$('usb-monitor-stop').disabled=false;stream=null;
   sendLiveSettings();
@@ -703,7 +724,8 @@ async function livePlay(){
   resetBlankerOnNewInput();
   live.source=live.ctx.createBufferSource();live.source.buffer=live.buffer;
   attachProcessingSource(live.source);
-  live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;shareStart();syncFurnaceTimer();
+  live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;
+  syncDigitalMonitorAudio();shareStart();syncFurnaceTimer();
   let source=live.source;
   source.onended=()=>{if(live.source!==source)return;
    const manual=live.requestedStop;

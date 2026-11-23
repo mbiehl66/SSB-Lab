@@ -82,3 +82,35 @@ test('one running IF receiver recovers audio after USB-to-LSB transition',()=>{
  assert.ok(before>0.1,'USB reception was silent before switching');
  assert.ok(after>0.1,'LSB reception became silent when switching mode');
 });
+
+test('an unkeyed single IF carrier demodulates as one clean audio line',()=>{
+ const d=new Receiver();
+ d.port.onmessage({data:{type:'carrier',hz:12000}});
+ d.port.onmessage({data:{type:'sideband',side:'usb'}});
+ d.port.onmessage({data:{type:'mode',mode:'if'}});
+ d.detect.mode='if';d.mix=1;
+ const samples=new Float32Array(48000);
+ for(let start=0;start<48000;start+=128){
+  const input=new Float32Array(128),output=new Float32Array(128);
+  for(let k=0;k<128;k++)input[k]=.25*Math.cos(2*Math.PI*12700*(start+k)/48000);
+  d.process([[input]],[[output]]);
+  samples.set(output,start);
+ }
+ // Analyse the last quarter-second: integer cycles of 700, 680, 720, 1400,
+ // 2100 Hz. That avoids leakage from the demodulator's starting transient.
+ const tail=samples.subarray(36000);
+ function magnitude(hz){
+  let real=0,imag=0;
+  for(let i=0;i<tail.length;i++){
+   const a=2*Math.PI*hz*i/48000;
+   real+=tail[i]*Math.cos(a);imag-=tail[i]*Math.sin(a);
+  }
+  return 2*Math.hypot(real,imag)/tail.length;
+ }
+ const fundamental=magnitude(700);
+ assert.ok(fundamental>0.05,'CW fundamental must pass the IF demodulator');
+ for(const hz of [680,720,1400,2100]){
+  assert.ok(magnitude(hz)<fundamental*.035,
+    hz+' Hz spurious spectral line exceeds -29 dBc relative to CW');
+ }
+});

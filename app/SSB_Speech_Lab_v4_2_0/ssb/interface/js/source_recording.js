@@ -194,8 +194,11 @@ function showLiveMeters(m,neural=false){
   // noise, so allow more restoration before the taper reaches zero.
   const taperDb=neural?24:12;
   const taper=neural?Math.max(.6,Math.min(1,1-supp/taperDb)):Math.max(0,Math.min(1,1-supp/taperDb));
-  const wanted=Math.max(0.5,Math.min(live.sourceMode==='usb'?4:8,Math.pow(10,(inputDb-speakerDb)/20)));
-  const target=matchOn&&speech?1+(wanted-1)*taper:1;
+  const wanted=Math.max(0.5,Math.min(8,Math.pow(10,(inputDb-speakerDb)/20)));
+  // The output RMS worklet already performs matched speech level restoration.
+  // Adding a second gain loop on USB doubles amplification and repeatedly
+  // slams strong RX audio into the final compressor. Keep external loop unity.
+  const target=live.sourceMode==='usb'?1:(matchOn&&speech?1+(wanted-1)*taper:1);
   live.matchGain.gain.value+=(target-live.matchGain.gain.value)*0.03;
  }
  $('rms-demod').textContent=display(inputDb);

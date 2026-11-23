@@ -112,6 +112,7 @@ function applyAppModeVisual(mode){
  // The 10 m window differs by mode, so rebuild the band controls now.
  if(typeof refreshBandControls==='function')refreshBandControls();
  if(typeof digitalPreviewModeChanged==='function')digitalPreviewModeChanged(digital);
+ if(typeof syncDigitalMonitorAudio==='function')syncDigitalMonitorAudio();
 }
 async function setAppMode(mode){
  mode=mode==='digital'?'digital':'ssb';
@@ -125,9 +126,12 @@ async function setAppMode(mode){
  applyAppModeVisual(mode);
  const digital=mode==='digital';
  if(typeof syncBandButtons==='function')syncBandButtons();
+ if(typeof updateIfSideband==='function')updateIfSideband();
  if(typeof applyIfSideband==='function')applyIfSideband();
- // Change the IF AND radio sideband before potentially slow decoder teardown.
- if(Number.isFinite(live.rigHz))await applyRadioSideband(live.rigHz);
+ // Digital must always request USB on the physical radio, even on 40/80 m
+ // and before the first valid CAT frequency arrives. Do not block CW setup
+ // while a disconnected or slow CI-V controller times out.
+ applyRadioSideband(live.rigHz).catch(()=>{});
  if(digital){
   savedBlanker=$('enable_blanker').checked;
   // Preserve Morse elements: digital mode starts without impulse blanking.
