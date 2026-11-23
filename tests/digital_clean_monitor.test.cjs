@@ -87,5 +87,5 @@ test('graph sources confirm DSP choices and raw pre-suppressor decoder feed',()=
  assert.match(src,/live\.digitalNoiseGain\.connect\(live\.digitalMonitorGain\)/);
  assert.match(src,/live\.digitalDryGain\.connect\(live\.digitalMonitorGain\)/);
  assert.doesNotMatch(src,/live\.ifNode\.connect\(live\.digitalMonitorGain\)/);
- assert.match(digital,/live\.sourceMode==='usb'\?live\.ifNode:live\.source/);
+ assert.match(digital,/digitalFeedTap=live\.analyser/);
 });

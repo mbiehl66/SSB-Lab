@@ -31,7 +31,7 @@ for(const [name,id] of [['band_shift_bar','band_shift'],['band_low_bar','band_lo
 }
 const ctx={
  SPECTRUM_MAX_HZ:3500,bandDragging:false,
- $:id=>bars[id],
+ $:id=>bars[id]||inputs[id],
  Event:class {constructor(type){this.type=type;}},
 };
 vm.runInNewContext(src.slice(start,end),ctx);
