@@ -1,92 +1,53 @@
-// Native Node regression for digital mode's impulse-blanker default and SSB restoration.
-// Run: node --test tests/digital_mode_blanker.test.cjs
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {readFileSync} = require('node:fs');
-const {runInNewContext} = require('node:vm');
-const path = require('node:path');
-
-const ROOT = path.join(__dirname, '..');
-const source = readFileSync(path.join(ROOT,
-  'app/SSB_Speech_Lab_v4_2_0/ssb/digital/digital_ui.js'), 'utf8');
-const html = readFileSync(path.join(ROOT,
-  'app/SSB_Speech_Lab_v4_2_0/ssb/interface/interface.html'), 'utf8');
-const from = source.indexOf('async function setAppMode(mode){');
-const to = source.indexOf('\nfunction setBandEdges(',from);
-assert(from>=0&&to>from, 'setAppMode must be present');
-const fnSource = source.slice(from,to)+'\nsetAppMode;';
-
-function harness(initialBlanker, remote=false){
-  const controls = {
-    enable_blanker:{id:'enable_blanker',checked:initialBlanker},
-    enable_notch:{id:'enable_notch',checked:true},
-    solar_comb:{id:'solar_comb',checked:false},
-    'digital-status':{textContent:''}
-  };
-  const calls=[];
-  const ctx={
-    appMode:'ssb',savedBlanker:false,savedNotch:false,savedSolar:false,
-    digitalPoll:null,live:{rigHz:NaN},
-    $:id=>{if(!(id in controls))throw new Error('Missing control '+id);return controls[id];},
-    remotePage:()=>remote,
-    remoteCommand:cmd=>calls.push(['remote',cmd]),
-    applyAppModeVisual:mode=>{ctx.appMode=mode;calls.push(['visual',mode]);},
-    syncBandButtons:()=>{},applyIfSideband:()=>{},
-    toggleStage:el=>calls.push(['toggle',el.id,el.checked]),
-    solarCombChanged:()=>calls.push(['solar']),
-    digitalLoad:async()=>{},usbDevices:async()=>{},digitalPollText:()=>{},
-    setInterval:()=>42,clearInterval:()=>{},
-    digitalFeedStreamWanted:()=>false,digitalStart:async()=>calls.push(['start']),
-    digitalStop:async()=>calls.push(['stop']),
-    digitalFeedStart:async()=>{},
-  };
-  const setAppMode=runInNewContext(fnSource,ctx,{filename:'digital_ui.js'});
-  return {setAppMode,ctx,controls,calls};
+// Regression: Digital no longer silently switches off operator-selected
+// blanker, notch or solar comb filters when the decoder is selected.
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=path.join(__dirname,'..');
+const code=fs.readFileSync(path.join(root,
+ 'app/SSB_Speech_Lab_v4_2_0/ssb/digital/digital_ui.js'),'utf8');
+const from=code.indexOf('async function setAppMode(mode){');
+const to=code.indexOf('\nfunction setBandEdges(',from);
+assert.ok(from>=0&&to>from);
+const fn=code.slice(from,to)+'\nsetAppMode;';
+function harness({blanker=true,notch=true,solar=true,remote=false}={}){
+ const values={enable_blanker:{id:'enable_blanker',checked:blanker},
+  enable_notch:{id:'enable_notch',checked:notch},
+  solar_comb:{id:'solar_comb',checked:solar},
+  'digital-status':{textContent:''}};
+ const calls=[];
+ const ctx={appMode:'ssb',live:{rigHz:NaN},digitalPoll:null,
+  $:id=>values[id]||(()=>{throw Error('Unexpected element '+id);})(),
+  remotePage:()=>remote,
+  remoteCommand:data=>calls.push(['remote',data]),
+  applyAppModeVisual:mode=>{ctx.appMode=mode;calls.push(['visual',mode]);},
+  syncBandButtons(){},applyIfSideband(){},updateIfSideband(){},
+  applyRadioSideband:()=>Promise.resolve(),toggleStage:el=>calls.push(['toggle',el.id]),
+  solarCombChanged:()=>calls.push(['solar']),
+  digitalLoad:async()=>{},usbDevices:async()=>{},digitalPollText(){},
+  setInterval:()=>42,clearInterval(){},digitalFeedStreamWanted:()=>false,
+  digitalStart:async()=>{},digitalStop:async()=>{},digitalFeedStart:async()=>{}};
+ return {ctx,values,calls,setAppMode:vm.runInNewContext(fn,ctx)};
 }
-
-test('Digital entry disables blanker that was ON; SSB exit restores ON',async()=>{
-  const h=harness(true);
-  await h.setAppMode('digital');
-  assert.equal(h.controls.enable_blanker.checked,false);
-  assert.equal(h.ctx.savedBlanker,true);
-  assert.deepEqual(h.calls.filter(x=>x[0]==='toggle'&&x[1]==='enable_blanker').map(x=>x[2]),[false]);
-  await h.setAppMode('ssb');
-  assert.equal(h.controls.enable_blanker.checked,true);
-  assert.deepEqual(h.calls.filter(x=>x[0]==='toggle'&&x[1]==='enable_blanker').map(x=>x[2]),[false,true]);
+test('entering/leaving Digital preserves blanker, notch and solar comb',async()=>{
+ const h=harness();await h.setAppMode('digital');await h.setAppMode('ssb');
+ for(const name of ['enable_blanker','enable_notch','solar_comb'])
+  assert.equal(h.values[name].checked,true,name+' was unexpectedly disabled');
+ assert.equal(h.calls.filter(x=>['toggle','solar'].includes(x[0])).length,0);
 });
-
-test('Original OFF stays OFF in Digital and is restored after manual ON',async()=>{
-  const h=harness(false);
-  await h.setAppMode('digital');
-  assert.equal(h.controls.enable_blanker.checked,false);
-  assert.equal(h.ctx.savedBlanker,false);
-  assert.deepEqual(h.calls.filter(x=>x[0]==='toggle'&&x[1]==='enable_blanker'),[]);
-  h.controls.enable_blanker.checked=true; // user explicitly overrides the digital default
-  await h.setAppMode('ssb');
-  assert.equal(h.controls.enable_blanker.checked,false);
-  assert.deepEqual(h.calls.filter(x=>x[0]==='toggle'&&x[1]==='enable_blanker').map(x=>x[2]),[false]);
+test('operator explicitly changing Digital receiver filters persists on SSB return',async()=>{
+ const h=harness({blanker:false,notch:true,solar:true});
+ await h.setAppMode('digital');
+ h.values.enable_blanker.checked=true;
+ h.values.enable_notch.checked=false;
+ h.values.solar_comb.checked=false;
+ await h.setAppMode('ssb');
+ assert.equal(h.values.enable_blanker.checked,true);
+ assert.equal(h.values.enable_notch.checked,false);
+ assert.equal(h.values.solar_comb.checked,false);
 });
-
-test('Manual blanker re-enable in Digital remains permitted; SSB restores prior ON',async()=>{
-  const h=harness(true);
-  await h.setAppMode('digital');
-  h.controls.enable_blanker.checked=true; // manual override
-  assert.equal(h.controls.enable_blanker.checked,true);
-  await h.setAppMode('ssb');
-  assert.equal(h.controls.enable_blanker.checked,true);
-});
-
-test('Remote page forwards mode transition and does not locally alter controls',async()=>{
-  const h=harness(true,true);
-  await h.setAppMode('digital');
-  assert.equal(h.ctx.appMode,'digital');
-  assert.equal(h.controls.enable_blanker.checked,true); // remote state follows host snapshots
-  assert.equal(h.calls.filter(x=>x[0]==='toggle').length,0);
-  assert.equal(h.calls.filter(x=>x[0]==='remote').length,1);
-});
-
-test('Main UI has a dedicated savedBlanker state variable',()=>{
-  const uiSource = readFileSync(path.join(ROOT,
-    'app/SSB_Speech_Lab_v4_2_0/ssb/interface/js/comb_scan_bootstrap.js'), 'utf8');
-  assert.match(uiSource, /let appMode='ssb',savedBlanker=false,savedNotch=false/);
+test('remote mode selection forwards to host without changing local filters',async()=>{
+ const h=harness({remote:true});
+ await h.setAppMode('digital');
+ assert.equal(h.calls.filter(x=>x[0]==='remote').length,1);
+ assert.equal(h.values.enable_notch.checked,true);
 });

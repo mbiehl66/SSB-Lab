@@ -43,18 +43,27 @@ let engineSwitching=false,engineSwitchPending=false,bypassRevision=0;
 function fadeLiveOutput(target,ms=85){
  if(live.outputNode)live.outputNode.port.postMessage({type:'fade',target,ms});
 }
+function ensureFrontInput(input){
+ if(!input||!live.frontNode)return;
+ if(live.frontInputNode===input)return;
+ if(live.frontInputNode)try{live.frontInputNode.disconnect(live.frontNode);}catch(e){}
+ input.connect(live.frontNode);
+ live.frontInputNode=input;
+}
 function unlinkProcessingBranch(input,node){
  if(!input)return;
- if(node){try{input.disconnect(node);}catch(e){} }
+ if(node){try{input.disconnect(node);}catch(e){}}
  else{
   try{input.disconnect(live.frontNode);}catch(e){}
+  if(live.frontInputNode===input)live.frontInputNode=null;
   try{live.frontNode?.disconnect(live.node);}catch(e){}
   try{live.node?.disconnect(live.outputNode);}catch(e){}
  }
 }
 function linkConventionalBranch(input){
  if(!input||!live.frontNode||!live.node||!live.outputNode)throw Error('Conventional audio graph unavailable');
- input.connect(live.frontNode);live.frontNode.connect(live.node);live.node.connect(live.outputNode);
+ ensureFrontInput(input);
+ live.frontNode.connect(live.node);live.node.connect(live.outputNode);
 }
 // Live capture and file playback must enter the receiver through exactly the
 // same graph.  Keeping this here means the furnace/solar analysers always tap
@@ -63,8 +72,12 @@ function linkConventionalBranch(input){
 // test of the live chain.
 function attachProcessingSource(source){
  if(!source)throw Error('No audio source to process');
- if(live.neuralNode)source.connect(live.neuralNode);
- else linkConventionalBranch(source);
+ if(live.neuralNode){
+  // Always feed the independent front-end: its filtered/blanked/notched
+  // output remains audible when neural suppression is bypassed in Digital.
+  ensureFrontInput(source);
+  source.connect(live.neuralNode);
+ }else linkConventionalBranch(source);
  source.connect(live.analyser);source.connect(live.combAnalyser);source.connect(live.furnaceAnalyser);
 }
 async function switchLiveEnhancement(){
@@ -89,6 +102,7 @@ async function switchLiveEnhancement(){
    linkConventionalBranch(input);
   }else{
    if(!newNode)throw Error('Neural audio graph unavailable');
+   ensureFrontInput(input);
    input.connect(newNode);newNode.port.postMessage({type:'activate'});
   }
   live.activeEngine=target;
@@ -108,6 +122,9 @@ async function switchLiveEnhancement(){
   live.activeEngine='conventional';live.outputNode?.port.postMessage({type:'reset_matching'});$('live-engine').value='conventional';refreshProcessingPanels();
   liveSay('Neural engine failed; conventional audio restored. '+e.message,true);
  }finally{
+  // Move Digital monitoring to the newly selected conventional/neural branch.
+  // Do not reconnect the speech RMS/limiter path to the CW speaker output.
+  if(typeof syncDigitalMonitorAudio==='function')syncDigitalMonitorAudio();
   fadeLiveOutput(1,85);
  }
 }

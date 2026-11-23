@@ -403,7 +403,8 @@ function bandBarSync(){
   const bar=$(barId);if(!bar)return;
   const inp=bar.parentElement.querySelector('.band-bar-input');if(!inp)return;
   const min=Number(inp.min),max=Number(inp.max);
-  const pct=v=>Math.max(0,Math.min(100,(v-min)/(max-min)*100));
+  // Bars share the spectrum's actual 0–SPECTRUM_MAX_HZ axis.
+  const pct=v=>Math.max(0,Math.min(100,v/SPECTRUM_MAX_HZ*100));
   const zone=bar.querySelector('.band-bar-zone'),tick=bar.querySelector('.band-bar-tick');
   const a=pct(lo),b=pct(hi);
   zone.style.left=a+'%';zone.style.width=Math.max(0,b-a)+'%';
@@ -421,7 +422,9 @@ function bandBarWire(barId){
  const valueAt=e=>{
   const r=bar.getBoundingClientRect(),min=Number(inp.min),max=Number(inp.max),step=Number(inp.step)||1;
   const f=Math.max(0,Math.min(1,(e.clientX-r.left)/Math.max(1,r.width)));
-  return Math.max(min,Math.min(max,Math.round((min+f*(max-min))/step)*step));
+  // Clicking 700 Hz under the plot sets a 700 Hz cutoff, not a scaled
+  // fraction of three different input ranges.
+  return Math.max(min,Math.min(max,Math.round(f*SPECTRUM_MAX_HZ/step)*step));
  };
  const apply=v=>{if(String(v)===inp.value)return;inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));};
  bar.addEventListener('pointerdown',e=>{bandDragging=true;bar.setPointerCapture(e.pointerId);apply(valueAt(e));});

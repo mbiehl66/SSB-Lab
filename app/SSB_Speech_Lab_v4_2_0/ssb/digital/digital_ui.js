@@ -134,13 +134,9 @@ async function setAppMode(mode){
  if(typeof applyRadioSideband==='function')
   applyRadioSideband(live.rigHz).catch(()=>{});
  if(digital){
-  savedBlanker=$('enable_blanker').checked;
-  // Preserve Morse elements: digital mode starts without impulse blanking.
-  // This is only the mode default; the user can deliberately re-enable it.
-  if(savedBlanker){$('enable_blanker').checked=false;toggleStage($('enable_blanker'));}
-  savedNotch=$('enable_notch').checked;savedSolar=$('solar_comb').checked;
-  if($('enable_notch').checked){$('enable_notch').checked=false;toggleStage($('enable_notch'));}
-  if($('solar_comb').checked){$('solar_comb').checked=false;solarCombChanged();}
+  // Keep existing blanker / notch / comb settings operational in Digital.
+  // Digital decoders sample live.ifNode before all receiver filtering, so
+  // optional interference suppression affects monitoring, not CW decisions.
   try{await digitalLoad();}catch(e){$('digital-status').textContent='Digital setup failed: '+e.message;}
   try{await usbDevices();}catch(e){}
   if(!digitalPoll)digitalPoll=setInterval(digitalPollText,400);
@@ -149,14 +145,7 @@ async function setAppMode(mode){
  }else{
   await digitalStop();
   if(digitalPoll){clearInterval(digitalPoll);digitalPoll=null;}
-  // Restore the prior SSB setting even if digital mode was overridden.
-  if($('enable_blanker').checked!==savedBlanker){
-   $('enable_blanker').checked=savedBlanker;
-   toggleStage($('enable_blanker'));
-  }
-  if(savedNotch&&!$('enable_notch').checked){$('enable_notch').checked=true;toggleStage($('enable_notch'));}
-  if(savedSolar&&!$('solar_comb').checked){$('solar_comb').checked=true;solarCombChanged();}
-
+  // Do not silently replace the operator's receiver-filter choices.
  }
 }
 function setBandEdges(a,b){

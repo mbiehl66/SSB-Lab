@@ -65,6 +65,20 @@ main{max-width:1130px;margin:0 auto;padding:28px 22px 70px}h1{font-size:30px;let
 #bandpass-panel .band-bar{height:6px;margin-top:2px;border:0;border-radius:9px;background:#293e51}
 #bandpass-panel .band-bar-tick{top:-2px;bottom:-2px}
 #bandpass-panel .paired-sliders{gap:16px}
+/* All three band controls use the full PLOTTED audio-frequency width,
+   not the complete canvas (which includes a 58 px dB axis and 15 px margin).
+   Canvas intrinsic plot: x=58…745 on a 760 px-wide drawing. */
+#display-desk #bandpass-panel{
+ margin-left:7.63157895%;
+ margin-right:1.97368421%;
+}
+#display-desk #bandpass-panel .paired-sliders{
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:4px;
+}
+#display-desk #bandpass-panel .band-bar{width:100%;}
+
 .bandpass-field>.rowjust{margin-bottom:4px}
 .bandpass-field>.rowjust h2{font-size:14px;margin:0}
 .bandpass-field .controlgroup{background:transparent;border:0;padding:0;margin:0}

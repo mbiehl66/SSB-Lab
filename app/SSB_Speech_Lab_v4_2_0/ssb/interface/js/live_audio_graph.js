@@ -108,6 +108,7 @@ function sendLiveSettings(){
 
  }
  setReceiverNotches(autoNotches,combEnabled());
+ syncDigitalMonitorAudio();
  postOutputSettings();neuralSettings();drawSpectrum();}
 function postOutputSettings(){
  // A remote page has no output worklet: the host owns this stage, so the
@@ -212,6 +213,8 @@ function liveStop(){
  live.ifMode=null;
  if(live.capture){livePcmStop();api('/api/audio/stop','POST',{}).catch(()=>{});live.capture=null;}
  if(live.frontNode)try{live.frontNode.disconnect();}catch(e){}
+ live.frontInputNode=null;
+ live.digitalDryConnected=false; // liveStop disconnect() breaks all outgoing edges
  if(live.node)try{live.node.disconnect();}catch(e){}
  if(!live.preserveSolarRestart){live.solarTracker.reset();live.furnaceTracker?.reset();autoNotches=[];live.tracks=[];}
  liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],combEnabled());
@@ -228,7 +231,7 @@ function liveStop(){
 }
 function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e){};if(live.outputNode)try{live.outputNode.disconnect();live.outputNode.port.close();}catch(e){};if(live.frontNode)try{live.frontNode.disconnect();live.frontNode.port.close();}catch(e){};if(live.analyser)try{live.analyser.disconnect();}catch(e){};if(live.combAnalyser)try{live.combAnalyser.disconnect();}catch(e){};if(live.furnaceAnalyser)try{live.furnaceAnalyser.disconnect();}catch(e){};if(live.procAnalyser)try{live.procAnalyser.disconnect();}catch(e){};
  if(live.silent)try{live.silent.disconnect();}catch(e){};
- if(live.ctx){let c=live.ctx;live.ctx=null;c.close().catch(()=>{});}live.buffer=null;live.loaded=false;live.node=null;live.frontNode=null;live.frontMeter=null;live.outputNode=null;live.outputMeter=null;live.ifCarrierLocked=false;live.ifEstimate=null;live.neuralModuleLoaded=false;live.tracks=[];live.solarTracker.reset();live.furnaceTracker?.reset();live.preserveSolarRestart=false;live.restartIfMode=null;live.position=0;live.fileDuration=0;live.pendingSeekRatio=null;
+ if(live.ctx){let c=live.ctx;live.ctx=null;c.close().catch(()=>{});}live.digitalNoiseSource=null;live.digitalNoiseSplitter=null;live.digitalDryGain=null;live.digitalNoiseGain=null;live.digitalMonitorGain=null;live.speechMonitorGain=null;live.buffer=null;live.loaded=false;live.node=null;live.frontNode=null;live.frontMeter=null;live.outputNode=null;live.outputMeter=null;live.ifCarrierLocked=false;live.ifEstimate=null;live.neuralModuleLoaded=false;live.tracks=[];live.solarTracker.reset();live.furnaceTracker?.reset();live.preserveSolarRestart=false;live.restartIfMode=null;live.position=0;live.fileDuration=0;live.pendingSeekRatio=null;
  $('live-play').disabled=false;$('live-seek').value=0;$('live-seek').disabled=true;$('live-clock').textContent='00:00 / 00:00';liveSpectrum=null;liveProcessedSpectrum=null;autoNotches=[];drawSpectrum();
 }
 async function resumeLiveContext(){
@@ -239,13 +242,45 @@ async function resumeLiveContext(){
 // Digital modes monitor clean IF-demodulated audio. The speech DSP, RMS AGC,
 // speech VAD and compressor were changing the CW envelope and adding harmonics.
 // Both monitor paths meet at the existing master mute and remote/spectrum tap.
+// Preserve live CW audio fidelity while making the existing receiver filters
+// and selected broadband suppressor audible. The decoder continues to tap the
+// demodulated input (before any of these stages).
+function ensureDigitalDryConnection(){
+ if(live.frontNode&&live.digitalDryGain&&!live.digitalDryConnected){
+  live.frontNode.connect(live.digitalDryGain);
+  live.digitalDryConnected=true;
+ }
+}
+function syncDigitalNoiseTap(){
+ if(!live.digitalNoiseSplitter||!live.digitalNoiseGain)return;
+ const engine=live.activeEngine||$('live-engine')?.value;
+ const selected=engine==='conventional'?live.node:live.neuralNode;
+ if(selected===live.digitalNoiseSource)return;
+ if(live.digitalNoiseSource){
+  try{live.digitalNoiseSource.disconnect(live.digitalNoiseSplitter);}catch(e){}
+ }
+ live.digitalNoiseSource=null;
+ if(selected){
+  selected.connect(live.digitalNoiseSplitter);
+  live.digitalNoiseSource=selected;
+ }
+}
 function syncDigitalMonitorAudio(){
  if(!live.ctx||!live.speechMonitorGain||!live.digitalMonitorGain)return;
- const clean=appMode==='digital'&&live.sourceMode==='usb'&&!!live.ifNode;
+ syncDigitalNoiseTap();
+ const digital=appMode==='digital'&&live.sourceMode==='usb'&&!!live.ifNode;
+ const wet=digital&&suppressionOn()&&!!live.digitalNoiseSource&&
+           ($('live-engine')?.value!=='conventional'||!!$('enable_nr')?.checked);
  const t=live.ctx.currentTime;
- live.speechMonitorGain.gain.setTargetAtTime(clean?0:1,t,0.007);
- live.digitalMonitorGain.gain.setTargetAtTime(clean?0.7:0,t,0.007);
- live.digitalMonitorActive=clean;
+ // The dry path is the shared receiver front-end: bandpass, blanker and
+ // notches. The wet path adds the selected broadband suppression engine.
+ // Neither path goes through speech RMS matching, AGC or output compression.
+ live.digitalDryGain.gain.setTargetAtTime(digital&&!wet?1:0,t,0.008);
+ live.digitalNoiseGain.gain.setTargetAtTime(digital&&wet?1:0,t,0.008);
+ live.speechMonitorGain.gain.setTargetAtTime(digital?0:1,t,0.008);
+ live.digitalMonitorGain.gain.setTargetAtTime(digital?0.7:0,t,0.008);
+ live.digitalMonitorActive=digital;
+ live.digitalMonitorSuppressed=wet;
 }
 async function livePrepareAudio(){
  if(live.ctx)return;
@@ -282,6 +317,12 @@ async function livePrepareAudio(){
  live.finalAnalyser.smoothingTimeConstant=.68;
  live.speechMonitorGain=live.ctx.createGain();live.speechMonitorGain.gain.value=1;
  live.digitalMonitorGain=live.ctx.createGain();live.digitalMonitorGain.gain.value=0;
+ live.digitalDryGain=live.ctx.createGain();live.digitalDryGain.gain.value=0;
+ live.digitalNoiseGain=live.ctx.createGain();live.digitalNoiseGain.gain.value=0;
+ live.digitalNoiseSplitter=live.ctx.createChannelSplitter(2);
+ live.digitalNoiseSplitter.connect(live.digitalNoiseGain,0);
+ live.digitalDryGain.connect(live.digitalMonitorGain);
+ live.digitalNoiseGain.connect(live.digitalMonitorGain);
  live.matchLimiter.connect(live.speechMonitorGain);
  live.speechMonitorGain.connect(live.finalAnalyser);
  live.digitalMonitorGain.connect(live.finalAnalyser);
@@ -290,6 +331,10 @@ async function livePrepareAudio(){
  live.finalAnalyser.connect(live.muteGain);live.muteGain.connect(live.ctx.destination);
  live.frontNode=new AudioWorkletNode(live.ctx,'ssb-front-end',{outputChannelCount:[1]});
  live.frontNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.frontMeter=e.data;}};
+ // The shared receiver front-end retains the operator's bandpass, blanker
+ // and notch settings in Digital, without the speech-specific output stage.
+ live.frontNode.connect(live.digitalDryGain);
+ live.digitalDryConnected=true;
  // Restore verified solar notches when a worklet is recreated by changing enhancement engine.
  if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,combEnabled());
  // The conventional processor is connected only when it is the selected engine.
@@ -593,8 +638,9 @@ async function usbStart(){
   // Original/Processed A/B refers to *demodulated* audio, not raw 12k IF.
   resetBlankerOnNewInput();
   live.usbSource.connect(live.ifNode);
-  // Parallel clean monitor bypasses ALL speech-only DSP and output gain.
-  live.ifNode.connect(live.digitalMonitorGain);
+  // Digital audio uses the receiver front-end, optionally followed by
+  // broadband suppression. CW decoder still taps live.ifNode directly.
+  ensureDigitalDryConnection();
   attachProcessingSource(live.ifNode);
   if(live.neuralNode)live.neuralNode.port.postMessage({type:'activate'});
   live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;
