@@ -10,6 +10,7 @@ from .profiles import PROFILES
 from .radio import Radio
 from .browser import auth_middleware, register
 from .filters import Pipeline
+from .dsp_worker import DSPWorker
 
 def make_app(profile, device, serial, token="", allow_tune=False, receiver=None):
     capture, radio = Capture(profile, receiver), Radio()
@@ -18,6 +19,8 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
     if receiver is not None and not isinstance(receiver, Pipeline):
         receiver = Pipeline(receiver)
         capture.receiver = receiver
+    if getattr(receiver, "legacy", None):
+        capture.worker = DSPWorker(capture)
     app = web.Application(middlewares=[auth_middleware(token)], client_max_size=4096)
     register(app, token)
 
@@ -25,11 +28,13 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
         try:
             await radio.start(serial)
             capture.start(device)
+            if capture.worker: capture.worker.start()
         except BaseException:
             try:
                 capture.stop()
             finally:
                 await radio.stop()
+                if getattr(receiver, "legacy", None): receiver.close()
             raise
 
     async def shutdown(app):
@@ -39,11 +44,14 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
         try:
             capture.stop()
         finally:
+            if capture.worker: await capture.worker.stop()
+            if getattr(receiver, "legacy", None): receiver.close()
             await radio.stop()
 
     async def state(request):
         return web.json_response({"audio": capture.state(), "radio": radio.state(),
                                   "filters": receiver.filters.settings if receiver else None,
+                                  "legacy_dsp": dict(engine=receiver.legacy.engine, nominal_delay_ms=receiver.legacy.delay_ms) if getattr(receiver, "legacy", None) else None,
                                   "server_monotonic_ns": time.monotonic_ns()})
 
     async def configure_filters(request):
@@ -86,6 +94,7 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
         q = capture.subscribe(processed)
         try:
             while not reader.done() and not ws.closed and request.transport and not request.transport.is_closing():
+                if processed and capture.worker and capture.worker.error: break
                 try:
                     packet, at = await asyncio.wait_for(q.get(), 0.5)
                 except asyncio.TimeoutError:
@@ -154,6 +163,8 @@ def main():
     p.add_argument("--block", type=int, choices=(64, 128, 256, 512, 1024), help="Override capture block for tests")
     p.add_argument("--cert", help="Trusted HTTPS certificate chain (PEM)")
     p.add_argument("--key", help="HTTPS private key (PEM)")
+    p.add_argument("--legacy-dsp", choices=("front", "conventional"))
+    p.add_argument("--dsp-settings", help="Local JSON file with worklet params/notches")
     a = p.parse_args()
     if a.list_devices:
         import sounddevice as sd
@@ -178,6 +189,15 @@ def main():
     if a.input:
         from .dsp import Receiver
         receiver = Receiver(a.input, a.carrier, a.sideband)
+    if a.legacy_dsp:
+        if receiver is None: p.error("--legacy-dsp requires --input")
+        import json
+        from .legacy import LegacyPipeline
+        config = {}
+        if a.dsp_settings:
+            with open(a.dsp_settings) as f: config = json.load(f)
+        receiver = LegacyPipeline(receiver, a.legacy_dsp, a.mode == "contest", config)
+    elif a.dsp_settings: p.error("--dsp-settings requires --legacy-dsp")
     web.run_app(make_app(profile, a.device, a.serial, token, a.allow_tune, receiver),
                 host=a.bind, port=a.port, ssl_context=tls, access_log=None)
 

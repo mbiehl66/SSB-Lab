@@ -176,3 +176,50 @@ deployment, physical iPad playback and real LAN latency are not validated.
 5000 calls per mode with both AF filters enabled (compute only):
 contest p50/p95/p99/max 0.0213/0.0250/0.0437/0.1605 ms;
 normal 0.0230/0.0361/0.0657/2.5336 ms.
+
+## Phase 4 — unchanged conventional worklets on the server
+
+Requires Node.js on the host (tested with Node 22). Existing generated
+front_end_worklet.js and live_worklet.js are reused without modification.
+The headless shim processes 128-sample render quanta. A bounded serial
+worker executes DSP outside the HTTP event loop. Raw PCM remains independent;
+errors stop the processed stream and appear in /v1/state, rather than
+silently substituting unprocessed audio. Optional browser static AF filters
+are downstream of the legacy DSP and default to off.
+
+    python -m ssb.radio_server.server --device N --input if --mode contest --legacy-dsp conventional
+
+Use --input af for AF USB output; specify --serial and HTTPS/token for LAN
+as above. --legacy-dsp front runs the classic or V3 blanker/front end
+without STFT suppression. --dsp-settings takes a trusted local JSON file
+containing {"params": {...}, "notches": [...], "solarComb": false}.
+Contest forces classic blanking and 1024-point STFT; normal uses 2048.
+Default conventional settings are worklet defaults, not an optimized
+SNR-specific profile. Browser control of legacy settings, automatic tone/
+solar/furnace trackers, final RMS/limiter, VAD, neural engines, decoders
+and TX still require migration. The existing browser UI remains unchanged.
+
+14 local tests passed (0.641 s). Both generated bundles were reproduced
+byte-for-byte from archive plus current repository sources and verified
+against Git hashes (front 91ba8aca877cd1802a1635fbcf57c3f9725a9269,
+live 1e96b9e44ee86e4628785d4fdd892d222e4a66ff). On 29.9947 seconds of
+real British 40m radio AF (uploaded SSB Recordings.zip, 7157 kHz, 2021-11-28;
+ffmpeg mono 48 kHz f32le), the first 4 seconds gave exactly equal output
+for 128 versus 256/512-sample input blocks in all six cases. This is
+partition invariance, not a browser-vs-Node cross-runtime equivalence test.
+
+| DSP | Mode | Blocks | p50 ms | p95 ms | p99 ms | Max ms | Over block duration |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Classic front | Contest | 5624 | .067672 | .1622635 | .31546875 | 6.80786 | 1 |
+| V3 front | Normal | 2812 | .121839 | .22886005 | .60334777 | 6.644975 | 0 |
+| Spectral | Contest | 5624 | .217774 | .35028 | .5139208 | 6.74083 | 1 |
+| All three | Contest | 5624 | .348251 | .47767685 | .77908269 | 7.123178 | 2 |
+| Spectral | Normal | 2812 | .387079 | .5367209 | .88382425 | 9.280693 | 0 |
+| All three | Normal | 2812 | .580781 | .8085118 | 1.50085454 | 11.592068 | 1 |
+
+Processing times include Python/Node IPC, not real-time acquisition, worker
+queue, IF, network or playback. The conventional dry impulse delay is
+1023/2047 samples (21.3125/42.6458 ms). V3 nominal lookahead 12 ms.
+No USB device is exposed in the execution container. No measured total
+latency or WER claim. Reproduce with benchmark_legacy.py and a mono
+48 kHz little-endian float32 file.

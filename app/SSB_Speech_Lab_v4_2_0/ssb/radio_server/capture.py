@@ -9,6 +9,7 @@ class Capture:
     def __init__(self, profile, receiver=None):
         self.profile = profile
         self.receiver = receiver
+        self.worker = None
         self.listen_clients = set()
         self.last_sequence = None
         self.clients = set()
@@ -39,14 +40,20 @@ class Capture:
         self.published += 1
         self._fanout(self.clients, packet, callback_ns)
         if self.receiver is not None:
-            import numpy as np
-            seq, _, _, flags = HEADER.unpack_from(packet)
-            if flags & FLAG_OVERFLOW or (self.last_sequence is not None and seq != self.last_sequence+1):
-                self.receiver.reset()
-            self.last_sequence = seq
-            samples = np.frombuffer(packet, dtype="<f4", offset=HEADER.size)
-            af = self.receiver.process(samples)
-            self._fanout(self.listen_clients, packet[:HEADER.size]+af.tobytes(), callback_ns)
+            if self.worker is not None:
+                self.worker.submit(packet, callback_ns)
+            else:
+                self._fanout(self.listen_clients, self.process_packet(packet), callback_ns)
+
+    def process_packet(self, packet):
+        import numpy as np
+        seq, _, _, flags = HEADER.unpack_from(packet)
+        if flags & FLAG_OVERFLOW or (self.last_sequence is not None and seq != self.last_sequence+1):
+            self.receiver.reset()
+        self.last_sequence = seq
+        samples = np.frombuffer(packet, dtype="<f4", offset=HEADER.size)
+        af = self.receiver.process(samples)
+        return packet[:HEADER.size]+af.tobytes()
 
     def _fanout(self, clients, packet, callback_ns):
         for q in clients:
@@ -98,5 +105,6 @@ class Capture:
                 "format": "float32-le-mono", "running": self.running,
                 "reported_input_latency_ms": self.stream.latency * 1000 if self.stream else None,
                 "clients": len(self.clients), "listen_clients": len(self.listen_clients),
+                "dsp_worker": dict(error=self.worker.error, dropped=self.worker.dropped, completed=self.worker.completed) if self.worker else None,
                 "receiver": self.receiver.mode if self.receiver else None, "overflows": self.overflows,
                 "evictions": self.evictions, "expired": self.expired, "published": self.published}
