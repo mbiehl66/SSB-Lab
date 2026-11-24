@@ -1,0 +1,326 @@
+{
+  "source": "48 kHz mono excerpt of uploaded SSB Recordings.zip (same phase 4 AF source)",
+  "audio_seconds": 8,
+  "profile": "dpdfnet2_8khz",
+  "model_sha256": "6218f1dbd6e4bac5768c63b7d899fe7b84b3788f2a35c4e246d4ab0946165c5d",
+  "vad_sha256": "e5b5b7eb56dc6278c689cb2f6811fad000580ec4ea82bacd617ec194b7eb63f0",
+  "alignment": {
+    "startup_padding": 480,
+    "segments": [
+      {
+        "start_s": 1,
+        "lag_samples": 2654,
+        "correlation": 0.9150098562240601
+      },
+      {
+        "start_s": 2,
+        "lag_samples": 2654,
+        "correlation": 0.9859685301780701
+      },
+      {
+        "start_s": 3,
+        "lag_samples": 2654,
+        "correlation": 0.9794497489929199
+      },
+      {
+        "start_s": 4,
+        "lag_samples": 2654,
+        "correlation": 0.9028223156929016
+      },
+      {
+        "start_s": 5,
+        "lag_samples": 2654,
+        "correlation": 0.7912307977676392
+      },
+      {
+        "start_s": 6,
+        "lag_samples": 2654,
+        "correlation": 0.6316401958465576
+      },
+      {
+        "start_s": 7,
+        "lag_samples": 2654,
+        "correlation": 0.4954248368740082
+      },
+      {
+        "start_s": 8,
+        "lag_samples": 2654,
+        "correlation": 0.8565922379493713
+      }
+    ]
+  },
+  "runs": [
+    {
+      "engine": "conventional",
+      "block": 256,
+      "seconds": 8,
+      "blocks": 1500,
+      "p50_ms": 0.3173939999214781,
+      "p95_ms": 0.5366116000914188,
+      "p99_ms": 1.0104523999689263,
+      "max_ms": 9.354324999549135,
+      "over_block": 1,
+      "late_blocks": 2,
+      "max_lateness_ms": 4.099539666817388,
+      "peak": 0.304636150598526,
+      "finite": true,
+      "monitor": {
+        "type": "meter",
+        "impulses": 11,
+        "notches": 0,
+        "nr_attenuation_db": 5.1,
+        "gate_attenuation_db": 0,
+        "multi_attenuation_db": 0,
+        "latency_ms": 21,
+        "vad_guided_bins": 0,
+        "vad_agreement": 0,
+        "vad_guidance_active": false
+      },
+      "output": null,
+      "vad": null,
+      "nominal_delay_ms": 21.333333333333332,
+      "startup_padding": null
+    },
+    {
+      "engine": "conventional",
+      "block": 256,
+      "seconds": 8,
+      "blocks": 1500,
+      "p50_ms": 0.43197150034757215,
+      "p95_ms": 0.8426986000358737,
+      "p99_ms": 1.8887348105363342,
+      "max_ms": 7.945539000502322,
+      "over_block": 1,
+      "late_blocks": 2,
+      "max_lateness_ms": 2.68923166749543,
+      "peak": 0.9671805500984192,
+      "finite": true,
+      "monitor": {
+        "type": "meter",
+        "impulses": 11,
+        "notches": 0,
+        "nr_attenuation_db": 3.6,
+        "gate_attenuation_db": 0,
+        "multi_attenuation_db": 0,
+        "latency_ms": 21,
+        "vad_guided_bins": 172,
+        "vad_agreement": 1,
+        "vad_guidance_active": true
+      },
+      "output": {
+        "type": "meter",
+        "rms_speaker_db": -16.8,
+        "rms_gain_db": 0.4,
+        "rms_mode": "speech",
+        "speech_active": true,
+        "vad_enabled": true,
+        "vad_gain_inhibit": false,
+        "vad_quiet_ms": 0,
+        "vad_fraction": 1,
+        "vad_age_ms": 96,
+        "matching_target_db": 0.40739825706063776,
+        "lufs_db": -15,
+        "lufs_fast_db": -15.4,
+        "lufs_gain_db": 8.3,
+        "lufs_target_db": -14,
+        "modulation_db": -2.3,
+        "peak_guard_db": 0,
+        "pause_attenuation_db": 0,
+        "snr_proxy_db": 2.203543563116476,
+        "suppression_db": 0.4,
+        "limited_samples": 701,
+        "clipped_samples": 0
+      },
+      "vad": {
+        "mode": "dual",
+        "completed": 79,
+        "dropped": 0,
+        "error": null,
+        "decision": {
+          "speech_fraction": 1,
+          "voiced_frames": 5,
+          "total_frames": 5,
+          "frames": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "refined_fraction": 1,
+          "refined_frames": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "agreement_fraction": 1,
+          "agreement_frames": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      "nominal_delay_ms": 21.333333333333332,
+      "startup_padding": null
+    },
+    {
+      "engine": "dpdfnet",
+      "block": 256,
+      "seconds": 8,
+      "blocks": 1500,
+      "p50_ms": 0.38833100006741006,
+      "p95_ms": 3.7563919997410258,
+      "p99_ms": 4.762571950159326,
+      "max_ms": 18.04619199992885,
+      "over_block": 8,
+      "late_blocks": 13,
+      "max_lateness_ms": 12.793624667387729,
+      "peak": 0.979691743850708,
+      "finite": true,
+      "monitor": {
+        "type": "monitor",
+        "missing": 0,
+        "checked": 399,
+        "rms_demod_db": -24.19178740735068,
+        "rms_stage12_db": -24.532117358722996,
+        "alignment_ms": 55.3,
+        "adaptive_wet": false,
+        "effective_wet_pct": 95,
+        "alignment_corr": 0,
+        "alignment_source": "configured checkpoint lag",
+        "sharedImpulses": 11,
+        "sharedNotches": 0,
+        "delayMs": 30,
+        "inputPeakDb": -16.9,
+        "inputGuardDb": 0,
+        "inputGuardSoftSamples": 0,
+        "latePackets": 0,
+        "receivedPackets": 399,
+        "dropoutRuns": 0,
+        "missingSamples": 0,
+        "playedSamples": 334560,
+        "missingSamplePct": 0
+      },
+      "output": {
+        "type": "meter",
+        "rms_speaker_db": -17.2,
+        "rms_gain_db": 3.2,
+        "rms_mode": "speech",
+        "speech_active": true,
+        "vad_enabled": true,
+        "vad_gain_inhibit": false,
+        "vad_quiet_ms": 0,
+        "vad_fraction": 0.9884865099761905,
+        "vad_age_ms": 85.33333333333333,
+        "matching_target_db": 3.7947168597277154,
+        "lufs_db": -16.5,
+        "lufs_fast_db": -17.4,
+        "lufs_gain_db": 10.2,
+        "lufs_target_db": -14,
+        "modulation_db": -2.5,
+        "peak_guard_db": 0,
+        "pause_attenuation_db": 0,
+        "snr_proxy_db": 2.2358319970323883,
+        "suppression_db": 4.5,
+        "limited_samples": 942,
+        "clipped_samples": 0
+      },
+      "vad": {
+        "mode": "cnn_gru",
+        "completed": 79,
+        "dropped": 0,
+        "error": null,
+        "decision": {
+          "probability": 0.8513753414154053,
+          "speech_state": 0.9884865099761905,
+          "new_frames": 5,
+          "speech_fraction": 0.9884865099761905
+        }
+      },
+      "nominal_delay_ms": 30,
+      "startup_padding": 480
+    },
+    {
+      "engine": "dpdfnet",
+      "block": 512,
+      "seconds": 8,
+      "blocks": 750,
+      "p50_ms": 3.2875154997782374,
+      "p95_ms": 4.816629050310439,
+      "p99_ms": 7.845224549637349,
+      "max_ms": 29.33012300036353,
+      "over_block": 2,
+      "late_blocks": 4,
+      "max_lateness_ms": 18.769639333540304,
+      "peak": 0.9796966314315796,
+      "finite": true,
+      "monitor": {
+        "type": "monitor",
+        "missing": 0,
+        "checked": 398,
+        "rms_demod_db": -24.19178740735068,
+        "rms_stage12_db": -24.532117358722996,
+        "alignment_ms": 55.3,
+        "adaptive_wet": false,
+        "effective_wet_pct": 95,
+        "alignment_corr": 0,
+        "alignment_source": "configured checkpoint lag",
+        "sharedImpulses": 11,
+        "sharedNotches": 0,
+        "delayMs": 50,
+        "inputPeakDb": -16.9,
+        "inputGuardDb": 0,
+        "inputGuardSoftSamples": 0,
+        "latePackets": 0,
+        "receivedPackets": 399,
+        "dropoutRuns": 0,
+        "missingSamples": 0,
+        "playedSamples": 333600,
+        "missingSamplePct": 0
+      },
+      "output": {
+        "type": "meter",
+        "rms_speaker_db": -17.1,
+        "rms_gain_db": 3.2,
+        "rms_mode": "speech",
+        "speech_active": true,
+        "vad_enabled": true,
+        "vad_gain_inhibit": false,
+        "vad_quiet_ms": 0,
+        "vad_fraction": 0.9943568902680237,
+        "vad_age_ms": 85.33333333333333,
+        "matching_target_db": 3.769730752997356,
+        "lufs_db": -16.4,
+        "lufs_fast_db": -17.2,
+        "lufs_gain_db": 10.1,
+        "lufs_target_db": -14,
+        "modulation_db": -1.6,
+        "peak_guard_db": 0,
+        "pause_attenuation_db": 0,
+        "snr_proxy_db": 3.1858518796394586,
+        "suppression_db": 4.4,
+        "limited_samples": 935,
+        "clipped_samples": 0
+      },
+      "vad": {
+        "mode": "cnn_gru",
+        "completed": 79,
+        "dropped": 0,
+        "error": null,
+        "decision": {
+          "probability": 0.857445240020752,
+          "speech_state": 0.9943568902680237,
+          "new_frames": 5,
+          "speech_fraction": 0.9943568902680237
+        }
+      },
+      "nominal_delay_ms": 50,
+      "startup_padding": 480
+    }
+  ]
+}
