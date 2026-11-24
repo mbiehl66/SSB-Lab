@@ -313,7 +313,7 @@ function digitalFeedAttach(){
  live.feedNode.onaudioprocess=e=>{
   if(!digitalFeedStarted||appMode!=='digital')return;
   const d=e.inputBuffer.getChannelData(0);
-  if(digitalOliviaMode()){
+  if(typeof digitalOliviaMode==='function'&&digitalOliviaMode()){
    try{oliviaReceiver?.feed(d);}catch(e){digitalFeedStop();$('digital-status').textContent=e.message;}
    return;
   }
