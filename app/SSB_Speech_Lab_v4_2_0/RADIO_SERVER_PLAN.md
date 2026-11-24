@@ -1,9 +1,61 @@
 # Standalone radio server — experimental phase 1
 
-Requirements (user): contest RX end-to-end <= 50 ms, normal RX <= 150 ms,
-including all noise suppression. These apply to local and LAN listening.
-Do not trade intelligibility for latency without measuring both. Neither
-limit is validated by this prototype. The existing application is unchanged.
+## Governing optimization requirements (2026-11-24)
+
+These supersede the original 50 ms contest requirement in the historical
+phase reports. Intelligibility is paramount in both modes. Minimize latency
+only in relation to its effect on intelligibility, not as an independent
+reason to sacrifice useful speech information.
+
+| Mode | Primary objective | Secondary objective | Acceptable end-to-end RX latency |
+| --- | --- | --- | --- |
+| Normal | Maximize intelligibility | Reduce latency as far as reasonably possible without compromising intelligibility | 150 ms |
+| Contest | Preserve intelligibility | Aggressively reduce latency up to the onset of meaningful intelligibility degradation; do not intentionally cross that boundary | 60 ms |
+
+The 60 ms allowance applies to contest mode generally, including DPDFNet;
+50 ms or less remains desirable where intelligibility is preserved. The
+limits apply to the complete receive path, including radio/USB acquisition,
+IF demodulation, filtering, noise suppression, transport, buffering and
+client playback. Neither limit has been verified acoustically. If no
+configuration meets both objectives, report the trade-off rather than
+silently reducing intelligibility or declaring latency compliance.
+
+### Selection and evaluation protocol
+
+- Compare candidate configurations against the best established intelligibility
+  reference, using identical speech/noise clips, SNRs, transcripts and ASR
+  settings. Use paired WER comparisons by SNR and noise type, including
+  regular radio, solar and furnace interference. Include unsuppressed
+  references and previously validated settings; do not presume more
+  suppression improves intelligibility. Use held-out clips for validation.
+- WER is a proxy for human intelligibility. Supplement with listening tests
+  (especially call signs, numbers, short exchanges, speech onsets and
+  listening fatigue); report noise suppression and artifacts separately.
+- Report uncertainty in paired differences (e.g., clip-level paired
+  bootstrap, clustered by speaker/recording where appropriate). Do not
+  equate nonsignificance with equivalence. No numerical acceptable WER loss
+  margin is established by the user; report the empirical quality/latency
+  frontier and uncertainty before adopting a margin or changing defaults.
+- Normal: choose the best supported intelligibility configuration, then
+  reduce latency among configurations preserving that performance.
+- Contest: seek the lowest latency near the empirical onset of meaningful
+  intelligibility degradation. Retain higher-quality configurations up to
+  60 ms where they improve readability; do not force a shorter STFT,
+  lower-quality neural model or suppression bypass solely to meet an
+  arbitrary sub-60 ms target. Evaluate DPDFNet, conventional and other
+  available engines on the same basis.
+- Measure physical end-to-end latency and median/p95/p99/max, audio
+  discontinuities and buffer drops under representative local and LAN/iPad
+  loads; use component timings to diagnose, not certify compliance.
+- Keep radio DSP and decoding on the server, including in contest mode.
+  Client-side work is limited to playback, buffering/sample-rate matching,
+  visualization and controls. Preserve the existing tested DSP algorithms
+  and configurations until comparative testing supports a change.
+
+This is a requirements update only. Runtime profile constants and existing
+tests are not changed here; any historical 50 ms labels in code/benchmarks
+remain to be reconciled during implementation. Historical measurements
+remain unchanged.
 
 ## Architecture
 Hardware ownership (USB audio and CI-V) is separate from DSP, network
