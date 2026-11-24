@@ -63,6 +63,52 @@ function digitalToneEditing(){
  digitalToneManual=true;
  if(typeof digitalPreviewRefresh==='function')digitalPreviewRefresh();
 }
+// Click anywhere inside an Olivia transmission: acquire its occupied band
+// over multiple FFT frames before changing mode or restarting the receiver.
+let oliviaAcquireGeneration=0;
+async function digitalOliviaAcquire(clickedHz){
+ const generation=++oliviaAcquireGeneration;
+ const mode=digitalSelectedMode(),a=live.analyser,ctx=live.ctx;
+ if(!digitalOliviaMode()||!live.playing||!a||!ctx){
+  $('digital-status').textContent='Start the live audio monitor to acquire Olivia.';return;
+ }
+ const status=$('digital-rx-lock');
+ if(status)status.textContent='Measuring Olivia centre and bandwidth near '+Math.round(clickedHz)+' Hz…';
+ const frames=[];
+ const raw=new Float32Array(a.frequencyBinCount);
+ for(let i=0;i<28;i++){
+  if(generation!==oliviaAcquireGeneration||mode!==digitalSelectedMode()||!live.playing)return;
+  a.getFloatFrequencyData(raw);
+  frames.push(new Float32Array(raw));
+  await new Promise(resolve=>setTimeout(resolve,65));
+ }
+ const {acquireOlivia}=await import('/olivia-acquire.mjs');
+ if(generation!==oliviaAcquireGeneration||mode!==digitalSelectedMode()||!live.playing)return;
+ const width=Number(mode.split('_')[2]);
+ const result=acquireOlivia(frames,ctx.sampleRate,a.fftSize,clickedHz,width);
+ if(!result){
+  if(status)status.textContent='No clear Olivia band around '+Math.round(clickedHz)+' Hz; try clicking during transmission or tune RX manually.';
+  return;
+ }
+ const requestedTones=Number(mode.split('_')[1]);
+ const tones=result.bandwidth===width?requestedTones:result.suggestedTones;
+ const next='olivia_'+tones+'_'+result.bandwidth;
+ const options=[...$('digital-mode').options];
+ if(!options.some(o=>o.value===next)){
+  if(status)status.textContent='Detected '+result.bandwidth+' Hz Olivia-like signal, but this mode is not available.';
+  return;
+ }
+ $('digital-mode').value=next;
+ $('digital-tone').value=String(result.carrier);
+ digitalToneManual=true;digitalReceiverTone=null;
+ digitalPskRefresh();
+ if(typeof digitalPreviewRefresh==='function')digitalPreviewRefresh();
+ if(status)status.textContent='Olivia acquired: '+result.carrier+' Hz · '+result.bandwidth+' Hz wide (observed '+result.measuredHz+' Hz, contrast '+result.confidenceDb+' dB). Verify tone count.';
+ if(appMode==='digital'){
+  await digitalReset(false);
+  if(generation===oliviaAcquireGeneration&&status)status.textContent='Olivia RX '+result.carrier+' Hz · '+tones+'/'+result.bandwidth+' (observed '+result.measuredHz+' Hz, contrast '+result.confidenceDb+' dB)';
+ }
+}
 async function digitalToneCommit(){
  const field=$('digital-tone');if(!field)return;
  const tone=digitalToneHz();
@@ -327,6 +373,8 @@ async function digitalFeedStart(preserveText=false){
 }
 function digitalFeedStop(){
  digitalFeedGeneration++;
+ // Invalidate any unfinished signal scan when RX is stopped.
+ oliviaAcquireGeneration++;
  if(oliviaReceiver){oliviaReceiver.close();oliviaReceiver=null;}
  if(digitalFeedStarted){
   digitalFeedStarted=false;digitalFeedAgc=0;
