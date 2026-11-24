@@ -306,3 +306,46 @@ physical latency and drift measurements, test LAN/iPad and waterfall/CAT load,
 and continue evaluating remaining trackers, neural inference, final level
 control, VAD, and digital decoders for server integration. Preserve existing
 DSP settings until equivalence and audio quality are measured.
+
+## Phase 6 — runtime profiles, furnace tracking and processed diagnostics
+
+The runtime profile now carries an explicit mode identifier and the revised
+60/150 ms targets. Native/browser clients select buffer policy by mode,
+not the target number. Capture defaults and DSP algorithm settings remain
+unchanged; this is not a claim of latency compliance.
+
+The diagnostic probe now accepts --stream processed to measure the actual
+/v1/listen stream (default raw). The original acquisition timestamps are
+retained: processing/transport age is measured but fixed algorithm delay
+and output-device delay are not. Early stream closure is reported.
+
+Optional headless furnace tracking reuses the original FurnaceCombTracker
+(Git blob ced9d11aee60d7498e095ca25dd18ff43c0491a6) and notch bank.
+The causal spectrum tap uses a 4096-point periodic Blackman FFT and
+magnitude smoothing .2, every 384 samples, on AF before DSP. It does not
+buffer the listening path; exact browser-analyser equivalence is untested.
+Enable via trusted local --dsp-settings JSON, e.g.:
+    {"furnace": true, "furnace_floor": 800, "params": {"enable_notch": true}}
+The tracker is off by default and rejects manual/static notch combinations.
+The 800 Hz speech protection floor is retained; 120/200 Hz are explicit
+alternatives. Server state reports detected notches. Browser control,
+solar/automatic tracking, output restoration, neural engines remain pending.
+
+18 Linux unit tests passed (0.915 s); both changed JS files passed syntax
+checks. Furnace regression checks sample-clock cadence, block invariance,
+tone detection/protection and config rejection. Processed probe test checks
+both endpoints, sequence gaps and early closure. Furnace performance on
+the two uploaded furnace recordings (48 kHz mono, 18.155/14.805 s, front
+engine only, blanker/bandpass off, notch .7, exclude first second for RMS):
+
+| Recording | Block | RMS reduction dB | Median on ms | p99 on ms | Max on ms | Over block |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Furnace Noise 1.mp4 | 256 | 1.757 | .508 | 1.593 | 4.529 | 0 |
+| Furnace Noise 1.mp4 | 512 | 1.757 | .750 | 2.699 | 4.920 | 0 |
+| Furnace noise 2a.mp4 | 256 | .941 | .543 | 2.090 | 5.862 | 1 |
+| Furnace noise 2a.mp4 | 512 | .941 | .786 | 3.577 | 21.560 | 1 |
+
+No WER or listening evaluation, real-time hardware or LAN validation was
+conducted. Do not treat RMS reduction as intelligibility improvement.
+Outliers motivate sustained loaded tests. Benchmark source:
+benchmark_furnace.py, raw data in the phase 6 measurements JSON.

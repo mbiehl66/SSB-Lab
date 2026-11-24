@@ -18,7 +18,7 @@ async def listen(url, device, seconds):
             r.raise_for_status()
             state = await r.json()
         p = state['audio']['profile']
-        contest = p['limit_ms'] == 50
+        contest = p['mode'] == 'contest'
         buf = PlaybackBuffer(12 if contest else 30, 25 if contest else 70)
         output_underflows = 0
         def callback(outdata, frames, timing, status):

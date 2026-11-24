@@ -10,12 +10,13 @@ FLAG_OVERFLOW = 1
 
 @dataclass(frozen=True)
 class Profile:
+    mode: str
     limit_ms: int
     block: int
     queue_blocks: int
     max_queue_ms: int
 
 PROFILES = {
-    "contest": Profile(50, 256, 2, 15),
-    "normal": Profile(150, 512, 4, 50),
+    "contest": Profile("contest", 60, 256, 2, 15),
+    "normal": Profile("normal", 150, 512, 4, 50),
 }

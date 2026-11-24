@@ -7,6 +7,7 @@ import select
 import subprocess
 import time
 import numpy as np
+from .tracker_spectrum import FurnaceSpectrum
 
 class LegacyDSP:
     def __init__(self, engine, contest, config=None):
@@ -21,7 +22,17 @@ class LegacyDSP:
             params.setdefault('enable_blanker', True)
         if engine == 'conventional':
             params.setdefault('fast_path', False)
-        self.config = dict(config, params=params)
+        furnace = config.get('furnace', False)
+        if type(furnace) is not bool:
+            raise ValueError('furnace must be boolean')
+        if furnace and (config.get('notches') or params.get('notch_manual') or not params.get('enable_notch', True)):
+            raise ValueError('Furnace tracking requires enabled notches and no manual/static notch list')
+        floor = config.get('furnace_floor', 800)
+        if floor not in (120, 200, 800):
+            raise ValueError('furnace_floor must be 120, 200 or 800 Hz')
+        self.config = dict(config, params=params, furnace=furnace, furnace_floor=floor)
+        self.spectrum = FurnaceSpectrum() if furnace else None
+        self.tracker_status = None
         self.delay_ms = (1024 if contest else 2048)/48 if engine == 'conventional' and not params['fast_path'] else 0
         if params.get('blanker_mode') == 'v3' and params.get('enable_blanker', True) and not params.get('fast_path', False):
             self.delay_ms += 12
@@ -57,7 +68,11 @@ class LegacyDSP:
         return result
 
     def process(self, samples):
-        data = self.request({'op':'audio','pcm':base64.b64encode(samples.astype('<f4',copy=False).tobytes()).decode()})
+        message = {'op':'audio','pcm':base64.b64encode(samples.astype('<f4',copy=False).tobytes()).decode()}
+        if self.spectrum is not None:
+            message['scans'] = self.spectrum.scans(samples)
+        data = self.request(message)
+        self.tracker_status = data.get('tracker')
         y = np.frombuffer(base64.b64decode(data['pcm'],validate=True),dtype='<f4')
         if y.shape != samples.shape or not np.isfinite(y).all():
             raise RuntimeError('Invalid DSP output')
@@ -65,6 +80,8 @@ class LegacyDSP:
 
     def reset(self):
         self.request({'op':'reset'})
+        if self.spectrum is not None: self.spectrum.reset()
+        self.tracker_status = None
 
     def close(self):
         if self.proc.poll() is None:

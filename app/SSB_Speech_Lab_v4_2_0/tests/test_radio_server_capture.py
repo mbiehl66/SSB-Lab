@@ -29,6 +29,8 @@ class CaptureTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(c.expired, 1)
 
     def test_contract(self):
-        self.assertEqual(PROFILES["contest"].limit_ms, 50)
+        self.assertEqual(PROFILES["contest"].limit_ms, 60)
         self.assertEqual(PROFILES["normal"].limit_ms, 150)
+        self.assertEqual(PROFILES["contest"].mode, "contest")
+        self.assertEqual(PROFILES["normal"].mode, "normal")
         self.assertEqual(HEADER.unpack(HEADER.pack(1, 2, 3, 4)), (1, 2, 3, 4))

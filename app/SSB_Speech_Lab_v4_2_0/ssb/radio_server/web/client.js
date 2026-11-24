@@ -15,11 +15,11 @@ async function connect(){stop();const id=generation;try{
   server=await api('/v1/state');if(id!==generation)return;if(!server.audio.receiver)throw Error('Server needs --input af or if.');
   if(server.radio.hz)$('hz').value=server.radio.hz;if(server.filters)filters(server.filters);
   await ctx.audioWorklet.addModule('/player.js');if(id!==generation)return;
-  node=new AudioWorkletNode(ctx,'radio-player',{outputChannelCount:[1],processorOptions:{contest:server.audio.profile.limit_ms===50}});node.connect(ctx.destination);node.port.onmessage=e=>playback=e.data;
+  node=new AudioWorkletNode(ctx,'radio-player',{outputChannelCount:[1],processorOptions:{contest:server.audio.profile.mode==='contest'}});node.connect(ctx.destination);node.port.onmessage=e=>playback=e.data;
   audio=new WebSocket(wsURL('/v1/listen'));audio.binaryType='arraybuffer';audio.onmessage=e=>{if(id!==generation)return;const b=e.data;if(b.byteLength<=28||(b.byteLength-28)%4)return;const d=new DataView(b),seq=d.getUint32(0,true)+4294967296*d.getUint32(4,true);const samples=new Float32Array(b.slice(28));node.port.postMessage({seq,gap:!!(d.getUint32(24,true)&1),samples},[samples.buffer]);};
   audio.onopen=()=>{if(id===generation)status('Listening');};audio.onclose=()=>{if(id===generation){stop();status('Audio closed — reconnect');}};
   scope=new WebSocket(wsURL('/v1/scope'));scope.onmessage=e=>{if(id===generation)row(JSON.parse(e.data));};
-  timer=setInterval(async()=>{try{const s=await api('/v1/state');if(id!==generation)return;server=s;$('stats').textContent=JSON.stringify({mode:s.audio.profile.limit_ms===50?'contest':'normal',radio:s.radio,playback,output_latency_ms:ctx.baseLatency*1000,server_drops:s.audio.evictions+s.audio.expired},null,2);}catch(e){if(id===generation)status(e.message);}},500);
+  timer=setInterval(async()=>{try{const s=await api('/v1/state');if(id!==generation)return;server=s;$('stats').textContent=JSON.stringify({mode:s.audio.profile.mode,radio:s.radio,playback,output_latency_ms:ctx.baseLatency*1000,server_drops:s.audio.evictions+s.audio.expired},null,2);}catch(e){if(id===generation)status(e.message);}},500);
 }catch(e){if(id===generation){stop();status(e.message);}}}
 $('connect').onclick=connect;$('stop').onclick=stop;
 $('tune').onclick=async()=>{try{const r=await api('/v1/tune',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hz:Number($('hz').value)})});status(`Tuned ${r.hz} Hz · CAT ${Math.round(r.cat_ms)} ms`);}catch(e){status(e.message);}};

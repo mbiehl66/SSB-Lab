@@ -9,8 +9,14 @@ global.sampleRate=48000;
 global.AudioWorkletProcessor=class {constructor(){this.port={postMessage(){},onmessage:null};}};
 global.registerProcessor=(name,cls)=>{Processor=cls;};
 require(path.resolve(__dirname,'../../worklets',kind==='front'?'front_end_worklet.js':'live_worklet.js'));
-let dsp, config;
-function reset(){dsp=new Processor();dsp.port.onmessage({data:{type:'parameters',params:config.params}});dsp.port.onmessage({data:{type:'notches',notches:config.notches||[],solarComb:!!config.solarComb}});}
+let dsp, config, tracker, trackerResult;
+function reset(){dsp=new Processor();dsp.port.onmessage({data:{type:'parameters',params:config.params}});dsp.port.onmessage({data:{type:'notches',notches:config.notches||[],solarComb:!!config.solarComb}});
+ tracker=config.furnace?new (require('../interference/furnace_comb.js'))():null;trackerResult=null;}
+function scan(db){
+ const result=tracker.update(db,48000/4096,config.furnace_floor,config.params.band_high??2950);
+ dsp.port.onmessage({data:{type:'notches',notches:result.notches,solarComb:true}});
+ trackerResult={status:result.status,lines:result.lines,notches:result.notches};
+}
 function handle(m){
  if(m.op==='init'){config=m.config;reset();return {ok:true};}
  if(!dsp)throw Error('Engine not initialized');
@@ -20,9 +26,12 @@ function handle(m){
  const x=new Float32Array(b.length/4),y=new Float32Array(x.length);
  for(let i=0;i<x.length;i++)x[i]=b.readFloatLE(4*i);
  // Match the original browser render quantum, including state updates.
- for(let i=0;i<x.length;i+=128){const n=Math.min(i+128,x.length);dsp.process([[x.subarray(i,n)]],[[y.subarray(i,n)]]);}
+ const scans=m.scans||[];let offset=0;
+ function render(end){while(offset<end){const n=Math.min(offset+128,end);dsp.process([[x.subarray(offset,n)]],[[y.subarray(offset,n)]]);offset=n;}}
+ for(const [at,db] of scans){if(!tracker||!Number.isInteger(at)||at<=offset||at>x.length)throw Error('Invalid spectrum offset');render(at);scan(db);}
+ render(x.length);
  const out=Buffer.alloc(y.length*4);for(let i=0;i<y.length;i++)out.writeFloatLE(y[i],i*4);
- return {ok:true,pcm:out.toString('base64')};
+ return {ok:true,pcm:out.toString('base64'),tracker:trackerResult};
 }
 readline.createInterface({input:process.stdin,crlfDelay:Infinity}).on('line',line=>{
  try{process.stdout.write(JSON.stringify(handle(JSON.parse(line)))+'\n');}
