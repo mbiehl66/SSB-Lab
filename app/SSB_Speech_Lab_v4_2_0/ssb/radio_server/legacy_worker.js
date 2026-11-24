@@ -10,12 +10,12 @@ global.AudioWorkletProcessor=class {constructor(){this.port={postMessage(){},onm
 global.registerProcessor=(name,cls)=>{Processor=cls;};
 require(path.resolve(__dirname,'../../worklets',kind==='front'?'front_end_worklet.js':'live_worklet.js'));
 let dsp, config, tracker, trackerResult;
+const TrackingBank=require('./tracking_bank.js');
 function reset(){dsp=new Processor();dsp.port.onmessage({data:{type:'parameters',params:config.params}});dsp.port.onmessage({data:{type:'notches',notches:config.notches||[],solarComb:!!config.solarComb}});
- tracker=config.furnace?new (require('../interference/furnace_comb.js'))():null;trackerResult=null;}
-function scan(db){
- const result=tracker.update(db,48000/4096,config.furnace_floor,config.params.band_high??2950);
- dsp.port.onmessage({data:{type:'notches',notches:result.notches,solarComb:true}});
- trackerResult={status:result.status,lines:result.lines,notches:result.notches};
+ tracker=new TrackingBank(config);trackerResult=null;}
+function scan(kind,db){
+ trackerResult=tracker.scan(kind,db);
+ dsp.port.onmessage({data:{type:'notches',notches:trackerResult.notches,solarComb:!!(config.solar||config.furnace)}});
 }
 function handle(m){
  if(m.op==='init'){config=m.config;reset();return {ok:true};}
@@ -28,7 +28,7 @@ function handle(m){
  // Match the original browser render quantum, including state updates.
  const scans=m.scans||[];let offset=0;
  function render(end){while(offset<end){const n=Math.min(offset+128,end);dsp.process([[x.subarray(offset,n)]],[[y.subarray(offset,n)]]);offset=n;}}
- for(const [at,db] of scans){if(!tracker||!Number.isInteger(at)||at<=offset||at>x.length)throw Error('Invalid spectrum offset');render(at);scan(db);}
+ for(const [at,kind,db] of scans){if(!Number.isInteger(at)||at<offset||at<=0||at>x.length)throw Error('Invalid spectrum offset');render(at);scan(kind,db);}
  render(x.length);
  const out=Buffer.alloc(y.length*4);for(let i=0;i<y.length;i++)out.writeFloatLE(y[i],i*4);
  return {ok:true,pcm:out.toString('base64'),tracker:trackerResult};

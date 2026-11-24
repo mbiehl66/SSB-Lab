@@ -7,7 +7,7 @@ import select
 import subprocess
 import time
 import numpy as np
-from .tracker_spectrum import FurnaceSpectrum
+from .tracker_spectrum import FurnaceSpectrum, SolarSpectrum, AutoNotchSpectrum
 
 class LegacyDSP:
     def __init__(self, engine, contest, config=None):
@@ -22,16 +22,23 @@ class LegacyDSP:
             params.setdefault('enable_blanker', True)
         if engine == 'conventional':
             params.setdefault('fast_path', False)
-        furnace = config.get('furnace', False)
-        if type(furnace) is not bool:
-            raise ValueError('furnace must be boolean')
-        if furnace and (config.get('notches') or params.get('notch_manual') or not params.get('enable_notch', True)):
-            raise ValueError('Furnace tracking requires enabled notches and no manual/static notch list')
+        furnace, solar, auto = (config.get(k, False) for k in ('furnace', 'solar', 'auto_notch'))
+        if any(type(v) is not bool for v in (furnace, solar, auto)):
+            raise ValueError('Tracker switches must be boolean')
+        if auto and (furnace or solar):
+            raise ValueError('Automatic single-tone tracking is exclusive with comb tracking')
+        if (furnace or solar or auto) and (config.get('notches') or params.get('notch_manual') or not params.get('enable_notch', True)):
+            raise ValueError('Tracking requires enabled notches and no manual/static notch list')
         floor = config.get('furnace_floor', 800)
         if floor not in (120, 200, 800):
             raise ValueError('furnace_floor must be 120, 200 or 800 Hz')
-        self.config = dict(config, params=params, furnace=furnace, furnace_floor=floor)
-        self.spectrum = FurnaceSpectrum() if furnace else None
+        margin = config.get('solar_margin', 0)
+        if type(margin) not in (int, float) or not 0 <= margin <= 20:
+            raise ValueError('solar_margin must be 0–20 Hz')
+        self.config = dict(config, params=params, furnace=furnace, furnace_floor=floor,
+                           solar=solar, solar_margin=margin, auto_notch=auto)
+        self.spectra = {k: cls() for k, cls, on in [('furnace', FurnaceSpectrum, furnace),
+                         ('solar', SolarSpectrum, solar), ('auto', AutoNotchSpectrum, auto)] if on}
         self.tracker_status = None
         self.delay_ms = (1024 if contest else 2048)/48 if engine == 'conventional' and not params['fast_path'] else 0
         if params.get('blanker_mode') == 'v3' and params.get('enable_blanker', True) and not params.get('fast_path', False):
@@ -62,15 +69,16 @@ class LegacyDSP:
             chunk = os.read(self.proc.stdout.fileno(), 8192)
             if not chunk: raise RuntimeError('DSP output closed')
             response.extend(chunk)
-            if len(response)>16384: raise RuntimeError('DSP output too large')
+            if len(response)>65536: raise RuntimeError('DSP output too large')
         result = json.loads(response)
         if not result.get('ok'): raise RuntimeError(result.get('error','DSP error'))
         return result
 
     def process(self, samples):
         message = {'op':'audio','pcm':base64.b64encode(samples.astype('<f4',copy=False).tobytes()).decode()}
-        if self.spectrum is not None:
-            message['scans'] = self.spectrum.scans(samples)
+        if self.spectra:
+            message['scans'] = sorted([[at, kind, db] for kind, spec in self.spectra.items()
+                                       for at, db in spec.scans(samples)], key=lambda x: x[0])
         data = self.request(message)
         self.tracker_status = data.get('tracker')
         y = np.frombuffer(base64.b64decode(data['pcm'],validate=True),dtype='<f4')
@@ -80,7 +88,7 @@ class LegacyDSP:
 
     def reset(self):
         self.request({'op':'reset'})
-        if self.spectrum is not None: self.spectrum.reset()
+        for spec in self.spectra.values(): spec.reset()
         self.tracker_status = None
 
     def close(self):

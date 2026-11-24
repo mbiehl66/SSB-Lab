@@ -9,6 +9,7 @@ import numpy as np
 class FurnaceSpectrum:
     N = 4096
     H = 384
+    SMOOTH = .2
     BINS = 512  # Covers 0–5988 Hz, beyond the tracker's 3800 Hz maximum.
 
     def __init__(self):
@@ -34,7 +35,15 @@ class FurnaceSpectrum:
             if self.pending == 0:
                 self.pending = self.H
                 magnitude = np.abs(np.fft.rfft(self.history*self.window)[:self.BINS])/self.N
-                self.smooth = .2*self.smooth+.8*magnitude
+                self.smooth = self.SMOOTH*self.smooth+(1-self.SMOOTH)*magnitude
                 db = 20*np.log10(np.maximum(1e-8, self.smooth))
                 out.append([i, np.round(db, 5).tolist()])
         return out
+
+
+class SolarSpectrum(FurnaceSpectrum):
+    N, H, BINS, SMOOTH = 32768, 4800, 4096, .55
+
+
+class AutoNotchSpectrum(FurnaceSpectrum):
+    N, H, BINS, SMOOTH = 16384, 4800, 2048, .78

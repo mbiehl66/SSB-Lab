@@ -349,3 +349,48 @@ No WER or listening evaluation, real-time hardware or LAN validation was
 conducted. Do not treat RMS reduction as intelligibility improvement.
 Outliers motivate sustained loaded tests. Benchmark source:
 benchmark_furnace.py, raw data in the phase 6 measurements JSON.
+
+## Phase 7 — solar and automatic notch tracking
+
+Existing solar and furnace trackers and the automatic notch algorithm extracted
+from interface.html liveScan now run in the headless worker. The original
+browser application is unchanged. Solar and furnace can be enabled together;
+automatic single-tone tracking is exclusive with comb tracking. No static
+notch list can be combined with automatic tracking yet. Default off.
+Trusted local --dsp-settings example:
+    {"solar":true,"furnace":false,"auto_notch":false,"solar_margin":0,
+     "params":{"enable_notch":true,"notch_threshold":14}}
+Analysis cadence is sample-clock based: solar 32768 FFT / .55 smoothing /
+100 ms scans; auto 16384 / .78 / 100 ms; furnace 4096 / .2 / 8 ms.
+Analysis uses past audio, not a listening delay line. Browser analyser
+equivalence is not established. Merge and detection logic are preserved.
+The automatic detector is extracted into a separate file on the server;
+the legacy UI still has its own copy pending UI migration.
+
+23 unit tests passed in Linux (1.770 s), including solar lock on an amplitude
+modulated synthetic comb, automatic tone suppression and eventual retirement,
+combined tracker state and spectrum cadence. Constant-amplitude synthetic
+comb did not lock in initial test; the existing quiet-energy criterion
+requires variation. Auto retirement took longer than a 2.67 s silence
+test with spectral smoothing; passed with an 8 s silence interval.
+Exact current solar source verified by Git blob
+dddb93feac4a9265969cf8440717694e2c751af2. No algorithm threshold changes.
+
+Actual solar recordings (ffmpeg 48 kHz mono f32le), front engine, blanker
+and bandpass off, notch strength .7:
+| Recording | Block | RMS reduction dB | First lock s | Median on ms | p99 on ms | Max on ms | Over block |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Solar noise 1a.mp4 | 256 | .000045 | none | .0905 | 3.4766 | 9.1967 | 16 |
+| Solar noise 1a.mp4 | 512 | .000045 | none | .1320 | 4.8153 | 9.3696 | 0 |
+| Solar noise 2a.mp4 | 256 | .7368 | 3.104 | .1335 | 7.7890 | 9.6471 | 18 |
+| Solar noise 2a.mp4 | 512 | .7368 | 3.104 | .2154 | 9.3887 | 15.5511 | 4 |
+
+Recording 1 (30.933 s) never locked; settled RMS reduction after 10 s
+was .000024 dB. Recording 2 (4.267 s) is too short for a 10 s settled
+estimate. The effectiveness of the migrated tracker is not established;
+diagnose spectrum/calibration and compare with the browser reference before
+retuning or enabling by default. Scans sometimes exceed block time;
+move tracker analysis onto an independent bounded worker or optimize IPC
+before deploying for contest use. No hardware, WER, or listening tests.
+Output level restoration requires an aligned reference channel and remains
+pending; neural DSP also remains pending.
