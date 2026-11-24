@@ -15,8 +15,9 @@ async function connect(){stop();const id=generation;try{
   server=await api('/v1/state');if(id!==generation)return;if(!server.audio.receiver)throw Error('Server needs --input af or if.');
   if(server.radio.hz)$('hz').value=server.radio.hz;if(server.filters)filters(server.filters);if(server.legacy_dsp){$('signalMode').value=server.legacy_dsp.signal_mode;$('signalMode').disabled=false;}
   if(server.digital_decoder){$('digitalMode').disabled=false;$('digitalStart').disabled=false;$('digitalStop').disabled=false;digitalCursor=server.digital_decoder.text_seq||0;$('digitalStatus').textContent=server.digital_decoder.status;}
-  await ctx.audioWorklet.addModule('/player.js');if(id!==generation)return;
-  node=new AudioWorkletNode(ctx,'radio-player',{outputChannelCount:[1],processorOptions:{contest:server.audio.profile.mode==='contest'}});node.connect(ctx.destination);node.port.onmessage=e=>playback=e.data;
+  const adaptive=new URLSearchParams(location.search).get('jitter')==='adaptive';
+  await ctx.audioWorklet.addModule(adaptive?'/adaptive_player.js':'/player.js');if(id!==generation)return;
+  node=new AudioWorkletNode(ctx,adaptive?'radio-adaptive-player':'radio-player',{outputChannelCount:[1],processorOptions:{contest:server.audio.profile.mode==='contest'}});node.connect(ctx.destination);node.port.onmessage=e=>playback=e.data;
   audio=new WebSocket(wsURL('/v1/listen'));audio.binaryType='arraybuffer';audio.onmessage=e=>{if(id!==generation)return;const b=e.data;if(b.byteLength<=28||(b.byteLength-28)%4)return;const d=new DataView(b),seq=d.getUint32(0,true)+4294967296*d.getUint32(4,true);const samples=new Float32Array(b.slice(28));node.port.postMessage({seq,gap:!!(d.getUint32(24,true)&1),samples},[samples.buffer]);};
   audio.onopen=()=>{if(id===generation)status('Listening');};audio.onclose=()=>{if(id===generation){stop();status('Audio closed — reconnect');}};
   scope=new WebSocket(wsURL('/v1/scope'));scope.onmessage=e=>{if(id===generation)row(JSON.parse(e.data));};

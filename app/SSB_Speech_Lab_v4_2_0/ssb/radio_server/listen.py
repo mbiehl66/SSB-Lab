@@ -8,8 +8,9 @@ import numpy as np
 from aiohttp import ClientSession, WSMsgType
 from .profiles import HEADER, RATE, FLAG_OVERFLOW
 from .playback import PlaybackBuffer
+from .jitter import AdaptivePlayback
 
-async def listen(url, device, seconds):
+async def listen(url, device, seconds, adaptive_jitter=False):
     import sounddevice as sd
     token = os.environ.get('SSB_RADIO_TOKEN')
     headers = {'Authorization': 'Bearer '+token} if token else {}
@@ -19,7 +20,7 @@ async def listen(url, device, seconds):
             state = await r.json()
         p = state['audio']['profile']
         contest = p['mode'] == 'contest'
-        buf = PlaybackBuffer(12 if contest else 30, 25 if contest else 70)
+        buf = AdaptivePlayback(contest) if adaptive_jitter else PlaybackBuffer(12 if contest else 30, 25 if contest else 70)
         output_underflows = 0
         def callback(outdata, frames, timing, status):
             nonlocal output_underflows
@@ -53,6 +54,7 @@ def main():
     p.add_argument('--list-devices', action='store_true')
     p.add_argument('--device', type=int, help='Explicit speaker/headphone output (required)')
     p.add_argument('--seconds', type=float, default=0, help='0 = until interrupted')
+    p.add_argument('--adaptive-jitter', action='store_true', help='Opt-in bounded adaptive playback')
     a = p.parse_args()
     if a.list_devices:
         import sounddevice as sd
@@ -64,7 +66,7 @@ def main():
     if 'usb audio codec' in sd.query_devices(a.device, 'output')['name'].lower():
         p.error('Refusing radio USB audio output; select speakers/headphones')
     try:
-        asyncio.run(listen(a.url.rstrip('/'), a.device, a.seconds))
+        asyncio.run(listen(a.url.rstrip('/'), a.device, a.seconds, a.adaptive_jitter))
     except KeyboardInterrupt:
         pass
 

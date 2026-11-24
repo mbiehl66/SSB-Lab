@@ -28,6 +28,10 @@ class OrderedWorker:
         with self.cv:
             self.generation+=1;self.discarded+=len(self.jobs)+len(self.results);self.jobs.clear();self.results.clear();self.error=None;self.cv.notify_all()
 
+    def health(self):
+        with self.cv:
+            return self.error, self.inflight
+
     def state(self):
         with self.cv:
             state=dict(generation=self.generation,submitted=self.submitted,completed=self.completed,

@@ -77,6 +77,8 @@ The first stress attempt is preserved as `runs/normal_25_50_local_stress_failed_
 
 ## Controlled stalls and playback-buffer investigation
 
+**Subsequent audit (phase 19):** The DSP injection was never executed: `int(x[0])` is zero for every generated tone block. The DSP-stall findings below are invalid and superseded by a corrected harness awaiting a rerun. The event-loop injection is separate. The original burst simulation also scheduled some packets before generation, so its burst percentages are invalid as network evidence. Preserve these original observations for audit only. See `experiments/radio-server-recovery-jitter-20261124/` for the causal replacement. The new recovery and adaptive playback modes are opt-in.
+
 `stall_sweep.py` ran three mock-DSP repetitions at each 10/25/45/80-ms stall for both event-loop and DSP-worker stalls. These tests exercise the actual bounded `Capture`, `LoopMailbox`, and `DSPWorker` code, but not the trained neural model or USB hardware.
 
 - Event-loop stalls of 10, 25 and 45 ms caused no receiver reset or processed-mailbox loss. An 80-ms stall caused seven processed-mailbox evictions in each repetition, with no receiver reset or DSP-input eviction. This confirms transport/client delivery loss can remain separate from receiver-state loss.

@@ -6,7 +6,7 @@ from aiohttp import web
 
 ASSETS = Path(__file__).with_name('web')
 COOKIE = 'ssb_radio_session'
-PUBLIC = {'/', '/client.js', '/player.js', '/v1/login'}
+PUBLIC = {'/', '/client.js', '/player.js', '/adaptive_player.js', '/v1/login'}
 
 def auth_middleware(token):
     key = hashlib.sha256(token.encode()).hexdigest() if token else ''
@@ -29,7 +29,7 @@ def auth_middleware(token):
 
 def register(app, token):
     async def asset(request):
-        name = {'/': 'index.html', '/client.js': 'client.js', '/player.js': 'player.js'}[request.path]
+        name = {'/': 'index.html', '/client.js': 'client.js', '/player.js': 'player.js', '/adaptive_player.js': 'adaptive_player.js'}[request.path]
         return web.FileResponse(ASSETS/name, headers={'Cache-Control': 'no-store'})
 
     async def login(request):
@@ -44,4 +44,4 @@ def register(app, token):
                                 httponly=True, secure=request.secure, samesite='Strict', path='/')
         return response
     app.add_routes([web.get('/', asset), web.get('/client.js', asset),
-                    web.get('/player.js', asset), web.post('/v1/login', login)])
+                    web.get('/player.js', asset), web.get('/adaptive_player.js', asset), web.post('/v1/login', login)])
