@@ -164,3 +164,5 @@ ROUTER.asset('/digital_ui.js', Path(__file__).resolve().parent / 'digital_ui.js'
 ROUTER.asset('/olivia.mjs', Path(__file__).resolve().parent / 'olivia.mjs')
 ROUTER.asset('/olivia-worker.mjs', Path(__file__).resolve().parent / 'olivia-worker.mjs')
 ROUTER.asset('/olivia-controller.mjs', Path(__file__).resolve().parent / 'olivia-controller.mjs')
+
+ROUTER.asset('/olivia-acquire.mjs', Path(__file__).resolve().parent / 'olivia-acquire.mjs')
