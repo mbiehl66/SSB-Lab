@@ -194,7 +194,12 @@ class LegacyPipeline(Pipeline):
     def __init__(self, receiver, engine, contest, config=None):
         self.receiver, self.mode = receiver, receiver.mode
         self.filters = LockedFilters()
-        self.legacy = LegacyDSP(engine, contest, dict({'async_tracking': True}, **(config or {})))
+        cfg=dict({'async_tracking': True}, **(config or {}))
+        if type(cfg.get('scheduled_neural',False)) is not bool:raise ValueError('scheduled_neural must be boolean')
+        if cfg.get('scheduled_neural',False):
+            from .scheduled_neural import ScheduledNeural
+            self.legacy=ScheduledNeural(engine,contest,cfg)
+        else:self.legacy=LegacyDSP(engine,contest,cfg)
     def process(self, samples):
         return self.filters.process(self.legacy.process(self.receiver.process(samples)))
     def reset(self):

@@ -32,7 +32,7 @@ function reset(mode=config.signal_mode||'ssb'){
  // actually transmitting the extra initial silence. VAD off, fixed band.
  if(neural&&signalMode==='ssb'&&config.reference_buffer_ms!=null){
   const extra=Math.round(48*(config.reference_buffer_ms-config.dpdf_buffer_ms));
-  if(!Number.isInteger(extra)||extra<0||extra>7200||config.vad)throw Error('Invalid experimental startup clock');
+  if(!Number.isInteger(extra)||extra<0||extra>7200||(config.vad&&!config.clocked_vad))throw Error('Invalid experimental startup clock');
   const target=dsp.bypass?0:dsp.wet,alpha=1-Math.exp(-1/(dsp.fs*.015));
   for(let i=0;i<extra;i++)dsp.mix+=(target-dsp.mix)*alpha;
   if(output){for(let i=0;i<extra;i+=128){const z=new Float32Array(Math.min(128,extra-i));output.process(z,z,new Float32Array(z.length));}output.takeFrames();}
@@ -76,7 +76,7 @@ function handle(m){
  }}
  for(const [at,k,db] of scans){if(!Number.isInteger(at)||at<offset||at<=0||at>x.length)throw Error('Invalid spectrum offset');render(at);scan(k,db);}
  render(x.length);
- return {ok:true,pcm:encode(out),tracker:trackerResult,active_notches:bank().notches.length,chunks,monitor,output_meter:output?.meter||null,vad_frames:output?.takeFrames()||[]};
+ return {ok:true,pcm:encode(out),tracker:trackerResult,active_notches:bank().notches.length,chunks,monitor,output_meter:output?.meter||null,vad_frames:output?.takeFrames()||[],scheduler_monitor:config.clocked_vad&&neural?{latePackets:dsp.latePackets,lateSamples:dsp.lateSamples,missingSamples:dsp.missingSamples,playedSamples:dsp.playedSamples,dropoutRuns:dsp.dropoutRuns,receivedPackets:dsp.receivedPackets,checked:dsp.checked,missing:dsp.misses}:null};
 }
 readline.createInterface({input:process.stdin,crlfDelay:Infinity}).on('line',line=>{
  try{process.stdout.write(JSON.stringify(handle(JSON.parse(line)))+'\n');}
