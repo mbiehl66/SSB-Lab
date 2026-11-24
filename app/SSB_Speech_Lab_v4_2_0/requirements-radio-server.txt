@@ -1,0 +1,4 @@
+# Optional dependencies for experimental standalone radio server.
+aiohttp>=3.10,<4
+sounddevice>=0.4.6,<1
+numpy>=1.26,<3
