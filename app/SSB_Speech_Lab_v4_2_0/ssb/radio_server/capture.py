@@ -5,7 +5,7 @@ import time
 from dataclasses import asdict
 from .profiles import RATE, HEADER, FLAG_OVERFLOW
 from .continuity import LoopMailbox
-from .metrics import LatencyWindow
+from .metrics import LatencyWindow, SignalLevelWindow
 
 class Capture:
     def __init__(self, profile, receiver=None):
@@ -35,6 +35,8 @@ class Capture:
         self.client_expired = {'raw': 0, 'processed': 0}
         self.send_timeouts = {'raw': 0, 'processed': 0}
         self.send_time = {kind: LatencyWindow() for kind in ('raw', 'processed')}
+        self.input_rms_dbfs = SignalLevelWindow()
+        self.input_peak_dbfs = SignalLevelWindow()
 
     def subscribe(self, processed=False):
         q = asyncio.Queue(maxsize=self.profile.queue_blocks)
@@ -95,6 +97,10 @@ class Capture:
         else:
             demodulated = self.receiver.process(samples)
             af = demodulated
+        rms = float(np.sqrt(np.mean(np.square(demodulated, dtype=np.float64)))) if len(demodulated) else 0.0
+        peak = float(np.max(np.abs(demodulated))) if len(demodulated) else 0.0
+        self.input_rms_dbfs.observe(20.0 * np.log10(max(rms, 1e-7)))
+        self.input_peak_dbfs.observe(20.0 * np.log10(max(peak, 1e-7)))
         decoder = self.digital_decoder
         if decoder is not None and decoder.status == "running":
             try:
@@ -164,6 +170,8 @@ class Capture:
                 "raw_handoff": self.raw_handoff.state() if self.raw_handoff else None,
                 "raw_handoff_age_ms": self.raw_handoff_age.state(),
                 "event_loop_lag_ms": self.loop_lag.state(), "event_loop_max_lag_ms": self.loop_lag_max_ms,
+                "input_rms_dbfs": self.input_rms_dbfs.state(),
+                "input_peak_dbfs": self.input_peak_dbfs.state(),
                 "raw_delivery_expired": self.raw_delivery_expired,
                 "client_evictions": dict(self.client_evictions), "client_expired": dict(self.client_expired),
                 "send_timeouts": dict(self.send_timeouts),

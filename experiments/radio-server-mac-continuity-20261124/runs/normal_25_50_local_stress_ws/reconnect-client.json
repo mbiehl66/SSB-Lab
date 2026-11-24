@@ -1,0 +1,336 @@
+{
+  "simulation": "localhost close and reconnect; no LAN measurement",
+  "cycles": [
+    {
+      "cycle": 0,
+      "connected_s": 12.0,
+      "messages": 1125,
+      "gaps": 0
+    },
+    {
+      "cycle": 1,
+      "connected_s": 12.001,
+      "messages": 1125,
+      "gaps": 0
+    },
+    {
+      "cycle": 2,
+      "connected_s": 12.003,
+      "messages": 1125,
+      "gaps": 0
+    },
+    {
+      "cycle": 3,
+      "connected_s": 12.001,
+      "messages": 1125,
+      "gaps": 0
+    }
+  ],
+  "server_state_after": {
+    "audio": {
+      "profile": {
+        "mode": "normal",
+        "limit_ms": 150,
+        "block": 512,
+        "queue_blocks": 4,
+        "max_queue_ms": 50
+      },
+      "sample_rate": 48000,
+      "format": "float32-le-mono",
+      "running": true,
+      "reported_input_latency_ms": 13.75,
+      "clients": 1,
+      "listen_clients": 4,
+      "dsp_worker": {
+        "error": null,
+        "completed": 5381,
+        "dropped": 0,
+        "state_processed": 5381,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 12,
+        "queue_high_water": 1,
+        "state_backlog_ms": 120,
+        "max_observed_ms": 5.692834,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 4,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 5381
+        },
+        "processing_ms": {
+          "count": 5381,
+          "window_samples": 4096,
+          "p50_ms": 0.6,
+          "p95_ms": 0.891,
+          "p99_ms": 1.093,
+          "max_ms": 5.006
+        },
+        "queue_wait_ms": {
+          "count": 5381,
+          "window_samples": 4096,
+          "p50_ms": 0.039,
+          "p95_ms": 0.083,
+          "p99_ms": 0.129,
+          "max_ms": 0.262
+        },
+        "start_age_ms": {
+          "count": 5381,
+          "window_samples": 4096,
+          "p50_ms": 0.068,
+          "p95_ms": 0.116,
+          "p99_ms": 0.169,
+          "max_ms": 0.297
+        },
+        "finish_age_ms": {
+          "count": 5381,
+          "window_samples": 4096,
+          "p50_ms": 0.674,
+          "p95_ms": 0.964,
+          "p99_ms": 1.171,
+          "max_ms": 5.061
+        },
+        "delivery_age_ms": {
+          "count": 5381,
+          "window_samples": 4096,
+          "p50_ms": 0.699,
+          "p95_ms": 1.051,
+          "p99_ms": 1.274,
+          "max_ms": 5.505
+        }
+      },
+      "receiver": "if",
+      "overflows": 0,
+      "evictions": 0,
+      "expired": 0,
+      "published": 5381,
+      "raw_handoff": {
+        "depth": 0,
+        "capacity": 4,
+        "high_water": 1,
+        "evicted": 0,
+        "wakeups": 5381
+      },
+      "raw_handoff_age_ms": {
+        "count": 5381,
+        "window_samples": 4096,
+        "p50_ms": 0.134,
+        "p95_ms": 0.221,
+        "p99_ms": 0.293,
+        "max_ms": 0.521
+      },
+      "event_loop_lag_ms": {
+        "count": 1133,
+        "window_samples": 1133,
+        "p50_ms": 0.622,
+        "p95_ms": 1.057,
+        "p99_ms": 1.271,
+        "max_ms": 2.65
+      },
+      "event_loop_max_lag_ms": 2.6502920081838965,
+      "input_rms_dbfs": {
+        "count": 5381,
+        "window_samples": 4096,
+        "p50_dbfs": -83.904,
+        "p95_dbfs": -80.309,
+        "p99_dbfs": -78.927,
+        "min_dbfs": -91.754,
+        "max_dbfs": -75.868
+      },
+      "input_peak_dbfs": {
+        "count": 5381,
+        "window_samples": 4096,
+        "p50_dbfs": -75.95,
+        "p95_dbfs": -71.962,
+        "p99_dbfs": -67.494,
+        "min_dbfs": -83.52,
+        "max_dbfs": -58.858
+      },
+      "raw_delivery_expired": 0,
+      "client_evictions": {
+        "raw": 0,
+        "processed": 0
+      },
+      "client_expired": {
+        "raw": 0,
+        "processed": 0
+      },
+      "send_timeouts": {
+        "raw": 0,
+        "processed": 0
+      },
+      "send_ms": {
+        "raw": {
+          "count": 5344,
+          "window_samples": 4096,
+          "p50_ms": 0.063,
+          "p95_ms": 0.155,
+          "p99_ms": 0.2,
+          "max_ms": 0.338
+        },
+        "processed": {
+          "count": 20521,
+          "window_samples": 4096,
+          "p50_ms": 0.009,
+          "p95_ms": 0.04,
+          "p99_ms": 0.078,
+          "max_ms": 0.344
+        }
+      },
+      "receiver_resets": 0,
+      "input_gap_resets": 0,
+      "overflow_resets": 0,
+      "input_missing_packets": 0
+    },
+    "radio": {
+      "connected": true,
+      "hz": 3642600,
+      "mode": null,
+      "error": ""
+    },
+    "filters": {
+      "bandpass": false,
+      "low": 250,
+      "high": 2950,
+      "notch": false,
+      "frequency": 1000,
+      "width": 8
+    },
+    "legacy_dsp": {
+      "engine": "dpdfnet",
+      "nominal_delay_ms": 25,
+      "tracker": null,
+      "monitor": {
+        "type": "monitor",
+        "missing": 0,
+        "checked": 5698,
+        "rms_demod_db": -83.187331085029,
+        "rms_stage12_db": -86.20026608879692,
+        "alignment_ms": 55.3,
+        "adaptive_wet": false,
+        "effective_wet_pct": 95,
+        "alignment_corr": 0,
+        "alignment_source": "configured checkpoint lag",
+        "sharedImpulses": 0,
+        "sharedNotches": 0,
+        "delayMs": 25,
+        "inputPeakDb": -77.8,
+        "inputGuardDb": 0,
+        "inputGuardSoftSamples": 0,
+        "latePackets": 0,
+        "receivedPackets": 5699,
+        "dropoutRuns": 0,
+        "missingSamples": 0,
+        "playedSamples": 2686800,
+        "missingSamplePct": 0
+      },
+      "output": {
+        "type": "meter",
+        "rms_speaker_db": -99.9,
+        "rms_gain_db": 0,
+        "rms_mode": "speech",
+        "speech_active": false,
+        "vad_enabled": true,
+        "vad_gain_inhibit": true,
+        "vad_quiet_ms": 10000,
+        "vad_fraction": 0.004011905261958032,
+        "vad_age_ms": 60,
+        "matching_target_db": 0,
+        "lufs_db": null,
+        "lufs_fast_db": null,
+        "lufs_gain_db": 0,
+        "lufs_target_db": -14,
+        "modulation_db": 1.2,
+        "peak_guard_db": 0,
+        "pause_attenuation_db": -10,
+        "snr_proxy_db": 1.8289489783014408,
+        "suppression_db": 0,
+        "limited_samples": 0,
+        "clipped_samples": 0
+      },
+      "vad": null,
+      "model": {
+        "profile": "dpdfnet8",
+        "native_sr": 16000,
+        "startup_padding": 480,
+        "packet_ms": 10,
+        "buffer_ms": 25
+      },
+      "scheduler": {
+        "neural": {
+          "generation": 0,
+          "submitted": 5739,
+          "completed": 5739,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 5739,
+            "window_samples": 4096,
+            "p50_ms": 2.362,
+            "p95_ms": 2.699,
+            "p99_ms": 3.145,
+            "max_ms": 7.808
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 573,
+          "completed": 573,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 573,
+            "window_samples": 573,
+            "p50_ms": 5.573,
+            "p95_ms": 6.218,
+            "p99_ms": 7.034,
+            "max_ms": 18.097
+          }
+        },
+        "vad_applied": 573,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 2755072,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 0,
+          "playedSamples": 2705872,
+          "dropoutRuns": 0,
+          "receivedPackets": 5738,
+          "checked": 5738,
+          "missing": 0
+        }
+      },
+      "active_notches": 0,
+      "signal_mode": "ssb",
+      "applied_signal_mode": "ssb",
+      "analysis": null
+    },
+    "digital_decoder": {
+      "available": true,
+      "status": "stopped",
+      "mode": "cw",
+      "error": "",
+      "feed_dropped": 0,
+      "queue_depth": 0,
+      "queue_capacity": 0,
+      "text_seq": 0
+    },
+    "server_monotonic_ns": 510989466050250
+  }
+}

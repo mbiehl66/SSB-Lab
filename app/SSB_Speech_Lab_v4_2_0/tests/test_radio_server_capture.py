@@ -36,6 +36,19 @@ class CaptureTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(PROFILES["normal"].mode, "normal")
         self.assertEqual(HEADER.unpack(HEADER.pack(1, 2, 3, 4)), (1, 2, 3, 4))
 
+    def test_signal_levels_measure_demodulated_audio_without_changing_output(self):
+        class PassThrough:
+            mode='af'
+            def process(self, samples): return samples.copy()
+            def reset(self): pass
+        c=Capture(PROFILES['contest'], PassThrough())
+        samples=np.array([0.0,.25,-.5,1.0],dtype='<f4')
+        packet=HEADER.pack(0,0,time.monotonic_ns(),0)+samples.tobytes()
+        cooked=c.process_packet(packet)
+        np.testing.assert_array_equal(np.frombuffer(cooked,dtype='<f4',offset=HEADER.size),samples)
+        self.assertEqual(c.input_rms_dbfs.state()['count'],1)
+        self.assertAlmostEqual(c.input_peak_dbfs.state()['max_dbfs'],0.0,places=3)
+
     def test_digital_tap_receives_demodulated_audio_before_legacy_dsp(self):
         class Receiver:
             mode = 'if'

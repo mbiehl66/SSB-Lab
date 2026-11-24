@@ -1,0 +1,24 @@
+{
+  "dpdf_path": "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/dpdfnet8_ssb_step1000.onnx",
+  "dpdf_profile": "dpdfnet8",
+  "dpdf_packet_ms": 10,
+  "dpdf_buffer_ms": 25,
+  "dpdf_lag_samples": 2654,
+  "scheduled_neural": true,
+  "async_tracking": false,
+  "furnace": false,
+  "solar": false,
+  "auto_notch": false,
+  "params": {},
+  "output": {},
+  "vad": {
+    "mode": "cnn_gru",
+    "model_path": "/private/tmp/ssb-radio-vad-models/vad_v7_cnn_gru.pt",
+    "attack_ms": 40,
+    "hold_ms": 120,
+    "release_ms": 300,
+    "threshold": 0.5
+  },
+  "vad_control_ms": 40,
+  "reference_buffer_ms": 25
+}

@@ -1,0 +1,6 @@
+{
+  "status": "failed subtest preserved",
+  "reason": "The scope probe used HTTP GET, but /v1/scope is a WebSocket endpoint. The 60 scope polls returned HTTP 400, so this attempt provides no scope/waterfall result.",
+  "correction": "scope_poll.py now uses WebSocket; the corrected run is normal_25_50_local_stress_ws.",
+  "reconnect_note": "The initial reconnect client's TimeoutError occurred at each intended 12-second phase boundary after exactly 1,125 packets and zero sequence gaps; reconnect_client.py now records this as normal phase completion."
+}

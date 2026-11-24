@@ -1,0 +1,247 @@
+{
+  "source": "server scope API; not browser UI rendering",
+  "samples": 60,
+  "ok": 0,
+  "rows": [
+    {
+      "elapsed_s": 0.0,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:14:47 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 1.001,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:14:48 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 2.002,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:14:49 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 3.003,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:14:50 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 4.004,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:14:51 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 5.005,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:14:52 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 6.006,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:14:53 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 7.007,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:14:54 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 8.008,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:14:55 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 9.009,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:14:56 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 10.01,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:14:57 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 11.01,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:14:58 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 12.011,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:14:59 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 13.012,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:01 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 14.013,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:02 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 15.014,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:03 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 16.015,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:04 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 17.016,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:05 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 18.017,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:06 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 19.018,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:07 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 20.019,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:08 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 21.02,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:09 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 22.02,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:10 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 23.022,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:11 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 24.023,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:12 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 25.024,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:13 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 26.025,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:14 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 27.026,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:15 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 28.026,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:16 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 29.027,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:17 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 30.028,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:18 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 31.029,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:19 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 32.03,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:20 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 33.031,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:21 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 34.032,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:22 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 35.033,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:23 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 36.034,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:24 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 37.035,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:25 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 38.036,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:26 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 39.037,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:27 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 40.038,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:28 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 41.039,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:29 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 42.04,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:30 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 43.041,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:31 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 44.042,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:32 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 45.043,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:33 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 46.044,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:34 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 47.045,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:35 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 48.046,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:36 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 49.047,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:37 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 50.048,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:38 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 51.048,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:39 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 52.049,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:40 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 53.05,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:41 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 54.051,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:42 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 55.053,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:43 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 56.054,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:44 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 57.055,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:45 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 58.056,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:46 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    },
+    {
+      "elapsed_s": 59.056,
+      "error": "ContentTypeError(RequestInfo(url=URL('http://127.0.0.1:8765/v1/scope'), method='GET', headers=<CIMultiDictProxy('Host': '127.0.0.1:8765', 'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate', 'User-Agent': 'Python/3.12 aiohttp/3.14.5')>, real_url=URL('http://127.0.0.1:8765/v1/scope')), (), status=400, message='Attempt to decode JSON with unexpected mimetype: text/plain; charset=utf-8', headers=<CIMultiDictProxy('Content-Type': 'text/plain; charset=utf-8', 'Content-Length': '66', 'Date': 'Tue, 24 Nov 2026 19:15:47 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>)"
+    }
+  ]
+}
