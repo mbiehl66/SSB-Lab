@@ -25,3 +25,24 @@ contest .517 ms, normal .631 ms; p99 1.711 and 1.271 ms respectively.
 The measured interval begins at the capture callback; simulated ADC timing
 is not a measurement of USB acquisition. Short trials only, no sustained
 reliability or end-to-end compliance established.
+
+## Mac hardware receive trial — 2026-11-24
+
+See [`experiments/radio-server-hardware-20261124/REPORT.md`](../../experiments/radio-server-hardware-20261124/REPORT.md)
+for the setup, per-block raw JSON, server DSP/playback results, limitations, and
+next steps. The USB Audio CODEC and read-only CI-V were accessible. The 12 s
+capture sweep had no sequence gaps or input overflow. ADC-to-callback median
+ranged 4.415 ms (64 samples) to 24.499 ms (1024 samples). The local contest
+playback client underruns at every 1024-sample packet and once at 512; 64–256
+samples had none. With conventional server DSP active, worker drops and capture
+evictions/expirations were zero at contest/256 and normal/512. Playback had
+zero contest underruns and one normal underrun.
+
+The indicative chain including nominal DSP delay, ADC-to-client median, measured
+client buffer occupancy, and the reported output-device latency is about 62.9 ms
+contest and 116.1 ms normal. This is an engineering estimate, not acoustic
+latency. Neither the 50 ms nor 150 ms requirement is validated; physical
+loopback, sustained operation, and LAN/iPad testing remain outstanding. All 14
+radio-server unit tests passed on the Mac with localhost socket access. The
+reported playback underruns are software ring-buffer underruns; PortAudio
+reported zero output-device underflows in all hardware runs.

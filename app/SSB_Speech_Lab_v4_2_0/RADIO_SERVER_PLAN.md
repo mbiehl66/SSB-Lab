@@ -223,3 +223,34 @@ queue, IF, network or playback. The conventional dry impulse delay is
 No USB device is exposed in the execution container. No measured total
 latency or WER claim. Reproduce with benchmark_legacy.py and a mono
 48 kHz little-endian float32 file.
+
+## Phase 5 — Mac hardware receive validation (2026-11-24)
+
+The attached IC-7300 is now validated as a CoreAudio input (`USB Audio
+CODEC`, device 5), and the existing read-only CI-V driver opened
+`/dev/cu.usbserial-113110` and returned the current VFO/mode. No tuning or PTT
+commands were used. Native local playback used MacBook Pro Speakers (device 8).
+
+A 12-second contest-profile block sweep was run at 64/128/256/512/1024
+samples. No capture packet gaps or PortAudio input overflows occurred. Estimated
+ADC-to-callback medians were 4.415/5.747/8.435/13.823/24.499 ms. The local
+playback software buffer had 0/0/0/1/563 underruns respectively, with no
+playback sequence gaps or PortAudio output-device underflows. The 1024-sample
+packet cadence is incompatible with the current contest playback buffer
+targets; see
+[hardware report](../../experiments/radio-server-hardware-20261124/REPORT.md).
+
+The unchanged conventional DSP worker was also run with AF input at contest
+256 and normal 512 samples. Both worker queues reported zero drops, with no
+capture overflow, eviction, or expiry. Playback had 0 contest and 1 normal
+underrun. The nominal DSP delays are 21.333 ms and 42.667 ms respectively.
+These measurements do not validate the 50 ms/150 ms end-to-end requirements;
+no physical loopback measurement, ten-minute run, LAN/iPad, or waterfall-load
+trial was made. Avoid interpreting callback-to-client timing as acoustic
+latency.
+
+Remaining work: resolve large-block playback priming, perform long-duration
+physical latency and drift measurements, test LAN/iPad and waterfall/CAT load,
+and continue evaluating remaining trackers, neural inference, final level
+control, VAD, and digital decoders for server integration. Preserve existing
+DSP settings until equivalence and audio quality are measured.
