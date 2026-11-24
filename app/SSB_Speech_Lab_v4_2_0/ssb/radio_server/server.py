@@ -9,8 +9,8 @@ from .capture import Capture
 from .profiles import PROFILES
 from .radio import Radio
 
-def make_app(profile, device, serial, token="", allow_tune=False):
-    capture, radio = Capture(profile), Radio()
+def make_app(profile, device, serial, token="", allow_tune=False, receiver=None):
+    capture, radio = Capture(profile, receiver), Radio()
     sockets = set()
 
     @web.middleware
@@ -64,13 +64,21 @@ def make_app(profile, device, serial, token="", allow_tune=False):
             raise web.HTTPServiceUnavailable(text=str(exc))
         return web.json_response(result, status=200 if result["ok"] else 502)
 
+    async def read_until_close(ws):
+        async for _ in ws:
+            pass
+
     async def audio(request):
+        processed = request.path == "/v1/listen"
+        if processed and receiver is None:
+            raise web.HTTPServiceUnavailable(text="AF receiver not configured")
         ws = web.WebSocketResponse(compress=False)
         await ws.prepare(request)
         sockets.add(ws)
-        q = capture.subscribe()
+        reader = asyncio.create_task(read_until_close(ws))
+        q = capture.subscribe(processed)
         try:
-            while not ws.closed and request.transport and not request.transport.is_closing():
+            while not reader.done() and not ws.closed and request.transport and not request.transport.is_closing():
                 try:
                     packet, at = await asyncio.wait_for(q.get(), 0.5)
                 except asyncio.TimeoutError:
@@ -89,6 +97,8 @@ def make_app(profile, device, serial, token="", allow_tune=False):
         finally:
             capture.unsubscribe(q)
             sockets.discard(ws)
+            reader.cancel()
+            await asyncio.gather(reader, return_exceptions=True)
             await ws.close()
         return ws
 
@@ -96,9 +106,10 @@ def make_app(profile, device, serial, token="", allow_tune=False):
         ws = web.WebSocketResponse(compress=False)
         await ws.prepare(request)
         sockets.add(ws)
+        reader = asyncio.create_task(read_until_close(ws))
         last = None
         try:
-            while not ws.closed and request.transport and not request.transport.is_closing():
+            while not reader.done() and not ws.closed and request.transport and not request.transport.is_closing():
                 data = radio.scope()
                 key = (data.get("updated"), data.get("ok")) if data else None
                 if data is not None and key != last:
@@ -109,6 +120,8 @@ def make_app(profile, device, serial, token="", allow_tune=False):
             pass
         finally:
             sockets.discard(ws)
+            reader.cancel()
+            await asyncio.gather(reader, return_exceptions=True)
             await ws.close()
         return ws
 
@@ -116,7 +129,7 @@ def make_app(profile, device, serial, token="", allow_tune=False):
     app.on_shutdown.append(shutdown)
     app.on_cleanup.append(cleanup)
     app.add_routes([web.get("/v1/state", state), web.post("/v1/tune", tune),
-                    web.get("/v1/audio", audio), web.get("/v1/scope", scope)])
+                    web.get("/v1/audio", audio), web.get("/v1/listen", audio), web.get("/v1/scope", scope)])
     return app
 
 def main():
@@ -128,6 +141,10 @@ def main():
     p.add_argument("--bind", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--allow-tune", action="store_true")
+    p.add_argument("--input", choices=("af", "if"), help="Enable headless AF listening; explicit radio USB output mode")
+    p.add_argument("--carrier", type=float, default=12000)
+    p.add_argument("--sideband", choices=("usb", "lsb"), default="usb")
+    p.add_argument("--block", type=int, choices=(64, 128, 256, 512, 1024), help="Override capture block for tests")
     a = p.parse_args()
     if a.list_devices:
         import sounddevice as sd
@@ -138,7 +155,15 @@ def main():
     token = os.environ.get("SSB_RADIO_TOKEN", "")
     if a.bind not in ("127.0.0.1", "::1") and len(token) < 24:
         p.error("LAN binding requires SSB_RADIO_TOKEN (at least 24 characters)")
-    web.run_app(make_app(PROFILES[a.mode], a.device, a.serial, token, a.allow_tune),
+    profile = PROFILES[a.mode]
+    if a.block:
+        from dataclasses import replace
+        profile = replace(profile, block=a.block, queue_blocks=max(1, int(profile.max_queue_ms*48/a.block)))
+    receiver = None
+    if a.input:
+        from .dsp import Receiver
+        receiver = Receiver(a.input, a.carrier, a.sideband)
+    web.run_app(make_app(profile, a.device, a.serial, token, a.allow_tune, receiver),
                 host=a.bind, port=a.port, access_log=None)
 
 if __name__ == "__main__":

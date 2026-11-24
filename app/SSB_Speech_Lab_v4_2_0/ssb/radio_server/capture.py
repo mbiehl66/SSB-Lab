@@ -6,8 +6,11 @@ from dataclasses import asdict
 from .profiles import RATE, HEADER, FLAG_OVERFLOW
 
 class Capture:
-    def __init__(self, profile):
+    def __init__(self, profile, receiver=None):
         self.profile = profile
+        self.receiver = receiver
+        self.listen_clients = set()
+        self.last_sequence = None
         self.clients = set()
         self.sequence = itertools.count()
         self.overflows = 0
@@ -18,13 +21,14 @@ class Capture:
         self.loop = None
         self.running = False
 
-    def subscribe(self):
+    def subscribe(self, processed=False):
         q = asyncio.Queue(maxsize=self.profile.queue_blocks)
-        self.clients.add(q)
+        (self.listen_clients if processed else self.clients).add(q)
         return q
 
     def unsubscribe(self, q):
         self.clients.discard(q)
+        self.listen_clients.discard(q)
 
     def publish(self, packet, callback_ns):
         if not self.running:
@@ -33,7 +37,19 @@ class Capture:
             self.expired += 1
             return
         self.published += 1
-        for q in self.clients:
+        self._fanout(self.clients, packet, callback_ns)
+        if self.receiver is not None:
+            import numpy as np
+            seq, _, _, flags = HEADER.unpack_from(packet)
+            if flags & FLAG_OVERFLOW or (self.last_sequence is not None and seq != self.last_sequence+1):
+                self.receiver.reset()
+            self.last_sequence = seq
+            samples = np.frombuffer(packet, dtype="<f4", offset=HEADER.size)
+            af = self.receiver.process(samples)
+            self._fanout(self.listen_clients, packet[:HEADER.size]+af.tobytes(), callback_ns)
+
+    def _fanout(self, clients, packet, callback_ns):
+        for q in clients:
             if q.full():
                 q.get_nowait()
                 self.evictions += 1
@@ -81,5 +97,6 @@ class Capture:
         return {"profile": asdict(self.profile), "sample_rate": RATE,
                 "format": "float32-le-mono", "running": self.running,
                 "reported_input_latency_ms": self.stream.latency * 1000 if self.stream else None,
-                "clients": len(self.clients), "overflows": self.overflows,
+                "clients": len(self.clients), "listen_clients": len(self.listen_clients),
+                "receiver": self.receiver.mode if self.receiver else None, "overflows": self.overflows,
                 "evictions": self.evictions, "expired": self.expired, "published": self.published}

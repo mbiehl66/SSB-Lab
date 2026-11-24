@@ -87,3 +87,51 @@ The PortAudio ADC estimate excludes any earlier delay within the radio; a
 physical RF/reference or audio loopback measurement and playback client are
 still necessary for full latency verification. Do not claim a 50/150 ms pass
 from these diagnostic measurements alone.
+
+## Phase 2 — headless IF/AF and native playback (supersedes phase 1 limitations)
+
+The original app is untouched. The native RX path now supports explicit
+AF pass-through or real 12 kHz IF demodulation and a separate unchanged
+raw stream. It is not automatic IF detection/carrier tracking, and it
+does not include noise suppression, digital decoding or TX. The legacy
+worklet's fixed side-filter coefficients and baseband orders are reproduced
+in SciPy; full reference-worklet equivalence is not yet established.
+
+    python -m pip install -r requirements-radio-server.txt
+    python -m ssb.radio_server.server --list-devices
+    python -m ssb.radio_server.server --device N --input if --sideband usb --mode contest
+
+In another terminal (same machine or trusted LAN, with token as documented):
+
+    python -m ssb.radio_server.listen --list-devices
+    python -m ssb.radio_server.listen http://127.0.0.1:8765 --device M --seconds 60
+
+Choose actual speakers/headphones for M, not radio USB output. Change
+--input to af if radio USB output is AF. Use --carrier and --sideband to
+match the actual IF. The radio is not automatically reconfigured. CAT
+frequency updates do not yet retune the DSP oscillator. For a capture block
+sweep use --block 64, 128, 256, 512 or 1024 (one value per run).
+/v1/listen uses the same packet header as /v1/audio, but mono AF payload.
+The client reports buffer occupancy, gaps, software overruns/underruns and
+PortAudio output underflows/latency. Occupancy feedback is experimental;
+actual clock drift, audio quality and hardware playback remain untested.
+No PTT or TX support. Do not run concurrently with legacy hardware owners.
+
+Eight unit tests passed locally in Linux (0.344 s). In an additional
+in-process localhost WebSocket integration test, 400 packets per stream
+per mode were delivered without queue evictions or expiry; raw packet bytes
+matched exactly and processed peak was within 0.16 Hz of 700 Hz.
+This was a send-and-receive loop, not real-time LAN/hardware testing.
+
+5000 IF DSP calls per mode, measured on Linux:
+| Mode | Median compute ms | p99 ms | Max ms |
+| --- | ---: | ---: | ---: |
+| Contest | 0.067 | 0.323 | 2.350 |
+| Normal | 0.082 | 0.308 | 3.290 |
+
+The IF FIR itself has 127 samples (2.646 ms) group delay; the IIR delay
+varies with frequency. Compute time is not total DSP signal delay.
+Both-client delivery (including demodulation) median/p99/max:
+contest 0.243/0.527/0.669 ms; normal 0.237/0.533/0.820 ms.
+No hardware, playback device or true LAN testing was possible.
+A WebSocket close-handshake bug found in integration was corrected.
