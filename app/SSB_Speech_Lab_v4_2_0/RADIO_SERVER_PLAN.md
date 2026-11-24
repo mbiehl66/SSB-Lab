@@ -543,3 +543,54 @@ fine-tuned model delay from this measurement. Run benchmark_neural_output.py
 on the actual Mac checkpoint and then measure physical loopback and WER.
 RNNoise is deliberately excluded from further migration at user request.
 No WER, hardware, sustained load, iPad or production checkpoint validation.
+
+## Phase 11 — DPDF packet scheduling, production-checkpoint latency test
+
+The user confirms that the 8 kHz model introduced objectionable distortion
+at and above 2.7 kHz, motivating the trained 16 kHz checkpoint. Retain
+dpdfnet8_ssb_step1000.onnx (Git blob e0ca594ecd3b9ff7908e0359da5a1ec3eb484bfa)
+as the production reference. Never substitute the 8 kHz checkpoint to
+satisfy a latency target. Intelligibility remains primary, even in contest
+mode; report unmet 60/150 ms targets rather than accepting degraded speech.
+
+Added experimental dpdf_packet_ms=10 or 20 and smaller scheduling buffers
+(dpdf_buffer_ms), preserving the existing 20 ms model STFT, 10 ms hop,
+weights, FIR filters, wet/dry and restoration settings. The conservative
+schedule requires buffer samples >= packet samples + capture block - 1.
+No change to the default 20 ms packet, 30/50 ms buffer or model.
+API state now reports packet/buffer sizes. 38 Linux tests passed (8.062 s)
+using the older uploaded DPDFNet-2 8 kHz checkpoint for technical regression
+only. Actual native model output was sample-identical between 10 and 20 ms
+packets over a 4.96 s radio AF clip. The aligned complete RMS output differed
+slightly due to startup envelopes/gain state; no WER equivalence claim.
+
+One paced 4.96 s replay per setting, VAD off, Linux, old 8 kHz model only:
+| Packet / buffer / capture | p99 compute ms | Max ms | Over interval | Late completion | Model+buffer ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 20 / 30 / 256 | 7.364 | 10.149 | 29/930 | 33/930 | 85.292 |
+| 10 / 16 / 256 | 4.580 | 9.207 | 4/930 | 7/930 | 71.292 |
+| 10 / 14 / 128 | 3.129 | 10.023 | 25/1860 | 52/1860 | 69.292 |
+
+No missing/late neural packets reported by sample-clock monitor. Three
+one-second segments yielded consistent 2654-sample backend lag. Relative
+RMS differences after alignment and skipping the first second were .688%
+and .809% for the shorter-buffer configurations; 2.7–3.4 kHz difference
+power relative to baseline power was .019% and .033% (NOT a measure of
+absolute distortion or intelligibility). Both shorter configurations
+still miss some wall-clock deadlines. No 16 kHz latency result: the GitHub
+connector returned metadata but could not retrieve binary checkpoint bytes.
+The actual checkpoint is required for quality/latency conclusions.
+
+Run on Mac after pulling feature branch (from app directory):
+    ffmpeg -i input_recording.wav -ac 1 -ar 48000 -f f32le input.f32
+    python benchmark_dpdf_latency.py input.f32 --seconds 60 --normal --out dpdf_latency_results
+The benchmark verifies the exact production model Git blob by default,
+measures its own backend alignment, compares packetization and five paced
+configurations, records incremental JSON and writes WAV files for listening
+and WER evaluation. Optional --vad-model enables the same CNN-GRU on all
+cases. The --allow-nonproduction switch is solely for engineering regression.
+Do not promote a candidate until the production checkpoint is tested on
+representative speech/noise clips and actual hardware; waveform difference
+is not WER, and replay compute time is not end-to-end acoustic latency.
+Inference remains in the serial DSP worker. Separate scheduling and ASR
+comparisons, hardware loopback and LAN/iPad tests remain open.

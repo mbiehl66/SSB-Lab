@@ -51,7 +51,7 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
     async def state(request):
         return web.json_response({"audio": capture.state(), "radio": radio.state(),
                                   "filters": receiver.filters.settings if receiver else None,
-                                  "legacy_dsp": dict(engine=receiver.legacy.engine, nominal_delay_ms=receiver.legacy.delay_ms, tracker=receiver.legacy.tracker_status, monitor=receiver.legacy.monitor, output=receiver.legacy.output_meter, vad=receiver.legacy.vad.state() if receiver.legacy.vad else None, model=dict(profile=receiver.legacy.dpdf.profile,native_sr=receiver.legacy.dpdf.native_sr,startup_padding=receiver.legacy.dpdf.startup_padding) if receiver.legacy.dpdf else None, active_notches=receiver.legacy.active_notches, signal_mode=receiver.legacy.signal_mode, applied_signal_mode=receiver.legacy.applied_signal_mode, analysis=receiver.legacy.analysis.state() if receiver.legacy.analysis else None) if getattr(receiver, "legacy", None) else None,
+                                  "legacy_dsp": dict(engine=receiver.legacy.engine, nominal_delay_ms=receiver.legacy.delay_ms, tracker=receiver.legacy.tracker_status, monitor=receiver.legacy.monitor, output=receiver.legacy.output_meter, vad=receiver.legacy.vad.state() if receiver.legacy.vad else None, model=dict(profile=receiver.legacy.dpdf.profile,native_sr=receiver.legacy.dpdf.native_sr,startup_padding=receiver.legacy.dpdf.startup_padding,packet_ms=receiver.legacy.dpdf.packet_size//48,buffer_ms=receiver.legacy.config['dpdf_buffer_ms']) if receiver.legacy.dpdf else None, active_notches=receiver.legacy.active_notches, signal_mode=receiver.legacy.signal_mode, applied_signal_mode=receiver.legacy.applied_signal_mode, analysis=receiver.legacy.analysis.state() if receiver.legacy.analysis else None) if getattr(receiver, "legacy", None) else None,
                                   "server_monotonic_ns": time.monotonic_ns()})
 
     async def configure_filters(request):
@@ -207,8 +207,10 @@ def main():
         config = {}
         if a.dsp_settings:
             with open(a.dsp_settings) as f: config = json.load(f)
-        if a.legacy_dsp=="dpdfnet" and config.get('dpdf_buffer_ms',30 if a.mode=='contest' else 50)*48 < 960+profile.block-1:
-            p.error('Increase dpdf_buffer_ms or reduce capture block for DPDF packet scheduling')
+        if a.legacy_dsp=="dpdfnet":
+            from .dpdf import validate_schedule
+            try: validate_schedule(config, a.mode=="contest", profile.block)
+            except ValueError as exc: p.error(str(exc))
         receiver = LegacyPipeline(receiver, a.legacy_dsp, a.mode == "contest", config)
     elif a.dsp_settings: p.error("--dsp-settings requires --legacy-dsp")
     web.run_app(make_app(profile, a.device, a.serial, token, a.allow_tune, receiver),

@@ -15,7 +15,7 @@ function notches(list){
 }
 function reset(mode=config.signal_mode||'ssb'){
  signalMode=mode;
- dsp=neural?create('neural_worklet.js','ssb-neural-monitor',{engine:'dpdfnet',packetMs:20,bufferMs:config.dpdf_buffer_ms}):
+ dsp=neural?create('neural_worklet.js','ssb-neural-monitor',{engine:'dpdfnet',packetMs:config.dpdf_packet_ms,bufferMs:config.dpdf_buffer_ms}):
   create(kind==='front'?'front_end_worklet.js':'live_worklet.js',kind==='front'?'ssb-front-end':'ssb-live-dsp');
  send(dsp,{type:neural?'frontParameters':'parameters',params:config.params});
  notches(config.notches||[]);

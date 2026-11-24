@@ -46,13 +46,14 @@ class LegacyDSP:
             raise ValueError('VAD requires an output settings object')
         if engine=='dpdfnet' and output is None:
             raise ValueError('DPDF requires output peak protection')
+        from .dpdf import packet_size, validate_schedule
+        neural_packet_samples = packet_size(config)
         buffer_ms = config.get('dpdf_buffer_ms',30 if contest else 50)
-        if type(buffer_ms) is not int or not 30<=buffer_ms<=150:
-            raise ValueError('DPDF buffer must be 30–150 ms')
+        if engine=='dpdfnet': validate_schedule(config, contest, 1)
         lag = config.get('dpdf_lag_samples')
         if lag is not None and (type(lag) is not int or not 0<=lag<=4080):
             raise ValueError('dpdf_lag_samples must be 0–4080 or null')
-        self.config = dict(config, params=params, output=output, dpdf_buffer_ms=buffer_ms,
+        self.config = dict(config, params=params, output=output, dpdf_buffer_ms=buffer_ms, dpdf_packet_ms=neural_packet_samples//48,
                            dpdf_lag_samples=lag, furnace=furnace, furnace_floor=floor,
                            solar=solar, solar_margin=margin, auto_notch=auto)
         self.spectra = {k: cls() for k, cls, on in [('furnace', FurnaceSpectrum, furnace),
@@ -96,7 +97,7 @@ class LegacyDSP:
 
     def process(self, samples):
         mode = self.signal_mode
-        if self.dpdf is not None and mode=='ssb' and self.config['dpdf_buffer_ms']*48 < 960+len(samples)-1:
+        if self.dpdf is not None and mode=='ssb' and self.config['dpdf_buffer_ms']*48 < self.dpdf.packet_size+len(samples)-1:
             raise ValueError('DPDF buffer too short for the input block')
         if mode != self.applied_signal_mode:
             if self.analysis is not None:
