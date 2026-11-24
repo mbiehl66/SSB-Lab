@@ -53,3 +53,6 @@ jobs:
         run: node --test tests/digital_mode_blanker.test.cjs tests/frontend_bundle.test.cjs tests/browser_event_contract.test.cjs tests/digital_tx_preview.test.cjs tests/digital_cw_fields.test.cjs tests/digital_live_cw_feed.test.cjs tests/radio_poll_stability.test.cjs tests/if_demod_sidebands.test.cjs tests/digital_clean_monitor.test.cjs tests/usb_output_gain.test.cjs tests/if_auto_without_cat.test.cjs tests/pcm_live_latency.test.cjs tests/digital_receiver_filter.test.cjs tests/band_sliders_alignment.test.cjs tests/lufs_vad_ceiling.test.cjs tests/spectrum_pre_gain.test.cjs
       - name: Olivia browser worker smoke test
         run: node --test tests/olivia_worker.test.mjs
+
+      - name: Olivia centre and bandwidth acquisition regression
+        run: node --test tests/olivia_acquire.test.mjs
