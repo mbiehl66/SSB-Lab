@@ -22,8 +22,9 @@ class LatencyWindow:
 
     def state(self):
         with self.lock:
-            values = sorted(self.values)
+            snapshot = tuple(self.values)
             count = self.count
+        values = sorted(snapshot)
         if not values:
             return {'count': count, 'window_samples': 0, 'p50_ms': None,
                     'p95_ms': None, 'p99_ms': None, 'max_ms': None}

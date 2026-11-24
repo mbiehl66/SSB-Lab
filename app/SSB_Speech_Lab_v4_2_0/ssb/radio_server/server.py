@@ -13,10 +13,11 @@ from .filters import Pipeline
 from .dsp_worker import DSPWorker
 
 def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
-             digital_session=None):
+             digital_session=None, dsp_backlog_ms=None):
     capture, radio = Capture(profile, receiver), Radio()
     digital_decoder = None
     sockets = set()
+    lag_task = None
 
     if receiver is not None and not isinstance(receiver, Pipeline):
         receiver = Pipeline(receiver)
@@ -28,19 +29,31 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
         digital_decoder = digital_session
         capture.digital_decoder = digital_decoder
     if getattr(receiver, "legacy", None):
-        capture.worker = DSPWorker(capture)
+        capture.worker = DSPWorker(capture, dsp_backlog_ms)
     app = web.Application(middlewares=[auth_middleware(token)], client_max_size=4096)
     register(app, token)
 
+    async def monitor_loop():
+        loop = asyncio.get_running_loop()
+        while True:
+            due = loop.time() + .05
+            await asyncio.sleep(.05)
+            lag = max(0., (loop.time()-due)*1000)
+            capture.loop_lag.observe(lag)
+            capture.loop_lag_max_ms = max(capture.loop_lag_max_ms, lag)
+
     async def startup(app):
+        nonlocal lag_task
         try:
             await radio.start(serial)
-            capture.start(device)
             if capture.worker: capture.worker.start()
+            capture.start(device)
+            lag_task = asyncio.create_task(monitor_loop())
         except BaseException:
             try:
                 capture.stop()
             finally:
+                if capture.worker: await capture.worker.stop()
                 await radio.stop()
                 if getattr(receiver, "legacy", None): receiver.close()
                 if digital_decoder is not None:
@@ -54,6 +67,9 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
         try:
             capture.stop()
         finally:
+            if lag_task is not None:
+                lag_task.cancel()
+                await asyncio.gather(lag_task, return_exceptions=True)
             if capture.worker: await capture.worker.stop()
             if digital_decoder is not None:
                 await asyncio.to_thread(digital_decoder.stop)
@@ -158,6 +174,7 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
 
     async def audio(request):
         processed = request.path == "/v1/listen"
+        kind = "processed" if processed else "raw"
         if processed and receiver is None:
             raise web.HTTPServiceUnavailable(text="AF receiver not configured")
         ws = web.WebSocketResponse(compress=False)
@@ -174,13 +191,18 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
                     continue
                 if (time.monotonic_ns() - at)/1e6 > profile.max_queue_ms:
                     capture.expired += 1
+                    capture.client_expired[kind] += 1
                     continue
                 # Bound application-level stalls. TCP/OS buffers and the
                 # receiving client still require separate measurement.
+                sent_at = time.monotonic_ns()
                 try:
                     await asyncio.wait_for(ws.send_bytes(packet), profile.max_queue_ms/1000)
                 except asyncio.TimeoutError:
+                    capture.send_timeouts[kind] += 1
                     break
+                finally:
+                    capture.send_time[kind].observe((time.monotonic_ns()-sent_at)/1e6)
         except (ConnectionError, RuntimeError):
             pass
         finally:
@@ -235,6 +257,8 @@ def main():
     p.add_argument("--carrier", type=float, default=12000)
     p.add_argument("--sideband", choices=("usb", "lsb"), default="usb")
     p.add_argument("--block", type=int, choices=(64, 128, 256, 512, 1024), help="Override capture block for tests")
+    p.add_argument("--transport-age-ms", type=int, help="Bounded server delivery age, 5–200 ms; no fixed added buffer")
+    p.add_argument("--dsp-backlog-ms", type=int, help="State-preserving DSP input age; >= transport age, <=250 ms")
     p.add_argument("--cert", help="Trusted HTTPS certificate chain (PEM)")
     p.add_argument("--key", help="HTTPS private key (PEM)")
     p.add_argument("--legacy-dsp", choices=("front", "conventional", "dpdfnet"))
@@ -256,9 +280,15 @@ def main():
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.load_cert_chain(a.cert, a.key)
     profile = PROFILES[a.mode]
-    if a.block:
+    if a.transport_age_ms is not None and not 5 <= a.transport_age_ms <= 200:
+        p.error("--transport-age-ms must be 5–200")
+    if a.block or a.transport_age_ms is not None:
         from dataclasses import replace
-        profile = replace(profile, block=a.block, queue_blocks=max(1, int(profile.max_queue_ms*48/a.block)))
+        block = a.block or profile.block
+        age = a.transport_age_ms if a.transport_age_ms is not None else profile.max_queue_ms
+        profile = replace(profile, block=block, max_queue_ms=age, queue_blocks=max(1, int(age*48/block)))
+    if a.dsp_backlog_ms is not None and (not a.legacy_dsp or not profile.max_queue_ms <= a.dsp_backlog_ms <= 250):
+        p.error("--dsp-backlog-ms requires legacy DSP and must cover transport age, at most 250 ms")
     receiver = None
     if a.input:
         from .dsp import Receiver
@@ -276,7 +306,8 @@ def main():
             except ValueError as exc: p.error(str(exc))
         receiver = LegacyPipeline(receiver, a.legacy_dsp, a.mode == "contest", config)
     elif a.dsp_settings: p.error("--dsp-settings requires --legacy-dsp")
-    web.run_app(make_app(profile, a.device, a.serial, token, a.allow_tune, receiver),
+    web.run_app(make_app(profile, a.device, a.serial, token, a.allow_tune, receiver,
+                         dsp_backlog_ms=a.dsp_backlog_ms),
                 host=a.bind, port=a.port, ssl_context=tls, access_log=None)
 
 if __name__ == "__main__":
