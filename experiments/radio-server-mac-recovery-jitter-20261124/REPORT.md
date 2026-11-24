@@ -4,6 +4,8 @@ Branch: `feature/low-latency-radio-server`, based on `96757cecfeaaf6d28eaa7f9720
 
 ## Scope and decision
 
+**Phase 20 audit:** Both contest configurations had a 30 ms neural buffer; 30/50 ms refers to transport age. The WRR screen used fixed pre-roll and assumed activation at sample zero. The flexible 60 ms target is the governing requirement. Original measurements and scripts are retained unchanged.
+
 This run validates the opt-in neural recovery and adaptive playback paths and screens the four requested live configurations. Regression and controlled playback/fault checks passed, but live DPDF output was intermittently late in every longer LSB-matched hardware confirmation. No configuration qualified for a 10-minute trial. The normal 25 ms screen stopped early; the normal 35 ms screen had late model packets. Contest 30 and 50 ms screens were clean at 30 seconds but their three-minute confirmations stopped after accumulating late DPDF packets. This is a continuity failure even though the capture stream itself had no overflows or missing input packets.
 
 Do not promote any experimental setting to a default from these data. The neural and adaptive settings remain opt-in. Continue using the existing model, DSP coefficients, VAD settings, solar behavior, and defaults.
@@ -40,26 +42,26 @@ The browser was exercised at `http://127.0.0.1:8765/?jitter=adaptive` with local
 
 All trials used the requested 10 ms neural packet and 40 ms VAD control timing, actual DPDFNet and CNN-GRU VAD, automatic inference recovery, adaptive native playback to speakers, raw and processed localhost probes, and CI-V status where the test could start. Demodulation was explicitly LSB after the −85 dBFS investigation.
 
-| Mode / neural buffer / transport | Screen | Result |
+| Mode / neural buffer / transport age | Screen | Result |
 |---|---:|---|
 | Contest 30 ms / 30 ms | 30 s | Clean: 0 capture overflow/missing input, 0 DSP drop, 0 DPDF late/missing sample. Median ADC RMS −25.91 dBFS. |
-| Contest 50 ms / 50 ms | 30 s | Clean on same checks. Median ADC RMS −25.91 dBFS. |
+| Contest 30 ms / 50 ms | 30 s | Clean on same checks. Median ADC RMS −25.91 dBFS. |
 | Normal 25 ms / 50 ms | 22.8 s, stopped early | 7 late DPDF packets / 1,936 missing samples; no input overflow or capture gap. No inference worker error or receiver reset. |
 | Normal 35 ms / 50 ms | 30 s | 17 late DPDF packets / 5,136 missing samples, 2 worker drops; no input overflow or capture gap. VAD execution max 80.7 ms. |
 | Contest 30 ms / 30 ms | 35.1 s, stopped early in 180 s trial | 6 late packets / 992 missing samples, 2 worker drops; no input overflow or missing input. |
-| Contest 50 ms / 50 ms | 70.0 s, stopped early in 180 s trial | 3 late packets / 480 missing samples; no input overflow or missing input. |
+| Contest 30 ms / 50 ms | 70.0 s, stopped early in 180 s trial | 3 late packets / 480 missing samples; no input overflow or missing input. |
 
-The first contest finalist was not a ten-minute candidate after the three-minute confirmation. The contest 50 ms confirmation also failed before its planned duration. No normal configuration passed the short screen with no missing output. Therefore no 10-minute hardware trial was justified. On the 30-second contest screens, the native client and server remained stable; later DPDF output deadlines, rather than the USB input, became the failure mode. The normal 35 ms screen also showed a rare long CNN-GRU VAD call, which merits profiling under the same load.
+The first contest finalist was not a ten-minute candidate after the three-minute confirmation. The contest 50 ms transport-age confirmation also failed before its planned duration. No normal configuration passed the short screen with no missing output. Therefore no 10-minute hardware trial was justified. On the 30-second contest screens, the native client and server remained stable; later DPDF output deadlines, rather than the USB input, became the failure mode. The normal 35 ms screen also showed a rare long CNN-GRU VAD call, which merits profiling under the same load.
 
 Two attempted normal-35 startup trials without elevated CoreAudio/serial access are retained as startup failures: the sandbox returned an empty CoreAudio device list and CI-V open failed. Hardware access was restored for the recorded run; do not count these startup errors as DSP faults.
 
 ## Intelligibility screen
 
-`raw/wrr-recovery-screen.json` pairs identical speech/noise mixtures, with the established weights (5%, 32.5%, 32.5%, 20%, 10% over −10 to +10 dB), full delay-aligned speech, measured activation plus 0.5 s cutoff, and Whisper base.en CPU int8 beam 1. Descriptive weighted WRR was contest 65.00% without a fault vs 59.77% with an 80 ms recovery fault; normal 59.55% vs 54.32%. This is one 11-word LibriSpeech speaker and a coarse screen, not a statistically supported mode comparison or a human listening study. Identical mixture hashes and per-condition outputs are retained. A 30-second live voice-channel screen followed the user tuning the IC-7300 to 3.983 MHz LSB. The server reported speech activity; the run had 0 input gaps/overflows, 0 DPDF missing/late packets, 0 DSP-worker drops, 0 neural faults, and 0 adaptive-playback underruns/overruns/gaps. Median raw ADC RMS was −27.45 dBFS; neural inference p99 was 3.80 ms (max 6.93 ms). This is one short reception; no human intelligibility rating, transcript, or sustained voice trial was collected.
+`raw/wrr-recovery-screen.json` pairs identical speech/noise mixtures, with the established weights (5%, 32.5%, 32.5%, 20%, 10% over −10 to +10 dB), full delay-aligned speech after a fixed 2 s pre-roll, and Whisper base.en CPU int8 beam 1. Descriptive weighted WRR was contest 65.00% without a fault vs 59.77% with an 80 ms recovery fault; normal 59.55% vs 54.32%. The evaluator records activation as sample zero rather than measuring it; therefore this is not the agreed activation-based protocol. This is one 11-word LibriSpeech speaker and a coarse screen, not a statistically supported mode comparison or a human listening study. Identical mixture hashes and per-condition outputs are retained. A 30-second live voice-channel screen followed the user tuning the IC-7300 to 3.983 MHz LSB. The server reported speech activity; the run had 0 input gaps/overflows, 0 DPDF missing/late packets, 0 DSP-worker drops, 0 neural faults, and 0 adaptive-playback underruns/overruns/gaps. Median raw ADC RMS was −27.45 dBFS; neural inference p99 was 3.80 ms (max 6.93 ms). This is one short reception; no human intelligibility rating, transcript, or sustained voice trial was collected.
 
 ## Latency and limits
 
-This campaign did not measure physical acoustic input-to-output latency. The established DPDF checkpoint alignment is about 55.3 ms before capture and client playback. It alone exceeds the 50 ms contest limit in `RADIO_SERVER_PLAN.md`; even using this campaign's flexible 60 ms contest target, acquisition, client buffering and output latency remain additional. Normal mode has more margin, but its tested configurations missed DPDF output deadlines, so continuity and end-to-end latency are not certified. Browser-reported device latency and PortAudio input latency are component measurements, not an acoustic loopback.
+This campaign did not measure physical acoustic input-to-output latency. The established DPDF checkpoint alignment is about 55.3 ms before capture and client playback. Adding the actual 30 ms contest neural scheduling buffer yields about 85.3 ms before acquisition, IF demodulation, client buffering and device output. The agreed contest target is flexible 60 ms (50 ms desirable), not a hard 50 ms limit. Normal mode has more margin, but its tested configurations missed DPDF output deadlines, so continuity and end-to-end latency are not certified. Browser-reported device latency and PortAudio input latency are component measurements, not an acoustic loopback.
 
 ## Artifacts and next work
 

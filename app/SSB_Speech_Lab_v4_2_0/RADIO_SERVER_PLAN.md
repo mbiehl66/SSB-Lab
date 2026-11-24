@@ -7,15 +7,15 @@ in earlier phase reports. Intelligibility is paramount in both modes. Minimize l
 only in relation to its effect on intelligibility, not as an independent
 reason to sacrifice useful speech information.
 
-| Mode | Primary objective | Secondary objective | Acceptable end-to-end RX latency |
+| Mode | Primary objective | Secondary objective | End-to-end RX latency target |
 | --- | --- | --- | --- |
 | Normal | Maximize intelligibility | Reduce latency as far as reasonably possible without compromising intelligibility | 150 ms |
-| Contest | Preserve intelligibility | Aggressively reduce latency up to the onset of meaningful intelligibility degradation; do not intentionally cross that boundary | 50 ms |
+| Contest | Preserve intelligibility | Aggressively reduce latency up to the onset of meaningful intelligibility degradation; do not intentionally cross that boundary | 60 ms (flexible; 50 ms desirable) |
 
-The 50 ms contest and 150 ms normal limits apply to the complete receive
+The flexible 60 ms contest target and 150 ms normal target apply to the complete receive
 path, including radio/USB acquisition,
 IF demodulation, filtering, noise suppression, transport, buffering and
-client playback. Neither limit has been verified acoustically. If no
+client playback. Neither target has been verified acoustically. If no
 configuration meets both objectives, report the trade-off rather than
 silently reducing intelligibility or declaring latency compliance.
 
@@ -23,11 +23,15 @@ silently reducing intelligibility or declaring latency compliance.
 
 - Compare candidate configurations against the best established intelligibility
   reference, using identical speech/noise clips, SNRs, transcripts and ASR
-  settings. Use paired WER comparisons by SNR and noise type, including
+  settings. Use paired WRR comparisons by SNR and noise type (WRR=(N-S-D)/N), including
   regular radio, solar and furnace interference. Include unsuppressed
   references and previously validated settings; do not presume more
   suppression improves intelligibility. Use held-out clips for validation.
-- WER is a proxy for human intelligibility. Supplement with listening tests
+  The user-approved SNR weights at -10/-5/0/+5/+10 dB are 5/32.5/32.5/20/10%.
+  Report WER and deletion rate as secondary measures. Measure actual filter
+  activation on aligned samples and start the scored interval 0.5 s later;
+  do not treat startup padding or nominal enable time as activation.
+- ASR-derived WRR and WER are proxies for human intelligibility. Supplement with listening tests
   (especially call signs, numbers, short exchanges, speech onsets and
   listening fatigue); report noise suppression and artifacts separately.
 - Report uncertainty in paired differences (e.g., clip-level paired
@@ -38,10 +42,10 @@ silently reducing intelligibility or declaring latency compliance.
 - Normal: choose the best supported intelligibility configuration, then
   reduce latency among configurations preserving that performance.
 - Contest: seek the lowest latency near the empirical onset of meaningful
-  intelligibility degradation. Retain higher-quality configurations up to
-  50 ms where they improve readability; do not force a shorter STFT,
-  lower-quality neural model or suppression bypass solely to meet an
-  arbitrary sub-50 ms target. Evaluate DPDFNet, conventional and other
+  intelligibility degradation. Retain higher-quality configurations at
+  or beyond 60 ms when necessary to preserve readability; do not force a shorter STFT,
+  lower-quality neural model or suppression bypass solely to meet the
+  flexible latency target. Evaluate DPDFNet, conventional and other
   available engines on the same basis.
 - Measure physical end-to-end latency and median/p95/p99/max, audio
   discontinuities and buffer drops under representative local and LAN/iPad
@@ -53,7 +57,7 @@ silently reducing intelligibility or declaring latency compliance.
 
 This is a requirements update. Runtime profile constants and existing tests
 are not changed here. Historical measurements and earlier phase conclusions
-remain unchanged; use the current 50/150 ms limits for new validation.
+remain unchanged; use the flexible 60/150 ms targets for new validation.
 
 ## Architecture
 Hardware ownership (USB audio and CI-V) is separate from DSP, network
@@ -135,7 +139,7 @@ stream; it does not measure one-way LAN delay. Repeat with --serial and scope
 subscribed when testing radio load. No TX required. Preserve all JSON files.
 The PortAudio ADC estimate excludes any earlier delay within the radio; a
 physical RF/reference or audio loopback measurement and playback client are
-still necessary for full latency verification. Do not claim a 50/150 ms pass
+still necessary for full latency verification. Do not claim a 60/150 ms pass
 from these diagnostic measurements alone.
 
 ## Phase 2 — headless IF/AF and native playback (supersedes phase 1 limitations)
@@ -294,7 +298,7 @@ The unchanged conventional DSP worker was also run with AF input at contest
 256 and normal 512 samples. Both worker queues reported zero drops, with no
 capture overflow, eviction, or expiry. Playback had 0 contest and 1 normal
 underrun. The nominal DSP delays are 21.333 ms and 42.667 ms respectively.
-These measurements do not validate the 50 ms/150 ms end-to-end requirements;
+These measurements do not validate the 60 ms/150 ms end-to-end targets;
 no physical loopback measurement, ten-minute run, LAN/iPad, or waterfall-load
 trial was made. Avoid interpreting callback-to-client timing as acoustic
 latency.
@@ -684,8 +688,8 @@ CI-V status were verified on localhost; no LAN/iPad client was tested.
 
 With the production 16 kHz DPDFNet8 checkpoint, measured model signal delay
 remains 55.292 ms. The 30 ms contest reference buffer gives 85.292 ms before
-radio/USB/client playback; contest therefore cannot satisfy the current 50 ms
-limit with this model. The 50 ms normal reference buffer gives 105.292 ms
+radio/USB/client playback; contest therefore cannot satisfy the flexible 60 ms
+target with this model at the tested buffer. The 50 ms normal reference buffer gives 105.292 ms
 before those other terms, but physical end-to-end latency is unmeasured and
 long-run packet continuity is not yet loss-free. Do not alter the checkpoint,
 DSP quality settings, or defaults to claim compliance.
@@ -699,7 +703,7 @@ so it provides no valid WER. Neither result establishes general intelligibility.
 Added bounded latency and queue-depth telemetry; all 50 radio-server tests
 passed with the exact local production checkpoint. DSP algorithms, weights,
 coefficients, and production defaults were not changed. Remaining: physical
-acoustic loopback and full 50/150 ms validation, LAN/iPad client, longer
+acoustic loopback and full 60/150 ms validation, LAN/iPad client, longer
 loss-free stress, broader paired speech evaluation, and fldigi-backed
 RTTY/PSK/Olivia integration. The SSB/digital mode-switch exercise verified
 signal-mode policy only. Independent audio, CI-V, and waterfall processing
@@ -742,4 +746,4 @@ See [`experiments/radio-server-mac-recovery-jitter-20261124/REPORT.md`](../../ex
 
 Actual DPDF inference delays (25/80/120 ms) and exceptions fired in the recorded-audio harness; fallback and single-fault recovery occurred without a receiver reset, while repeated exceptions caused extensive missing output despite bounded queues. Corrected DSP stall injections were confirmed. Causal adaptive playback retained bounded occupancy and generally reduced discarded source samples; the 80 ms contest case still incurred drops/underruns/overruns. Browser playback and waterfall were exercised on localhost only.
 
-The four specified hardware profiles were screened. A 30-second live 3.983 MHz LSB voice-channel screen completed with no capture gaps, DPDF late packets, worker drops, neural faults, or adaptive-playback discontinuities. However, contest 30/50 ms profiles developed late DPDF packets during longer confirmations, and normal 25/35 ms profiles had late output in their short screens. No profile qualified for a 10-minute trial; none is approved as a new default. The 55.3 ms DPDF alignment alone exceeds the standing 50 ms contest requirement before acquisition/playback (and exceeds the user-requested flexible 60 ms budget once those are included). The normal path has more theoretical margin but was not loss-free. Acoustic end-to-end latency, actual LAN/iPad, and broader human intelligibility remain outstanding.
+The four specified hardware profiles were screened. A 30-second live 3.983 MHz LSB voice-channel screen completed with no capture gaps, DPDF late packets, worker drops, neural faults, or adaptive-playback discontinuities. However, contest profiles with 30/50 ms transport age (both 30 ms neural buffer) developed late DPDF packets during longer confirmations, and normal 25/35 ms profiles had late output in their short screens. No profile qualified for a 10-minute trial; none is approved as a new default. The 55.3 ms DPDF alignment plus actual 30 ms scheduling buffer already exceeds the flexible 60 ms contest target before acquisition/playback. The normal path has more theoretical margin but was not loss-free. Acoustic end-to-end latency, actual LAN/iPad, and broader human intelligibility remain outstanding.
