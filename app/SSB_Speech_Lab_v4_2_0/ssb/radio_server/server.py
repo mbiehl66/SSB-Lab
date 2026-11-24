@@ -1,28 +1,25 @@
 """Headless experimental server: python -m ssb.radio_server.server."""
 import argparse
 import asyncio
-import hmac
+import ssl
 import os
 import time
 from aiohttp import web
 from .capture import Capture
 from .profiles import PROFILES
 from .radio import Radio
+from .browser import auth_middleware, register
+from .filters import Pipeline
 
 def make_app(profile, device, serial, token="", allow_tune=False, receiver=None):
     capture, radio = Capture(profile, receiver), Radio()
     sockets = set()
 
-    @web.middleware
-    async def auth(request, handler):
-        # Header-based auth; no query-string secrets. This prototype is HTTP
-        # only and must never be exposed beyond a trusted private network.
-        if token and not hmac.compare_digest(request.headers.get("Authorization", "").encode(),
-                                               ("Bearer " + token).encode()):
-            raise web.HTTPUnauthorized()
-        return await handler(request)
-
-    app = web.Application(middlewares=[auth], client_max_size=4096)
+    if receiver is not None and not isinstance(receiver, Pipeline):
+        receiver = Pipeline(receiver)
+        capture.receiver = receiver
+    app = web.Application(middlewares=[auth_middleware(token)], client_max_size=4096)
+    register(app, token)
 
     async def startup(app):
         try:
@@ -46,7 +43,17 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
 
     async def state(request):
         return web.json_response({"audio": capture.state(), "radio": radio.state(),
+                                  "filters": receiver.filters.settings if receiver else None,
                                   "server_monotonic_ns": time.monotonic_ns()})
+
+    async def configure_filters(request):
+        if receiver is None:
+            raise web.HTTPServiceUnavailable(text="AF receiver not configured")
+        try:
+            receiver.filters.configure(await request.json())
+        except (ValueError, TypeError) as exc:
+            raise web.HTTPBadRequest(text=str(exc))
+        return web.json_response(receiver.filters.settings)
 
     async def tune(request):
         if not allow_tune:
@@ -128,7 +135,7 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
     app.on_startup.append(startup)
     app.on_shutdown.append(shutdown)
     app.on_cleanup.append(cleanup)
-    app.add_routes([web.get("/v1/state", state), web.post("/v1/tune", tune),
+    app.add_routes([web.get("/v1/state", state), web.post("/v1/tune", tune), web.post("/v1/filters", configure_filters),
                     web.get("/v1/audio", audio), web.get("/v1/listen", audio), web.get("/v1/scope", scope)])
     return app
 
@@ -145,6 +152,8 @@ def main():
     p.add_argument("--carrier", type=float, default=12000)
     p.add_argument("--sideband", choices=("usb", "lsb"), default="usb")
     p.add_argument("--block", type=int, choices=(64, 128, 256, 512, 1024), help="Override capture block for tests")
+    p.add_argument("--cert", help="Trusted HTTPS certificate chain (PEM)")
+    p.add_argument("--key", help="HTTPS private key (PEM)")
     a = p.parse_args()
     if a.list_devices:
         import sounddevice as sd
@@ -155,6 +164,12 @@ def main():
     token = os.environ.get("SSB_RADIO_TOKEN", "")
     if a.bind not in ("127.0.0.1", "::1") and len(token) < 24:
         p.error("LAN binding requires SSB_RADIO_TOKEN (at least 24 characters)")
+    if bool(a.cert) != bool(a.key):
+        p.error("--cert and --key must be supplied together")
+    tls = None
+    if a.cert:
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(a.cert, a.key)
     profile = PROFILES[a.mode]
     if a.block:
         from dataclasses import replace
@@ -164,7 +179,7 @@ def main():
         from .dsp import Receiver
         receiver = Receiver(a.input, a.carrier, a.sideband)
     web.run_app(make_app(profile, a.device, a.serial, token, a.allow_tune, receiver),
-                host=a.bind, port=a.port, access_log=None)
+                host=a.bind, port=a.port, ssl_context=tls, access_log=None)
 
 if __name__ == "__main__":
     main()

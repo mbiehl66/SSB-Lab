@@ -1,0 +1,27 @@
+'use strict';
+const $=id=>document.getElementById(id);let ctx,node,audio,scope,timer,generation=0,playback={},server={};
+const wsURL=path=>(location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+path;
+const status=s=>$('status').textContent=s;
+async function api(path,options={}){const r=await fetch(path,options);if(!r.ok)throw Error(await r.text()||r.status);return r.json();}
+function stop(){generation++;clearInterval(timer);timer=null;audio?.close();scope?.close();node?.disconnect();ctx?.close().catch(()=>{});ctx=node=audio=scope=null;status('Disconnected');}
+function filters(s){for(const k of ['bandpass','notch'])$(k).checked=s[k];for(const k of ['low','high','frequency','width'])$(k).value=s[k];}
+function row(s){const c=$('waterfall'),g=c.getContext('2d');if(!s.ok||!s.points?.length){$('scopeStatus').textContent=s.reason||'No scope';return;}
+  $('scopeStatus').textContent=`${Math.round(s.lo)} – ${Math.round(s.hi)} Hz`;g.drawImage(c,0,0,c.width,c.height-1,0,1,c.width,c.height-1);
+  for(let x=0;x<c.width;x++){const v=Math.max(0,Math.min(1,s.points[Math.floor(x*s.points.length/c.width)]/160));g.fillStyle=`rgb(${Math.round(255*v*v)},${Math.round(220*v)},${Math.round(120+100*v)})`;g.fillRect(x,0,1,1);}}
+async function connect(){stop();const id=generation;try{
+  if(!window.isSecureContext||!window.AudioContext)throw Error('Use trusted HTTPS (or localhost) for audio playback.');
+  ctx=new AudioContext({latencyHint:'interactive',sampleRate:48000});await ctx.resume();if(id!==generation)return;
+  await api('/v1/login',{method:'POST',headers:{Authorization:'Bearer '+$('token').value}});$('token').value='';
+  server=await api('/v1/state');if(id!==generation)return;if(!server.audio.receiver)throw Error('Server needs --input af or if.');
+  if(server.radio.hz)$('hz').value=server.radio.hz;if(server.filters)filters(server.filters);
+  await ctx.audioWorklet.addModule('/player.js');if(id!==generation)return;
+  node=new AudioWorkletNode(ctx,'radio-player',{outputChannelCount:[1],processorOptions:{contest:server.audio.profile.limit_ms===50}});node.connect(ctx.destination);node.port.onmessage=e=>playback=e.data;
+  audio=new WebSocket(wsURL('/v1/listen'));audio.binaryType='arraybuffer';audio.onmessage=e=>{if(id!==generation)return;const b=e.data;if(b.byteLength<=28||(b.byteLength-28)%4)return;const d=new DataView(b),seq=d.getUint32(0,true)+4294967296*d.getUint32(4,true);const samples=new Float32Array(b.slice(28));node.port.postMessage({seq,gap:!!(d.getUint32(24,true)&1),samples},[samples.buffer]);};
+  audio.onopen=()=>{if(id===generation)status('Listening');};audio.onclose=()=>{if(id===generation){stop();status('Audio closed — reconnect');}};
+  scope=new WebSocket(wsURL('/v1/scope'));scope.onmessage=e=>{if(id===generation)row(JSON.parse(e.data));};
+  timer=setInterval(async()=>{try{const s=await api('/v1/state');if(id!==generation)return;server=s;$('stats').textContent=JSON.stringify({mode:s.audio.profile.limit_ms===50?'contest':'normal',radio:s.radio,playback,output_latency_ms:ctx.baseLatency*1000,server_drops:s.audio.evictions+s.audio.expired},null,2);}catch(e){if(id===generation)status(e.message);}},500);
+}catch(e){if(id===generation){stop();status(e.message);}}}
+$('connect').onclick=connect;$('stop').onclick=stop;
+$('tune').onclick=async()=>{try{const r=await api('/v1/tune',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hz:Number($('hz').value)})});status(`Tuned ${r.hz} Hz · CAT ${Math.round(r.cat_ms)} ms`);}catch(e){status(e.message);}};
+$('apply').onclick=async()=>{try{const s={};for(const k of ['bandpass','notch'])s[k]=$(k).checked;for(const k of ['low','high','frequency','width'])s[k]=Number($(k).value);filters(await api('/v1/filters',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(s)}));status('Server filters updated');}catch(e){status(e.message);}};
+window.addEventListener('pagehide',stop);

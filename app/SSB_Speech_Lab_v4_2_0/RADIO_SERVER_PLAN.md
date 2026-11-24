@@ -135,3 +135,44 @@ Both-client delivery (including demodulation) median/p99/max:
 contest 0.243/0.527/0.669 ms; normal 0.237/0.533/0.820 ms.
 No hardware, playback device or true LAN testing was possible.
 A WebSocket close-handshake bug found in integration was corrected.
+
+## Phase 3 — thin browser client and server-side AF filters
+
+The production design is a thin client: no RF/IF demodulation, radio
+filtering, neural inference or digital decoding in the browser. Only audio
+buffering/resampling, playback, visualization and controls live there.
+The original UI remains unchanged. All clients share one server filter
+configuration for now. Radio tuning remains opt-in and RX only.
+
+On host localhost, run the server with --input if or af, then visit
+http://127.0.0.1:8765 in a browser and tap Connect / listen.
+For iPad/other LAN browsers, launch with --bind 0.0.0.0 and a trusted
+certificate and matching key (--cert /path/cert.pem --key /path/key.pem).
+Set SSB_RADIO_TOKEN to a long random secret as in phase 1. Open
+https://HOSTNAME:8765 on the iPad, with HOSTNAME matching the certificate;
+the iPad must trust its issuing CA. Enter the token and tap Connect.
+Never expose this prototype to the public Internet. No TX.
+Native probe clients can still use bearer authentication. Browser login
+uses a same-origin HttpOnly cookie and rejects cross-origin requests.
+A trusted HTTPS setup is required for browser AudioWorklet on the LAN.
+
+The thin UI is deliberately minimal, with live waterfall (requires
+--serial), opt-in frequency tuning, and shared bandpass/manual notch
+configuration. AF filtering is stateful on the server and default-off.
+The four-pole HP/LP and manual notch coefficient formulas follow existing
+filter designs; adaptive tracking, fades/order switching, blankers,
+solar/furnace suppression and neural filters are not yet migrated.
+Server DSP still executes on the event loop; isolate heavier stages in a
+bounded worker before enabling them. No automatic IF tracking, production
+GUI, or remote TX. Browser buffering targets 12 ms contest / 30 ms normal,
+with 25/70 ms maximum ring occupancy, not overall latency limits.
+Browser/OS queues and hardware latency remain to be measured.
+
+Local Linux validation: all 11 unit tests passed (0.388 s); browser JS
+syntax checks passed. Tests cover static filter rejection, block continuity,
+invalid settings, authorization, cross-origin rejection, server control
+and audio WebSocket handshake. Browser audio worklet execution, TLS
+deployment, physical iPad playback and real LAN latency are not validated.
+5000 calls per mode with both AF filters enabled (compute only):
+contest p50/p95/p99/max 0.0213/0.0250/0.0437/0.1605 ms;
+normal 0.0230/0.0361/0.0657/2.5336 ms.
