@@ -1,7 +1,7 @@
 """Opt-in DPDF/VAD scheduler. Fixed sample clocks, bounded async inference.
 
-Only fixed alignment/default bands and no interference trackers are supported
-until waveform and deadline behavior have been validated under those settings.
+Fixed alignment; interference trackers use the independent analysis worker.
+Virtual startup compensation with active trackers remains unsupported.
 """
 from collections import deque
 from types import SimpleNamespace
@@ -26,8 +26,20 @@ class ScheduledNeural(LegacyDSP):
         self.vad_due=deque();self.vad_ready={};self.cursor=0;self.scheduler_monitor=None
         self.vad_applied=self.vad_missed=self.vad_late=self.neural_rejected=0
         cfg=dict(config);vad=cfg.pop('vad',None)
-        if engine!='dpdfnet' or cfg.get('dpdf_lag_samples') is None or any(cfg.get(k) for k in ('furnace','solar','auto_notch')):
-            raise ValueError('Scheduled neural requires DPDF, fixed lag and trackers off')
+        if engine!='dpdfnet' or cfg.get('dpdf_lag_samples') is None:
+            raise ValueError('Scheduled neural requires DPDF and fixed lag')
+        tracking=any(cfg.get(k) for k in ('furnace','solar','auto_notch'))
+        if tracking:
+            if cfg.get('async_tracking',True) is not True:
+                raise ValueError('Scheduled neural requires asynchronous tracking')
+            cfg['async_tracking']=True
+            reference=cfg.get('reference_buffer_ms')
+            actual=cfg.get('dpdf_buffer_ms',30 if contest else 50)
+            if reference is not None and (type(reference) is not int or reference!=actual):
+                raise ValueError('Active trackers require equal reference and actual buffers, or no reference buffer')
+            # Equal buffers have zero virtual startup compensation. Preserve
+            # the inherited guard against nonzero compensation with tracking.
+            cfg.pop('reference_buffer_ms',None)
         if type(cfg.get('scheduled_neural',True)) is not bool:raise ValueError('scheduled_neural must be boolean')
         if cfg.get('dpdf_packet_ms',20)!=10:raise ValueError('Scheduled neural requires 10 ms packets')
         if vad is not None and (not isinstance(vad,dict) or vad.get('mode')!='cnn_gru'):
@@ -72,6 +84,8 @@ class ScheduledNeural(LegacyDSP):
         return dict(neural=self.neural_worker.state(),gap=self.gap_inference.state() if self.gap_inference else None,vad=self.vad_worker.state() if self.vad_worker else None,vad_applied=self.vad_applied,vad_missed=self.vad_missed,vad_late=self.vad_late,neural_rejected=self.neural_rejected,control_ms=self.control_samples/48,cursor=self.cursor,monitor=self.scheduler_monitor)
 
     def reset(self):
+        if self.analysis is not None:self.analysis.reset()
+        self.analysis_version=-1;self.tracker_status=None;self.active_notches=0
         self.neural_worker.reset()
         if self.vad_worker:self.vad_worker.reset()
         self.vad_due.clear();self.vad_ready.clear();self.cursor=0
@@ -83,10 +97,19 @@ class ScheduledNeural(LegacyDSP):
         if self.signal_mode!=self.applied_signal_mode:self.reset()
         if self.config['dpdf_buffer_ms']*48<self.dpdf.packet_size+len(samples)-1:raise ValueError('DPDF buffer too short for input block')
         out=[];offset=0;mode=self.signal_mode
+        # A snapshot can contain only earlier completed input blocks. Apply
+        # it once at the capture boundary, not at every neural/VAD split.
+        tracking_update={}
+        if mode=='ssb' and self.analysis is not None and len(samples):
+            version,result=self.analysis.snapshot()
+            if version!=self.analysis_version:
+                tracking_update['tracker_update']=result
+                self.analysis_version=version
         while offset<len(samples):
             virtual=self.cursor+self.extra;stop=len(samples)
             msg=dict(op='audio',signal_mode=mode,results=[])
             if mode=='ssb':
+                if offset==0:msg.update(tracking_update)
                 msg['results']=[dict(start=k,pcm=encode(y)) for k,y,_ in self.neural_worker.drain()]
                 if self.vad_worker:
                     for k,r,_ in self.vad_worker.drain():
@@ -117,14 +140,20 @@ class ScheduledNeural(LegacyDSP):
                     due=self.cursor+self.extra+self.control_samples
                     self.vad_due.append(due);self.vad_worker.submit(due,decode(frame))
             self.monitor,self.output_meter=r['monitor'],r['output_meter'];self.scheduler_monitor=r['scheduler_monitor'];self.active_notches=r['active_notches']
+            self.tracker_status=r['tracker']
+        if mode=='ssb' and self.analysis is not None and len(samples):
+            self.analysis.submit(samples)
         return np.concatenate(out) if out else np.empty(0,dtype='<f4')
 
     def close(self):
         try:
-            if self.vad_worker:self.vad_worker.close()
+            if getattr(self,'analysis',None) is not None:self.analysis.close()
         finally:
             try:
-                if self.neural_worker:self.neural_worker.close()
-                elif getattr(self,'dpdf',None):self.dpdf.close()
+                if self.vad_worker:self.vad_worker.close()
             finally:
-                if getattr(self,'ipc',None):self.ipc.close()
+                try:
+                    if self.neural_worker:self.neural_worker.close()
+                    elif getattr(self,'dpdf',None):self.dpdf.close()
+                finally:
+                    if getattr(self,'ipc',None):self.ipc.close()
