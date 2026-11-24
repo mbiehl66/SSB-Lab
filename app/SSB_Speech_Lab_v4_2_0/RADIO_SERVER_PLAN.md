@@ -466,3 +466,80 @@ availability of explicit manual notches. Three changed JS files pass
 syntax checks. No hardware, actual digital-mode decoding or browser UI
 interaction tests were performed. The old browser-hosted application
 remains unchanged. The one-notch cap applies to the new headless server.
+
+## Phase 10 — RMS, DPDFNet and independent VAD (2026-11-24)
+
+The headless worker now runs the unchanged generated output and neural
+worklets. Conventional DSP retains its aligned post-front-end reference
+channel; the neural worklet retains original dry/wet mixing and alignment.
+Output worklet provides speech/classic restoration, LUFS, final band
+limit and peak guards. No fixed lookahead added by that worklet. The
+browser's separate 1.5x output boost and DynamicsCompressorNode are not
+ported. Optional phase-3 static AF filters still follow the worklet and
+can overshoot its peak bound; leave these off for neural trials.
+Conventional/front output remains opt-in to preserve earlier defaults.
+DPDF always enables output protection. Digital mode bypasses the output
+worklet and DPDF enhancement, while preserving front-end/manual filtering.
+
+Install the existing requirements-neural.txt; CNN-GRU additionally needs
+PyTorch and trusted local VAD weights. No model download is initiated by
+the new server DPDF adapter. Example local JSON:
+    {"output":{},"vad":{"mode":"cnn_gru","model_path":"/path/to/vad_v7_cnn_gru.pt"}}
+    python -m ssb.radio_server.server --device N --input if --mode normal --legacy-dsp dpdfnet --dsp-settings settings.json
+
+Default checkpoint is the repository's existing 16 kHz fine-tuned file,
+dpdfnet8_ssb_step1000.onnx, with dpdf_profile dpdfnet8. For other local
+weights explicitly set dpdf_path and matching dpdf_profile. Native rate
+metadata is checked against the profile. The original continuous FIR
+converter and streaming model are reused, with complete reset of both
+converter and model state on gaps/mode changes. The new adapter uses
+20 ms packets, a provisional 30/50 ms contest/normal worklet buffer,
+and rejects a buffer too short for capture packet scheduling.
+dpdf_lag_samples optionally sets an explicitly measured checkpoint lag;
+otherwise the existing adaptive correlation runs, including its startup
+alignment uncertainty. Do not transfer a lag between models.
+The inference runs within the existing bounded DSP worker; CAT and raw
+stream remain independent, but inference can still overrun audio deadlines.
+
+VAD modes webrtc, dual and cnn_gru run on a separate bounded thread,
+using 100 ms aligned reference packets. Generation invalidation, queue
+limit of two and result expiry avoid stalling audio or reusing stale
+evidence. Dual agreement guides conventional noise PSD; CNN-GRU supports
+the existing guarded RMS gain. VAD is optional, never a new audio gate.
+Model load/reset is outside the VAD real-time tap. Settings and counters
+are in /v1/state; new controls are not yet in the thin UI.
+
+All 35 local unit tests passed with SSB_TEST_DPDF_PATH pointing to the
+uploaded dpdfnet2_8khz(1).onnx and SSB_TEST_DPDF_PROFILE=dpdfnet2_8khz.
+Node 22, dpdfnet 0.6.0 and ONNX Runtime 1.31.1 on Linux. Exact generated
+worklets verified (output fd525abb1f192157e465053c5552691b67fe82ac;
+neural 0b0578607c2de5c36f035e7394f31d0f9827cf75).
+VAD source files verified against Git; the relevant existing
+StatefulDpdfStream/_FirRate methods were reproduced locally, not the
+entire neural_stream module. The repository fine-tune was not available
+in the test container. VAD v7 weights came from the user's uploaded app
+archive. All three VAD variants ran on real recorded AF.
+ 
+8-second paced radio AF replay (48 kHz, classic blanker/bandpass on,
+notches off), one run each:
+| Engine | Block | p50 ms | p99 ms | Max ms | Over interval | VAD drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Conventional baseline | 256 | .317 | 1.010 | 9.354 | 1/1500 | n/a |
+| Conventional + RMS + dual VAD | 256 | .432 | 1.889 | 7.946 | 1/1500 | 0 |
+| DPDF + RMS + CNN-GRU | 256 | .388 | 4.763 | 18.046 | 8/1500 | 0 |
+| DPDF + RMS + CNN-GRU | 512 | 3.288 | 7.845 | 29.330 | 2/750 | 0 |
+
+No neural worklet missing samples or late packets were reported in those
+two DPDF replay runs (sample-clock counters, not real hardware deadlines).
+Wall-clock completion was late in 13/1500 and 4/750 blocks, respectively.
+All outputs finite; VAD completed 79 packets in each enabled trial.
+Eight one-second segments from first 10 s of the same AF recording yielded
+a backend lag of exactly 2654 samples (55.292 ms) each for the uploaded
+8 kHz DPDFNet-2 model, including 480 startup padding samples. Correlations
+0.495–0.986. The worklet's 30/50 ms buffer is additional; the estimated
+signal delays are 85.3/105.3 ms before radio/USB/client delays. This model
+cannot meet the 60 ms goal with this architecture. Do not infer the
+fine-tuned model delay from this measurement. Run benchmark_neural_output.py
+on the actual Mac checkpoint and then measure physical loopback and WER.
+RNNoise is deliberately excluded from further migration at user request.
+No WER, hardware, sustained load, iPad or production checkpoint validation.

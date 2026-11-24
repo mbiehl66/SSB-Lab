@@ -8,6 +8,8 @@ from .tracker_spectrum import FurnaceSpectrum, SolarSpectrum, AutoNotchSpectrum
 class LegacyDSP:
     def __init__(self, engine, contest, config=None):
         self.engine = engine
+        if engine not in ('front','conventional','dpdfnet'):
+            raise ValueError('Unknown DSP engine')
         config = config or {}
         params = dict(config.get('params', {}))
         if contest:
@@ -36,12 +38,28 @@ class LegacyDSP:
             raise ValueError('signal_mode must be ssb or digital')
         self.applied_signal_mode = self.signal_mode
         self.active_notches = 0
-        self.config = dict(config, params=params, furnace=furnace, furnace_floor=floor,
+        output = config.get('output', {} if engine=='dpdfnet' or config.get('vad') is not None else None)
+        if output is not None and not isinstance(output, dict):
+            raise ValueError('output must be a settings object or null')
+        vad_config = config.get('vad')
+        if vad_config is not None and (not isinstance(vad_config, dict) or output is None):
+            raise ValueError('VAD requires an output settings object')
+        if engine=='dpdfnet' and output is None:
+            raise ValueError('DPDF requires output peak protection')
+        buffer_ms = config.get('dpdf_buffer_ms',30 if contest else 50)
+        if type(buffer_ms) is not int or not 30<=buffer_ms<=150:
+            raise ValueError('DPDF buffer must be 30–150 ms')
+        lag = config.get('dpdf_lag_samples')
+        if lag is not None and (type(lag) is not int or not 0<=lag<=4080):
+            raise ValueError('dpdf_lag_samples must be 0–4080 or null')
+        self.config = dict(config, params=params, output=output, dpdf_buffer_ms=buffer_ms,
+                           dpdf_lag_samples=lag, furnace=furnace, furnace_floor=floor,
                            solar=solar, solar_margin=margin, auto_notch=auto)
         self.spectra = {k: cls() for k, cls, on in [('furnace', FurnaceSpectrum, furnace),
                          ('solar', SolarSpectrum, solar), ('auto', AutoNotchSpectrum, auto)] if on}
         self.tracker_status = None
         self.delay_ms = (1024 if contest else 2048)/48 if engine == 'conventional' and not params['fast_path'] else 0
+        if engine=='dpdfnet': self.delay_ms = buffer_ms
         if params.get('blanker_mode') == 'v3' and params.get('enable_blanker', True) and not params.get('fast_path', False):
             self.delay_ms += 12
         async_tracking = config.get('async_tracking', False)
@@ -49,8 +67,18 @@ class LegacyDSP:
             raise ValueError('async_tracking must be boolean')
         self.analysis = None
         self.analysis_version = -1
+        self.dpdf = self.vad = None
+        self.results = []
+        self.vad_version = -1
+        self.monitor = self.output_meter = None
         self.ipc = NodeIPC('legacy_worker.js', engine)
         try:
+            if engine=='dpdfnet':
+                from .dpdf import DpdfPackets
+                self.dpdf = DpdfPackets(config)
+            if vad_config is not None:
+                from .vad import VadAnalysis
+                self.vad = VadAnalysis(vad_config)
             self.request({'op':'init', 'config':self.config})
             if async_tracking and self.spectra:
                 self.analysis = AsyncTracking(self.config)
@@ -68,14 +96,24 @@ class LegacyDSP:
 
     def process(self, samples):
         mode = self.signal_mode
+        if self.dpdf is not None and mode=='ssb' and self.config['dpdf_buffer_ms']*48 < 960+len(samples)-1:
+            raise ValueError('DPDF buffer too short for the input block')
         if mode != self.applied_signal_mode:
             if self.analysis is not None:
                 self.analysis.reset()
                 self.analysis_version = -1
             for spec in self.spectra.values(): spec.reset()
             self.tracker_status = None
+            self.results = []
+            if self.dpdf is not None: self.dpdf.reset()
+            if self.vad is not None: self.vad.reset(); self.vad_version=-1
         message = {'op':'audio','pcm':base64.b64encode(samples.astype('<f4',copy=False).tobytes()).decode()}
         message['signal_mode'] = mode
+        if self.dpdf is not None: message['results'] = self.results
+        if mode=='ssb' and self.vad is not None:
+            version, decision=self.vad.snapshot()
+            if version!=self.vad_version:
+                message['vad_decision']=decision;self.vad_version=version
         if mode == 'ssb' and self.analysis is not None:
             self.analysis.submit(samples)
             version, result = self.analysis.snapshot()
@@ -86,6 +124,16 @@ class LegacyDSP:
             message['scans'] = sorted([[at, kind, db] for kind, spec in self.spectra.items()
                                        for at, db in spec.scans(samples)], key=lambda x: x[0])
         data = self.request(message)
+        self.results=[]
+        if self.dpdf is not None:
+            for chunk in data['chunks']:
+                a=np.frombuffer(base64.b64decode(chunk['pcm'],validate=True),dtype='<f4')
+                y=self.dpdf.process(a)
+                self.results.append(dict(start=chunk['start'],pcm=base64.b64encode(y.tobytes()).decode()))
+        if self.vad is not None and mode=='ssb':
+            for frame in data['vad_frames']:
+                self.vad.submit(np.frombuffer(base64.b64decode(frame,validate=True),dtype='<f4'))
+        self.monitor, self.output_meter = data['monitor'], data['output_meter']
         self.tracker_status = data.get('tracker')
         self.active_notches = data['active_notches']
         self.applied_signal_mode = mode
@@ -98,15 +146,26 @@ class LegacyDSP:
         if self.analysis is not None:
             self.analysis.reset()
             self.analysis_version = -1
-        self.request({'op':'reset'})
+        self.results=[]
+        if self.dpdf is not None:self.dpdf.reset()
+        if self.vad is not None:self.vad.reset();self.vad_version=-1
+        self.request({'op':'reset','signal_mode':self.signal_mode})
+        self.applied_signal_mode=self.signal_mode
         for spec in self.spectra.values(): spec.reset()
         self.tracker_status = None
         self.active_notches = 0
+        self.monitor = self.output_meter = None
 
     def close(self):
         try:
             if self.analysis is not None:self.analysis.close()
-        finally:self.ipc.close()
+        finally:
+            try:
+                if self.vad is not None:self.vad.close()
+            finally:
+                try:
+                    if self.dpdf is not None:self.dpdf.close()
+                finally:self.ipc.close()
 
 from threading import Lock
 from .filters import Pipeline, AFFilters
