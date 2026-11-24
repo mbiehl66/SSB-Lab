@@ -68,3 +68,22 @@ CAT load. Do not declare success from average packet timing alone.
 Hardware-independent unit tests cover queue eviction, age rejection, header,
 and profile requirements. Hardware tests and full end-to-end validation
 remain outstanding.
+
+## Hardware baseline protocol (2026-11-24)
+
+Use the same radio, USB output mode, USB cable and computer throughout. Quit
+legacy SSB Lab and other radio owners. Set --device to the USB Audio CODEC.
+Run the server separately in each mode; use the probe for at least 60 s,
+preferably 600 s. On the host:
+
+    python -m ssb.radio_server.probe http://127.0.0.1:8765 --same-host --seconds 60 > contest-local.json
+
+Restart server with --mode normal and repeat into normal-local.json. Repeat
+both modes from a second computer on the LAN (omit --same-host and use the
+host IP and same token). The probe reports warmed state-HTTP RTT before the
+stream; it does not measure one-way LAN delay. Repeat with --serial and scope
+subscribed when testing radio load. No TX required. Preserve all JSON files.
+The PortAudio ADC estimate excludes any earlier delay within the radio; a
+physical RF/reference or audio loopback measurement and playback client are
+still necessary for full latency verification. Do not claim a 50/150 ms pass
+from these diagnostic measurements alone.
