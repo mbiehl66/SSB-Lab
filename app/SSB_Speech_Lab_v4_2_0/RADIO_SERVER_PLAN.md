@@ -621,3 +621,7 @@ Completed 240 transcriptions (8 speakers, Gaussian/furnace/solar, -10/0 dB). Unc
 ## Evaluation metric clarification
 
 WRR (excluding insertions) is the primary metric; WER and deletion rate are secondary. Confirmed operating weights at -10/-5/0/+5/+10 dB are 5/32.5/32.5/20/10%, summing to 100%. Do not report incomplete-grid weighted scores. Phase 13 rescored in experiments/radio-server-dpdf16-expanded-20261124/WRR_RESCORE.md. No runtime changes.
+
+## Phase 14 — full five-SNR WRR and settling requirement
+
+Completed 600 transcriptions, 120 matched conditions. Weighted WRR 71.73 raw, 71.21 contest baseline, 71.01 contest candidate, 71.44 normal baseline, 70.68 normal candidate. These are two-second warmup screens, with trackers/VAD off and no startup compensation. User requires adequate settling: at least 10 seconds noise-only before scored speech and check actual stabilization, especially solar acquisition; preserve same scored segment across comparisons and do not reset after warmup. Separate cold-start testing. No default changes or quality-equivalence claim. Details: experiments/radio-server-dpdf16-weighted-20261124/REPORT.md and counts.csv. Ten-second settled tests remain open.
