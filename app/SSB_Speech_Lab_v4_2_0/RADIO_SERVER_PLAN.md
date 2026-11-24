@@ -727,3 +727,7 @@ deadline miss. It emitted text fragments at 1,863 and 2,062 Hz. The recording
 has no human transcript, so this is a path and operation check, not a
 decode-accuracy result. Regression coverage: 50 radio-server tests passed
 with the production DPDFNet8 checkpoint.
+
+## Phase 18 — scheduling and state continuity
+
+Dedicated legacy DSP thread, bounded/coalesced delivery mailboxes, separate state backlog (80/120 ms) and unchanged default transport freshness (15/50 ms). Optional transport age, stage timing and loss/reset diagnostics. 12 targeted tests passed. 27 mock trials: no input loss/reset with new worker under 45 ms stalls; 50 ms transport age eliminates simulated delivery loss, but age reaches ~45 ms. Full model suite, real inference catch-up and remote playback not yet validated. Corrected Mac report in 8ccd80b. Details: experiments/radio-server-continuity-20261124/REPORT.md. Main and DSP quality settings unchanged.
