@@ -731,3 +731,7 @@ with the production DPDFNet8 checkpoint.
 ## Phase 18 — scheduling and state continuity
 
 Dedicated legacy DSP thread, bounded/coalesced delivery mailboxes, separate state backlog (80/120 ms) and unchanged default transport freshness (15/50 ms). Optional transport age, stage timing and loss/reset diagnostics. 12 targeted tests passed. 27 mock trials: no input loss/reset with new worker under 45 ms stalls; 50 ms transport age eliminates simulated delivery loss, but age reaches ~45 ms. Full model suite, real inference catch-up and remote playback not yet validated. Corrected Mac report in 8ccd80b. Details: experiments/radio-server-continuity-20261124/REPORT.md. Main and DSP quality settings unchanged.
+
+## Phase 19 — bounded neural recovery and adaptive playback
+
+Opt-in recover_inference and adaptive playback (native --adaptive-jitter, browser ?jitter=adaptive). Six new targeted mock/buffer tests and three existing worker tests passed; native/JS 1.28M sample parity exact. Causal simulation reduces interruption silence, but jitter increases occupancy and extreme contest case discards samples. Corrected invalid earlier stall/burst methodology; rerun corrected DSP stall sweep and actual checkpoint hardware fault recovery. 30–60 s screens, 2–3 min finalists, 10 min preferred configurations only. No production defaults or model changes. Details: experiments/radio-server-recovery-jitter-20261124/REPORT.md.
