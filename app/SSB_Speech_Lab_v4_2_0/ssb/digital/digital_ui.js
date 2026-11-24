@@ -106,7 +106,7 @@ async function digitalOliviaAcquire(clickedHz){
  if(status)status.textContent='Olivia acquired: '+result.carrier+' Hz · '+result.bandwidth+' Hz wide (observed '+result.measuredHz+' Hz, contrast '+result.confidenceDb+' dB). Verify tone count.';
  if(appMode==='digital'){
   await digitalReset(false);
-  if(generation===oliviaAcquireGeneration&&status)status.textContent='Olivia RX '+result.carrier+' Hz · '+tones+'/'+result.bandwidth+' (observed '+result.measuredHz+' Hz, contrast '+result.confidenceDb+' dB)';
+  if(status)status.textContent='Olivia RX '+result.carrier+' Hz · '+tones+'/'+result.bandwidth+' (observed '+result.measuredHz+' Hz, contrast '+result.confidenceDb+' dB)';
  }
 }
 async function digitalToneCommit(){
@@ -359,7 +359,7 @@ async function digitalFeedStart(preserveText=false){
    oliviaReceiver=new OliviaWorkerReceiver({tones,bandwidth,carrier,inputRate:live.ctx.sampleRate},r=>{
     if(generation!==digitalFeedGeneration)return;
     if(r.text){digitalTextRaw+=r.text;renderDigitalText();}
-    const lock=$('digital-rx-lock');if(lock)lock.textContent='Olivia offset '+Math.round(r.offset||0)+' Hz · sync S/N ratio '+Number(r.snr||0).toFixed(1);
+    const lock=$('digital-rx-lock');if(lock)lock.textContent='Olivia '+tones+'/'+bandwidth+' · RX '+carrier+' Hz · offset '+Math.round(r.offset||0)+' Hz · sync S/N ratio '+Number(r.snr||0).toFixed(1);
    },message=>{if(generation===digitalFeedGeneration){digitalFeedStop();$('digital-status').textContent='Olivia RX error: '+message;}});
    digitalReceiverTone=carrier;digitalFeedStarted=true;
    $('digital-status').textContent='Decoding '+digitalModeLabel()+' · allow several seconds for FEC synchronization';
