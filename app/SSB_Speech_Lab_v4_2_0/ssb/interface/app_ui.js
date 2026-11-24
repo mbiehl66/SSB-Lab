@@ -4090,7 +4090,7 @@ function digitalTxWaterfallPointerDown(e){
  digitalPointerTarget=e.altKey?'tx':digitalWaterfallTarget;
  const hz=digitalTxToneAtEvent(e);
  if(digitalPointerTarget==='rx'){
-  if(digitalOliviaMode()){
+  if(typeof digitalOliviaMode==='function'&&digitalOliviaMode()){
    const status=$('digital-rx-lock');if(status)status.textContent='Release over the Olivia signal to auto-centre.';
   }else $('digital-tone').value=String(hz);
   digitalToneEditing();
@@ -4104,7 +4104,7 @@ function digitalTxWaterfallPointerMove(e){
  if(digitalTxPointerId!==e.pointerId)return;
  const hz=digitalTxToneAtEvent(e);
  if(digitalPointerTarget==='rx'){
-  if(!digitalOliviaMode()){$('digital-tone').value=String(hz);digitalToneEditing();}
+  if(!(typeof digitalOliviaMode==='function'&&digitalOliviaMode())){$('digital-tone').value=String(hz);digitalToneEditing();}
  }else{
   $('digital-tx-tone').value=String(hz);digitalTxToneEditing();
  }
@@ -4116,7 +4116,7 @@ function digitalTxWaterfallPointerEnd(e){
  if(e.type!=='pointercancel'){
   const hz=digitalTxToneAtEvent(e);
   if(target==='rx'){
-   if(digitalOliviaMode()){
+   if(typeof digitalOliviaMode==='function'&&digitalOliviaMode()){
     Promise.resolve(digitalOliviaAcquire(hz)).catch(error=>{
      const el=$('digital-status');if(el)el.textContent='Olivia acquisition failed: '+error.message;
     });
