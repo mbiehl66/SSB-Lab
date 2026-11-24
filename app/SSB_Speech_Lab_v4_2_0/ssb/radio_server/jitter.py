@@ -6,7 +6,8 @@ RATE = 48000
 
 
 class AdaptivePlayback:
-    def __init__(self, contest):
+    def __init__(self, contest, fast_catchup=False):
+        self.fast_catchup = bool(fast_catchup)
         self.minimum = 576 if contest else 1440
         self.maximum = 2880 if contest else 5760
         self.limit = 3840 if contest else 7680
@@ -66,7 +67,9 @@ class AdaptivePlayback:
                     self.silent_frames += frames
                     return out
                 self.ready = True
-            wanted = 1.+np.clip((len(self.data)-self.target)/RATE*.15, -.002, .002)
+            excess = len(self.data)-self.target
+            fast = self.fast_catchup and excess > 240
+            wanted = 1.+np.clip(excess/RATE*(.5 if fast else .15), -.002, .01 if fast else .002)
             self.ratio = .995*self.ratio+.005*wanted
             step = base*self.ratio
             pos = self.phase+step*np.arange(frames)
@@ -102,4 +105,4 @@ class AdaptivePlayback:
                         overruns=self.overruns, gaps=self.gaps, ratio=self.ratio,
                         concealed_samples=self.concealed_samples, discarded_samples=self.discarded_samples,
                         silent_frames=self.silent_frames, duplicates=self.duplicates,
-                        unfilled_gap_samples=self.unfilled_gap_samples)
+                        unfilled_gap_samples=self.unfilled_gap_samples,fast_catchup=self.fast_catchup)

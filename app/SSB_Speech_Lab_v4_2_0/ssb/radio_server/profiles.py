@@ -7,6 +7,7 @@ RATE = 48000
 # callback monotonic ns, flags; followed by little-endian float32 mono PCM.
 HEADER = struct.Struct("<QQQI")
 FLAG_OVERFLOW = 1
+FLAG_DISCONTINUITY = 2  # processed-stream sideband change, not a hardware overflow
 
 @dataclass(frozen=True)
 class Profile:

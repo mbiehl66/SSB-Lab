@@ -32,6 +32,10 @@ class ScheduledNeural(LegacyDSP):
             raise ValueError('Scheduled VAD supports CNN-GRU only')
         recover=cfg.get('recover_inference',False)
         if type(recover) is not bool:raise ValueError('recover_inference must be boolean')
+        capacity=cfg.get('dpdf_state_queue_packets',8)
+        if type(capacity) is not int or not 8<=capacity<=32:raise ValueError('DPDF state queue must contain 8–32 packets')
+        warmup=cfg.get('dpdf_restart_warmup_ms',1200)
+        if type(warmup) is not int or not 100<=warmup<=2000 or warmup%10:raise ValueError('DPDF restart warmup must be 100–2000 ms in 10 ms steps')
         delay=cfg.get('vad_control_ms',20)
         if type(delay) is not int or not 10<=delay<=80:raise ValueError('VAD control delay must be 10–80 ms')
         self.control_samples=delay*48
@@ -39,10 +43,10 @@ class ScheduledNeural(LegacyDSP):
         try:
             self.config['vad']=vad;self.config['clocked_vad']=True
             self.extra=(self.config.get('reference_buffer_ms',self.config['dpdf_buffer_ms'])-self.config['dpdf_buffer_ms'])*48
-            self.neural_worker=OrderedWorker(self.dpdf.process,self.dpdf.reset,self.dpdf.close,capacity=8,name='ssb-dpdf')
+            self.neural_worker=OrderedWorker(self.dpdf.process,self.dpdf.reset,self.dpdf.close,capacity=capacity,name='ssb-dpdf')
             if recover:
-                # 1.2 s conservative restart warmup, including calibrated lag.
-                self.neural_worker=RecoveringWorker(self.neural_worker,57600)
+                # Keep 1.2 s default until post-reset activation is measured.
+                self.neural_worker=RecoveringWorker(self.neural_worker,warmup*48)
             if vad is not None:
                 def reset_vad():self.vad_model=VadAnalysis.make_model(SimpleNamespace(config=vad,mode='cnn_gru'))
                 def infer(x):

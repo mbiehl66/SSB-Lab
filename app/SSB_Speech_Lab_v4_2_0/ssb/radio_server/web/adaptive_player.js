@@ -3,6 +3,7 @@ class AdaptiveRadioPlayer extends AudioWorkletProcessor {
   constructor(options) {
     super();
     const contest=options.processorOptions.contest;
+    this.fastCatchup=!!options.processorOptions.fastCatchup;
     this.minimum=contest?576:1440;this.maximum=contest?2880:5760;this.limit=contest?3840:7680;
     this.target=this.minimum;this.ring=new Float32Array(this.limit);this.head=0;this.n=0;
     this.last=null;this.lastSize=0;this.ready=false;this.phase=0;this.ratio=1;this.stable=0;this.ticks=0;
@@ -24,14 +25,15 @@ class AdaptiveRadioPlayer extends AudioWorkletProcessor {
     for(let i=0;i<fill;i++)this.append(0);
     for(const v of x)this.append(v);
   }
-  state(){return {buffer_ms:this.n/48,target_ms:this.target/48,limit_ms:this.limit/48,underruns:this.under,overruns:this.over,gaps:this.gaps,ratio:this.ratio,concealed_samples:this.concealed,discarded_samples:this.discarded,silent_frames:this.silent,duplicates:this.duplicates,unfilled_gap_samples:this.unfilled};}
+  state(){return {buffer_ms:this.n/48,target_ms:this.target/48,limit_ms:this.limit/48,underruns:this.under,overruns:this.over,gaps:this.gaps,ratio:this.ratio,concealed_samples:this.concealed,discarded_samples:this.discarded,silent_frames:this.silent,duplicates:this.duplicates,unfilled_gap_samples:this.unfilled,fast_catchup:this.fastCatchup};}
   process(_,outputs){
     const y=outputs[0][0];if(!y)return true;y.fill(0);
     const base=48000/sampleRate;
     if(!this.ready&&this.n>=Math.max(this.target,Math.ceil(y.length*base)+2))this.ready=true;
     if(!this.ready)this.silent+=y.length;
     else{
-      const wanted=1+Math.max(-.002,Math.min(.002,(this.n-this.target)/48000*.15));this.ratio=.995*this.ratio+.005*wanted;
+      const excess=this.n-this.target,fast=this.fastCatchup&&excess>240;
+      const wanted=1+Math.max(-.002,Math.min(fast?.01:.002,excess/48000*(fast?.5:.15)));this.ratio=.995*this.ratio+.005*wanted;
       const step=base*this.ratio;let i=0;
       for(;i<y.length;i++){const p=this.phase+i*step;if(p>=this.n)break;const j=Math.floor(p),f=p-j;y[i]=this.ring[(this.head+j)%this.limit]*(1-f)+this.ring[(this.head+Math.min(j+1,this.n-1))%this.limit]*f;}
       if(i<y.length){this.under++;this.silent+=y.length-i;this.n=0;this.head=0;this.phase=0;this.ready=false;this.ratio=1;this.stable=0;this.target=Math.min(this.maximum,this.target+384);}

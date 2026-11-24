@@ -3,7 +3,7 @@ import asyncio
 import itertools
 import time
 from dataclasses import asdict
-from .profiles import RATE, HEADER, FLAG_OVERFLOW
+from .profiles import RATE, HEADER, FLAG_OVERFLOW, FLAG_DISCONTINUITY
 from .continuity import LoopMailbox
 from .metrics import LatencyWindow, SignalLevelWindow
 
@@ -11,6 +11,7 @@ class Capture:
     def __init__(self, profile, receiver=None):
         self.profile = profile
         self.receiver = receiver
+        self.sideband = None
         self.digital_decoder = None
         self.worker = None
         self.listen_clients = set()
@@ -82,9 +83,10 @@ class Capture:
 
     def process_packet(self, packet):
         import numpy as np
-        seq, _, _, flags = HEADER.unpack_from(packet)
+        seq, adc, callback_ns, flags = HEADER.unpack_from(packet)
+        side_changed = self.sideband.apply(self.receiver.receiver) if self.sideband else False
         gap = self.last_sequence is not None and seq != self.last_sequence+1
-        if flags & FLAG_OVERFLOW or gap:
+        if flags & FLAG_OVERFLOW or gap or side_changed:
             self.receiver.reset()
             self.receiver_resets += 1
             self.overflow_resets += bool(flags & FLAG_OVERFLOW)
@@ -115,7 +117,8 @@ class Capture:
             except RuntimeError:
                 # Decoder start/stop is independent of the audio deadline.
                 pass
-        return packet[:HEADER.size]+af.tobytes()
+        header = HEADER.pack(seq, adc, callback_ns, flags | FLAG_DISCONTINUITY) if side_changed else packet[:HEADER.size]
+        return header+af.tobytes()
 
     def _fanout(self, clients, packet, callback_ns):
         kind = 'processed' if clients is self.listen_clients else 'raw'
@@ -172,6 +175,7 @@ class Capture:
                 "reported_input_latency_ms": self.stream.latency * 1000 if self.stream else None,
                 "clients": len(self.clients), "listen_clients": len(self.listen_clients),
                 "dsp_worker": self.worker.state() if self.worker else None,
+                "sideband": self.sideband.state() if self.sideband else None,
                 "receiver": self.receiver.mode if self.receiver else None, "overflows": self.overflows,
                 "evictions": self.evictions, "expired": self.expired, "published": self.published,
                 "raw_handoff": self.raw_handoff.state() if self.raw_handoff else None,

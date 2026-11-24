@@ -10,12 +10,17 @@ class Receiver:
         self.mode, self.carrier, self.side = mode, carrier, side
         self.h = None
         if mode == 'if':
-            edges = (12300, 16000) if side == 'usb' else (8000, 11700)
-            # Same fixed IF side filters and baseband orders as the legacy worklet.
-            self.h = firwin(255, edges, fs=RATE, pass_zero=False, scale=False, window='hamming')
+            self.side_filters = {k: firwin(255, edges, fs=RATE, pass_zero=False, scale=False, window='hamming')
+                                 for k,edges in [('usb',(12300,16000)),('lsb',(8000,11700))]}
+            self.h = self.side_filters[side]
             self.sos = np.vstack((butter(6, 3400, fs=RATE, output='sos'),
                                   butter(4, 165, fs=RATE, btype='highpass', output='sos')))
         self.reset()
+
+    def select_sideband(self, side):
+        """DSP-owner only; caller resets the whole receive chain on change."""
+        if self.mode!='if' or side not in ('usb','lsb'):raise ValueError('Invalid IF sideband')
+        self.side=side;self.h=self.side_filters[side]
 
     def reset(self):
         self.phase = 0.0

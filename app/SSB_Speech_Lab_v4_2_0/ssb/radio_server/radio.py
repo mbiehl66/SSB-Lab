@@ -30,6 +30,21 @@ class Radio:
         return {"connected": bool(d and d.available), "hz": d.vfo if d else None,
                 "mode": d.mode if d else None, "error": d.error if d else None}
 
+    async def poll_mode(self):
+        """Read CI-V 04 only; ignore command echo and foreign/cached replies."""
+        d=self.driver
+        if d is None or not d.available:return None
+        from ssb.radio.ic7300.civ import CONTROLLER, MODE_NAMES
+        async with self.commands:
+            # No early-match predicate: a command echo may precede its reply.
+            frames=await asyncio.to_thread(d.request,[0x04],.25)
+            for frame in reversed(frames):
+                if len(frame)>=5 and frame[:3]==bytes([CONTROLLER,d.addr,0x04]):
+                    d.mode=MODE_NAMES.get(frame[3],'mode-%02x'%frame[3])
+                    d.filter=frame[4]
+                    return dict(mode=d.mode,code=frame[3],filter=d.filter)
+        return None
+
     def scope(self):
         if not self.driver:
             return None

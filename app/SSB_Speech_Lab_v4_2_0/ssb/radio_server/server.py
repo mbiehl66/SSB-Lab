@@ -11,17 +11,22 @@ from .radio import Radio
 from .browser import auth_middleware, register
 from .filters import Pipeline
 from .dsp_worker import DSPWorker
+from .sideband import SidebandControl
 
 def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
-             digital_session=None, dsp_backlog_ms=None):
+             digital_session=None, dsp_backlog_ms=None, auto_sideband=False):
     capture, radio = Capture(profile, receiver), Radio()
     digital_decoder = None
     sockets = set()
     lag_task = None
+    mode_task = None
+    mode_stop = asyncio.Event()
 
     if receiver is not None and not isinstance(receiver, Pipeline):
         receiver = Pipeline(receiver)
         capture.receiver = receiver
+    if receiver is not None and receiver.mode=='if':
+        capture.sideband=SidebandControl(receiver.receiver.side,auto_sideband)
     if receiver is not None:
         if digital_session is None:
             from ssb.digital.digital import DigitalSession
@@ -42,13 +47,28 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
             capture.loop_lag.observe(lag)
             capture.loop_lag_max_ms = max(capture.loop_lag_max_ms, lag)
 
+    async def poll_sideband():
+        try:
+            reply=await radio.poll_mode()
+            capture.sideband.observe(reply,None if reply else 'No fresh CI-V mode reply')
+        except Exception as exc:
+            capture.sideband.observe(None,str(exc))
+
+    async def follow_sideband():
+        while not mode_stop.is_set():
+            try:await asyncio.wait_for(mode_stop.wait(),1.)
+            except asyncio.TimeoutError:await poll_sideband()
+
     async def startup(app):
-        nonlocal lag_task
+        nonlocal lag_task, mode_task
         try:
             await radio.start(serial)
+            if capture.sideband and serial:
+                await poll_sideband()
             if capture.worker: capture.worker.start()
             capture.start(device)
             lag_task = asyncio.create_task(monitor_loop())
+            if capture.sideband and serial:mode_task=asyncio.create_task(follow_sideband())
         except BaseException:
             try:
                 capture.stop()
@@ -67,6 +87,8 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
         try:
             capture.stop()
         finally:
+            mode_stop.set()
+            if mode_task is not None:await mode_task
             if lag_task is not None:
                 lag_task.cancel()
                 await asyncio.gather(lag_task, return_exceptions=True)
@@ -96,6 +118,14 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
         except (ValueError, TypeError) as exc:
             raise web.HTTPBadRequest(text=str(exc))
         return web.json_response(receiver.filters.settings)
+
+    async def configure_sideband(request):
+        if capture.sideband is None:raise web.HTTPServiceUnavailable(text='IF receiver not configured')
+        try:
+            body=await request.json()
+            capture.sideband.configure(body['mode'])
+        except (ValueError,KeyError,TypeError):raise web.HTTPBadRequest(text='Expected auto, usb or lsb')
+        return web.json_response(capture.sideband.state())
 
     async def signal_mode(request):
         if not getattr(receiver, "legacy", None):
@@ -239,7 +269,7 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
     app.on_startup.append(startup)
     app.on_shutdown.append(shutdown)
     app.on_cleanup.append(cleanup)
-    app.add_routes([web.get("/v1/state", state), web.post("/v1/tune", tune), web.post("/v1/filters", configure_filters), web.post("/v1/signal-mode", signal_mode),
+    app.add_routes([web.get("/v1/state", state), web.post("/v1/tune", tune), web.post("/v1/filters", configure_filters), web.post("/v1/signal-mode", signal_mode), web.post("/v1/sideband", configure_sideband),
                     web.post("/v1/digital/start", digital_start), web.post("/v1/digital/stop", digital_stop), web.get("/v1/digital/text", digital_text),
                     web.get("/v1/audio", audio), web.get("/v1/listen", audio), web.get("/v1/scope", scope)])
     return app
@@ -255,7 +285,8 @@ def main():
     p.add_argument("--allow-tune", action="store_true")
     p.add_argument("--input", choices=("af", "if"), help="Enable headless AF listening; explicit radio USB output mode")
     p.add_argument("--carrier", type=float, default=12000)
-    p.add_argument("--sideband", choices=("usb", "lsb"), default="usb")
+    p.add_argument("--sideband", choices=("usb", "lsb"), default="usb", help="Manual sideband or fallback for auto")
+    p.add_argument("--auto-sideband", action="store_true", help="Follow fresh USB/LSB CI-V mode replies; retain fallback when unknown")
     p.add_argument("--block", type=int, choices=(64, 128, 256, 512, 1024), help="Override capture block for tests")
     p.add_argument("--transport-age-ms", type=int, help="Bounded server delivery age, 5–200 ms; no fixed added buffer")
     p.add_argument("--dsp-backlog-ms", type=int, help="State-preserving DSP input age; >= transport age, <=250 ms")
@@ -289,6 +320,7 @@ def main():
         profile = replace(profile, block=block, max_queue_ms=age, queue_blocks=max(1, int(age*48/block)))
     if a.dsp_backlog_ms is not None and (not a.legacy_dsp or not profile.max_queue_ms <= a.dsp_backlog_ms <= 250):
         p.error("--dsp-backlog-ms requires legacy DSP and must cover transport age, at most 250 ms")
+    if a.auto_sideband and (a.input!='if' or not a.serial):p.error('--auto-sideband requires IF and CI-V serial')
     receiver = None
     if a.input:
         from .dsp import Receiver
@@ -307,7 +339,7 @@ def main():
         receiver = LegacyPipeline(receiver, a.legacy_dsp, a.mode == "contest", config)
     elif a.dsp_settings: p.error("--dsp-settings requires --legacy-dsp")
     web.run_app(make_app(profile, a.device, a.serial, token, a.allow_tune, receiver,
-                         dsp_backlog_ms=a.dsp_backlog_ms),
+                         dsp_backlog_ms=a.dsp_backlog_ms, auto_sideband=a.auto_sideband),
                 host=a.bind, port=a.port, ssl_context=tls, access_log=None)
 
 if __name__ == "__main__":
