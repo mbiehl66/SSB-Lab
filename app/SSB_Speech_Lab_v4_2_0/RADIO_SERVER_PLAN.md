@@ -625,3 +625,29 @@ WRR (excluding insertions) is the primary metric; WER and deletion rate are seco
 ## Phase 14 — full five-SNR WRR and settling requirement
 
 Completed 600 transcriptions, 120 matched conditions. Weighted WRR 71.73 raw, 71.21 contest baseline, 71.01 contest candidate, 71.44 normal baseline, 70.68 normal candidate. These are two-second warmup screens, with trackers/VAD off and no startup compensation. User requires adequate settling: at least 10 seconds noise-only before scored speech and check actual stabilization, especially solar acquisition; preserve same scored segment across comparisons and do not reset after warmup. Separate cold-start testing. No default changes or quality-equivalence claim. Details: experiments/radio-server-dpdf16-weighted-20261124/REPORT.md and counts.csv. Ten-second settled tests remain open.
+
+## Deferred solar acquisition optimization (user request)
+
+Finish DPDFNet evaluation first. Solar-comb tracking is substantially slower
+to acquire than furnace tracking. Review the 32768-point FFT (682.7 ms
+history at 48 kHz), 100 ms scan cadence, 18 persistent hits, quiet-history
+criterion (at least 8 scans before quiet detection and 4 quiet hits),
+frequency jitter threshold, lattice confirmation and lock expiry. The 18-hit
+rule alone needs at least 1.7 s from first hit to eligibility. Shorter
+acquisition windows or faster scans with time-normalized persistence,
+coarse-to-fine acquisition, and bounded lattice search are candidates,
+not validated changes. Faster overlapping scans do not constitute
+independent evidence. Preserve speech/digital protection and verified-line
+requirements; evaluate false notches, WRR, acquisition/reacquisition times,
+attenuation and audio deadline misses on positive and negative controls.
+Do not silently treat partial solo-tone activation as comb lock. Earlier
+recorded solar 1 failed to lock and solar 2 is too short for sustained
+speech evaluation. Obtain adequate contiguous noise recordings. No solar
+thresholds or runtime defaults changed.
+
+Activation measurement protocol supersedes the fixed ten-second warmup:
+measure actual activation on each condition, add 0.5 s before scored
+speech, distinguish activation from full stabilization, and report failures.
+No startup zero padding may count as suppression. For DPDF backend use
+aligned input/output and explicit sustained attenuation criterion; for
+comb trackers report actual notch engagement and verified lock separately.
