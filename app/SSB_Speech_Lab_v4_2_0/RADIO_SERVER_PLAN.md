@@ -594,3 +594,22 @@ representative speech/noise clips and actual hardware; waveform difference
 is not WER, and replay compute time is not end-to-end acoustic latency.
 Inference remains in the serial DSP worker. Separate scheduling and ASR
 comparisons, hardware loopback and LAN/iPad tests remain open.
+
+## Phase 12 — exact trained 16 kHz checkpoint validation
+
+Uploaded checkpoint matches production Git blob e0ca594ecd3b9ff7908e0359da5a1ec3eb484bfa.
+38/38 tests pass with the actual model. Backend signal offset 2654 samples
+(55.292 ms), identical for 10 and 20 ms packets, with sample-identical backend
+output on the measured clip. 10 ms packets substantially reduce computation
+bursts, particularly with independent CNN-GRU enabled. Full aligned output
+not identical; paired ASR screen (4 speakers, 4 SNRs, 80 transcriptions)
+found pooled WER 65.80 -> 64.66% contest and 62.93 -> 64.37% normal, with
+heterogeneous per-SNR effects. No quality-equivalence claim, no default
+changes. Contest candidate 10 ms / 16 ms / 256; normal 10 ms / 25 ms / 512.
+Model + buffer signal delay 71.29/80.29 ms, excluding hardware/transport.
+Retain trained 16 kHz reference; 60 ms contest goal is not met. Do not
+sacrifice intelligibility to meet it. Full methods and measured numerical
+observations: experiments/radio-server-dpdf16-latency-20261124/REPORT.md,
+measurements.json, wer_paired_errors.csv. ASR pilot reproducible via
+benchmark_dpdf_wer_pilot.py. Physical latency, expanded WER/listening tests,
+long-duration reliability and separate inference scheduling still open.

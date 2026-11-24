@@ -1,0 +1,352 @@
+{
+  "model_blob": "e0ca594ecd3b9ff7908e0359da5a1ec3eb484bfa",
+  "model_sha256": "cf95fcd809f406b90c1d3895099e7bc7c7bdb02a136edc39b2ac69863a180b37",
+  "profile": "dpdfnet8",
+  "native_sr": 16000,
+  "production_checkpoint": true,
+  "source_sha256_4_96s": "bdf3891b821be992f03544b03a3984cd97eafe1f5a08326be0db8841bc5beba5",
+  "vad_sha256": "e5b5b7eb56dc6278c689cb2f6811fad000580ec4ea82bacd617ec194b7eb63f0",
+  "asr_model_bin_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+  "backend_max_abs_difference": 0,
+  "calibrated_lag_samples": 2654,
+  "backend": [
+    {
+      "packet_ms": 20,
+      "native_sr": 16000,
+      "startup_padding": 480,
+      "segments": [
+        {
+          "start_s": 1,
+          "lag_samples": 2654,
+          "correlation": 0.9993739724159241
+        },
+        {
+          "start_s": 2,
+          "lag_samples": 2654,
+          "correlation": 0.9994962215423584
+        },
+        {
+          "start_s": 3,
+          "lag_samples": 2654,
+          "correlation": 0.9994551539421082
+        }
+      ],
+      "median_compute_ms": 5.814504499994655,
+      "p99_compute_ms": 7.950535300051344,
+      "max_compute_ms": 16.023779000533978
+    },
+    {
+      "packet_ms": 10,
+      "native_sr": 16000,
+      "startup_padding": 480,
+      "segments": [
+        {
+          "start_s": 1,
+          "lag_samples": 2654,
+          "correlation": 0.9993739724159241
+        },
+        {
+          "start_s": 2,
+          "lag_samples": 2654,
+          "correlation": 0.9994962215423584
+        },
+        {
+          "start_s": 3,
+          "lag_samples": 2654,
+          "correlation": 0.9994551539421082
+        }
+      ],
+      "median_compute_ms": 2.9720225002165535,
+      "p99_compute_ms": 3.4531206993960954,
+      "max_compute_ms": 10.295709000274655
+    }
+  ],
+  "no_vad_seconds": 4.96,
+  "no_vad": [
+    {
+      "block": 256,
+      "packet_ms": 20,
+      "buffer_ms": 30,
+      "blocks": 930,
+      "median_ms": 0.42903200028376887,
+      "p95_ms": 8.325602650302244,
+      "p99_ms": 10.210040739757464,
+      "max_ms": 13.945865000096092,
+      "over_interval": 251,
+      "late_blocks": 267,
+      "max_lateness_ms": 8.695292001170554,
+      "peak": 0.9715928435325623,
+      "mode": "contest",
+      "estimated_signal_delay_ms": 85.29166666666666,
+      "monitor": {
+        "missingSamples": 0,
+        "latePackets": 0,
+        "checked": 224,
+        "receivedPackets": 224
+      }
+    },
+    {
+      "block": 256,
+      "packet_ms": 10,
+      "buffer_ms": 16,
+      "blocks": 930,
+      "median_ms": 3.6438530000850733,
+      "p95_ms": 4.506750549808203,
+      "p99_ms": 6.197407540139466,
+      "max_ms": 18.293725000148697,
+      "over_interval": 13,
+      "late_blocks": 21,
+      "max_lateness_ms": 13.378112999993998,
+      "peak": 0.9710971117019653,
+      "mode": "contest",
+      "estimated_signal_delay_ms": 71.29166666666666,
+      "aligned_difference": {
+        "max_abs": 0.04330575466156006,
+        "rms_error": 0.0036457942333072424,
+        "relative_rms_error": 0.018105657771229744,
+        "band_2700_3400_error_to_reference_power": 0.005887574516236782
+      },
+      "monitor": {
+        "missingSamples": 0,
+        "latePackets": 0,
+        "checked": 449,
+        "receivedPackets": 449
+      }
+    },
+    {
+      "block": 128,
+      "packet_ms": 10,
+      "buffer_ms": 14,
+      "blocks": 1860,
+      "median_ms": 0.30964250026954687,
+      "p95_ms": 4.0829809501701675,
+      "p99_ms": 4.64010965010857,
+      "max_ms": 8.031409999603056,
+      "over_interval": 496,
+      "late_blocks": 518,
+      "max_lateness_ms": 5.436894999181581,
+      "peak": 0.9711817502975464,
+      "mode": "contest",
+      "estimated_signal_delay_ms": 69.29166666666666,
+      "aligned_difference": {
+        "max_abs": 0.04276019334793091,
+        "rms_error": 0.0036550869699567556,
+        "relative_rms_error": 0.018148498609662056,
+        "band_2700_3400_error_to_reference_power": 0.005741022527217865
+      },
+      "monitor": {
+        "missingSamples": 0,
+        "latePackets": 0,
+        "checked": 449,
+        "receivedPackets": 449
+      }
+    },
+    {
+      "block": 512,
+      "packet_ms": 20,
+      "buffer_ms": 50,
+      "blocks": 465,
+      "median_ms": 6.834521000200766,
+      "p95_ms": 9.301859399965906,
+      "p99_ms": 12.422685840028862,
+      "max_ms": 28.4442330003003,
+      "over_interval": 11,
+      "late_blocks": 17,
+      "max_lateness_ms": 19.9983960004732,
+      "peak": 0.9724754691123962,
+      "mode": "normal",
+      "estimated_signal_delay_ms": 105.29166666666666,
+      "monitor": {
+        "missingSamples": 0,
+        "latePackets": 0,
+        "checked": 223,
+        "receivedPackets": 224
+      }
+    },
+    {
+      "block": 512,
+      "packet_ms": 10,
+      "buffer_ms": 25,
+      "blocks": 465,
+      "median_ms": 4.261746000338462,
+      "p95_ms": 7.408203999875693,
+      "p99_ms": 8.865424960240492,
+      "max_ms": 15.103153999916685,
+      "over_interval": 1,
+      "late_blocks": 2,
+      "max_lateness_ms": 5.607153999689521,
+      "peak": 0.9712101221084595,
+      "mode": "normal",
+      "estimated_signal_delay_ms": 80.29166666666666,
+      "aligned_difference": {
+        "max_abs": 0.011201024055480957,
+        "rms_error": 0.0019565499387681484,
+        "relative_rms_error": 0.009668686427175999,
+        "band_2700_3400_error_to_reference_power": 0.0022642863914370537
+      },
+      "monitor": {
+        "missingSamples": 0,
+        "latePackets": 0,
+        "checked": 448,
+        "receivedPackets": 449
+      }
+    }
+  ],
+  "cnn_gru": [
+    {
+      "block": 256,
+      "packet_ms": 20,
+      "buffer_ms": 30,
+      "blocks": 2250,
+      "median_ms": 0.43636899999910383,
+      "p95_ms": 8.91552204993786,
+      "p99_ms": 14.978683289573347,
+      "max_ms": 38.09850599918718,
+      "over_interval": 603,
+      "late_blocks": 737,
+      "max_lateness_ms": 45.38825199978843,
+      "peak": 0.9838112592697144,
+      "case": "contest_baseline",
+      "seconds": 12,
+      "model_plus_buffer_ms": 85.29166666666666,
+      "monitor": {
+        "missingSamples": 0,
+        "latePackets": 0,
+        "checked": 599,
+        "receivedPackets": 599
+      },
+      "vad": {
+        "mode": "cnn_gru",
+        "completed": 119,
+        "dropped": 0,
+        "error": null,
+        "decision": {
+          "probability": 0.7918480634689331,
+          "speech_state": 0.9845178025968297,
+          "new_frames": 5,
+          "speech_fraction": 0.9845178025968297
+        }
+      }
+    },
+    {
+      "block": 256,
+      "packet_ms": 10,
+      "buffer_ms": 16,
+      "blocks": 2250,
+      "median_ms": 3.6504130002867896,
+      "p95_ms": 4.6240657999078385,
+      "p99_ms": 5.64785981992827,
+      "max_ms": 10.503808000066783,
+      "over_interval": 41,
+      "late_blocks": 50,
+      "max_lateness_ms": 5.244596666848035,
+      "peak": 0.9838156700134277,
+      "case": "contest_10ms",
+      "seconds": 12,
+      "model_plus_buffer_ms": 71.29166666666666,
+      "monitor": {
+        "missingSamples": 0,
+        "latePackets": 0,
+        "checked": 1199,
+        "receivedPackets": 1199
+      },
+      "vad": {
+        "mode": "cnn_gru",
+        "completed": 119,
+        "dropped": 0,
+        "error": null,
+        "decision": {
+          "probability": 0.77906334400177,
+          "speech_state": 0.9856724529158063,
+          "new_frames": 5,
+          "speech_fraction": 0.9856724529158063
+        }
+      }
+    },
+    {
+      "block": 512,
+      "packet_ms": 20,
+      "buffer_ms": 50,
+      "blocks": 1125,
+      "median_ms": 6.940200999451918,
+      "p95_ms": 8.920189200216553,
+      "p99_ms": 12.145128279989876,
+      "max_ms": 16.190700000151992,
+      "over_interval": 26,
+      "late_blocks": 27,
+      "max_lateness_ms": 6.243391999659556,
+      "peak": 0.9837889075279236,
+      "case": "normal_baseline",
+      "seconds": 12,
+      "model_plus_buffer_ms": 105.29166666666666,
+      "monitor": {
+        "missingSamples": 0,
+        "latePackets": 0,
+        "checked": 598,
+        "receivedPackets": 599
+      },
+      "vad": {
+        "mode": "cnn_gru",
+        "completed": 119,
+        "dropped": 0,
+        "error": null,
+        "decision": {
+          "probability": 0.7876356840133667,
+          "speech_state": 0.983487031282668,
+          "new_frames": 5,
+          "speech_fraction": 0.983487031282668
+        }
+      }
+    },
+    {
+      "block": 512,
+      "packet_ms": 10,
+      "buffer_ms": 25,
+      "blocks": 1125,
+      "median_ms": 4.212314999676892,
+      "p95_ms": 7.610179000403149,
+      "p99_ms": 9.42136804016627,
+      "max_ms": 13.457314000334009,
+      "over_interval": 6,
+      "late_blocks": 8,
+      "max_lateness_ms": 4.8607796665140395,
+      "peak": 0.9838184118270874,
+      "case": "normal_10ms",
+      "seconds": 12,
+      "model_plus_buffer_ms": 80.29166666666666,
+      "monitor": {
+        "missingSamples": 0,
+        "latePackets": 0,
+        "checked": 1198,
+        "receivedPackets": 1198
+      },
+      "vad": {
+        "mode": "cnn_gru",
+        "completed": 119,
+        "dropped": 0,
+        "error": null,
+        "decision": {
+          "probability": 0.7760038375854492,
+          "speech_state": 0.9825034611706642,
+          "new_frames": 5,
+          "speech_fraction": 0.9825034611706642
+        }
+      }
+    }
+  ],
+  "wer_bootstrap": {
+    "seed": 20261124,
+    "resamples": 10000,
+    "clusters": 4,
+    "contest_candidate_minus_baseline_pp": -1.1494252873563218,
+    "contest_percentile_interval_pp": [
+      -7.29166667,
+      6.41025641
+    ],
+    "normal_candidate_minus_baseline_pp": 1.4367816091954022,
+    "normal_percentile_interval_pp": [
+      -3.2967033,
+      5.20833333
+    ]
+  }
+}
