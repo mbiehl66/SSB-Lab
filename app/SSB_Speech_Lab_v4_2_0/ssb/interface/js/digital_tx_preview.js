@@ -35,7 +35,8 @@ function digitalPreviewRefresh(){
  const left=58,right=w-15,plot=Math.max(1,right-left);
  const mode=digitalSelectedMode(),tx=digitalTxToneHz(),rx=digitalToneHz();
  const rtty=mode==='rtty',psk=/^(?:q?psk)(?:31|63)$/.test(mode);
- const speed=mode.endsWith('63')?62.5:31.25;
+ const olivia=/^olivia_\d+_\d+$/.test(mode);
+ const speed=olivia?Number(mode.split('_')[2]):mode.endsWith('63')?62.5:31.25;
  const x=hz=>Math.max(left,Math.min(right,left+plot*(hz/span)));
  const place=(id,hz,enabled)=>{
   const node=$(id);if(!node)return;
@@ -54,7 +55,7 @@ function digitalPreviewRefresh(){
  place('digital-rx-centre-line',rx,true);
  place('digital-rx-mark-line',rx-85,rtty);
  place('digital-rx-space-line',rx+85,rtty);
- band('digital-rx-band',rx,psk);
+ band('digital-rx-band',rx,psk||olivia);
  const rxLabel=$('digital-rx-centre-label');
  if(rxLabel){
   rxLabel.textContent='RX '+rx+' Hz';
@@ -90,7 +91,9 @@ function digitalTxWaterfallPointerDown(e){
  digitalPointerTarget=e.altKey?'tx':digitalWaterfallTarget;
  const hz=digitalTxToneAtEvent(e);
  if(digitalPointerTarget==='rx'){
-  $('digital-tone').value=String(hz);
+  if(digitalOliviaMode()){
+   const status=$('digital-rx-lock');if(status)status.textContent='Release over the Olivia signal to auto-centre.';
+  }else $('digital-tone').value=String(hz);
   digitalToneEditing();
  }else{
   $('digital-tx-tone').value=String(hz);
@@ -102,7 +105,7 @@ function digitalTxWaterfallPointerMove(e){
  if(digitalTxPointerId!==e.pointerId)return;
  const hz=digitalTxToneAtEvent(e);
  if(digitalPointerTarget==='rx'){
-  $('digital-tone').value=String(hz);digitalToneEditing();
+  if(!digitalOliviaMode()){$('digital-tone').value=String(hz);digitalToneEditing();}
  }else{
   $('digital-tx-tone').value=String(hz);digitalTxToneEditing();
  }
@@ -114,12 +117,18 @@ function digitalTxWaterfallPointerEnd(e){
  if(e.type!=='pointercancel'){
   const hz=digitalTxToneAtEvent(e);
   if(target==='rx'){
+   if(digitalOliviaMode()){
+    Promise.resolve(digitalOliviaAcquire(hz)).catch(error=>{
+     const el=$('digital-status');if(el)el.textContent='Olivia acquisition failed: '+error.message;
+    });
+   }else{
    $('digital-tone').value=String(hz);
    const status=$('digital-rx-lock');
    if(status)status.textContent=($('digital-auto-tune')?.checked?'Acquiring':'Selecting')+' RX near '+hz+' Hz…';
    Promise.resolve(digitalToneCommit()).catch(error=>{
     const el=$('digital-status');if(el)el.textContent='RX tune failed: '+error.message;
    });
+   }
   }else{
    $('digital-tx-tone').value=String(hz);
    digitalTxToneCommit();
