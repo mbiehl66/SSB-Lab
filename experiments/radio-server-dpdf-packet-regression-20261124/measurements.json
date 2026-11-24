@@ -1,0 +1,199 @@
+{
+  "model_blob": "6dec5e405b9dc18d97379a0e3aefa8402c11cb66",
+  "model_sha256": "6218f1dbd6e4bac5768c63b7d899fe7b84b3788f2a35c4e246d4ab0946165c5d",
+  "profile": "dpdfnet2_8khz",
+  "production_checkpoint": false,
+  "source_sha256": "bdf3891b821be992f03544b03a3984cd97eafe1f5a08326be0db8841bc5beba5",
+  "seconds": 4.96,
+  "backend": [
+    {
+      "packet_ms": 20,
+      "native_sr": 8000,
+      "startup_padding": 480,
+      "segments": [
+        {
+          "start_s": 1,
+          "lag_samples": 2654,
+          "correlation": 0.9994179606437683
+        },
+        {
+          "start_s": 2,
+          "lag_samples": 2654,
+          "correlation": 0.9960170984268188
+        },
+        {
+          "start_s": 3,
+          "lag_samples": 2654,
+          "correlation": 0.9969652891159058
+        }
+      ],
+      "median_compute_ms": 2.256143500289909,
+      "p99_compute_ms": 4.635796729744471,
+      "max_compute_ms": 5.5705960003251676
+    },
+    {
+      "packet_ms": 10,
+      "native_sr": 8000,
+      "startup_padding": 480,
+      "segments": [
+        {
+          "start_s": 1,
+          "lag_samples": 2654,
+          "correlation": 0.9994179606437683
+        },
+        {
+          "start_s": 2,
+          "lag_samples": 2654,
+          "correlation": 0.9960170984268188
+        },
+        {
+          "start_s": 3,
+          "lag_samples": 2654,
+          "correlation": 0.9969652891159058
+        }
+      ],
+      "median_compute_ms": 1.205344000027253,
+      "p99_compute_ms": 1.6870141492290736,
+      "max_compute_ms": 3.007348000210186
+    }
+  ],
+  "runs": [
+    {
+      "block": 256,
+      "packet_ms": 20,
+      "buffer_ms": 30,
+      "blocks": 930,
+      "median_ms": 0.47231300004568766,
+      "p95_ms": 4.680873099869131,
+      "p99_ms": 7.364373769923987,
+      "max_ms": 10.149045000616752,
+      "over_interval": 29,
+      "late_blocks": 33,
+      "max_lateness_ms": 4.9093236668292475,
+      "monitor": {
+        "type": "monitor",
+        "missing": 0,
+        "checked": 224,
+        "rms_demod_db": -23.82431030679423,
+        "rms_stage12_db": -23.9006616072029,
+        "alignment_ms": 55.3,
+        "adaptive_wet": false,
+        "effective_wet_pct": 95,
+        "alignment_corr": 0,
+        "alignment_source": "configured checkpoint lag",
+        "sharedImpulses": 11,
+        "sharedNotches": 0,
+        "delayMs": 30,
+        "inputPeakDb": -13.8,
+        "inputGuardDb": 0,
+        "inputGuardSoftSamples": 0,
+        "latePackets": 0,
+        "receivedPackets": 224,
+        "dropoutRuns": 0,
+        "missingSamples": 0,
+        "playedSamples": 166624,
+        "missingSamplePct": 0
+      },
+      "vad": null,
+      "peak": 0.9703166484832764,
+      "mode": "contest",
+      "estimated_signal_delay_ms": 85.29166666666666
+    },
+    {
+      "block": 256,
+      "packet_ms": 10,
+      "buffer_ms": 16,
+      "blocks": 930,
+      "median_ms": 1.8150789996980166,
+      "p95_ms": 3.0829137001092013,
+      "p99_ms": 4.580430759924643,
+      "max_ms": 9.206910000102653,
+      "over_interval": 4,
+      "late_blocks": 7,
+      "max_lateness_ms": 5.661736333599644,
+      "monitor": {
+        "type": "monitor",
+        "missing": 0,
+        "checked": 449,
+        "rms_demod_db": -23.82431030679423,
+        "rms_stage12_db": -23.9006616072029,
+        "alignment_ms": 55.3,
+        "adaptive_wet": false,
+        "effective_wet_pct": 95,
+        "alignment_corr": 0,
+        "alignment_source": "configured checkpoint lag",
+        "sharedImpulses": 11,
+        "sharedNotches": 0,
+        "delayMs": 16,
+        "inputPeakDb": -13.8,
+        "inputGuardDb": 0,
+        "inputGuardSoftSamples": 0,
+        "latePackets": 0,
+        "receivedPackets": 449,
+        "dropoutRuns": 0,
+        "missingSamples": 0,
+        "playedSamples": 167296,
+        "missingSamplePct": 0
+      },
+      "vad": null,
+      "peak": 0.9704920649528503,
+      "mode": "contest",
+      "estimated_signal_delay_ms": 71.29166666666666,
+      "aligned_difference": {
+        "max_abs": 0.0157850980758667,
+        "rms_error": 0.0014475337229669094,
+        "relative_rms_error": 0.006877930834889412,
+        "band_2700_3400_error_to_reference_power": 0.00018961503519676626
+      }
+    },
+    {
+      "block": 128,
+      "packet_ms": 10,
+      "buffer_ms": 14,
+      "blocks": 1860,
+      "median_ms": 0.28406350065779407,
+      "p95_ms": 2.082100700317824,
+      "p99_ms": 3.1288517699340526,
+      "max_ms": 10.023423000347975,
+      "over_interval": 25,
+      "late_blocks": 52,
+      "max_lateness_ms": 9.113402000000255,
+      "monitor": {
+        "type": "monitor",
+        "missing": 0,
+        "checked": 449,
+        "rms_demod_db": -23.82431030679423,
+        "rms_stage12_db": -23.9006616072029,
+        "alignment_ms": 55.3,
+        "adaptive_wet": false,
+        "effective_wet_pct": 95,
+        "alignment_corr": 0,
+        "alignment_source": "configured checkpoint lag",
+        "sharedImpulses": 11,
+        "sharedNotches": 0,
+        "delayMs": 14,
+        "inputPeakDb": -13.8,
+        "inputGuardDb": 0,
+        "inputGuardSoftSamples": 0,
+        "latePackets": 0,
+        "receivedPackets": 449,
+        "dropoutRuns": 0,
+        "missingSamples": 0,
+        "playedSamples": 167392,
+        "missingSamplePct": 0
+      },
+      "vad": null,
+      "peak": 0.970629870891571,
+      "mode": "contest",
+      "estimated_signal_delay_ms": 69.29166666666666,
+      "aligned_difference": {
+        "max_abs": 0.0183219313621521,
+        "rms_error": 0.0017025911947712302,
+        "relative_rms_error": 0.008088494651019573,
+        "band_2700_3400_error_to_reference_power": 0.00032984858262352645
+      }
+    }
+  ],
+  "backend_max_abs_difference": 0,
+  "calibrated_lag_samples": 2654
+}
