@@ -1,0 +1,9 @@
+kind,baseline_n,baseline_notches,baseline_locks,general_fast_notches,general_fast_locks,fast60_notches,fast60_locks
+speech,20,16,0,0,0,0,0
+gaussian_and_single_tone,4,1,0,0,0,0,0
+vowel_proxy,8,8,5,0,0,0,0
+stationary_harmonics,8,8,8,8,8,2,2
+synthetic_comb,4,4,4,4,4,1,1
+synthetic_comb_speech,4,4,4,4,4,1,1
+recorded_solar,2,2,1,1,1,1,1
+recorded_furnace_negative,2,2,0,,,0,0

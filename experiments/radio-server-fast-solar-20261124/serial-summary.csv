@@ -1,0 +1,5 @@
+trial,lock_s,p99_ms,tracker_drops,analysis_resets,missing_neural_samples,vad_misses
+solar2_baseline,3.12,6.868590409999335,9,1,18560,3
+solar2_fast,0.72,5.20296645979215,0,0,0,0
+solar2_fast_normal,0.7146666666666667,7.162808789912556,0,0,0,0
+solar2_fast_both,0.72,6.473809650099155,0,0,64,0

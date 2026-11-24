@@ -1,0 +1,5 @@
+input,profile,seconds,sha256,first_lock,first_notch,max_notches,attenuation_db,exact_bypass
+Furnace Noise 1.mp4,baseline,18.155,8da7f5dce4298dba8ccfcdb1637eb6f9a9c986c9bb90cbb2f82dcbffb6ea518b,,5,2,0.009487191215157509,false
+Furnace Noise 1.mp4,fast60,18.155,8da7f5dce4298dba8ccfcdb1637eb6f9a9c986c9bb90cbb2f82dcbffb6ea518b,,,0,0,true
+Furnace noise 2a.mp4,baseline,14.805666666666667,9f20ab58969739eca3f16a367b576080f2fa06178a9cd17e0fdb62762069f888,,12.5,1,3.6240339795767795e-06,false
+Furnace noise 2a.mp4,fast60,14.805666666666667,9f20ab58969739eca3f16a367b576080f2fa06178a9cd17e0fdb62762069f888,,,0,0,true
