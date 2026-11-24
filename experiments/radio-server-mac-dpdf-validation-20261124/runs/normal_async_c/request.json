@@ -1,0 +1,16 @@
+{
+  "name": "normal_async_c",
+  "mode": "normal",
+  "block_samples": 512,
+  "input_mode": "12kHz IF",
+  "carrier_hz": 12000,
+  "sideband": "usb",
+  "input_device": 5,
+  "output_device": 8,
+  "requested_seconds": 60,
+  "config": "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/experiments/radio-server-mac-dpdf-validation-20261124/configs/normal_async_c.json",
+  "serial": null,
+  "tune_enabled": false,
+  "ptt_enabled": false,
+  "started_local": "2026-11-24T11:52:20.537995-05:00"
+}

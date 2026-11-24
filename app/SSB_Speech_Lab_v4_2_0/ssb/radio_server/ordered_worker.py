@@ -2,6 +2,7 @@
 from collections import deque
 from threading import Condition, Thread
 import time
+from .metrics import LatencyWindow
 
 class OrderedWorker:
     def __init__(self, process, reset, close=lambda:None, capacity=4, name='inference'):
@@ -9,6 +10,7 @@ class OrderedWorker:
         self.capacity=capacity;self.cv=Condition();self.jobs=deque();self.results=deque()
         self.generation=0;self.inflight=False;self.stopped=False;self.error=None
         self.submitted=self.completed=self.discarded=self.overflows=0
+        self.processing=LatencyWindow()
         self.thread=Thread(target=self.run,daemon=True,name=name);self.thread.start()
 
     def submit(self,key,value):
@@ -27,7 +29,13 @@ class OrderedWorker:
             self.generation+=1;self.discarded+=len(self.jobs)+len(self.results);self.jobs.clear();self.results.clear();self.error=None;self.cv.notify_all()
 
     def state(self):
-        with self.cv:return dict(generation=self.generation,submitted=self.submitted,completed=self.completed,discarded=self.discarded,overflows=self.overflows,pending=len(self.jobs)+int(self.inflight),ready=len(self.results),error=self.error)
+        with self.cv:
+            state=dict(generation=self.generation,submitted=self.submitted,completed=self.completed,
+                       discarded=self.discarded,overflows=self.overflows,
+                       pending=len(self.jobs)+int(self.inflight),ready=len(self.results),
+                       capacity=self.capacity,error=self.error)
+        state['processing_ms']=self.processing.state()
+        return state
 
     def run(self):
         gen=0
@@ -43,7 +51,8 @@ class OrderedWorker:
                 try:
                     if target!=gen:self.reset_model();gen=target;result=None
                     else:
-                        start=time.monotonic();result=self.process(value);elapsed=(time.monotonic()-start)*1000
+                        start=time.perf_counter();result=self.process(value);elapsed=(time.perf_counter()-start)*1000
+                        self.processing.observe(elapsed)
                     with self.cv:
                         if key is not None:
                             if target!=self.generation or self.error:self.discarded+=1

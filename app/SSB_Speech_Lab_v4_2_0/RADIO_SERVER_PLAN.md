@@ -2,19 +2,18 @@
 
 ## Governing optimization requirements (2026-11-24)
 
-These supersede the original 50 ms contest requirement in the historical
-phase reports. Intelligibility is paramount in both modes. Minimize latency
+These current user-specified limits supersede conflicting latency allowances
+in earlier phase reports. Intelligibility is paramount in both modes. Minimize latency
 only in relation to its effect on intelligibility, not as an independent
 reason to sacrifice useful speech information.
 
 | Mode | Primary objective | Secondary objective | Acceptable end-to-end RX latency |
 | --- | --- | --- | --- |
 | Normal | Maximize intelligibility | Reduce latency as far as reasonably possible without compromising intelligibility | 150 ms |
-| Contest | Preserve intelligibility | Aggressively reduce latency up to the onset of meaningful intelligibility degradation; do not intentionally cross that boundary | 60 ms |
+| Contest | Preserve intelligibility | Aggressively reduce latency up to the onset of meaningful intelligibility degradation; do not intentionally cross that boundary | 50 ms |
 
-The 60 ms allowance applies to contest mode generally, including DPDFNet;
-50 ms or less remains desirable where intelligibility is preserved. The
-limits apply to the complete receive path, including radio/USB acquisition,
+The 50 ms contest and 150 ms normal limits apply to the complete receive
+path, including radio/USB acquisition,
 IF demodulation, filtering, noise suppression, transport, buffering and
 client playback. Neither limit has been verified acoustically. If no
 configuration meets both objectives, report the trade-off rather than
@@ -40,9 +39,9 @@ silently reducing intelligibility or declaring latency compliance.
   reduce latency among configurations preserving that performance.
 - Contest: seek the lowest latency near the empirical onset of meaningful
   intelligibility degradation. Retain higher-quality configurations up to
-  60 ms where they improve readability; do not force a shorter STFT,
+  50 ms where they improve readability; do not force a shorter STFT,
   lower-quality neural model or suppression bypass solely to meet an
-  arbitrary sub-60 ms target. Evaluate DPDFNet, conventional and other
+  arbitrary sub-50 ms target. Evaluate DPDFNet, conventional and other
   available engines on the same basis.
 - Measure physical end-to-end latency and median/p95/p99/max, audio
   discontinuities and buffer drops under representative local and LAN/iPad
@@ -52,10 +51,9 @@ silently reducing intelligibility or declaring latency compliance.
   visualization and controls. Preserve the existing tested DSP algorithms
   and configurations until comparative testing supports a change.
 
-This is a requirements update only. Runtime profile constants and existing
-tests are not changed here; any historical 50 ms labels in code/benchmarks
-remain to be reconciled during implementation. Historical measurements
-remain unchanged.
+This is a requirements update. Runtime profile constants and existing tests
+are not changed here. Historical measurements and earlier phase conclusions
+remain unchanged; use the current 50/150 ms limits for new validation.
 
 ## Architecture
 Hardware ownership (USB audio and CI-V) is separate from DSP, network
@@ -663,3 +661,69 @@ Experimental harness only. Actual CNN-GRU decisions at fixed reference-relative 
 ## Phase 17 — independent neural inference and timestamped VAD
 
 Opt-in bounded independent workers, sample-clocked VAD, state diagnostics, reset generation and fail-latched dry fallback. 44 tests passed. Final candidate contest 10/30 ms/256, normal 10/35 ms/512, control deadline 40 ms. Both exact at 12 s; 30 s normal exact, contest 5 late packets (0.092% monitored missing samples), 0.815% relative RMS difference. Preserve earlier capacity-four overflow failure. Matched one-utterance control-delay WRR screen 20->40 ms +0.60 pp contest/-0.60 pp normal; no equivalence conclusion. No default changes. Actual Mac hardware, longer stress and larger paired recognition evaluation including timing misses remain open. See experiments/dpdf16-independent-inference-20261124/REPORT.md.
+
+## Phase 18 — Mac IC-7300 production-checkpoint validation (2026-11-24)
+
+USB Audio CODEC device 5 and read-only CI-V `/dev/cu.usbserial-113110` were
+available. USB input was 12 kHz IF, so DSP trials explicitly demodulated IF at
+12 kHz. MacBook Pro Speakers device 8 was used for local playback. No tune,
+PTT, RF transmit, or radio USB output was used. Full methods, exact model
+hashes, configs, trial data, and interpretation:
+[`experiments/radio-server-mac-dpdf-validation-20261124/REPORT.md`](../../experiments/radio-server-mac-dpdf-validation-20261124/REPORT.md).
+
+Five live DPDF+VAD capture-block trials (64/128/256/512/1024 samples) had no
+capture overflow, worker drop, DPDF missing sample, or VAD miss in 30 seconds.
+PortAudio reported 10.667 ms input latency for 64–512 blocks and 21.333 ms at
+1024; same-host callback-age p95 was 10.744–10.769 ms and 21.442 ms,
+respectively. The 1024-sample local playback path underruns 318 times in 30 s.
+Eight 60-second configuration screens were generally cleaner than the
+20 ms-packet baselines, but three 10-minute runs found occasional raw and
+processed packet gaps, expired capture packets, DSP drops, late/missing DPDF
+samples, VAD deadlines, and playback gaps. The browser waterfall and read-only
+CI-V status were verified on localhost; no LAN/iPad client was tested.
+
+With the production 16 kHz DPDFNet8 checkpoint, measured model signal delay
+remains 55.292 ms. The 30 ms contest reference buffer gives 85.292 ms before
+radio/USB/client playback; contest therefore cannot satisfy the current 50 ms
+limit with this model. The 50 ms normal reference buffer gives 105.292 ms
+before those other terms, but physical end-to-end latency is unmeasured and
+long-run packet continuity is not yet loss-free. Do not alter the checkpoint,
+DSP quality settings, or defaults to claim compliance.
+
+A 12-speaker held-out LibriSpeech screen descriptively changed pooled WER
+24.10% raw to 4.42% through DPDF; clip-level results were mixed (2 improved,
+5 unchanged, 5 worsened), and the speaker-bootstrap interval was wide and
+included zero. A 30-second user radio sample had only raw-ASR pseudo-reference,
+so it provides no valid WER. Neither result establishes general intelligibility.
+
+Added bounded latency and queue-depth telemetry; all 50 radio-server tests
+passed with the exact local production checkpoint. DSP algorithms, weights,
+coefficients, and production defaults were not changed. Remaining: physical
+acoustic loopback and full 50/150 ms validation, LAN/iPad client, longer
+loss-free stress, broader paired speech evaluation, and fldigi-backed
+RTTY/PSK/Olivia integration. The SSB/digital mode-switch exercise verified
+signal-mode policy only. Independent audio, CI-V, and waterfall processing
+paths remain separate.
+
+## Phase 19 — server-side built-in CW decode tap
+
+The standalone receive server now feeds the existing DeepCW single- and
+multi-channel decoders from a dedicated bounded queue. The tap is taken from
+the shared receiver's demodulated AF before the legacy suppression/filter
+pipeline, so digital audio does not inherit speech processing. Decoder work
+runs off the audio/event-loop path. Queue capacity is 128 capture blocks in
+the server; dropped feed blocks are counted in `/v1/state`. Browser controls
+only select/start/stop decoding and display server-produced text.
+
+This reuses the existing DeepCW algorithms and weights without parameter or
+algorithm changes. RTTY/PSK/Olivia fldigi decoding is not yet attached to the
+standalone radio server; these decoder endpoints expose no RF transmit, tune,
+or PTT path. Recorded CW sample replay and live hardware CW reception are
+separate validation tasks; an incoming CW signal was not available during the
+hardware trial. A 30-second replay of the user's Morse recording through the
+capture tap with DPDF and VAD active had zero dropped feed blocks; 3,000 DPDF
+and 300 VAD jobs completed, with one 64-sample neural dropout and no VAD
+deadline miss. It emitted text fragments at 1,863 and 2,062 Hz. The recording
+has no human transcript, so this is a path and operation check, not a
+decode-accuracy result. Regression coverage: 50 radio-server tests passed
+with the production DPDFNet8 checkpoint.

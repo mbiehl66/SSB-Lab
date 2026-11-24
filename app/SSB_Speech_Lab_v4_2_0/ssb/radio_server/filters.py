@@ -54,4 +54,8 @@ class Pipeline:
         self.filters.reset()
 
     def process(self, samples):
-        return self.filters.process(self.receiver.process(samples))
+        return self.process_demodulated(self.receiver.process(samples))
+
+    def process_demodulated(self, samples):
+        """Apply the shared AF filters after receiver demodulation."""
+        return self.filters.process(samples)

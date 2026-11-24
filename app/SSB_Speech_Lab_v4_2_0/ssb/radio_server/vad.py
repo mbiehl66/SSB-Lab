@@ -3,6 +3,7 @@ from collections import deque
 from threading import Condition, Thread
 import time
 import numpy as np
+from .metrics import LatencyWindow
 
 class VadAnalysis:
     def __init__(self, config):
@@ -13,6 +14,7 @@ class VadAnalysis:
         self.model=self.make_model()
         self.cv=Condition();self.queue=deque();self.gen=0;self.latest=None
         self.version=0;self.stopped=False;self.error=None;self.dropped=0;self.completed=0
+        self.processing=LatencyWindow()
         self.thread=Thread(target=self.run,daemon=True,name='ssb-vad');self.thread.start()
 
     def make_model(self):
@@ -47,7 +49,11 @@ class VadAnalysis:
 
     def state(self):
         with self.cv:
-            return dict(mode=self.mode,completed=self.completed,dropped=self.dropped,error=self.error,decision=self.latest[1] if self.latest and time.monotonic()-self.latest[0]<=.35 else None)
+            state=dict(mode=self.mode,completed=self.completed,dropped=self.dropped,
+                       error=self.error,pending=len(self.queue),capacity=2,
+                       decision=self.latest[1] if self.latest and time.monotonic()-self.latest[0]<=.35 else None)
+        state['processing_ms']=self.processing.state()
+        return state
 
     def run(self):
         generation=0
@@ -59,7 +65,8 @@ class VadAnalysis:
                     gen,at,x=self.queue.popleft()
                 if generation!=gen:
                     self.model=self.make_model();generation=gen
-                r=self.model.process(x)
+                started=time.perf_counter();r=self.model.process(x)
+                self.processing.observe((time.perf_counter()-started)*1000)
                 if self.mode=='cnn_gru':r=dict(r,speech_fraction=r['speech_state'])
                 with self.cv:
                     if gen!=self.gen or time.monotonic()-at>.35:self.dropped+=1;continue

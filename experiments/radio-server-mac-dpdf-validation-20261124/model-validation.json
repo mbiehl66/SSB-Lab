@@ -1,0 +1,39 @@
+{
+  "python": "3.12.15 (main, Sep 30 2026, 22:04:19) [Clang 21.0.0 (clang-2100.3.34.2)]",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "models": {
+    "dpdf": {
+      "path": "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/dpdfnet8_ssb_step1000.onnx",
+      "bytes": 14562555,
+      "sha256": "cf95fcd809f406b90c1d3895099e7bc7c7bdb02a136edc39b2ac69863a180b37"
+    },
+    "vad": {
+      "path": "/private/tmp/ssb-radio-vad-models/vad_v7_cnn_gru.pt",
+      "bytes": 244989,
+      "sha256": "e5b5b7eb56dc6278c689cb2f6811fad000580ec4ea82bacd617ec194b7eb63f0"
+    }
+  },
+  "dpdf_smoke": {
+    "profile": "dpdfnet8",
+    "sample_rate": 16000,
+    "input_seconds": 1,
+    "packet_ms": 10,
+    "packets": 100,
+    "elapsed_ms": 231.75,
+    "finite": true,
+    "startup_padding_samples": 480
+  },
+  "vad_smoke": {
+    "type": "CNN-GRU v7",
+    "input_seconds": 1,
+    "packets": 10,
+    "completed_frames": 49,
+    "inference_packet_ms": {
+      "median": 1.609,
+      "p95": 13.318,
+      "max": 22.545
+    },
+    "last_probability": 0.06430794298648834,
+    "last_speech_state": 0.16306005668460563
+  }
+}

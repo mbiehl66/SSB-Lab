@@ -46,3 +46,25 @@ loopback, sustained operation, and LAN/iPad testing remain outstanding. All 14
 radio-server unit tests passed on the Mac with localhost socket access. The
 reported playback underruns are software ring-buffer underruns; PortAudio
 reported zero output-device underflows in all hardware runs.
+
+## Production DPDFNet8 / VAD validation — 2026-11-24
+
+The later Mac validation used the exact repository DPDFNet8 checkpoint and
+CNN-GRU VAD v7, 12 kHz IF demodulation, read-only CI-V, and local Mac speaker
+playback. It is the relevant hardware result for the neural server path and is
+reported in detail at
+[`experiments/radio-server-mac-dpdf-validation-20261124/REPORT.md`](../../experiments/radio-server-mac-dpdf-validation-20261124/REPORT.md).
+The 64–512 sample blocks reported 10.667 ms input latency and same-host
+callback-age p95 around 10.7 ms; the 1024-sample callback age was 21.442 ms
+and playback underruns were 318 in 30 seconds. These timestamps are not an
+acoustic loopback result.
+
+The production model's 55.292 ms signal delay plus configured 30 ms contest
+reference buffer is already 85.292 ms, above the current 50 ms contest
+maximum before acquisition and client playback. The normal model-plus-buffer
+estimate is 105.292 ms, below 150 ms but not a complete end-to-end result.
+Ten-minute contest and normal runs found packet, worker, inference, VAD, or
+playback continuity events; no sustained configuration is established as
+loss-free. See the report and `trial-metrics.csv` for per-run counts. This
+does not supersede earlier conventional-DSP measurements; the pipelines and
+models differ.

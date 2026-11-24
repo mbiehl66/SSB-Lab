@@ -1,0 +1,290 @@
+{
+  "model": "faster-whisper base.en",
+  "model_dir": "/Users/mbiehl/.cache/huggingface/hub/models--Systran--faster-whisper-base.en/snapshots/3d3d5dee26484f91867d81cb899cfcf72b96be6c",
+  "model_config_sha256": "f3bc3821e9fc76a27bae538e11ae5b677dcdd352b4600429ce7951d398569aeb",
+  "model_bin_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+  "compute_type": "cpu/int8",
+  "beam_size": 5,
+  "dpdf_config": "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/experiments/radio-server-mac-dpdf-validation-20261124/configs/contest_async_b.json",
+  "dpdf_packet_ms": 10,
+  "dpdf_buffer_ms": 24,
+  "dpdf_lag_samples": 2654,
+  "librispeech_source": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean",
+  "librispeech_clips": [
+    {
+      "clip_id": "1089-134686-0000",
+      "speaker_id": "1089",
+      "reference_kind": "human_librispeech_test_clean",
+      "reference": "HE HOPED THERE WOULD BE STEW FOR DINNER TURNIPS AND CARROTS AND BRUISED POTATOES AND FAT MUTTON PIECES TO BE LADLED OUT IN THICK PEPPERED FLOUR FATTENED SAUCE",
+      "raw_asr": "He hoped there would be stew for dinner, turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick, peppered, flower-fattened sauce.",
+      "dpdf_asr": "He hoped there would be stew for dinner, turnips and carrots and bruised potatoes, and fat mutton pieces to be ladled out in thick, peppered, flour-fattened sauce.",
+      "raw": {
+        "n_ref_words": 28,
+        "n_edits": 1,
+        "wer_pct": 3.5714285714285716,
+        "word_accuracy_pct": 96.42857142857143
+      },
+      "dpdf": {
+        "n_ref_words": 28,
+        "n_edits": 0,
+        "wer_pct": 0.0,
+        "word_accuracy_pct": 100.0
+      },
+      "duration_s": 10.435
+    },
+    {
+      "clip_id": "1284-1180-0000",
+      "speaker_id": "1284",
+      "reference_kind": "human_librispeech_test_clean",
+      "reference": "HE WORE BLUE SILK STOCKINGS BLUE KNEE PANTS WITH GOLD BUCKLES A BLUE RUFFLED WAIST AND A JACKET OF BRIGHT BLUE BRAIDED WITH GOLD",
+      "raw_asr": "He wore blue silk stockings, blue knee pants with gold buckles, a blue ruffled waist, and a jacket of bright blue braided with gold.",
+      "dpdf_asr": "He wore blue silk stockings, blue knee pants with gold buckles, a blue ruffled waist, and a jacket of bright blue braided with gold.",
+      "raw": {
+        "n_ref_words": 24,
+        "n_edits": 0,
+        "wer_pct": 0.0,
+        "word_accuracy_pct": 100.0
+      },
+      "dpdf": {
+        "n_ref_words": 24,
+        "n_edits": 0,
+        "wer_pct": 0.0,
+        "word_accuracy_pct": 100.0
+      },
+      "duration_s": 8.12
+    },
+    {
+      "clip_id": "1995-1826-0000",
+      "speaker_id": "1995",
+      "reference_kind": "human_librispeech_test_clean",
+      "reference": "IN THE DEBATE BETWEEN THE SENIOR SOCIETIES HER DEFENCE OF THE FIFTEENTH AMENDMENT HAD BEEN NOT ONLY A NOTABLE BIT OF REASONING BUT DELIVERED WITH REAL ENTHUSIASM",
+      "raw_asr": "In the debate between the senior societies, her defense of the Fifteenth Amendment had been not only a notable bit of reasoning but delivered with real enthusiasm.",
+      "dpdf_asr": "And the debate between the senior societies, her defense of the Fifteenth Amendment, had been not only a notable bit of reasoning, but delivered with real enthusiasm.",
+      "raw": {
+        "n_ref_words": 27,
+        "n_edits": 1,
+        "wer_pct": 3.7037037037037037,
+        "word_accuracy_pct": 96.2962962962963
+      },
+      "dpdf": {
+        "n_ref_words": 27,
+        "n_edits": 2,
+        "wer_pct": 7.407407407407407,
+        "word_accuracy_pct": 92.5925925925926
+      },
+      "duration_s": 9.485
+    },
+    {
+      "clip_id": "260-123286-0000",
+      "speaker_id": "260",
+      "reference_kind": "human_librispeech_test_clean",
+      "reference": "SATURDAY AUGUST FIFTEENTH THE SEA UNBROKEN ALL ROUND NO LAND IN SIGHT",
+      "raw_asr": "Saturday, August 15th. The sea unbroken all round. No land in sight.",
+      "dpdf_asr": "Saturday, August 15th. The sea unbroken all round. The land in sight.",
+      "raw": {
+        "n_ref_words": 12,
+        "n_edits": 1,
+        "wer_pct": 8.333333333333334,
+        "word_accuracy_pct": 91.66666666666666
+      },
+      "dpdf": {
+        "n_ref_words": 12,
+        "n_edits": 2,
+        "wer_pct": 16.666666666666668,
+        "word_accuracy_pct": 83.33333333333334
+      },
+      "duration_s": 7.04
+    },
+    {
+      "clip_id": "3570-5694-0001",
+      "speaker_id": "3570",
+      "reference_kind": "human_librispeech_test_clean",
+      "reference": "THE UTILITY OF CONSUMPTION AS AN EVIDENCE OF WEALTH IS TO BE CLASSED AS A DERIVATIVE GROWTH",
+      "raw_asr": "The utility of consumption as an evidence of wealth is to be classed as a derivative growth.",
+      "dpdf_asr": "The utility of consumption as an evidence of wealth is to be crossed as a derivative growth.",
+      "raw": {
+        "n_ref_words": 17,
+        "n_edits": 0,
+        "wer_pct": 0.0,
+        "word_accuracy_pct": 100.0
+      },
+      "dpdf": {
+        "n_ref_words": 17,
+        "n_edits": 1,
+        "wer_pct": 5.882352941176471,
+        "word_accuracy_pct": 94.11764705882352
+      },
+      "duration_s": 5.675
+    },
+    {
+      "clip_id": "4446-2271-0001",
+      "speaker_id": "4446",
+      "reference_kind": "human_librispeech_test_clean",
+      "reference": "HE HAD PRECONCEIVED IDEAS ABOUT EVERYTHING AND HIS IDEA ABOUT AMERICANS WAS THAT THEY SHOULD BE ENGINEERS OR MECHANICS",
+      "raw_asr": "He had preconceived ideas about everything, and his idea about Americans was that they should be engineers or mechanics.",
+      "dpdf_asr": "I had preconceived ideas about everything, and his idea about Americans was that they should be engineers or mechanics.",
+      "raw": {
+        "n_ref_words": 19,
+        "n_edits": 0,
+        "wer_pct": 0.0,
+        "word_accuracy_pct": 100.0
+      },
+      "dpdf": {
+        "n_ref_words": 19,
+        "n_edits": 1,
+        "wer_pct": 5.2631578947368425,
+        "word_accuracy_pct": 94.73684210526316
+      },
+      "duration_s": 6.35
+    },
+    {
+      "clip_id": "4992-23283-0000",
+      "speaker_id": "4992",
+      "reference_kind": "human_librispeech_test_clean",
+      "reference": "BUT THE MORE FORGETFULNESS HAD THEN PREVAILED THE MORE POWERFUL WAS THE FORCE OF REMEMBRANCE WHEN SHE AWOKE",
+      "raw_asr": "But the more forgetfulness had then prevailed the more powerful was the force of remembrance when she awoke",
+      "dpdf_asr": "But the more forgetfulness had then prevailed, the more powerful was the force of remembrance when she awoke.",
+      "raw": {
+        "n_ref_words": 18,
+        "n_edits": 0,
+        "wer_pct": 0.0,
+        "word_accuracy_pct": 100.0
+      },
+      "dpdf": {
+        "n_ref_words": 18,
+        "n_edits": 0,
+        "wer_pct": 0.0,
+        "word_accuracy_pct": 100.0
+      },
+      "duration_s": 6.645
+    },
+    {
+      "clip_id": "5683-32865-0004",
+      "speaker_id": "5683",
+      "reference_kind": "human_librispeech_test_clean",
+      "reference": "WHATEVER LORD CHELFORD SAID MISS BRANDON RECEIVED IT VERY GRACIOUSLY AND EVEN WITH A MOMENTARY SMILE",
+      "raw_asr": "Whatever Lord Chelford said, Miss Brandon received it very graciously, and even with a momentary smile.",
+      "dpdf_asr": "Whatever Lord Chelford said, Miss Brandon received it very graciously, and even with a momentary smile.",
+      "raw": {
+        "n_ref_words": 16,
+        "n_edits": 0,
+        "wer_pct": 0.0,
+        "word_accuracy_pct": 100.0
+      },
+      "dpdf": {
+        "n_ref_words": 16,
+        "n_edits": 0,
+        "wer_pct": 0.0,
+        "word_accuracy_pct": 100.0
+      },
+      "duration_s": 7.365
+    },
+    {
+      "clip_id": "6829-68769-0000",
+      "speaker_id": "6829",
+      "reference_kind": "human_librispeech_test_clean",
+      "reference": "KENNETH AND BETH REFRAINED FROM TELLING THE OTHER GIRLS OR UNCLE JOHN OF OLD WILL ROGERS'S VISIT BUT THEY GOT MISTER WATSON IN THE LIBRARY AND QUESTIONED HIM CLOSELY ABOUT THE PENALTY FOR FORGING A CHECK",
+      "raw_asr": "Kenneth and Beth refrained from telling the other girls or Uncle John of Old Will Rogers visit, but they got Mr. Watson in the library and questioned him closely about the penalty for forging a check. . . . . . . . .",
+      "dpdf_asr": "Elizabeth and Beth refrained from telling the other girls or Uncle John of Old Will Rogers visit, but they got Mr. Watson in the library and questioned him closely about the penalty for forging a check.",
+      "raw": {
+        "n_ref_words": 36,
+        "n_edits": 2,
+        "wer_pct": 5.555555555555555,
+        "word_accuracy_pct": 94.44444444444444
+      },
+      "dpdf": {
+        "n_ref_words": 36,
+        "n_edits": 3,
+        "wer_pct": 8.333333333333334,
+        "word_accuracy_pct": 91.66666666666666
+      },
+      "duration_s": 11.695
+    },
+    {
+      "clip_id": "7176-88083-0000",
+      "speaker_id": "7176",
+      "reference_kind": "human_librispeech_test_clean",
+      "reference": "ALL ABOUT HIM WAS A TUMULT OF BRIGHT AND BROKEN COLOR SCATTERED IN BROAD SPLASHES",
+      "raw_asr": "All about him was a tumult of bright and broken color, scattered in broad splashes. Okay. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right. All right.",
+      "dpdf_asr": "All about him was a tumult of bright and broken color, scattered in broad splashes.",
+      "raw": {
+        "n_ref_words": 15,
+        "n_edits": 53,
+        "wer_pct": 353.3333333333333,
+        "word_accuracy_pct": -253.33333333333331
+      },
+      "dpdf": {
+        "n_ref_words": 15,
+        "n_edits": 0,
+        "wer_pct": 0.0,
+        "word_accuracy_pct": 100.0
+      },
+      "duration_s": 5.695
+    },
+    {
+      "clip_id": "8230-279154-0000",
+      "speaker_id": "8230",
+      "reference_kind": "human_librispeech_test_clean",
+      "reference": "THE ANALYSIS OF KNOWLEDGE WILL OCCUPY US UNTIL THE END OF THE THIRTEENTH LECTURE AND IS THE MOST DIFFICULT PART OF OUR WHOLE ENTERPRISE",
+      "raw_asr": "The analysis of knowledge will occupy us until the end of the thirteenth lecture and is the most difficult part of our whole enterprise.",
+      "dpdf_asr": "The analysis of knowledge will occupy us until the end of the thirteenth lecture, and is the most difficult part of our whole enterprise.",
+      "raw": {
+        "n_ref_words": 24,
+        "n_edits": 0,
+        "wer_pct": 0.0,
+        "word_accuracy_pct": 100.0
+      },
+      "dpdf": {
+        "n_ref_words": 24,
+        "n_edits": 0,
+        "wer_pct": 0.0,
+        "word_accuracy_pct": 100.0
+      },
+      "duration_s": 8.805
+    },
+    {
+      "clip_id": "908-157963-0005",
+      "speaker_id": "908",
+      "reference_kind": "human_librispeech_test_clean",
+      "reference": "LIKE THE DOVES VOICE LIKE TRANSIENT DAY LIKE MUSIC IN THE AIR AH",
+      "raw_asr": "Like the Dove's voice. Like transient day. Like music in the air. Ahhh.",
+      "dpdf_asr": "Like the dubs boys like transient day like music in the air ah",
+      "raw": {
+        "n_ref_words": 13,
+        "n_edits": 2,
+        "wer_pct": 15.384615384615385,
+        "word_accuracy_pct": 84.61538461538461
+      },
+      "dpdf": {
+        "n_ref_words": 13,
+        "n_edits": 2,
+        "wer_pct": 15.384615384615385,
+        "word_accuracy_pct": 84.61538461538461
+      },
+      "duration_s": 7.035
+    }
+  ],
+  "radio_sample": {
+    "clip_id": "HAM 40m British radio 2021-11-28 7157.0kHz.wav by klankbeeld.mp3",
+    "source_sha256": "6feb22acad114d30b2ffa901d91ac7e4e826cc088e53698681c9d80e133c2dad",
+    "reference_kind": "raw_audio_asr_pseudo_reference",
+    "reference": "doing stuff in the back garden and then denoid it. That's what makes it even worse. It's coming straight up to my face and said it's nothing to do with me. So that shows you how to face and how nasty people can be. But yeah, I've had 25 years of this crap. So it is what it is. And you're right, I've been licensed for a long time and I'm sorry, we're not going to give in, we're not going to move out. And I'm going to start putting everything in fact is equal.",
+    "raw_asr": "doing stuff in the back garden and then denoid it. That's what makes it even worse. It's coming straight up to my face and said it's nothing to do with me. So that shows you how to face and how nasty people can be. But yeah, I've had 25 years of this crap. So it is what it is. And you're right, I've been licensed for a long time and I'm sorry, we're not going to give in, we're not going to move out. And I'm going to start putting everything in fact is equal.",
+    "dpdf_asr": "doing stuff in the back garden and then denied it. That's what makes it even worse is that it comes straight up to my face and said it's nothing to do with me. So that shows you how too faced and how nasty people can be. I've had 25 years of this crap so it is what it is and you're right, I've been licensed a long time and I decided we're not going to give in, we're not going to move out and and I'm going to start putting everything back to the...",
+    "raw": {
+      "n_ref_words": 95,
+      "n_edits": 0,
+      "wer_pct": 0.0,
+      "word_accuracy_pct": 100.0
+    },
+    "dpdf": {
+      "n_ref_words": 95,
+      "n_edits": 17,
+      "wer_pct": 17.894736842105264,
+      "word_accuracy_pct": 82.10526315789474
+    },
+    "duration_s": 30.0
+  },
+  "elapsed_s": 142.616,
+  "note": "LibriSpeech references are human transcripts. Radio sample uses the raw-audio ASR output as a pseudo-reference, not human WER."
+}

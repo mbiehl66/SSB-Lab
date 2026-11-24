@@ -12,13 +12,21 @@ from .browser import auth_middleware, register
 from .filters import Pipeline
 from .dsp_worker import DSPWorker
 
-def make_app(profile, device, serial, token="", allow_tune=False, receiver=None):
+def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
+             digital_session=None):
     capture, radio = Capture(profile, receiver), Radio()
+    digital_decoder = None
     sockets = set()
 
     if receiver is not None and not isinstance(receiver, Pipeline):
         receiver = Pipeline(receiver)
         capture.receiver = receiver
+    if receiver is not None:
+        if digital_session is None:
+            from ssb.digital.digital import DigitalSession
+            digital_session = DigitalSession()
+        digital_decoder = digital_session
+        capture.digital_decoder = digital_decoder
     if getattr(receiver, "legacy", None):
         capture.worker = DSPWorker(capture)
     app = web.Application(middlewares=[auth_middleware(token)], client_max_size=4096)
@@ -35,6 +43,8 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
             finally:
                 await radio.stop()
                 if getattr(receiver, "legacy", None): receiver.close()
+                if digital_decoder is not None:
+                    await asyncio.to_thread(digital_decoder.stop)
             raise
 
     async def shutdown(app):
@@ -45,13 +55,21 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
             capture.stop()
         finally:
             if capture.worker: await capture.worker.stop()
+            if digital_decoder is not None:
+                await asyncio.to_thread(digital_decoder.stop)
             if getattr(receiver, "legacy", None): receiver.close()
             await radio.stop()
+
+    def digital_state():
+        if digital_decoder is None:
+            return None
+        return dict(available=True, **digital_decoder.stream_state())
 
     async def state(request):
         return web.json_response({"audio": capture.state(), "radio": radio.state(),
                                   "filters": receiver.filters.settings if receiver else None,
                                   "legacy_dsp": dict(engine=receiver.legacy.engine, nominal_delay_ms=receiver.legacy.delay_ms, tracker=receiver.legacy.tracker_status, monitor=receiver.legacy.monitor, output=receiver.legacy.output_meter, vad=receiver.legacy.vad.state() if receiver.legacy.vad else None, model=dict(profile=receiver.legacy.dpdf.profile,native_sr=receiver.legacy.dpdf.native_sr,startup_padding=receiver.legacy.dpdf.startup_padding,packet_ms=receiver.legacy.dpdf.packet_size//48,buffer_ms=receiver.legacy.config['dpdf_buffer_ms']) if receiver.legacy.dpdf else None, scheduler=receiver.legacy.schedule_state() if hasattr(receiver.legacy,'schedule_state') else None, active_notches=receiver.legacy.active_notches, signal_mode=receiver.legacy.signal_mode, applied_signal_mode=receiver.legacy.applied_signal_mode, analysis=receiver.legacy.analysis.state() if receiver.legacy.analysis else None) if getattr(receiver, "legacy", None) else None,
+                                  "digital_decoder": digital_state(),
                                   "server_monotonic_ns": time.monotonic_ns()})
 
     async def configure_filters(request):
@@ -73,6 +91,50 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
             raise web.HTTPBadRequest(text="Expected mode ssb or digital")
         return web.json_response({"requested": receiver.legacy.signal_mode,
                                   "applied": receiver.legacy.applied_signal_mode})
+
+    async def digital_start(request):
+        if digital_decoder is None:
+            raise web.HTTPServiceUnavailable(text="AF receiver not configured")
+        from ssb.digital.digital import DEEPCW_MODES
+        try:
+            body = await request.json()
+            if not isinstance(body, dict):
+                raise ValueError("Expected a JSON object")
+            mode = body.get("mode", "cw_deepcw")
+            if mode not in DEEPCW_MODES:
+                raise ValueError("Only built-in DeepCW single/multi decode is available in this server")
+            tone_hz = float(body.get("tone_hz", 700))
+            wpm = float(body.get("wpm", 15))
+            if not 100 <= tone_hz <= 3000 or not 5 <= wpm <= 60:
+                raise ValueError("tone_hz must be 100–3000 and wpm 5–60")
+        except (ValueError, TypeError, KeyError) as exc:
+            raise web.HTTPBadRequest(text=str(exc) or "Invalid decoder settings")
+        try:
+            await asyncio.to_thread(digital_decoder.start_stream, mode, tone_hz,
+                                    wpm, queue_blocks=128)
+        except RuntimeError as exc:
+            raise web.HTTPConflict(text=str(exc))
+        except ValueError as exc:
+            raise web.HTTPBadRequest(text=str(exc))
+        return web.json_response(digital_state())
+
+    async def digital_stop(request):
+        if digital_decoder is None:
+            raise web.HTTPServiceUnavailable(text="AF receiver not configured")
+        await asyncio.to_thread(digital_decoder.stop)
+        return web.json_response(digital_state())
+
+    async def digital_text(request):
+        if digital_decoder is None:
+            raise web.HTTPServiceUnavailable(text="AF receiver not configured")
+        try:
+            since = int(request.query.get("since", "0"))
+            if since < 0:
+                raise ValueError
+        except ValueError:
+            raise web.HTTPBadRequest(text="since must be a nonnegative integer")
+        return web.json_response({"entries": digital_decoder.text_since(since),
+                                  "seq": digital_decoder.seq})
 
     async def tune(request):
         if not allow_tune:
@@ -156,6 +218,7 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
     app.on_shutdown.append(shutdown)
     app.on_cleanup.append(cleanup)
     app.add_routes([web.get("/v1/state", state), web.post("/v1/tune", tune), web.post("/v1/filters", configure_filters), web.post("/v1/signal-mode", signal_mode),
+                    web.post("/v1/digital/start", digital_start), web.post("/v1/digital/stop", digital_stop), web.get("/v1/digital/text", digital_text),
                     web.get("/v1/audio", audio), web.get("/v1/listen", audio), web.get("/v1/scope", scope)])
     return app
 

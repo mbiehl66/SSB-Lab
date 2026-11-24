@@ -351,6 +351,7 @@ class DigitalSession:
         self._poll_thread = None
         self._feed_thread = None
         self._feed_q = None
+        self.feed_dropped = 0
         self._adapter = None
         self._multi_text = {}
         self._multi_started = set()
@@ -482,14 +483,18 @@ class DigitalSession:
         self._poll_thread = threading.Thread(target=worker, daemon=True)
         self._poll_thread.start()
 
-    def _start_deepcw_stream(self, mode, tone_hz, wpm, lo=None, hi=None):
+    def _start_deepcw_stream(self, mode, tone_hz, wpm, lo=None, hi=None,
+                             queue_blocks=512):
+        if type(queue_blocks) is not int or queue_blocks <= 0:
+            raise ValueError('queue_blocks must be a positive integer')
         self._reset_deepcw_state(mode)
         self.device = 'stream'
         self.decoder = self._deepcw_decoder(mode, tone_hz, wpm, lo, hi)
         self.wpm = 0.0
         self.stop_evt.clear()
         self.status = 'running'
-        self._feed_q = queue.Queue(maxsize=512)
+        self._feed_q = queue.Queue(maxsize=queue_blocks)
+        self.feed_dropped = 0
         self._feed_thread = threading.Thread(target=self._deepcw_queue_worker,
                                               args=(self.decoder,), daemon=True)
         self._feed_thread.start()
@@ -564,13 +569,14 @@ class DigitalSession:
             raise RuntimeError('fldigi cannot decode the app stream; choose a DeepCW mode')
         raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} file decode is not implemented yet')
 
-    def start_stream(self, mode='cw_deepcw', tone_hz=700.0, wpm=15.0, lo=None, hi=None):
+    def start_stream(self, mode='cw_deepcw', tone_hz=700.0, wpm=15.0,
+                     lo=None, hi=None, queue_blocks=512):
         """Decode a stream fed with feed(); used for live captures and tests."""
         with self.lock:
             if self.stream is not None or self._feed_thread is not None or self._poll_thread is not None:
                 raise RuntimeError('Digital decode is already running')
         if mode in DEEPCW_MODES:
-            self._start_deepcw_stream(mode, tone_hz, wpm, lo, hi)
+            self._start_deepcw_stream(mode, tone_hz, wpm, lo, hi, queue_blocks)
             return
         if mode in FLDIGI_MODES:
             # fldigi decodes from the radio's own audio device; an app stream
@@ -593,7 +599,17 @@ class DigitalSession:
         try:
             q.put_nowait(x)
         except queue.Full:
-            pass
+            with self.lock:
+                self.feed_dropped += 1
+
+    def stream_state(self):
+        with self.lock:
+            q = self._feed_q
+            return {'status': self.status, 'mode': self.mode, 'error': self.error,
+                    'feed_dropped': self.feed_dropped,
+                    'queue_depth': q.qsize() if q is not None else 0,
+                    'queue_capacity': q.maxsize if q is not None else 0,
+                    'text_seq': self.seq}
 
     def stop(self):
         self.stop_evt.set()

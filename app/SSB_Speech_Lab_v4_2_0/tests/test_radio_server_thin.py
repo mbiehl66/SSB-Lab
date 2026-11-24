@@ -1,4 +1,5 @@
 import unittest
+import queue
 from unittest.mock import patch
 import numpy as np
 from aiohttp.test_utils import TestServer, TestClient
@@ -29,9 +30,29 @@ class FilterTest(unittest.TestCase):
 class BrowserTest(unittest.IsolatedAsyncioTestCase):
     async def test_auth_and_controls(self):
         token='long-example-token-for-test'
+        class DigitalStub:
+            status='stopped';mode='cw_deepcw';error='';feed_dropped=0;seq=0
+            _feed_q=None
+            def start_stream(self,mode,tone_hz,wpm,queue_blocks):
+                self.mode=mode;self.status='running';self._feed_q=queue.Queue(queue_blocks)
+            def stop(self): self.status='stopped';self._feed_q=None
+            def text_since(self,since): return [{'seq':1,'text':'CQ'}] if since < 1 else []
+            def feed(self,samples): pass
+            def stream_state(self):
+                q=self._feed_q
+                return dict(status=self.status,mode=self.mode,error=self.error,
+                            feed_dropped=self.feed_dropped,
+                            queue_depth=q.qsize() if q else 0,
+                            queue_capacity=q.maxsize if q else 0,text_seq=self.seq)
+        digital=DigitalStub()
         with patch.object(Capture,'start',lambda self,device:None):
-            async with TestClient(TestServer(make_app(PROFILES['contest'],0,None,token,receiver=Receiver('af')))) as c:
+            async with TestClient(TestServer(make_app(PROFILES['contest'],0,None,token,receiver=Receiver('af'),digital_session=digital))) as c:
                 self.assertEqual((await c.get('/')).status,200)
+                page=await (await c.get('/')).text()
+                self.assertIn('id="digitalMode"',page)
+                client_js=await (await c.get('/client.js')).text()
+                self.assertIn('/v1/digital/start',client_js)
+                self.assertIn('/v1/digital/text',client_js)
                 self.assertEqual((await c.get('/v1/state')).status,401)
                 headers={'Authorization':'Bearer '+token}
                 self.assertEqual((await c.get('/v1/state',headers=headers)).status,200)
@@ -42,6 +63,14 @@ class BrowserTest(unittest.IsolatedAsyncioTestCase):
                 h={'Cookie':'ssb_radio_session='+cookie}
                 state=await (await c.get('/v1/state',headers=h)).json()
                 self.assertFalse(state['filters']['bandpass'])
+                self.assertTrue(state['digital_decoder']['available'])
+                r=await c.post('/v1/digital/start',headers=h,json={'mode':'cw_deepcw_multi','wpm':20})
+                self.assertEqual(r.status,200)
+                self.assertEqual((await r.json())['queue_capacity'],128)
+                r=await c.get('/v1/digital/text?since=0',headers=h)
+                self.assertEqual((await r.json())['entries'][0]['text'],'CQ')
+                self.assertEqual((await c.post('/v1/digital/start',headers=h,json={'mode':'rtty'})).status,400)
+                self.assertEqual((await c.post('/v1/digital/stop',headers=h,json={})).status,200)
                 r=await c.post('/v1/filters',headers=h,json=dict(state['filters'],bandpass=True))
                 self.assertEqual(r.status,200)
                 self.assertTrue((await r.json())['bandpass'])

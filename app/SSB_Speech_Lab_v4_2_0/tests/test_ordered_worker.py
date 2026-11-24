@@ -16,6 +16,7 @@ class WorkerTest(unittest.TestCase):
         try:
             self.assertTrue(w.submit(1,10));self.assertTrue(start.wait(1));w.reset();self.assertTrue(w.submit(2,20));release.set();self.wait(lambda:w.state()['ready']==1)
             self.assertEqual([(k,v) for k,v,_ in w.drain()],[(2,21)]);self.assertEqual(len(resets),1);self.assertEqual(w.state()['discarded'],1)
+            self.assertEqual(w.state()['processing_ms']['count'],2)
         finally:release.set();w.close()
 
     def test_overload_latches_until_reset(self):

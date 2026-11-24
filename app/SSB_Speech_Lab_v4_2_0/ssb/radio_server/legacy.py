@@ -201,7 +201,10 @@ class LegacyPipeline(Pipeline):
             self.legacy=ScheduledNeural(engine,contest,cfg)
         else:self.legacy=LegacyDSP(engine,contest,cfg)
     def process(self, samples):
-        return self.filters.process(self.legacy.process(self.receiver.process(samples)))
+        return self.process_demodulated(self.receiver.process(samples))
+    def process_demodulated(self, samples):
+        """Apply migrated DSP to AF already returned by the shared receiver."""
+        return self.filters.process(self.legacy.process(samples))
     def reset(self):
         self.receiver.reset()
         self.legacy.reset()

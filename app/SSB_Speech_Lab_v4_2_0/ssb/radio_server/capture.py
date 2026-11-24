@@ -9,6 +9,7 @@ class Capture:
     def __init__(self, profile, receiver=None):
         self.profile = profile
         self.receiver = receiver
+        self.digital_decoder = None
         self.worker = None
         self.listen_clients = set()
         self.last_sequence = None
@@ -52,7 +53,20 @@ class Capture:
             self.receiver.reset()
         self.last_sequence = seq
         samples = np.frombuffer(packet, dtype="<f4", offset=HEADER.size)
-        af = self.receiver.process(samples)
+        if (hasattr(self.receiver, "receiver")
+                and hasattr(self.receiver, "process_demodulated")):
+            demodulated = self.receiver.receiver.process(samples)
+            af = self.receiver.process_demodulated(demodulated)
+        else:
+            demodulated = self.receiver.process(samples)
+            af = demodulated
+        decoder = self.digital_decoder
+        if decoder is not None and decoder.status == "running":
+            try:
+                decoder.feed(demodulated)
+            except RuntimeError:
+                # Decoder start/stop is independent of the audio deadline.
+                pass
         return packet[:HEADER.size]+af.tobytes()
 
     def _fanout(self, clients, packet, callback_ns):
@@ -105,6 +119,6 @@ class Capture:
                 "format": "float32-le-mono", "running": self.running,
                 "reported_input_latency_ms": self.stream.latency * 1000 if self.stream else None,
                 "clients": len(self.clients), "listen_clients": len(self.listen_clients),
-                "dsp_worker": dict(error=self.worker.error, dropped=self.worker.dropped, completed=self.worker.completed) if self.worker else None,
+                "dsp_worker": self.worker.state() if self.worker else None,
                 "receiver": self.receiver.mode if self.receiver else None, "overflows": self.overflows,
                 "evictions": self.evictions, "expired": self.expired, "published": self.published}

@@ -2,6 +2,7 @@
 import asyncio
 import time
 from .profiles import HEADER, FLAG_OVERFLOW
+from .metrics import LatencyWindow
 
 class DSPWorker:
     def __init__(self, capture):
@@ -11,6 +12,13 @@ class DSPWorker:
         self.error = None
         self.dropped = 0
         self.completed = 0
+        self.processing = LatencyWindow()
+
+    def state(self):
+        return {'error': self.error, 'dropped': self.dropped,
+                'completed': self.completed, 'queue_depth': self.queue.qsize(),
+                'queue_capacity': self.queue.maxsize,
+                'processing_ms': self.processing.state()}
 
     def start(self):
         self.task = asyncio.create_task(self.run())
@@ -29,10 +37,13 @@ class DSPWorker:
             packet, at=item
             if (time.monotonic_ns()-at)/1e6>c.profile.max_queue_ms:
                 self.dropped+=1; continue
+            started = time.perf_counter()
             try:
                 cooked=await asyncio.to_thread(c.process_packet,packet)
             except Exception as exc:
+                self.processing.observe((time.perf_counter()-started)*1000)
                 self.error=str(exc); return
+            self.processing.observe((time.perf_counter()-started)*1000)
             if (time.monotonic_ns()-at)/1e6>c.profile.max_queue_ms:
                 self.dropped+=1; continue
             self.completed+=1

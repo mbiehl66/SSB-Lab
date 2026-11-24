@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id);let ctx,node,audio,scope,timer,generation=0,playback={},server={};
+const $=id=>document.getElementById(id);let ctx,node,audio,scope,timer,digitalTimer,generation=0,playback={},server={},digitalCursor=0;
 const wsURL=path=>(location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+path;
 const status=s=>$('status').textContent=s;
 async function api(path,options={}){const r=await fetch(path,options);if(!r.ok)throw Error(await r.text()||r.status);return r.json();}
@@ -14,15 +14,19 @@ async function connect(){stop();const id=generation;try{
   await api('/v1/login',{method:'POST',headers:{Authorization:'Bearer '+$('token').value}});$('token').value='';
   server=await api('/v1/state');if(id!==generation)return;if(!server.audio.receiver)throw Error('Server needs --input af or if.');
   if(server.radio.hz)$('hz').value=server.radio.hz;if(server.filters)filters(server.filters);if(server.legacy_dsp){$('signalMode').value=server.legacy_dsp.signal_mode;$('signalMode').disabled=false;}
+  if(server.digital_decoder){$('digitalMode').disabled=false;$('digitalStart').disabled=false;$('digitalStop').disabled=false;digitalCursor=server.digital_decoder.text_seq||0;$('digitalStatus').textContent=server.digital_decoder.status;}
   await ctx.audioWorklet.addModule('/player.js');if(id!==generation)return;
   node=new AudioWorkletNode(ctx,'radio-player',{outputChannelCount:[1],processorOptions:{contest:server.audio.profile.mode==='contest'}});node.connect(ctx.destination);node.port.onmessage=e=>playback=e.data;
   audio=new WebSocket(wsURL('/v1/listen'));audio.binaryType='arraybuffer';audio.onmessage=e=>{if(id!==generation)return;const b=e.data;if(b.byteLength<=28||(b.byteLength-28)%4)return;const d=new DataView(b),seq=d.getUint32(0,true)+4294967296*d.getUint32(4,true);const samples=new Float32Array(b.slice(28));node.port.postMessage({seq,gap:!!(d.getUint32(24,true)&1),samples},[samples.buffer]);};
   audio.onopen=()=>{if(id===generation)status('Listening');};audio.onclose=()=>{if(id===generation){stop();status('Audio closed — reconnect');}};
   scope=new WebSocket(wsURL('/v1/scope'));scope.onmessage=e=>{if(id===generation)row(JSON.parse(e.data));};
-  timer=setInterval(async()=>{try{const s=await api('/v1/state');if(id!==generation)return;server=s;if(s.legacy_dsp){$('signalMode').value=s.legacy_dsp.signal_mode;$('signalModeStatus').textContent=s.legacy_dsp.signal_mode===s.legacy_dsp.applied_signal_mode?'Applied':'Pending';}$('stats').textContent=JSON.stringify({mode:s.audio.profile.mode,radio:s.radio,playback,output_latency_ms:ctx.baseLatency*1000,server_drops:s.audio.evictions+s.audio.expired},null,2);}catch(e){if(id===generation)status(e.message);}},500);
+  timer=setInterval(async()=>{try{const s=await api('/v1/state');if(id!==generation)return;server=s;if(s.legacy_dsp){$('signalMode').value=s.legacy_dsp.signal_mode;$('signalModeStatus').textContent=s.legacy_dsp.signal_mode===s.legacy_dsp.applied_signal_mode?'Applied':'Pending';}if(s.digital_decoder)$('digitalStatus').textContent=`${s.digital_decoder.status}${s.digital_decoder.feed_dropped?` · dropped ${s.digital_decoder.feed_dropped}`:''}`;$('stats').textContent=JSON.stringify({mode:s.audio.profile.mode,radio:s.radio,playback,output_latency_ms:ctx.baseLatency*1000,server_drops:s.audio.evictions+s.audio.expired},null,2);}catch(e){if(id===generation)status(e.message);}},500);
 }catch(e){if(id===generation){stop();status(e.message);}}}
 $('connect').onclick=connect;$('stop').onclick=stop;
 $('tune').onclick=async()=>{try{const r=await api('/v1/tune',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hz:Number($('hz').value)})});status(`Tuned ${r.hz} Hz · CAT ${Math.round(r.cat_ms)} ms`);}catch(e){status(e.message);}};
 $('apply').onclick=async()=>{try{const s={};for(const k of ['bandpass','notch'])s[k]=$(k).checked;for(const k of ['low','high','frequency','width'])s[k]=Number($(k).value);filters(await api('/v1/filters',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(s)}));status('Server filters updated');}catch(e){status(e.message);}};
 $('signalMode').onchange=async()=>{try{const r=await api('/v1/signal-mode',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('signalMode').value})});$('signalModeStatus').textContent=r.requested===r.applied?'Applied':'Pending';}catch(e){status(e.message);}};
+$('digitalStart').onclick=async()=>{try{const r=await api('/v1/digital/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('digitalMode').value})});digitalCursor=r.text_seq||0;$('digitalText').textContent='';$('digitalStatus').textContent=r.status;if(!digitalTimer)digitalTimer=setInterval(pollDigital,750);}catch(e){$('digitalStatus').textContent=e.message;}};
+$('digitalStop').onclick=async()=>{try{const r=await api('/v1/digital/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});$('digitalStatus').textContent=r.status;}catch(e){$('digitalStatus').textContent=e.message;}};
+async function pollDigital(){try{const d=await api('/v1/digital/text?since='+digitalCursor);for(const entry of d.entries){digitalCursor=Math.max(digitalCursor,entry.seq);$('digitalText').textContent=($('digitalText').textContent+entry.text).slice(-15000);}}catch(e){$('digitalStatus').textContent=e.message;clearInterval(digitalTimer);digitalTimer=null;}}
 window.addEventListener('pagehide',stop);

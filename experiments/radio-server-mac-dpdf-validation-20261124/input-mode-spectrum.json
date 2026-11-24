@@ -1,0 +1,19 @@
+{
+  "duration_s": 14.997333333333334,
+  "samples": 719872,
+  "callbacks": 1406,
+  "input_overflow_callbacks": 0,
+  "rms": 0.03807320445775986,
+  "peak_abs": 0.16595458984375,
+  "peak_spectral_hz": 14484.375,
+  "power_200_4000": 5.241963279384751e-10,
+  "power_9500_14500": 0.0012207050126415886,
+  "power_0_22000": 0.0014494660867571227,
+  "fractions": {
+    "audio_200_4000": 3.61647873467157e-07,
+    "if_9500_14500": 0.8421756285258531
+  },
+  "classification": "likely_12kHz_IF",
+  "decision_rule": "IF only if 9.5\u201314.5 kHz energy >60% total and >2x 200\u20134000 Hz; AF only if converse energy >65%; otherwise ambiguous",
+  "retained_pcm": "false; live sample discarded after band-power summary"
+}
