@@ -620,4 +620,4 @@ Completed 240 transcriptions (8 speakers, Gaussian/furnace/solar, -10/0 dB). Unc
 
 ## Evaluation metric clarification
 
-WRR (excluding insertions) is the primary metric; WER and deletion rate are secondary. User specified new five-SNR operating weights 5/32.25/32.25/20/10%, summing to 99.5%; clarification pending. Do not report incomplete-grid weighted scores. Phase 13 rescored in experiments/radio-server-dpdf16-expanded-20261124/WRR_RESCORE.md. No runtime changes.
+WRR (excluding insertions) is the primary metric; WER and deletion rate are secondary. Confirmed operating weights at -10/-5/0/+5/+10 dB are 5/32.5/32.5/20/10%, summing to 100%. Do not report incomplete-grid weighted scores. Phase 13 rescored in experiments/radio-server-dpdf16-expanded-20261124/WRR_RESCORE.md. No runtime changes.

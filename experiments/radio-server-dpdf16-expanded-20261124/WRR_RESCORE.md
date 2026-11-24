@@ -14,4 +14,4 @@ Primary metric WRR = 100*(N-S-D)/N; WER and deletion rate secondary. Rescored re
 
 Pooled counts N,S,D,I: raw 684,192,141,88; contest baseline 684,285,25,52; contest candidate 684,275,34,53; normal baseline 684,257,44,59; normal candidate 684,277,38,52. No new inference, no claim of equivalence. These are uncompensated profiles, VAD and trackers disabled.
 
-User requested operating weights at -10/-5/0/+5/+10 dB: 5/32.25/32.25/20/10 percent. Sum 99.5%; pending clarification (32.5% each at -5 and 0 would sum to 100%). Earlier fine-tuning scorer used 5/35/35/20/5; do not silently reuse. Do not report a weighted score until the weight discrepancy is resolved and all five SNRs are measured. Preserve original WER report as secondary evidence.
+User confirmed operating weights at -10/-5/0/+5/+10 dB: 5/32.5/32.5/20/10 percent (sum 100%). Earlier fine-tuning scorer used 5/35/35/20/5; do not silently reuse. Do not report a weighted score until all five SNRs are measured. Preserve original WER report as secondary evidence.
