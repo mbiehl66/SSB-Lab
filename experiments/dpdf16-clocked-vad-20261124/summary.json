@@ -1,0 +1,102 @@
+{
+  "weights": {
+    "0": 0.325,
+    "5": 0.2,
+    "10": 0.1,
+    "-10": 0.05,
+    "-5": 0.325
+  },
+  "matched_conditions": 15,
+  "actual_transcriptions": 45,
+  "profile_scores": 75,
+  "exact_pairs": 30,
+  "aligned_samples": 9718320,
+  "identical_samples": 9718320,
+  "weighted_wrr": {
+    "gaussian": [
+      46.527777777777786,
+      47.361111111111114,
+      47.361111111111114,
+      49.166666666666664,
+      49.166666666666664
+    ],
+    "furnace": [
+      75.27777777777777,
+      88.47222222222223,
+      88.47222222222223,
+      84.86111111111111,
+      84.86111111111111
+    ],
+    "solar": [
+      72.5,
+      79.44444444444446,
+      79.44444444444446,
+      80.55555555555556,
+      80.55555555555556
+    ],
+    "all": [
+      64.76851851851853,
+      71.75925925925927,
+      71.75925925925927,
+      71.52777777777779,
+      71.52777777777779
+    ]
+  },
+  "case_order": [
+    "raw",
+    "contest_baseline",
+    "contest_candidate",
+    "normal_baseline",
+    "normal_candidate"
+  ],
+  "paced": [
+    {
+      "mode": "contest",
+      "candidate": false,
+      "late_fragments": 414,
+      "fragments": 1520,
+      "vad_applied": 78,
+      "vad_missed": 1,
+      "dsp_p99_ms": 9.063791938697246,
+      "dsp_max_ms": 15.386838000267744,
+      "vad_success_p99_ms": 13.19081129140614,
+      "equal_samples": 384000
+    },
+    {
+      "mode": "contest",
+      "candidate": true,
+      "late_fragments": 98,
+      "fragments": 1521,
+      "vad_applied": 79,
+      "vad_missed": 0,
+      "dsp_p99_ms": 7.398614000703673,
+      "dsp_max_ms": 12.848337999457726,
+      "vad_success_p99_ms": 14.740588180320627,
+      "equal_samples": 384000
+    },
+    {
+      "mode": "normal",
+      "candidate": false,
+      "late_fragments": 115,
+      "fragments": 800,
+      "vad_applied": 79,
+      "vad_missed": 0,
+      "dsp_p99_ms": 12.966831370467816,
+      "dsp_max_ms": 29.343332000280498,
+      "vad_success_p99_ms": 13.98111040034564,
+      "equal_samples": 384000
+    },
+    {
+      "mode": "normal",
+      "candidate": true,
+      "late_fragments": 8,
+      "fragments": 801,
+      "vad_applied": 79,
+      "vad_missed": 1,
+      "dsp_p99_ms": 6.721311001456343,
+      "dsp_max_ms": 14.335812000354053,
+      "vad_success_p99_ms": 13.410946558542488,
+      "equal_samples": 384000
+    }
+  ]
+}
