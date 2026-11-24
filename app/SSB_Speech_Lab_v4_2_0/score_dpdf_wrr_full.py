@@ -12,7 +12,7 @@ def words(s):return re.findall(r"[a-z0-9]+(?:'[a-z0-9]+)?",s.lower())
 def score(root):
     root=Path(root); rows=[]
     manifest=json.loads((root/'manifest.json').read_text()); speakers={x['id'] for x in manifest['speakers']}
-    for p in sorted(root.glob('*_*.json')):
+    for p in sorted(root.glob('*-*-*_*_*.json')):
         data=json.loads(p.read_text());assert len(data)==5 and {r['case'] for r in data}==set(CASES)
         assert len({r['mixture_sha256'] for r in data})==1
         for r in data:
