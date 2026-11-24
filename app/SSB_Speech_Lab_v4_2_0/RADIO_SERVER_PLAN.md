@@ -651,3 +651,7 @@ speech, distinguish activation from full stabilization, and report failures.
 No startup zero padding may count as suppression. For DPDF backend use
 aligned input/output and explicit sustained attenuation criterion; for
 comb trackers report actual notch engagement and verified lock separately.
+
+## Phase 15 — solar acquisition screening
+
+264 offline profile/input observations. Best guarded experimental candidate first locked Solar2 in 0.70 s vs 3.10 s baseline; verified lock + 0.5 s cutoff 1.50 vs 4.20 s. Whole-record attenuation 2.88 vs 0.74 dB. No notches in 44 real speech cases (20 distinct speakers) or eight formant-weighted proxies, but false locks on six deliberately broad stationary harmonic stress signals. Solar1 never locked. No production changes, no WRR or hardware validation. Evidence and reproducible offline harness: experiments/solar-acquisition-20261124/REPORT.md. Revisit VAD/prior-aided acquisition after DPDFNet validation.
