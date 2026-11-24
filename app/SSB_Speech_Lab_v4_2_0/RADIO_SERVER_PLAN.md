@@ -394,3 +394,43 @@ move tracker analysis onto an independent bounded worker or optimize IPC
 before deploying for contest use. No hardware, WER, or listening tests.
 Output level restoration requires an aligned reference channel and remains
 pending; neural DSP also remains pending.
+
+## Phase 8 — independent interference analysis
+
+Live LegacyPipeline now defaults to independent tracking when trackers are
+enabled (still opt-in). LegacyDSP defaults to synchronous tracking for
+deterministic offline comparisons; explicitly set "async_tracking":false
+in local settings to override the live default. FFT history and tracking
+logic execute on a separate thread and Node subprocess. The audio worker
+submits sample copies and consumes latest notch updates; no scan is awaited.
+An eight-block queue, 250 ms result age limit, generation invalidation and
+reset on overload or input discontinuity prevent obsolete analysis from
+accumulating. Stale or failed analysis clears its notch list; /v1/state
+reports analysis counters/errors. The audio DSP remains separate from CAT
+and transport. IPC reads and writes now have bounded timeouts.
+
+27 local Linux unit tests passed (2.450 s), including deliberate blocked
+tracker, saturation, stale result expiry, generation invalidation and live
+tone detection. Both changed/new JS worker scripts passed syntax checks.
+Paced 48 kHz AF replay, 256 samples / 5.333 ms, front only, blanker and
+bandpass off, notch .7, one synchronous and one independent run per clip:
+
+| Recording | Tracking | Median ms | p99 ms | Max ms | Over block | RMS reduction dB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Solar 2 (4.267 s) | Sync | .267 | 8.204 | 13.081 | 25/800 | .7368 |
+| Solar 2 | Independent | .268 | 1.865 | 4.250 | 0/800 | .7293 |
+| Furnace 1 (8 s excerpt) | Sync | .635 | 1.675 | 7.321 | 2/1500 | 1.5769 |
+| Furnace 1 | Independent | .457 | 1.861 | 5.360 | 1/1500 | 1.5761 |
+
+Independent tracker dropped zero blocks in both tests; furnace had one
+in-flight block at final counter snapshot. Analysis updates are applied on
+subsequent blocks, so the output is not sample-identical to synchronous
+processing. First active notch shifted 10.67 ms (solar) and 5.33 ms
+(furnace). These are short paced software tests on Linux, not physical
+radio, sustained load, or intelligibility tests. No claim of overall
+60/150 ms compliance. Retest on Mac with concurrent DSP, CAT and scope.
+Output worklet migration remains open: existing conventional processor
+emits a second, aligned post-front-end channel; the adapter currently
+discards it. Preserve that channel for matching rather than comparing
+undelayed input against delayed output. The browser's separate compressor
+and boost stage also require explicit treatment.

@@ -26,6 +26,10 @@ function handle(m){
  const x=new Float32Array(b.length/4),y=new Float32Array(x.length);
  for(let i=0;i<x.length;i++)x[i]=b.readFloatLE(4*i);
  // Match the original browser render quantum, including state updates.
+ if(Object.prototype.hasOwnProperty.call(m,'tracker_update')){
+  trackerResult=m.tracker_update;
+  dsp.port.onmessage({data:{type:'notches',notches:trackerResult?.notches||[],solarComb:!!(config.solar||config.furnace)}});
+ }
  const scans=m.scans||[];let offset=0;
  function render(end){while(offset<end){const n=Math.min(offset+128,end);dsp.process([[x.subarray(offset,n)]],[[y.subarray(offset,n)]]);offset=n;}}
  for(const [at,kind,db] of scans){if(!Number.isInteger(at)||at<offset||at<=0||at>x.length)throw Error('Invalid spectrum offset');render(at);scan(kind,db);}
