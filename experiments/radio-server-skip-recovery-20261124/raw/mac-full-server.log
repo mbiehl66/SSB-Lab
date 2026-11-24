@@ -1,0 +1,32 @@
+2026-11-24 16:17:59.353 Python[34903:59551666] 2026-11-24 16:17:59.353688 [W:onnxruntime:Default, telemetry_1ds.cc:613 operator()] Failed to persist telemetry device ID; using an in-memory identifier
+reset 8 80 1 inject 80.292875 overflow 1 skipped 0 late 0 fallback_ms 1530.0 reset 1
+reset 8 80 2 inject 85.083708 overflow 1 skipped 0 late 0 fallback_ms 1530.0 reset 1
+reset 8 80 3 inject 85.06675 overflow 1 skipped 0 late 5 fallback_ms 0.0 reset 1
+contiguous 8 80 1 inject 85.124959 overflow 0 skipped 5 late 1 fallback_ms 120.0 reset 0
+contiguous 8 80 2 inject 81.831834 overflow 0 skipped 5 late 2 fallback_ms 120.66666666666667 reset 0
+contiguous 8 80 3 inject 85.013375 overflow 0 skipped 5 late 2 fallback_ms 122.0 reset 0
+stride3 8 80 1 inject 84.425125 overflow 0 skipped 1 late 3 fallback_ms 100.0 reset 0
+stride3 8 80 2 inject 80.104916 overflow 0 skipped 1 late 3 fallback_ms 100.0 reset 0
+stride3 8 80 3 inject 81.041084 overflow 0 skipped 1 late 3 fallback_ms 100.0 reset 0
+stride4 8 80 1 inject 82.266333 overflow 0 skipped 1 late 3 fallback_ms 100.0 reset 0
+stride4 8 80 2 inject 82.870333 overflow 0 skipped 1 late 3 fallback_ms 100.0 reset 0
+stride4 8 80 3 inject 85.009292 overflow 0 skipped 1 late 4 fallback_ms 100.0 reset 0
+reset 8 120 1 inject 121.12475 overflow 1 skipped 0 late 0 fallback_ms 1530.0 reset 1
+reset 8 120 2 inject 125.034542 overflow 1 skipped 0 late 0 fallback_ms 1540.0 reset 1
+reset 8 120 3 inject 125.018291 overflow 1 skipped 0 late 0 fallback_ms 1530.0 reset 1
+contiguous 8 120 1 inject 125.014375 overflow 0 skipped 5 late 2 fallback_ms 130.0 reset 0
+contiguous 8 120 2 inject 122.482291 overflow 0 skipped 5 late 2 fallback_ms 124.66666666666667 reset 0
+contiguous 8 120 3 inject 124.622916 overflow 0 skipped 5 late 2 fallback_ms 124.66666666666667 reset 0
+stride3 8 120 1 inject 124.992666 overflow 0 skipped 5 late 1 fallback_ms 160.0 reset 0
+stride3 8 120 2 inject 122.299375 overflow 0 skipped 5 late 1 fallback_ms 160.0 reset 0
+stride3 8 120 3 inject 125.010209 overflow 0 skipped 5 late 1 fallback_ms 160.0 reset 0
+stride4 8 120 1 inject 125.018833 overflow 0 skipped 5 late 1 fallback_ms 140.0 reset 0
+stride4 8 120 2 inject 125.024917 overflow 0 skipped 5 late 1 fallback_ms 140.0 reset 0
+stride4 8 120 3 inject 125.0205 overflow 0 skipped 5 late 1 fallback_ms 140.0 reset 0
+stride3 24 80 1 inject 84.710834 overflow 0 skipped 0 late 10 fallback_ms 90.0 reset 0
+stride3 24 80 2 inject 85.140916 overflow 0 skipped 0 late 10 fallback_ms 98.0 reset 0
+stride3 24 80 3 inject 81.164834 overflow 0 skipped 0 late 14 fallback_ms 130.0 reset 0
+stride3 24 120 1 inject 124.131667 overflow 0 skipped 0 late 43 fallback_ms 406.0 reset 0
+stride3 24 120 2 inject 123.301167 overflow 0 skipped 0 late 19 fallback_ms 171.33333333333334 reset 0
+stride3 24 120 3 inject 123.786667 overflow 0 skipped 0 late 7 fallback_ms 0.0 reset 0
+[2026-11-24 16:24:52.073] [ctranslate2] [thread 59551666] [warning] Tip: experimental MPS backend is available and often 2x+ faster than CPU on Apple Silicon (varies by workload and hardware). Try device="mps".

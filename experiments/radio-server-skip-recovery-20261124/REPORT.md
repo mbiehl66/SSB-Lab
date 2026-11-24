@@ -18,3 +18,49 @@ Six seconds British radio recording, 600 ten-ms packets, 30 ms output-key buffer
 Focus on observed 80/120 ms stall and overflow, not lengthy exhaustive hardware tests. Complete regression suite, matched recorded audio, 6–10 second fault trials (repeat 3 times) with 8 capacity to force overflow; compare reset/contiguous/stride3/stride4 and 24 capacity catchup. Confirm injected fault, log actual skips, guard duration, fallback, queue recovery, late/missing outputs, true reset and waveform; run same finalists under 24 capacity. Actual scheduled worklet/RMS/VAD and correct USB/LSB. Use complete aligned weighted WRR and listening on representative speech if selecting default; no arbitrary degradation tolerance. Short live IF smoke test only if needed. Preserve failed runs. No promotion until full-chain quality and reliability. No changes to main or solar.
 
 Full raw JSON, ASR transcripts, scripts and tests exported in phase21_gap_recovery_validation.zip; summaries stored here.
+
+## Phase 22 — Mac full-server 80/120 ms stall validation
+
+Pulled and tested feature-branch commit `e9cf43a6a6e1d0229215f302c2022ee08fc1f91b`. The radio-server regression suite passed: 50 tests, 3 skipped (`raw/mac-regression.log`). The first sandboxed run could not bind local sockets; the saved final run used the temporary aiohttp path and local socket permission. No production defaults or model files were changed.
+
+### Method
+
+Used the same 8-second, 0 dB speech/noise input in every run. The source was LibriSpeech test-clean `1089-134686-0004` (“NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND”), padded with deterministic filtered noise, then modulated as 12 kHz LSB IF. Input SHA-256: `64ed82c236f012b07024e2a90eb2c38d79a84d4f6df917f0f2b9b9b6ea0adaa3`; speech SHA-256: `5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe`. Each trial ran at real-time pace with 256-sample capture packets and the complete local path: `Capture` → `DSPWorker` → 12 kHz IF demodulation → AF bandpass → scheduled DPDF/output DSP → CNN-GRU VAD. Neural packets were 10 ms, VAD control was 40 ms, the test neural queue was eight packets, and automatic recovery was enabled. The actual DPDFNet8 checkpoint hash was `cf95fcd809f406b90c1d3895099e7bc7c7bdb02a136edc39b2ac69863a180b37`; CNN-GRU VAD hash was `e5b5b7eb56dc6278c689cb2f6811fad000580ec4ea82bacd617ec194b7eb63f0`.
+
+Injected one sleep at DPDF call index 200 per trial, at the speech onset. Each 80 ms injection measured 80.1–85.1 ms; each 120 ms injection measured 121.1–125.0 ms. All 30 injections were confirmed: three replicates for reset, contiguous, stride3, and stride4 at both stall lengths, then three stride3 repeats at queue capacity 24 for each stall. A no-fault baseline was also run. The local replay uses the full server DSP processing path but no HTTP client, hardware playback, or live RF.
+
+### Eight-packet results
+
+| Policy | Stall | Hard overflows / model resets (3 reps) | Mean skipped inputs | Mean late neural packets | Mean neural-unavailable fallback | Longest run |
+|---|---:|---:|---:|---:|---:|---:|
+| Reset | 80 ms | 3 / 3 | 0 | 1.7 | 1,530 ms | 1,530 ms |
+| Contiguous | 80 ms | 0 / 0 | 5 | 1.7 | 121 ms | 120 ms |
+| Stride3 | 80 ms | 0 / 0 | 1 | 3.0 | 100 ms | 100 ms |
+| Stride4 | 80 ms | 0 / 0 | 1 | 3.3 | 100 ms | 100 ms |
+| Reset | 120 ms | 3 / 3 | 0 | 0 | 1,533 ms | 1,530–1,540 ms |
+| Contiguous | 120 ms | 0 / 0 | 5 | 2.0 | 126 ms | 125–130 ms |
+| Stride3 | 120 ms | 0 / 0 | 5 | 1.0 | 160 ms | 160 ms |
+| Stride4 | 120 ms | 0 / 0 | 5 | 1.0 | 140 ms | 140 ms |
+
+The reset path reliably overflowed and restarted the model. Its approximately 1.53-second dry fallback matches the configured 1.2-second restart warm-up plus the injected stall and scheduling/guard time. Each state-preserving policy avoided hard inference overflow and model reset. At 80 ms, stride3/4 shed fewer expired inputs than contiguous and shortened measured fallback from about 121 to 100 ms. At 120 ms, all three skipped five inputs; stride3 had a longer fallback (160 ms) than contiguous (126 ms), while stride4 was intermediate (140 ms). The 120 ms stride tests used phase fallbacks (2 for stride3, 3 for stride4 across each run), so these were not perfectly periodic omissions.
+
+All 24 queue-eight injections completed and no VAD queue overflow, missed control deadline, or late VAD result was recorded. DPDF alignment relative to the configured 85.292 ms model-plus-buffer delay was stable within about 4.65 ms for state-preserving policies. Output remained sample-sequence aligned in most trials. One reset/80 ms replicate had 10 upstream capture-worker input evictions and 40 missing processed packet sequences; these are preserved as a separate server-worker loss, not attributed to inference policy. There were isolated processed-delivery expirations in contiguous and stride4 runs.
+
+### Preferred stride3 at 24 packets
+
+The larger queue avoided hard inference overflow, model resets, and skipped inputs in all six repeats. It did not improve timely output:
+
+- 80 ms: 10–14 late neural packets per run; 90–130 ms unavailable fallback (mean 106 ms). One run also expired 22 processed packets at the server delivery-age limit.
+- 120 ms: 19–43 late neural packets per run; 139–406 ms unavailable fallback (mean 239 ms; longest run up to 193 ms). The server expired 3–25 processed packets in each repeat. One run also had a single upstream input eviction and receiver reset. VAD had one missed/late control result at 80 ms and two at 120 ms across the three repeats; one VAD inference took 91.9 ms.
+
+Thus capacity 24 trades overflow/reset avoidance for stale-result backlog and downstream delivery loss under this real-time local workload. It is not a preferred setting for the current full chain. Keep shedding opt-in; do not promote stride3 or a larger queue as a default from this small screen.
+
+### Paired speech comparison
+
+Saved baseline and first-replicate recovered speech excerpts under `raw/mac-full-server/listening/`. A small paired Whisper base.en int8 CPU, beam-1 WRR screen used the same complete delay-aligned utterance at one 0 dB SNR (11 reference words): baseline WRR 72.7% / WER 36.4%; reset first replicates 81.8% / 18.2%; contiguous/stride3/stride4 at capacity 8 were 72.7% / 27.3%; stride3 at capacity 24 was 72.7% WRR at both stalls, with WER 27.3% at 80 ms and 36.4% at 120 ms. These are descriptive outcomes from one utterance and one SNR; the established five-SNR weighted WRR was not estimated here. They do not establish that resetting is better. Audio excerpts are retained for a human paired listening review; no human perceptual rating was collected in this run.
+
+### Artifacts and limits
+
+`raw/mac-full-server/summary.json` contains all per-block scheduler timelines, worker states, injection timings, waveform-comparison metrics, alignment checks, and WRR text. First-replicate delay-aligned excerpts and the baseline are saved as float WAV files under `raw/mac-full-server/listening/`. `trial-summary.csv`, `policy-summary.csv`, and `analysis.json` recompute missed-sample totals across monitor resets. `validate_full_server_gap_policies.py` and `analyze_full_server_results.py` reproduce the run and aggregation. The temporary faster-whisper installation and VAD copy are under `/private/tmp`, not repository dependencies.
+
+These results come from one transcript-backed synthetic IF modulation, one machine, and three replicates per condition. They do not test live RF, LAN/iPad clients, speaker playback, or broad intelligibility. Output delivery expirations in some runs are server-side freshness drops; inference misses are reported separately. Production defaults remain unchanged.
