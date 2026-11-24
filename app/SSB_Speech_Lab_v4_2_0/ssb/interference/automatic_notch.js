@@ -1,7 +1,7 @@
 /* Persistent-tone detector extracted from interface.html liveScan. */
 'use strict';
 class AutomaticNotchTracker {
- constructor(){this.tracks=[];}
+ constructor(){this.tracks=[];this.selected=null;}
  update(d,fftHz,low,high,threshold=14){
  const bins=d.length;
  low=Math.max(120,low);
@@ -37,7 +37,10 @@ class AutomaticNotchTracker {
  }
  for(const tr of this.tracks)if(!tr.matched)tr.missed++;
  this.tracks=this.tracks.filter(t=>t.missed<=4).slice(0,40);
- const ready=this.tracks.filter(x=>x.count>=5&&x.missed<=2).sort((a,b)=>b.count-a.count).slice(0,8);
+ const eligible=this.tracks.filter(x=>x.count>=5&&x.missed<=2);
+ // Keep the current tone until it is no longer eligible.
+ if(!eligible.includes(this.selected))this.selected=eligible.sort((a,b)=>b.count-a.count||b.depth-a.depth||b.score-a.score)[0]||null;
+ const ready=this.selected?[this.selected]:[];
  const notches=ready.map(x=>({freq:x.freq,width:x.width,depth:x.depth}));
  return {notches,lines:ready.length,status:ready.length?'Auto tracking '+ready.length+' tone(s)':'No stable tone detected'};
  }

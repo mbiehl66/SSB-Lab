@@ -31,6 +31,11 @@ class LegacyDSP:
         margin = config.get('solar_margin', 0)
         if type(margin) not in (int, float) or not 0 <= margin <= 20:
             raise ValueError('solar_margin must be 0–20 Hz')
+        self.signal_mode = config.get('signal_mode', 'ssb')
+        if self.signal_mode not in ('ssb', 'digital'):
+            raise ValueError('signal_mode must be ssb or digital')
+        self.applied_signal_mode = self.signal_mode
+        self.active_notches = 0
         self.config = dict(config, params=params, furnace=furnace, furnace_floor=floor,
                            solar=solar, solar_margin=margin, auto_notch=auto)
         self.spectra = {k: cls() for k, cls, on in [('furnace', FurnaceSpectrum, furnace),
@@ -56,19 +61,34 @@ class LegacyDSP:
     def request(self, message):
         return self.ipc.request(message)
 
+    def set_signal_mode(self, mode):
+        if mode not in ('ssb', 'digital'):
+            raise ValueError('signal_mode must be ssb or digital')
+        self.signal_mode = mode
+
     def process(self, samples):
+        mode = self.signal_mode
+        if mode != self.applied_signal_mode:
+            if self.analysis is not None:
+                self.analysis.reset()
+                self.analysis_version = -1
+            for spec in self.spectra.values(): spec.reset()
+            self.tracker_status = None
         message = {'op':'audio','pcm':base64.b64encode(samples.astype('<f4',copy=False).tobytes()).decode()}
-        if self.analysis is not None:
+        message['signal_mode'] = mode
+        if mode == 'ssb' and self.analysis is not None:
             self.analysis.submit(samples)
             version, result = self.analysis.snapshot()
             if version != self.analysis_version:
                 message['tracker_update'] = result
                 self.analysis_version = version
-        elif self.spectra:
+        elif mode == 'ssb' and self.spectra:
             message['scans'] = sorted([[at, kind, db] for kind, spec in self.spectra.items()
                                        for at, db in spec.scans(samples)], key=lambda x: x[0])
         data = self.request(message)
         self.tracker_status = data.get('tracker')
+        self.active_notches = data['active_notches']
+        self.applied_signal_mode = mode
         y = np.frombuffer(base64.b64decode(data['pcm'],validate=True),dtype='<f4')
         if y.shape != samples.shape or not np.isfinite(y).all():
             raise RuntimeError('Invalid DSP output')
@@ -81,6 +101,7 @@ class LegacyDSP:
         self.request({'op':'reset'})
         for spec in self.spectra.values(): spec.reset()
         self.tracker_status = None
+        self.active_notches = 0
 
     def close(self):
         try:

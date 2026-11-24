@@ -434,3 +434,35 @@ emits a second, aligned post-front-end channel; the adapter currently
 discards it. Preserve that channel for matching rather than comparing
 undelayed input against delayed output. The browser's separate compressor
 and boost stage also require explicit treatment.
+
+## Phase 9 — one automatic notch and mode-dependent protection
+
+Ordinary automatic tracking selects at most one eligible tone, holds that
+selection while eligible, and caps the actual worklet notch bank at one
+even during handover. Solar/furnace combs retain their separate multi-notch
+banks in SSB. No detection thresholds changed. Abrupt removal of an old
+notch on handover may introduce a transient; listening validation pending.
+
+The headless legacy DSP now accepts signal_mode "ssb" (default) or
+"digital" in its startup JSON, independently of contest/normal. The thin
+browser has a signal-mode selector; POST /v1/signal-mode requests the same
+server-wide setting. GET /v1/state exposes requested and applied modes,
+and physical notch count. Changes are applied at a DSP block boundary.
+Digital mode suspends all automatic analysis (including comb trackers)
+and clears their notches, invalidates pending analysis, and ignores stale
+updates; SSB starts fresh acquisition. Explicit manual/static notches
+remain available, and other DSP stages are not changed by this switch.
+This is a protective policy, not modulation classification. Future digital
+decoders must receive a dedicated pre-enhancement AF tap, and should wait
+for mode application or use the independent tap during transitions.
+Already queued processed audio and STFT history can still contain earlier
+filtering. Other suppression stages may distort digital signals.
+
+31 Linux unit tests passed (5.577 s). Four new tests cover one active
+notch in both worklets with two test tones, zero notches and exact
+sample pass-through after digital switch with other filters disabled,
+reacquisition, forced handover, rejection of stale async updates, and
+availability of explicit manual notches. Three changed JS files pass
+syntax checks. No hardware, actual digital-mode decoding or browser UI
+interaction tests were performed. The old browser-hosted application
+remains unchanged. The one-notch cap applies to the new headless server.

@@ -51,7 +51,7 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
     async def state(request):
         return web.json_response({"audio": capture.state(), "radio": radio.state(),
                                   "filters": receiver.filters.settings if receiver else None,
-                                  "legacy_dsp": dict(engine=receiver.legacy.engine, nominal_delay_ms=receiver.legacy.delay_ms, tracker=receiver.legacy.tracker_status, analysis=receiver.legacy.analysis.state() if receiver.legacy.analysis else None) if getattr(receiver, "legacy", None) else None,
+                                  "legacy_dsp": dict(engine=receiver.legacy.engine, nominal_delay_ms=receiver.legacy.delay_ms, tracker=receiver.legacy.tracker_status, active_notches=receiver.legacy.active_notches, signal_mode=receiver.legacy.signal_mode, applied_signal_mode=receiver.legacy.applied_signal_mode, analysis=receiver.legacy.analysis.state() if receiver.legacy.analysis else None) if getattr(receiver, "legacy", None) else None,
                                   "server_monotonic_ns": time.monotonic_ns()})
 
     async def configure_filters(request):
@@ -62,6 +62,17 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
         except (ValueError, TypeError) as exc:
             raise web.HTTPBadRequest(text=str(exc))
         return web.json_response(receiver.filters.settings)
+
+    async def signal_mode(request):
+        if not getattr(receiver, "legacy", None):
+            raise web.HTTPServiceUnavailable(text="Legacy DSP not configured")
+        try:
+            body = await request.json()
+            receiver.legacy.set_signal_mode(body["mode"])
+        except (ValueError, KeyError, TypeError):
+            raise web.HTTPBadRequest(text="Expected mode ssb or digital")
+        return web.json_response({"requested": receiver.legacy.signal_mode,
+                                  "applied": receiver.legacy.applied_signal_mode})
 
     async def tune(request):
         if not allow_tune:
@@ -144,7 +155,7 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None)
     app.on_startup.append(startup)
     app.on_shutdown.append(shutdown)
     app.on_cleanup.append(cleanup)
-    app.add_routes([web.get("/v1/state", state), web.post("/v1/tune", tune), web.post("/v1/filters", configure_filters),
+    app.add_routes([web.get("/v1/state", state), web.post("/v1/tune", tune), web.post("/v1/filters", configure_filters), web.post("/v1/signal-mode", signal_mode),
                     web.get("/v1/audio", audio), web.get("/v1/listen", audio), web.get("/v1/scope", scope)])
     return app
 
