@@ -3,6 +3,8 @@ let digitalLastFldigiRaw='';
 let digitalChannels={};
 let digitalPskMod='bpsk', digitalPskRate=31, digitalToneManual=false, digitalTxToneManual=false;
 let digitalReceiverTone=null, digitalFeedTap=null;
+let oliviaReceiver=null;
+function digitalOliviaMode(){return /^olivia_\d+_\d+$/.test($('digital-mode').value);}
 let digitalFeedTail=Promise.resolve(), digitalFeedPending=0, digitalFeedGeneration=0;
 function digitalSelectedMode(){
  const mode=$('digital-mode').value;
@@ -25,6 +27,7 @@ function digitalPskRefresh(){
 }
 function digitalModeChanged(){
  digitalModeTouched=true;
+ if(digitalOliviaMode()&&!digitalToneManual)$('digital-tone').value='1500';
  if(digitalNativeMode()&&!digitalToneManual)$('digital-tone').value='1000';
  if(digitalNativeMode()&&!digitalTxToneManual)$('digital-tx-tone').value='1000';
  digitalPskRefresh();
@@ -66,7 +69,7 @@ async function digitalToneCommit(){
  field.value=String(tone);
  digitalToneManual=true;
  if(typeof digitalPreviewRefresh==='function')digitalPreviewRefresh();
- if(digitalNativeMode()&&appMode==='digital'&&tone!==digitalReceiverTone){
+ if((digitalNativeMode()||digitalOliviaMode())&&appMode==='digital'&&tone!==digitalReceiverTone){
   digitalReceiverTone=tone;
   await digitalReset(false);
   $('digital-status').textContent='RX centre set to '+tone+' Hz; decoder resynchronized (TX unchanged).';
@@ -197,6 +200,9 @@ async function digitalStart(preserveText=false){
   $('digital-status').textContent='Starting decoder on host…';
   return;
  }
+ if(digitalOliviaMode()&&!digitalFeedStreamWanted()){
+  $('digital-status').textContent='Olivia RX: start the live browser audio monitor first.';return;
+ }
  if(viaFldigi){
   $('digital-status').textContent='Starting fldigi…';
   try{await api('/api/digital/stop','POST');}catch(e){}
@@ -261,6 +267,10 @@ function digitalFeedAttach(){
  live.feedNode.onaudioprocess=e=>{
   if(!digitalFeedStarted||appMode!=='digital')return;
   const d=e.inputBuffer.getChannelData(0);
+  if(digitalOliviaMode()){
+   try{oliviaReceiver?.feed(d);}catch(e){digitalFeedStop();$('digital-status').textContent=e.message;}
+   return;
+  }
   const packet=new Blob([new Float32Array(d).buffer]);
   // All digital modes require uninterrupted, ordered PCM. Separate HTTP
   // requests may otherwise reach the backend out of order, even for CW.
@@ -293,6 +303,22 @@ async function digitalFeedStart(preserveText=false){
  digitalFeedAttach();
  try{
   await api('/api/digital/stop','POST').catch(()=>{});
+  if(digitalOliviaMode()){
+   const generation=digitalFeedGeneration, mode=digitalSelectedMode();
+   const [,tones,bandwidth]=mode.split('_').map(Number);
+   const {OliviaWorkerReceiver}=await import('/olivia-controller.mjs');
+   if(generation!==digitalFeedGeneration||mode!==digitalSelectedMode()||!digitalFeedStreamWanted())return;
+   if(!preserveText){digitalCursor=0;digitalTextRaw='';digitalChannels={};renderDigitalText();}
+   const carrier=digitalToneHz();
+   oliviaReceiver=new OliviaWorkerReceiver({tones,bandwidth,carrier,inputRate:live.ctx.sampleRate},r=>{
+    if(generation!==digitalFeedGeneration)return;
+    if(r.text){digitalTextRaw+=r.text;renderDigitalText();}
+    const lock=$('digital-rx-lock');if(lock)lock.textContent='Olivia offset '+Math.round(r.offset||0)+' Hz · sync S/N ratio '+Number(r.snr||0).toFixed(1);
+   },message=>{if(generation===digitalFeedGeneration){digitalFeedStop();$('digital-status').textContent='Olivia RX error: '+message;}});
+   digitalReceiverTone=carrier;digitalFeedStarted=true;
+   $('digital-status').textContent='Decoding '+digitalModeLabel()+' · allow several seconds for FEC synchronization';
+   $('digital-input').textContent='Input: live audio (browser)';return;
+  }
   const rs=await api('/api/digital/start','POST',{stream:true,mode:digitalSelectedMode(),tone_hz:digitalToneHz(),reverse:!!$('digital-qpsk-reverse')?.checked,qpsk_tracking:digitalQpskTracking(),auto_tune:!!$('digital-auto-tune')?.checked,wpm:Number($('digital-wpm').value),lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null});
   $('digital-status').textContent='Decoding '+digitalModeLabel()+' via '+(rs.decoder||'DeepCW')+'…';
   digitalReceiverTone=digitalToneHz();
@@ -301,6 +327,7 @@ async function digitalFeedStart(preserveText=false){
 }
 function digitalFeedStop(){
  digitalFeedGeneration++;
+ if(oliviaReceiver){oliviaReceiver.close();oliviaReceiver=null;}
  if(digitalFeedStarted){
   digitalFeedStarted=false;digitalFeedAgc=0;
   try{api('/api/digital/stop','POST').catch(()=>{});}catch(e){}
@@ -343,7 +370,7 @@ async function digitalPollText(){
    (s.channels||[]).forEach(c=>{digitalChannels[c.hz]=c.text;});
    digitalCursor=r.seq;
    renderDigitalText();
-  }else if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
+  }else if(!digitalOliviaMode()&&r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   digitalTxState(s.tx);
   // Backend native receiver reports spectral acquisition without enabling
   // pydigi's unsafe ongoing AFC. Never change the independent TX tone.
@@ -368,7 +395,7 @@ async function digitalPollText(){
   }
   // Decoder errors occurred in the Python worker and are not HTTP failures.
   // Surface them instead of leaving a misleading 'Decoding...' indicator.
-  if(s.session?.error) $('digital-status').textContent='RX error: '+s.session.error;
+  if(!digitalOliviaMode()&&s.session?.error) $('digital-status').textContent='RX error: '+s.session.error;
   // Follow fldigi only while a fldigi-backed mode is selected. A user who
   // picked DeepCW keeps the built-in decoder even when fldigi is open and is
   // itself sitting in CW.
@@ -391,6 +418,7 @@ function digitalTxState(tx){
  if(tx.error)$('digital-status').textContent=tx.error;
 }
 async function digitalSend(){
+ if(digitalOliviaMode()){$('digital-status').textContent='Built-in Olivia is receive only; select external fldigi for TX.';return;}
  const text=$('digital-tx-text').value.trim();if(!text)return;
  if(remotePage()){
   // The host owns the transmitter, so the text is transmitted there.
