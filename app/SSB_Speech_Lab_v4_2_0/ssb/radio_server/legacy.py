@@ -3,7 +3,7 @@ import base64
 from .node_ipc import NodeIPC
 from .async_tracking import AsyncTracking
 import numpy as np
-from .tracker_spectrum import FurnaceSpectrum, SolarSpectrum, AutoNotchSpectrum
+from .tracker_spectrum import FurnaceSpectrum, solar_spectrum_class, AutoNotchSpectrum
 
 class LegacyDSP:
     def __init__(self, engine, contest, config=None):
@@ -30,6 +30,9 @@ class LegacyDSP:
         floor = config.get('furnace_floor', 800)
         if floor not in (120, 200, 800):
             raise ValueError('furnace_floor must be 120, 200 or 800 Hz')
+        solar_profile = config.get('solar_profile', 'baseline')
+        if solar_profile not in ('baseline','fast60'):
+            raise ValueError('solar_profile must be baseline or fast60')
         margin = config.get('solar_margin', 0)
         if type(margin) not in (int, float) or not 0 <= margin <= 20:
             raise ValueError('solar_margin must be 0–20 Hz')
@@ -65,9 +68,9 @@ class LegacyDSP:
                 raise ValueError('Experimental reference_buffer_ms requires DPDF, fixed lag/default band and no VAD or trackers')
         self.config = dict(config, params=params, output=output, dpdf_buffer_ms=buffer_ms, dpdf_packet_ms=neural_packet_samples//48,
                            dpdf_lag_samples=lag, furnace=furnace, furnace_floor=floor,
-                           solar=solar, solar_margin=margin, auto_notch=auto)
+                           solar=solar, solar_margin=margin, solar_profile=solar_profile, auto_notch=auto)
         self.spectra = {k: cls() for k, cls, on in [('furnace', FurnaceSpectrum, furnace),
-                         ('solar', SolarSpectrum, solar), ('auto', AutoNotchSpectrum, auto)] if on}
+                         ('solar', solar_spectrum_class(self.config), solar), ('auto', AutoNotchSpectrum, auto)] if on}
         self.tracker_status = None
         self.delay_ms = (1024 if contest else 2048)/48 if engine == 'conventional' and not params['fast_path'] else 0
         if engine=='dpdfnet': self.delay_ms = buffer_ms

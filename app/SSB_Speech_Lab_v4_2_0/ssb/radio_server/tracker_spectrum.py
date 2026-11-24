@@ -45,5 +45,13 @@ class SolarSpectrum(FurnaceSpectrum):
     N, H, BINS, SMOOTH = 32768, 4800, 4096, .55
 
 
+class FastSolarSpectrum(FurnaceSpectrum):
+    N, H, BINS, SMOOTH = 16384, 2400, 2048, .55**.5
+
+
+def solar_spectrum_class(config):
+    return FastSolarSpectrum if config.get('solar_profile')=='fast60' else SolarSpectrum
+
+
 class AutoNotchSpectrum(FurnaceSpectrum):
     N, H, BINS, SMOOTH = 16384, 4800, 2048, .78

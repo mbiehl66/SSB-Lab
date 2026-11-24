@@ -7,7 +7,7 @@ from collections import deque
 from threading import Condition, Thread
 import time
 from .node_ipc import NodeIPC
-from .tracker_spectrum import FurnaceSpectrum, SolarSpectrum, AutoNotchSpectrum
+from .tracker_spectrum import FurnaceSpectrum, solar_spectrum_class, AutoNotchSpectrum
 
 class AsyncTracking:
     def __init__(self, config, max_blocks=8, max_age_ms=250):
@@ -66,7 +66,7 @@ class AsyncTracking:
 
     def run(self):
         spectra = {k: cls() for k, cls, enabled in [('furnace',FurnaceSpectrum,self.config.get('furnace')),
-                   ('solar',SolarSpectrum,self.config.get('solar')),('auto',AutoNotchSpectrum,self.config.get('auto_notch'))] if enabled}
+                   ('solar',solar_spectrum_class(self.config),self.config.get('solar')),('auto',AutoNotchSpectrum,self.config.get('auto_notch'))] if enabled}
         generation = 0
         try:
             while True:
