@@ -1,0 +1,2018 @@
+[
+  {
+    "dsp_stall_executed": false,
+    "kind": "loop",
+    "stall_ms": 10,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 2,
+      "evicted": 0,
+      "wakeups": 179
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 1,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 0.104875,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 2,
+        "evicted": 0,
+        "wakeups": 179
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.045,
+        "p95_ms": 0.081,
+        "p99_ms": 0.103,
+        "max_ms": 0.105
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.024,
+        "p95_ms": 0.068,
+        "p99_ms": 0.108,
+        "max_ms": 0.126
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.06,
+        "p95_ms": 0.114,
+        "p99_ms": 0.151,
+        "max_ms": 0.171
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.106,
+        "p95_ms": 0.177,
+        "p99_ms": 0.222,
+        "max_ms": 0.239
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.148,
+        "p95_ms": 0.251,
+        "p99_ms": 3.187,
+        "max_ms": 8.474
+      }
+    },
+    "repeat": 0
+  },
+  {
+    "dsp_stall_executed": false,
+    "kind": "loop",
+    "stall_ms": 10,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 2,
+      "evicted": 0,
+      "wakeups": 179
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 1,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 0.119625,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 2,
+        "evicted": 0,
+        "wakeups": 179
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.049,
+        "p95_ms": 0.081,
+        "p99_ms": 0.101,
+        "max_ms": 0.12
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.024,
+        "p95_ms": 0.052,
+        "p99_ms": 0.099,
+        "max_ms": 0.124
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.06,
+        "p95_ms": 0.107,
+        "p99_ms": 0.152,
+        "max_ms": 0.179
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.11,
+        "p95_ms": 0.193,
+        "p99_ms": 0.232,
+        "max_ms": 0.263
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.155,
+        "p95_ms": 0.26,
+        "p99_ms": 3.673,
+        "max_ms": 9.128
+      }
+    },
+    "repeat": 1
+  },
+  {
+    "dsp_stall_executed": false,
+    "kind": "loop",
+    "stall_ms": 10,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 2,
+      "evicted": 0,
+      "wakeups": 179
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 1,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 0.132834,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 2,
+        "evicted": 0,
+        "wakeups": 179
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.048,
+        "p95_ms": 0.077,
+        "p99_ms": 0.11,
+        "max_ms": 0.133
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.025,
+        "p95_ms": 0.057,
+        "p99_ms": 0.08,
+        "max_ms": 0.128
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.061,
+        "p95_ms": 0.106,
+        "p99_ms": 0.163,
+        "max_ms": 0.189
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.108,
+        "p95_ms": 0.18,
+        "p99_ms": 0.259,
+        "max_ms": 0.296
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.158,
+        "p95_ms": 0.26,
+        "p99_ms": 2.088,
+        "max_ms": 7.428
+      }
+    },
+    "repeat": 2
+  },
+  {
+    "dsp_stall_executed": false,
+    "kind": "loop",
+    "stall_ms": 25,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 5,
+      "evicted": 0,
+      "wakeups": 176
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 1,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 0.086125,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 5,
+        "evicted": 0,
+        "wakeups": 176
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.048,
+        "p95_ms": 0.074,
+        "p99_ms": 0.079,
+        "max_ms": 0.086
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.024,
+        "p95_ms": 0.072,
+        "p99_ms": 0.13,
+        "max_ms": 0.131
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.06,
+        "p95_ms": 0.113,
+        "p99_ms": 0.186,
+        "max_ms": 0.186
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.108,
+        "p95_ms": 0.179,
+        "p99_ms": 0.254,
+        "max_ms": 0.254
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.154,
+        "p95_ms": 0.285,
+        "p99_ms": 20.548,
+        "max_ms": 25.978
+      }
+    },
+    "repeat": 0
+  },
+  {
+    "dsp_stall_executed": false,
+    "kind": "loop",
+    "stall_ms": 25,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 5,
+      "evicted": 0,
+      "wakeups": 176
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 1,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 0.08925,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 5,
+        "evicted": 0,
+        "wakeups": 176
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.049,
+        "p95_ms": 0.067,
+        "p99_ms": 0.082,
+        "max_ms": 0.089
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.024,
+        "p95_ms": 0.04,
+        "p99_ms": 0.071,
+        "max_ms": 0.071
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.059,
+        "p95_ms": 0.08,
+        "p99_ms": 0.122,
+        "max_ms": 0.128
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.108,
+        "p95_ms": 0.144,
+        "p99_ms": 0.195,
+        "max_ms": 0.206
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.153,
+        "p95_ms": 0.214,
+        "p99_ms": 17.628,
+        "max_ms": 22.204
+      }
+    },
+    "repeat": 1
+  },
+  {
+    "dsp_stall_executed": false,
+    "kind": "loop",
+    "stall_ms": 25,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 5,
+      "evicted": 0,
+      "wakeups": 176
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 1,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 0.133667,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 5,
+        "evicted": 0,
+        "wakeups": 176
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.051,
+        "p95_ms": 0.09,
+        "p99_ms": 0.129,
+        "max_ms": 0.134
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.025,
+        "p95_ms": 0.082,
+        "p99_ms": 0.166,
+        "max_ms": 0.191
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.062,
+        "p95_ms": 0.131,
+        "p99_ms": 0.227,
+        "max_ms": 0.284
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.114,
+        "p95_ms": 0.225,
+        "p99_ms": 0.338,
+        "max_ms": 0.395
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.164,
+        "p95_ms": 0.346,
+        "p99_ms": 20.627,
+        "max_ms": 26.014
+      }
+    },
+    "repeat": 2
+  },
+  {
+    "dsp_stall_executed": false,
+    "kind": "loop",
+    "stall_ms": 45,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 8,
+      "evicted": 0,
+      "wakeups": 173
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 1,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 0.104833,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 8,
+        "evicted": 0,
+        "wakeups": 173
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.05,
+        "p95_ms": 0.078,
+        "p99_ms": 0.098,
+        "max_ms": 0.105
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.024,
+        "p95_ms": 0.072,
+        "p99_ms": 0.112,
+        "max_ms": 0.12
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.061,
+        "p95_ms": 0.115,
+        "p99_ms": 0.149,
+        "max_ms": 0.165
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.111,
+        "p95_ms": 0.172,
+        "p99_ms": 0.231,
+        "max_ms": 0.233
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.157,
+        "p95_ms": 0.301,
+        "p99_ms": 37.586,
+        "max_ms": 42.45
+      }
+    },
+    "repeat": 0
+  },
+  {
+    "dsp_stall_executed": false,
+    "kind": "loop",
+    "stall_ms": 45,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 9,
+      "evicted": 0,
+      "wakeups": 172
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 1,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 0.125958,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 9,
+        "evicted": 0,
+        "wakeups": 172
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.05,
+        "p95_ms": 0.086,
+        "p99_ms": 0.106,
+        "max_ms": 0.126
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.024,
+        "p95_ms": 0.063,
+        "p99_ms": 0.083,
+        "max_ms": 0.162
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.061,
+        "p95_ms": 0.109,
+        "p99_ms": 0.152,
+        "max_ms": 0.22
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.113,
+        "p95_ms": 0.19,
+        "p99_ms": 0.254,
+        "max_ms": 0.301
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.16,
+        "p95_ms": 0.343,
+        "p99_ms": 37.517,
+        "max_ms": 42.861
+      }
+    },
+    "repeat": 1
+  },
+  {
+    "dsp_stall_executed": false,
+    "kind": "loop",
+    "stall_ms": 45,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 9,
+      "evicted": 0,
+      "wakeups": 172
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 1,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 0.129,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 9,
+        "evicted": 0,
+        "wakeups": 172
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.052,
+        "p95_ms": 0.09,
+        "p99_ms": 0.123,
+        "max_ms": 0.129
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.025,
+        "p95_ms": 0.076,
+        "p99_ms": 0.159,
+        "max_ms": 0.172
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.06,
+        "p95_ms": 0.124,
+        "p99_ms": 0.231,
+        "max_ms": 0.245
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.113,
+        "p95_ms": 0.214,
+        "p99_ms": 0.343,
+        "max_ms": 0.35
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.163,
+        "p95_ms": 0.427,
+        "p99_ms": 40.174,
+        "max_ms": 44.736
+      }
+    },
+    "repeat": 2
+  },
+  {
+    "dsp_stall_executed": false,
+    "kind": "loop",
+    "stall_ms": 80,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 173,
+    "processed_missing": 7,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 9,
+      "evicted": 7,
+      "wakeups": 165
+    },
+    "worker": {
+      "error": null,
+      "completed": 173,
+      "dropped": 7,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 1,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 0.135292,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 9,
+        "evicted": 7,
+        "wakeups": 165
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.049,
+        "p95_ms": 0.073,
+        "p99_ms": 0.101,
+        "max_ms": 0.135
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.024,
+        "p95_ms": 0.068,
+        "p99_ms": 0.107,
+        "max_ms": 0.132
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.06,
+        "p95_ms": 0.112,
+        "p99_ms": 0.171,
+        "max_ms": 0.182
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.11,
+        "p95_ms": 0.174,
+        "p99_ms": 0.257,
+        "max_ms": 0.301
+      },
+      "delivery_age_ms": {
+        "count": 173,
+        "window_samples": 173,
+        "p50_ms": 0.161,
+        "p95_ms": 1.751,
+        "p99_ms": 39.378,
+        "max_ms": 43.649
+      }
+    },
+    "repeat": 0
+  },
+  {
+    "dsp_stall_executed": false,
+    "kind": "loop",
+    "stall_ms": 80,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 174,
+    "processed_missing": 6,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 9,
+      "evicted": 6,
+      "wakeups": 166
+    },
+    "worker": {
+      "error": null,
+      "completed": 174,
+      "dropped": 6,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 1,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 0.122583,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 9,
+        "evicted": 6,
+        "wakeups": 166
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.05,
+        "p95_ms": 0.084,
+        "p99_ms": 0.104,
+        "max_ms": 0.123
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.025,
+        "p95_ms": 0.077,
+        "p99_ms": 0.117,
+        "max_ms": 0.13
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.06,
+        "p95_ms": 0.118,
+        "p99_ms": 0.178,
+        "max_ms": 0.183
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.11,
+        "p95_ms": 0.193,
+        "p99_ms": 0.254,
+        "max_ms": 0.26
+      },
+      "delivery_age_ms": {
+        "count": 174,
+        "window_samples": 174,
+        "p50_ms": 0.163,
+        "p95_ms": 3.26,
+        "p99_ms": 40.385,
+        "max_ms": 46.742
+      }
+    },
+    "repeat": 1
+  },
+  {
+    "dsp_stall_executed": false,
+    "kind": "loop",
+    "stall_ms": 80,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 173,
+    "processed_missing": 7,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 9,
+      "evicted": 7,
+      "wakeups": 165
+    },
+    "worker": {
+      "error": null,
+      "completed": 173,
+      "dropped": 7,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 1,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 0.119583,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 9,
+        "evicted": 7,
+        "wakeups": 165
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.047,
+        "p95_ms": 0.081,
+        "p99_ms": 0.108,
+        "max_ms": 0.12
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.024,
+        "p95_ms": 0.065,
+        "p99_ms": 0.105,
+        "max_ms": 0.118
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.059,
+        "p95_ms": 0.105,
+        "p99_ms": 0.153,
+        "max_ms": 0.172
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.109,
+        "p95_ms": 0.178,
+        "p99_ms": 0.258,
+        "max_ms": 0.27
+      },
+      "delivery_age_ms": {
+        "count": 173,
+        "window_samples": 173,
+        "p50_ms": 0.155,
+        "p95_ms": 0.349,
+        "p99_ms": 37.308,
+        "max_ms": 43.931
+      }
+    },
+    "repeat": 2
+  },
+  {
+    "dsp_stall_executed": true,
+    "kind": "dsp",
+    "stall_ms": 10,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 1,
+      "evicted": 0,
+      "wakeups": 180
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 2,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 10.706208,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 3,
+        "evicted": 0,
+        "wakeups": 178
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.051,
+        "p95_ms": 0.082,
+        "p99_ms": 0.132,
+        "max_ms": 10.706
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.025,
+        "p95_ms": 0.086,
+        "p99_ms": 0.203,
+        "max_ms": 5.526
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.063,
+        "p95_ms": 0.13,
+        "p99_ms": 0.268,
+        "max_ms": 5.588
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.115,
+        "p95_ms": 0.21,
+        "p99_ms": 5.639,
+        "max_ms": 10.77
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.159,
+        "p95_ms": 0.29,
+        "p99_ms": 5.743,
+        "max_ms": 10.947
+      }
+    },
+    "repeat": 0
+  },
+  {
+    "dsp_stall_executed": true,
+    "kind": "dsp",
+    "stall_ms": 10,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 1,
+      "evicted": 0,
+      "wakeups": 180
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 2,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 12.595042,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 3,
+        "evicted": 0,
+        "wakeups": 178
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.048,
+        "p95_ms": 0.084,
+        "p99_ms": 0.119,
+        "max_ms": 12.595
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.025,
+        "p95_ms": 0.071,
+        "p99_ms": 2.324,
+        "max_ms": 7.585
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.06,
+        "p95_ms": 0.118,
+        "p99_ms": 2.361,
+        "max_ms": 7.618
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.11,
+        "p95_ms": 0.197,
+        "p99_ms": 7.662,
+        "max_ms": 12.755
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.154,
+        "p95_ms": 0.266,
+        "p99_ms": 7.757,
+        "max_ms": 12.904
+      }
+    },
+    "repeat": 1
+  },
+  {
+    "dsp_stall_executed": true,
+    "kind": "dsp",
+    "stall_ms": 10,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 1,
+      "evicted": 0,
+      "wakeups": 180
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 2,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 12.404125,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 3,
+        "evicted": 0,
+        "wakeups": 178
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.049,
+        "p95_ms": 0.077,
+        "p99_ms": 0.132,
+        "max_ms": 12.404
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.025,
+        "p95_ms": 0.068,
+        "p99_ms": 2.73,
+        "max_ms": 7.193
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.061,
+        "p95_ms": 0.111,
+        "p99_ms": 2.769,
+        "max_ms": 7.229
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.111,
+        "p95_ms": 0.171,
+        "p99_ms": 7.279,
+        "max_ms": 12.518
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.157,
+        "p95_ms": 0.228,
+        "p99_ms": 7.375,
+        "max_ms": 12.676
+      }
+    },
+    "repeat": 2
+  },
+  {
+    "dsp_stall_executed": true,
+    "kind": "dsp",
+    "stall_ms": 25,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 1,
+      "evicted": 0,
+      "wakeups": 180
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 5,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 30.076292,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 6,
+        "evicted": 0,
+        "wakeups": 175
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.049,
+        "p95_ms": 0.074,
+        "p99_ms": 0.133,
+        "max_ms": 30.076
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.024,
+        "p95_ms": 0.095,
+        "p99_ms": 19.464,
+        "max_ms": 24.771
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.059,
+        "p95_ms": 0.143,
+        "p99_ms": 19.488,
+        "max_ms": 24.796
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.11,
+        "p95_ms": 0.226,
+        "p99_ms": 24.822,
+        "max_ms": 30.128
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.156,
+        "p95_ms": 0.306,
+        "p99_ms": 24.916,
+        "max_ms": 30.254
+      }
+    },
+    "repeat": 0
+  },
+  {
+    "dsp_stall_executed": true,
+    "kind": "dsp",
+    "stall_ms": 25,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 1,
+      "evicted": 0,
+      "wakeups": 180
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 5,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 29.667666,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 6,
+        "evicted": 0,
+        "wakeups": 175
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.049,
+        "p95_ms": 0.077,
+        "p99_ms": 0.101,
+        "max_ms": 29.668
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.025,
+        "p95_ms": 0.064,
+        "p99_ms": 19.082,
+        "max_ms": 24.41
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.061,
+        "p95_ms": 0.122,
+        "p99_ms": 19.114,
+        "max_ms": 24.438
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.111,
+        "p95_ms": 0.206,
+        "p99_ms": 24.462,
+        "max_ms": 29.719
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.161,
+        "p95_ms": 0.272,
+        "p99_ms": 24.556,
+        "max_ms": 29.843
+      }
+    },
+    "repeat": 1
+  },
+  {
+    "dsp_stall_executed": true,
+    "kind": "dsp",
+    "stall_ms": 25,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 180,
+    "processed_missing": 0,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 1,
+      "evicted": 0,
+      "wakeups": 180
+    },
+    "worker": {
+      "error": null,
+      "completed": 180,
+      "dropped": 0,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 5,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 26.52425,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 6,
+        "evicted": 0,
+        "wakeups": 175
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.048,
+        "p95_ms": 0.07,
+        "p99_ms": 0.1,
+        "max_ms": 26.524
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.024,
+        "p95_ms": 0.078,
+        "p99_ms": 16.195,
+        "max_ms": 21.541
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.06,
+        "p95_ms": 0.124,
+        "p99_ms": 16.227,
+        "max_ms": 21.578
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.11,
+        "p95_ms": 0.2,
+        "p99_ms": 21.63,
+        "max_ms": 26.582
+      },
+      "delivery_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.157,
+        "p95_ms": 0.259,
+        "p99_ms": 21.867,
+        "max_ms": 26.885
+      }
+    },
+    "repeat": 2
+  },
+  {
+    "dsp_stall_executed": true,
+    "kind": "dsp",
+    "stall_ms": 45,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 179,
+    "processed_missing": 1,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 1,
+      "evicted": 0,
+      "wakeups": 180
+    },
+    "worker": {
+      "error": null,
+      "completed": 179,
+      "dropped": 1,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 0,
+      "state_only": 0,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 9,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 48.000833,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 9,
+        "evicted": 1,
+        "wakeups": 171
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.048,
+        "p95_ms": 0.079,
+        "p99_ms": 0.121,
+        "max_ms": 48.001
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.025,
+        "p95_ms": 0.168,
+        "p99_ms": 37.542,
+        "max_ms": 42.834
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.061,
+        "p95_ms": 0.262,
+        "p99_ms": 37.577,
+        "max_ms": 42.873
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.113,
+        "p95_ms": 0.562,
+        "p99_ms": 42.929,
+        "max_ms": 48.069
+      },
+      "delivery_age_ms": {
+        "count": 179,
+        "window_samples": 179,
+        "p50_ms": 0.159,
+        "p95_ms": 1.698,
+        "p99_ms": 37.946,
+        "max_ms": 43.294
+      }
+    },
+    "repeat": 0
+  },
+  {
+    "dsp_stall_executed": true,
+    "kind": "dsp",
+    "stall_ms": 45,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 179,
+    "processed_missing": 1,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 1,
+      "evicted": 0,
+      "wakeups": 180
+    },
+    "worker": {
+      "error": null,
+      "completed": 179,
+      "dropped": 1,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 1,
+      "state_only": 1,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 9,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 50.122834,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 9,
+        "evicted": 0,
+        "wakeups": 171
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.055,
+        "p95_ms": 0.1,
+        "p99_ms": 0.13,
+        "max_ms": 50.123
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.029,
+        "p95_ms": 0.174,
+        "p99_ms": 39.654,
+        "max_ms": 44.995
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.071,
+        "p95_ms": 0.227,
+        "p99_ms": 39.713,
+        "max_ms": 45.03
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.135,
+        "p95_ms": 2.623,
+        "p99_ms": 45.083,
+        "max_ms": 50.182
+      },
+      "delivery_age_ms": {
+        "count": 179,
+        "window_samples": 179,
+        "p50_ms": 0.177,
+        "p95_ms": 2.712,
+        "p99_ms": 40.095,
+        "max_ms": 45.471
+      }
+    },
+    "repeat": 1
+  },
+  {
+    "dsp_stall_executed": true,
+    "kind": "dsp",
+    "stall_ms": 45,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 179,
+    "processed_missing": 1,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 1,
+      "evicted": 0,
+      "wakeups": 180
+    },
+    "worker": {
+      "error": null,
+      "completed": 179,
+      "dropped": 1,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 1,
+      "state_only": 1,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 9,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 50.131166,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 9,
+        "evicted": 0,
+        "wakeups": 171
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.046,
+        "p95_ms": 0.085,
+        "p99_ms": 0.138,
+        "max_ms": 50.131
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.024,
+        "p95_ms": 0.153,
+        "p99_ms": 39.804,
+        "max_ms": 45.142
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.06,
+        "p95_ms": 0.207,
+        "p99_ms": 39.842,
+        "max_ms": 45.183
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.107,
+        "p95_ms": 2.88,
+        "p99_ms": 45.237,
+        "max_ms": 50.215
+      },
+      "delivery_age_ms": {
+        "count": 179,
+        "window_samples": 179,
+        "p50_ms": 0.151,
+        "p95_ms": 2.968,
+        "p99_ms": 40.224,
+        "max_ms": 45.625
+      }
+    },
+    "repeat": 2
+  },
+  {
+    "dsp_stall_executed": true,
+    "kind": "dsp",
+    "stall_ms": 80,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 173,
+    "processed_missing": 7,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 1,
+      "evicted": 0,
+      "wakeups": 180
+    },
+    "worker": {
+      "error": null,
+      "completed": 173,
+      "dropped": 7,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 7,
+      "state_only": 7,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 15,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 82.584625,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 9,
+        "evicted": 0,
+        "wakeups": 165
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.047,
+        "p95_ms": 0.076,
+        "p99_ms": 0.087,
+        "max_ms": 82.585
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.025,
+        "p95_ms": 29.729,
+        "p99_ms": 71.598,
+        "max_ms": 76.737
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.061,
+        "p95_ms": 29.758,
+        "p99_ms": 71.631,
+        "max_ms": 76.79
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.111,
+        "p95_ms": 34.417,
+        "p99_ms": 76.818,
+        "max_ms": 82.638
+      },
+      "delivery_age_ms": {
+        "count": 173,
+        "window_samples": 173,
+        "p50_ms": 0.158,
+        "p95_ms": 2.435,
+        "p99_ms": 39.759,
+        "max_ms": 45.539
+      }
+    },
+    "repeat": 0
+  },
+  {
+    "dsp_stall_executed": true,
+    "kind": "dsp",
+    "stall_ms": 80,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 179,
+    "receiver_resets": 1,
+    "input_gap_resets": 1,
+    "missing_input_packets": 1,
+    "processed_delivered": 173,
+    "processed_missing": 7,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 2,
+      "evicted": 0,
+      "wakeups": 179
+    },
+    "worker": {
+      "error": null,
+      "completed": 173,
+      "dropped": 7,
+      "state_processed": 179,
+      "input_evicted": 0,
+      "input_expired": 1,
+      "delivery_expired": 6,
+      "state_only": 6,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 15,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 85.088875,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 9,
+        "evicted": 0,
+        "wakeups": 165
+      },
+      "processing_ms": {
+        "count": 179,
+        "window_samples": 179,
+        "p50_ms": 0.051,
+        "p95_ms": 0.078,
+        "p99_ms": 0.154,
+        "max_ms": 85.089
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.025,
+        "p95_ms": 31.98,
+        "p99_ms": 74.504,
+        "max_ms": 80.538
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.064,
+        "p95_ms": 32.013,
+        "p99_ms": 74.54,
+        "max_ms": 80.573
+      },
+      "finish_age_ms": {
+        "count": 179,
+        "window_samples": 179,
+        "p50_ms": 0.118,
+        "p95_ms": 37.022,
+        "p99_ms": 74.569,
+        "max_ms": 85.149
+      },
+      "delivery_age_ms": {
+        "count": 173,
+        "window_samples": 173,
+        "p50_ms": 0.165,
+        "p95_ms": 5.413,
+        "p99_ms": 43.758,
+        "max_ms": 48.724
+      }
+    },
+    "repeat": 1
+  },
+  {
+    "dsp_stall_executed": true,
+    "kind": "dsp",
+    "stall_ms": 80,
+    "transport_age_ms": 50,
+    "dsp_backlog_ms": 80,
+    "input_blocks": 180,
+    "receiver_blocks": 180,
+    "receiver_resets": 0,
+    "input_gap_resets": 0,
+    "missing_input_packets": 0,
+    "processed_delivered": 173,
+    "processed_missing": 7,
+    "raw_handoff": {
+      "depth": 0,
+      "capacity": 9,
+      "high_water": 1,
+      "evicted": 0,
+      "wakeups": 180
+    },
+    "worker": {
+      "error": null,
+      "completed": 173,
+      "dropped": 7,
+      "state_processed": 180,
+      "input_evicted": 0,
+      "input_expired": 0,
+      "delivery_expired": 7,
+      "state_only": 7,
+      "queue_depth": 0,
+      "queue_capacity": 15,
+      "queue_high_water": 15,
+      "state_backlog_ms": 80,
+      "max_observed_ms": 82.82925,
+      "output_handoff": {
+        "depth": 0,
+        "capacity": 9,
+        "high_water": 9,
+        "evicted": 0,
+        "wakeups": 165
+      },
+      "processing_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.052,
+        "p95_ms": 0.081,
+        "p99_ms": 0.097,
+        "max_ms": 82.829
+      },
+      "queue_wait_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.026,
+        "p95_ms": 29.095,
+        "p99_ms": 71.447,
+        "max_ms": 76.47
+      },
+      "start_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.064,
+        "p95_ms": 29.124,
+        "p99_ms": 71.496,
+        "max_ms": 76.51
+      },
+      "finish_age_ms": {
+        "count": 180,
+        "window_samples": 180,
+        "p50_ms": 0.118,
+        "p95_ms": 34.452,
+        "p99_ms": 76.569,
+        "max_ms": 82.884
+      },
+      "delivery_age_ms": {
+        "count": 173,
+        "window_samples": 173,
+        "p50_ms": 0.167,
+        "p95_ms": 2.768,
+        "p99_ms": 40.074,
+        "max_ms": 45.361
+      }
+    },
+    "repeat": 2
+  }
+]

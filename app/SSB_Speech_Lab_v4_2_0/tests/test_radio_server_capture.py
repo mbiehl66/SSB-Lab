@@ -48,6 +48,8 @@ class CaptureTest(unittest.IsolatedAsyncioTestCase):
         np.testing.assert_array_equal(np.frombuffer(cooked,dtype='<f4',offset=HEADER.size),samples)
         self.assertEqual(c.input_rms_dbfs.state()['count'],1)
         self.assertAlmostEqual(c.input_peak_dbfs.state()['max_dbfs'],0.0,places=3)
+        self.assertEqual(c.capture_rms_dbfs.state()['count'],1)
+        self.assertAlmostEqual(c.capture_peak_dbfs.state()['max_dbfs'],0.0,places=3)
 
     def test_digital_tap_receives_demodulated_audio_before_legacy_dsp(self):
         class Receiver:

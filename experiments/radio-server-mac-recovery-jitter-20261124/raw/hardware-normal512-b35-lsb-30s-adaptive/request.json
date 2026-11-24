@@ -1,0 +1,22 @@
+{
+  "name": "normal512-b35-lsb-30s",
+  "mode": "normal",
+  "block_samples": 512,
+  "input_mode": "12kHz IF",
+  "carrier_hz": 12000,
+  "sideband": "lsb",
+  "input_device": 5,
+  "output_device": 8,
+  "requested_seconds": 30,
+  "config": "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/experiments/radio-server-mac-recovery-jitter-20261124/configs/normal_35_50_recovery.json",
+  "transport_age_ms": 50,
+  "dsp_backlog_ms": 120,
+  "serial": "/dev/cu.usbserial-113110",
+  "adaptive_jitter": true,
+  "slow_client": false,
+  "recover_inference": true,
+  "stop_on_fatal": true,
+  "tune_enabled": false,
+  "ptt_enabled": false,
+  "started_local": "2026-11-24T15:29:11.280059-05:00"
+}

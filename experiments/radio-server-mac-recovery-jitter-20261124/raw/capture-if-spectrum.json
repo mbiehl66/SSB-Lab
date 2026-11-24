@@ -1,0 +1,76 @@
+{
+  "device": "USB Audio CODEC",
+  "device_index": 5,
+  "sample_rate_hz": 48000,
+  "seconds_requested": 10.0,
+  "samples": 470144,
+  "reported_input_latency_ms": 13.75,
+  "adc_to_callback_ms": {
+    "p50": 13.821,
+    "p95": 13.865,
+    "p99": 13.881
+  },
+  "input_overflows": 0,
+  "raw_adc_rms_dbfs": -25.939,
+  "raw_adc_peak_dbfs": -14.404,
+  "raw_if_band_rms_dbfs": {
+    "11800-12200Hz": -48.424,
+    "12300-16000Hz": -85.36,
+    "8000-11700Hz": -25.982,
+    "165-3400Hz": -93.216
+  },
+  "raw_if_peak_psd_bins_hz": [
+    {
+      "hz": 9662.11,
+      "psd_dbfs_hz": -36.246
+    },
+    {
+      "hz": 9659.18,
+      "psd_dbfs_hz": -38.668
+    },
+    {
+      "hz": 9665.04,
+      "psd_dbfs_hz": -46.312
+    },
+    {
+      "hz": 9840.82,
+      "psd_dbfs_hz": -53.4
+    },
+    {
+      "hz": 9782.23,
+      "psd_dbfs_hz": -53.905
+    },
+    {
+      "hz": 9837.89,
+      "psd_dbfs_hz": -54.728
+    },
+    {
+      "hz": 9480.47,
+      "psd_dbfs_hz": -55.061
+    },
+    {
+      "hz": 9843.75,
+      "psd_dbfs_hz": -55.212
+    },
+    {
+      "hz": 9779.3,
+      "psd_dbfs_hz": -55.356
+    },
+    {
+      "hz": 9834.96,
+      "psd_dbfs_hz": -55.918
+    },
+    {
+      "hz": 9902.34,
+      "psd_dbfs_hz": -56.156
+    },
+    {
+      "hz": 9483.4,
+      "psd_dbfs_hz": -56.193
+    }
+  ],
+  "demodulated_af_rms_dbfs": -83.23,
+  "demodulated_af_peak_dbfs": -55.087,
+  "demodulated_af_speech_band_rms_dbfs": -83.715,
+  "method": "live receive-only USB capture; 200 ms startup trimmed; software Receiver USB IF demod, 12 kHz carrier; Welch band powers; no transmit or stored audio waveform"
+}

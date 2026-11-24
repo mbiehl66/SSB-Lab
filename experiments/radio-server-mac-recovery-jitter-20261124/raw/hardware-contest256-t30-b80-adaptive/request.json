@@ -1,0 +1,20 @@
+{
+  "name": "contest256-t30-b80",
+  "mode": "contest",
+  "block_samples": 256,
+  "input_mode": "12kHz IF",
+  "carrier_hz": 12000,
+  "sideband": "usb",
+  "input_device": 5,
+  "output_device": 8,
+  "requested_seconds": 20,
+  "config": "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/experiments/radio-server-mac-recovery-jitter-20261124/configs/contest_30_recovery.json",
+  "transport_age_ms": 30,
+  "dsp_backlog_ms": 80,
+  "serial": "/dev/cu.usbserial-113110",
+  "adaptive_jitter": true,
+  "recover_inference": true,
+  "tune_enabled": false,
+  "ptt_enabled": false,
+  "started_local": "2026-11-24T14:58:47.034531-05:00"
+}

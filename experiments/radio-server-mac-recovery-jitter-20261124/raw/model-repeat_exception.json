@@ -1,0 +1,798 @@
+{
+  "fault": "repeat_exception",
+  "config": "experiments/radio-server-mac-recovery-jitter-20261124/configs/contest_recovery_30.json",
+  "mode": "contest",
+  "block_samples": 256,
+  "seconds_requested": 8.0,
+  "seconds_processed": 8.0,
+  "source_sample": "/Users/mbiehl/SSB-Lab-Modular-Test/radio samples/HAM 40m British radio 2021-11-28 7157.0kHz.wav by klankbeeld.mp3",
+  "source_sha256": "6feb22acad114d30b2ffa901d91ac7e4e826cc088e53698681c9d80e133c2dad",
+  "source_rate_hz": 8000,
+  "sample_rate_hz": 48000,
+  "fault_targets_call_index": [
+    100,
+    190,
+    280
+  ],
+  "injection_events": [
+    {
+      "call": 100,
+      "start_monotonic_ns": 513365007636875,
+      "fault": "repeat_exception",
+      "exception": "Injected one-shot RuntimeError"
+    },
+    {
+      "call": 190,
+      "start_monotonic_ns": 513366405112416,
+      "fault": "repeat_exception",
+      "exception": "Injected one-shot RuntimeError"
+    },
+    {
+      "call": 280,
+      "start_monotonic_ns": 513368309071000,
+      "fault": "repeat_exception",
+      "exception": "Injected one-shot RuntimeError"
+    }
+  ],
+  "injection_fired": true,
+  "audio_processing_error": null,
+  "audio_samples_returned": 384000,
+  "output_nonzero_blocks": 1489,
+  "output_blocks": 1500,
+  "output_rms_dbfs": {
+    "min": -140.0,
+    "max": -5.66
+  },
+  "output_peak_dbfs_max": -0.19,
+  "call_duration_ms": {
+    "p50": 0.397,
+    "p95": 1.08,
+    "p99": 1.42,
+    "max": 3.093
+  },
+  "snapshots": [
+    {
+      "elapsed_s": 0.5533,
+      "input_samples": 256,
+      "audio_nonzero": false,
+      "worker": {
+        "neural": {
+          "generation": 0,
+          "submitted": 0,
+          "completed": 0,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 0,
+            "window_samples": 0,
+            "p50_ms": null,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 0,
+          "completed": 0,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 0,
+            "window_samples": 0,
+            "p50_ms": null,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 0,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 256,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 0,
+          "playedSamples": 0,
+          "dropoutRuns": 0,
+          "receivedPackets": 0,
+          "checked": 0,
+          "missing": 0
+        }
+      }
+    },
+    {
+      "elapsed_s": 1.0041,
+      "input_samples": 48384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 1,
+          "submitted": 35,
+          "completed": 27,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 28,
+            "window_samples": 28,
+            "p50_ms": 2.582,
+            "p95_ms": 4.642,
+            "p99_ms": 4.787,
+            "max_ms": 4.787
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 0,
+            "skipped": 65,
+            "withheld": 18,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": true,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 10,
+          "completed": 10,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 10,
+            "window_samples": 10,
+            "p50_ms": 2.041,
+            "p95_ms": 3.949,
+            "p99_ms": 3.949,
+            "max_ms": 3.949
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 9,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 65,
+        "control_ms": 40.0,
+        "cursor": 48384,
+        "monitor": {
+          "latePackets": 3,
+          "lateSamples": 1440,
+          "missingSamples": 0,
+          "playedSamples": 0,
+          "dropoutRuns": 0,
+          "receivedPackets": 9,
+          "checked": 98,
+          "missing": 92
+        }
+      }
+    },
+    {
+      "elapsed_s": 2.0028,
+      "input_samples": 96256,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 1,
+          "submitted": 108,
+          "completed": 99,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+          "processing_ms": {
+            "count": 100,
+            "window_samples": 100,
+            "p50_ms": 2.578,
+            "p95_ms": 4.312,
+            "p99_ms": 4.642,
+            "max_ms": 4.787
+          },
+          "recovery": {
+            "faults": 2,
+            "attempts": 1,
+            "recovered": 0,
+            "skipped": 92,
+            "withheld": 90,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": true,
+            "waiting": true,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 20,
+          "completed": 19,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 19,
+            "window_samples": 19,
+            "p50_ms": 3.071,
+            "p95_ms": 9.095,
+            "p99_ms": 9.095,
+            "max_ms": 9.095
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 19,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 92,
+        "control_ms": 40.0,
+        "cursor": 96256,
+        "monitor": {
+          "latePackets": 3,
+          "lateSamples": 1440,
+          "missingSamples": 46816,
+          "playedSamples": 46816,
+          "dropoutRuns": 1,
+          "receivedPackets": 9,
+          "checked": 198,
+          "missing": 192
+        }
+      }
+    },
+    {
+      "elapsed_s": 3.0045,
+      "input_samples": 144384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 2,
+          "submitted": 185,
+          "completed": 176,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 177,
+            "window_samples": 177,
+            "p50_ms": 2.699,
+            "p95_ms": 4.586,
+            "p99_ms": 6.125,
+            "max_ms": 6.685
+          },
+          "recovery": {
+            "faults": 2,
+            "attempts": 2,
+            "recovered": 0,
+            "skipped": 115,
+            "withheld": 167,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": true,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 30,
+          "completed": 29,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 29,
+            "window_samples": 29,
+            "p50_ms": 3.949,
+            "p95_ms": 9.457,
+            "p99_ms": 10.449,
+            "max_ms": 10.449
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 29,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 115,
+        "control_ms": 40.0,
+        "cursor": 144384,
+        "monitor": {
+          "latePackets": 3,
+          "lateSamples": 1440,
+          "missingSamples": 94944,
+          "playedSamples": 94944,
+          "dropoutRuns": 1,
+          "receivedPackets": 9,
+          "checked": 298,
+          "missing": 292
+        }
+      }
+    },
+    {
+      "elapsed_s": 4.0025,
+      "input_samples": 192256,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 2,
+          "submitted": 198,
+          "completed": 188,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+          "processing_ms": {
+            "count": 189,
+            "window_samples": 189,
+            "p50_ms": 2.691,
+            "p95_ms": 4.566,
+            "p99_ms": 6.125,
+            "max_ms": 6.685
+          },
+          "recovery": {
+            "faults": 3,
+            "attempts": 2,
+            "recovered": 0,
+            "skipped": 202,
+            "withheld": 179,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": true,
+            "waiting": true,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 40,
+          "completed": 39,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 39,
+            "window_samples": 39,
+            "p50_ms": 5.627,
+            "p95_ms": 14.336,
+            "p99_ms": 14.867,
+            "max_ms": 14.867
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 39,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 202,
+        "control_ms": 40.0,
+        "cursor": 192256,
+        "monitor": {
+          "latePackets": 3,
+          "lateSamples": 1440,
+          "missingSamples": 142816,
+          "playedSamples": 142816,
+          "dropoutRuns": 1,
+          "receivedPackets": 9,
+          "checked": 398,
+          "missing": 392
+        }
+      }
+    },
+    {
+      "elapsed_s": 5.0037,
+      "input_samples": 240384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 3,
+          "submitted": 285,
+          "completed": 274,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 275,
+            "window_samples": 275,
+            "p50_ms": 2.658,
+            "p95_ms": 4.586,
+            "p99_ms": 5.807,
+            "max_ms": 6.685
+          },
+          "recovery": {
+            "faults": 3,
+            "attempts": 3,
+            "recovered": 0,
+            "skipped": 215,
+            "withheld": 265,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": true,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 50,
+          "completed": 49,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 49,
+            "window_samples": 49,
+            "p50_ms": 5.833,
+            "p95_ms": 14.31,
+            "p99_ms": 14.867,
+            "max_ms": 14.867
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 49,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 215,
+        "control_ms": 40.0,
+        "cursor": 240384,
+        "monitor": {
+          "latePackets": 3,
+          "lateSamples": 1440,
+          "missingSamples": 190944,
+          "playedSamples": 190944,
+          "dropoutRuns": 1,
+          "receivedPackets": 9,
+          "checked": 498,
+          "missing": 492
+        }
+      }
+    },
+    {
+      "elapsed_s": 6.0019,
+      "input_samples": 288256,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 3,
+          "submitted": 288,
+          "completed": 277,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+          "processing_ms": {
+            "count": 278,
+            "window_samples": 278,
+            "p50_ms": 2.663,
+            "p95_ms": 4.586,
+            "p99_ms": 5.807,
+            "max_ms": 6.685
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 3,
+            "recovered": 0,
+            "skipped": 312,
+            "withheld": 268,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": true,
+            "waiting": true,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 60,
+          "completed": 60,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 60,
+            "window_samples": 60,
+            "p50_ms": 6.127,
+            "p95_ms": 14.697,
+            "p99_ms": 15.172,
+            "max_ms": 15.172
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 59,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 312,
+        "control_ms": 40.0,
+        "cursor": 288256,
+        "monitor": {
+          "latePackets": 3,
+          "lateSamples": 1440,
+          "missingSamples": 238816,
+          "playedSamples": 238816,
+          "dropoutRuns": 1,
+          "receivedPackets": 9,
+          "checked": 598,
+          "missing": 592
+        }
+      }
+    },
+    {
+      "elapsed_s": 7.0049,
+      "input_samples": 336384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 3,
+          "submitted": 288,
+          "completed": 277,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+          "processing_ms": {
+            "count": 278,
+            "window_samples": 278,
+            "p50_ms": 2.663,
+            "p95_ms": 4.586,
+            "p99_ms": 5.807,
+            "max_ms": 6.685
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 3,
+            "recovered": 0,
+            "skipped": 412,
+            "withheld": 268,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": true,
+            "waiting": true,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 70,
+          "completed": 69,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 69,
+            "window_samples": 69,
+            "p50_ms": 6.345,
+            "p95_ms": 14.926,
+            "p99_ms": 15.422,
+            "max_ms": 15.422
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 69,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 412,
+        "control_ms": 40.0,
+        "cursor": 336384,
+        "monitor": {
+          "latePackets": 3,
+          "lateSamples": 1440,
+          "missingSamples": 286944,
+          "playedSamples": 286944,
+          "dropoutRuns": 1,
+          "receivedPackets": 9,
+          "checked": 698,
+          "missing": 692
+        }
+      }
+    }
+  ],
+  "final_scheduler": {
+    "neural": {
+      "generation": 4,
+      "submitted": 384,
+      "completed": 373,
+      "discarded": 8,
+      "overflows": 1,
+      "pending": 0,
+      "ready": 1,
+      "capacity": 8,
+      "error": null,
+      "processing_ms": {
+        "count": 374,
+        "window_samples": 374,
+        "p50_ms": 2.699,
+        "p95_ms": 4.7,
+        "p99_ms": 5.678,
+        "max_ms": 6.685
+      },
+      "recovery": {
+        "faults": 4,
+        "attempts": 4,
+        "recovered": 0,
+        "skipped": 416,
+        "withheld": 363,
+        "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+        "warming_up": true,
+        "waiting": false,
+        "warmup_samples": 57600
+      }
+    },
+    "vad": {
+      "generation": 0,
+      "submitted": 80,
+      "completed": 79,
+      "discarded": 0,
+      "overflows": 0,
+      "pending": 1,
+      "ready": 0,
+      "capacity": 2,
+      "error": null,
+      "processing_ms": {
+        "count": 79,
+        "window_samples": 79,
+        "p50_ms": 6.345,
+        "p95_ms": 14.926,
+        "p99_ms": 15.422,
+        "max_ms": 15.422
+      },
+      "recovery": {
+        "faults": 0,
+        "attempts": 0,
+        "recovered": 0,
+        "skipped": 0,
+        "withheld": 0,
+        "last_fault": null,
+        "warming_up": false,
+        "waiting": false,
+        "warmup_samples": 4800
+      }
+    },
+    "vad_applied": 79,
+    "vad_missed": 0,
+    "vad_late": 0,
+    "neural_rejected": 416,
+    "control_ms": 40.0,
+    "cursor": 384000,
+    "monitor": {
+      "latePackets": 3,
+      "lateSamples": 1440,
+      "missingSamples": 334560,
+      "playedSamples": 334560,
+      "dropoutRuns": 1,
+      "receivedPackets": 9,
+      "checked": 797,
+      "missing": 791
+    }
+  },
+  "limitations": "recorded AF replay; fault delays/exceptions injected into DpdfPackets.process; not live RF or CoreAudio; no model weights or DSP coefficients changed"
+}

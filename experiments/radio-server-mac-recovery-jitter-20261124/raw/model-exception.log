@@ -1,0 +1,119 @@
+2026-11-24 14:56:49.272 Python[16131:59422073] 2026-11-24 14:56:49.272757 [W:onnxruntime:Default, telemetry_1ds.cc:613 operator()] Failed to persist telemetry device ID; using an in-memory identifier
+{
+  "fault": "exception",
+  "config": "experiments/radio-server-mac-recovery-jitter-20261124/configs/contest_recovery_30.json",
+  "mode": "contest",
+  "block_samples": 256,
+  "seconds_requested": 8.0,
+  "seconds_processed": 8.0,
+  "source_sample": "/Users/mbiehl/SSB-Lab-Modular-Test/radio samples/HAM 40m British radio 2021-11-28 7157.0kHz.wav by klankbeeld.mp3",
+  "source_sha256": "6feb22acad114d30b2ffa901d91ac7e4e826cc088e53698681c9d80e133c2dad",
+  "source_rate_hz": 8000,
+  "sample_rate_hz": 48000,
+  "fault_targets_call_index": [
+    100
+  ],
+  "injection_events": [
+    {
+      "call": 100,
+      "start_monotonic_ns": 513356269505875,
+      "fault": "exception",
+      "exception": "Injected one-shot RuntimeError"
+    }
+  ],
+  "injection_fired": true,
+  "audio_processing_error": null,
+  "audio_samples_returned": 384000,
+  "output_nonzero_blocks": 1489,
+  "output_blocks": 1500,
+  "output_rms_dbfs": {
+    "min": -140.0,
+    "max": -3.99
+  },
+  "output_peak_dbfs_max": -0.18,
+  "call_duration_ms": {
+    "p50": 0.26,
+    "p95": 0.887,
+    "p99": 1.304,
+    "max": 2.93
+  },
+  "final_scheduler": {
+    "neural": {
+      "generation": 2,
+      "submitted": 685,
+      "completed": 676,
+      "discarded": 8,
+      "overflows": 1,
+      "pending": 0,
+      "ready": 2,
+      "capacity": 8,
+      "error": null,
+      "processing_ms": {
+        "count": 677,
+        "window_samples": 677,
+        "p50_ms": 2.716,
+        "p95_ms": 4.142,
+        "p99_ms": 4.767,
+        "max_ms": 5.902
+      },
+      "recovery": {
+        "faults": 2,
+        "attempts": 2,
+        "recovered": 1,
+        "skipped": 115,
+        "withheld": 210,
+        "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+        "warming_up": false,
+        "waiting": false,
+        "warmup_samples": 57600
+      }
+    },
+    "vad": {
+      "generation": 0,
+      "submitted": 80,
+      "completed": 79,
+      "discarded": 0,
+      "overflows": 0,
+      "pending": 1,
+      "ready": 0,
+      "capacity": 2,
+      "error": null,
+      "processing_ms": {
+        "count": 79,
+        "window_samples": 79,
+        "p50_ms": 5.515,
+        "p95_ms": 8.573,
+        "p99_ms": 12.548,
+        "max_ms": 12.548
+      },
+      "recovery": {
+        "faults": 0,
+        "attempts": 0,
+        "recovered": 0,
+        "skipped": 0,
+        "withheld": 0,
+        "last_fault": null,
+        "warming_up": false,
+        "waiting": false,
+        "warmup_samples": 4800
+      }
+    },
+    "vad_applied": 79,
+    "vad_missed": 0,
+    "vad_late": 0,
+    "neural_rejected": 115,
+    "control_ms": 40.0,
+    "cursor": 384000,
+    "monitor": {
+      "latePackets": 4,
+      "lateSamples": 1696,
+      "missingSamples": 116640,
+      "playedSamples": 334560,
+      "dropoutRuns": 1,
+      "receivedPackets": 464,
+      "checked": 797,
+      "missing": 338
+    }
+  },
+  "limitations": "recorded AF replay; fault delays/exceptions injected into DpdfPackets.process; not live RF or CoreAudio; no model weights or DSP coefficients changed"
+}

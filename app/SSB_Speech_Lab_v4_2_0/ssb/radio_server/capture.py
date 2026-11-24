@@ -37,6 +37,9 @@ class Capture:
         self.send_time = {kind: LatencyWindow() for kind in ('raw', 'processed')}
         self.input_rms_dbfs = SignalLevelWindow()
         self.input_peak_dbfs = SignalLevelWindow()
+        # These describe the USB/CoreAudio ADC samples before IF demodulation.
+        self.capture_rms_dbfs = SignalLevelWindow()
+        self.capture_peak_dbfs = SignalLevelWindow()
 
     def subscribe(self, processed=False):
         q = asyncio.Queue(maxsize=self.profile.queue_blocks)
@@ -90,6 +93,10 @@ class Capture:
                 self.input_missing_packets += max(0, seq-self.last_sequence-1)
         self.last_sequence = seq
         samples = np.frombuffer(packet, dtype="<f4", offset=HEADER.size)
+        capture_rms = float(np.sqrt(np.mean(np.square(samples, dtype=np.float64)))) if len(samples) else 0.0
+        capture_peak = float(np.max(np.abs(samples))) if len(samples) else 0.0
+        self.capture_rms_dbfs.observe(20.0 * np.log10(max(capture_rms, 1e-7)))
+        self.capture_peak_dbfs.observe(20.0 * np.log10(max(capture_peak, 1e-7)))
         if (hasattr(self.receiver, "receiver")
                 and hasattr(self.receiver, "process_demodulated")):
             demodulated = self.receiver.receiver.process(samples)
@@ -172,6 +179,8 @@ class Capture:
                 "event_loop_lag_ms": self.loop_lag.state(), "event_loop_max_lag_ms": self.loop_lag_max_ms,
                 "input_rms_dbfs": self.input_rms_dbfs.state(),
                 "input_peak_dbfs": self.input_peak_dbfs.state(),
+                "capture_rms_dbfs": self.capture_rms_dbfs.state(),
+                "capture_peak_dbfs": self.capture_peak_dbfs.state(),
                 "raw_delivery_expired": self.raw_delivery_expired,
                 "client_evictions": dict(self.client_evictions), "client_expired": dict(self.client_expired),
                 "send_timeouts": dict(self.send_timeouts),

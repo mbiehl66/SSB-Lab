@@ -1,0 +1,3631 @@
+{
+  "weights": {
+    "-10": 0.05,
+    "-5": 0.325,
+    "0": 0.325,
+    "5": 0.2,
+    "10": 0.1
+  },
+  "weighted_descriptive": {
+    "contest": {
+      "none": {
+        "WRR_percent": 65.0,
+        "WER_percent": 40.909091,
+        "D": 0.4,
+        "S": 3.45,
+        "I": 0.65
+      },
+      "delay80": {
+        "WRR_percent": 59.772727,
+        "WER_percent": 47.5,
+        "D": 0.65,
+        "S": 3.775,
+        "I": 0.8
+      }
+    },
+    "normal": {
+      "none": {
+        "WRR_percent": 59.545455,
+        "WER_percent": 52.954545,
+        "D": 0.525,
+        "S": 3.925,
+        "I": 1.375
+      },
+      "delay80": {
+        "WRR_percent": 54.318182,
+        "WER_percent": 52.045455,
+        "D": 0.975,
+        "S": 4.05,
+        "I": 0.7
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "1089-134686-0004",
+      "mode": "contest",
+      "snr_db": -10,
+      "fault": "none",
+      "fault_injection": [],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "It's not a bad stretch now lately.",
+      "score": {
+        "words": 11,
+        "S": 7,
+        "D": 4,
+        "I": 0,
+        "errors": 11,
+        "WRR_percent": 0.0,
+        "WER_percent": 100.0
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "41529c39418ba3d79881cd7f6dd2dc987186bf8bd7605aec61d36b432dda17d5",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "70daa6ed60c5b84d7a09519c26b3031a7e79afb80c6370e803ee872e8f2e0149",
+      "paired_full_output_difference": null,
+      "missing_output_packets": 0,
+      "delivered_output_packets": 1447,
+      "worker": {
+        "error": null,
+        "completed": 1447,
+        "dropped": 0,
+        "state_processed": 1447,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 15,
+        "queue_high_water": 2,
+        "state_backlog_ms": 80,
+        "max_observed_ms": 3.84975,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 2,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 1447
+        },
+        "processing_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.298,
+          "p95_ms": 0.628,
+          "p99_ms": 1.026,
+          "max_ms": 3.85
+        },
+        "queue_wait_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.015,
+          "p95_ms": 0.029,
+          "p99_ms": 0.056,
+          "max_ms": 2.3
+        },
+        "start_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.019,
+          "p95_ms": 0.036,
+          "p99_ms": 0.07,
+          "max_ms": 2.301
+        },
+        "finish_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.319,
+          "p95_ms": 0.653,
+          "p99_ms": 1.056,
+          "max_ms": 4.055
+        },
+        "delivery_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.345,
+          "p95_ms": 0.747,
+          "p99_ms": 1.168,
+          "max_ms": 4.149
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 0,
+          "submitted": 771,
+          "completed": 771,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 771,
+            "window_samples": 771,
+            "p50_ms": 2.712,
+            "p95_ms": 3.092,
+            "p99_ms": 3.27,
+            "max_ms": 6.534
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 6.109,
+            "p95_ms": 6.86,
+            "p99_ms": 17.523,
+            "max_ms": 17.523
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 370432,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 0,
+          "playedSamples": 320992,
+          "dropoutRuns": 0,
+          "receivedPackets": 771,
+          "checked": 769,
+          "missing": 0
+        }
+      },
+      "elapsed_s": 7.77
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "contest",
+      "snr_db": -10,
+      "fault": "delay80",
+      "fault_injection": [
+        {
+          "call_index": 250,
+          "fault": "delay80",
+          "actual_delay_ms": 80.646792
+        }
+      ],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "Now we wait a minute, aren't we? Let's get back up on this one.",
+      "score": {
+        "words": 11,
+        "S": 11,
+        "D": 0,
+        "I": 3,
+        "errors": 14,
+        "WRR_percent": 0.0,
+        "WER_percent": 127.27272727272727
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "41529c39418ba3d79881cd7f6dd2dc987186bf8bd7605aec61d36b432dda17d5",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "8662f77d336ba0b4dd1a9c1043c88e926db415237a2be5896bbb8bf1280dab71",
+      "paired_full_output_difference": {
+        "rms_dbfs": -16.614,
+        "changed_sample_pct": 67.2046,
+        "max_abs": 1.6097018718719482
+      },
+      "missing_output_packets": 0,
+      "delivered_output_packets": 1447,
+      "worker": {
+        "error": null,
+        "completed": 1447,
+        "dropped": 0,
+        "state_processed": 1447,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 15,
+        "queue_high_water": 1,
+        "state_backlog_ms": 80,
+        "max_observed_ms": 3.098166,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 2,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 1447
+        },
+        "processing_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.294,
+          "p95_ms": 0.684,
+          "p99_ms": 0.973,
+          "max_ms": 3.098
+        },
+        "queue_wait_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.015,
+          "p95_ms": 0.03,
+          "p99_ms": 0.05,
+          "max_ms": 0.132
+        },
+        "start_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.018,
+          "p95_ms": 0.037,
+          "p99_ms": 0.059,
+          "max_ms": 0.145
+        },
+        "finish_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.315,
+          "p95_ms": 0.718,
+          "p99_ms": 1.032,
+          "max_ms": 3.134
+        },
+        "delivery_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.343,
+          "p95_ms": 0.783,
+          "p99_ms": 1.107,
+          "max_ms": 3.167
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 1,
+          "submitted": 746,
+          "completed": 738,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 739,
+            "window_samples": 739,
+            "p50_ms": 2.763,
+            "p95_ms": 3.135,
+            "p99_ms": 3.365,
+            "max_ms": 83.614
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 25,
+            "withheld": 120,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 6.026,
+            "p95_ms": 6.919,
+            "p99_ms": 13.877,
+            "max_ms": 13.877
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 25,
+        "control_ms": 40.0,
+        "cursor": 370432,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 73440,
+          "playedSamples": 320992,
+          "dropoutRuns": 1,
+          "receivedPackets": 618,
+          "checked": 769,
+          "missing": 153
+        }
+      },
+      "elapsed_s": 7.77
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "contest",
+      "snr_db": -5,
+      "fault": "none",
+      "fault_injection": [],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "I'm a bad fresh now. He's late on me. Good night, husband.",
+      "score": {
+        "words": 11,
+        "S": 6,
+        "D": 0,
+        "I": 1,
+        "errors": 7,
+        "WRR_percent": 45.45454545454545,
+        "WER_percent": 63.63636363636363
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "e6945394953e87ba180a6d3e2891d75607f3a0d5f897d8514ca5e2daa6da7407",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "6af8d45a66234f6e5f8c34a670d05128df67e6a48dc77a2b2cbf259e8b7502af",
+      "paired_full_output_difference": null,
+      "missing_output_packets": 0,
+      "delivered_output_packets": 1447,
+      "worker": {
+        "error": null,
+        "completed": 1447,
+        "dropped": 0,
+        "state_processed": 1447,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 15,
+        "queue_high_water": 1,
+        "state_backlog_ms": 80,
+        "max_observed_ms": 3.013667,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 2,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 1447
+        },
+        "processing_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.298,
+          "p95_ms": 0.595,
+          "p99_ms": 0.903,
+          "max_ms": 3.014
+        },
+        "queue_wait_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.014,
+          "p95_ms": 0.026,
+          "p99_ms": 0.045,
+          "max_ms": 0.102
+        },
+        "start_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.018,
+          "p95_ms": 0.033,
+          "p99_ms": 0.051,
+          "max_ms": 0.106
+        },
+        "finish_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.318,
+          "p95_ms": 0.626,
+          "p99_ms": 0.924,
+          "max_ms": 3.051
+        },
+        "delivery_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.342,
+          "p95_ms": 0.682,
+          "p99_ms": 1.036,
+          "max_ms": 3.092
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 0,
+          "submitted": 771,
+          "completed": 771,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 771,
+            "window_samples": 771,
+            "p50_ms": 2.73,
+            "p95_ms": 3.112,
+            "p99_ms": 3.279,
+            "max_ms": 4.02
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.758,
+            "p95_ms": 6.435,
+            "p99_ms": 8.493,
+            "max_ms": 8.493
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 370432,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 0,
+          "playedSamples": 320992,
+          "dropoutRuns": 0,
+          "receivedPackets": 771,
+          "checked": 769,
+          "missing": 0
+        }
+      },
+      "elapsed_s": 7.771
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "contest",
+      "snr_db": -5,
+      "fault": "delay80",
+      "fault_injection": [
+        {
+          "call_index": 250,
+          "fault": "delay80",
+          "actual_delay_ms": 81.114166
+        }
+      ],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "That's the number you've landed on me. Goodnight, husband.",
+      "score": {
+        "words": 11,
+        "S": 7,
+        "D": 2,
+        "I": 0,
+        "errors": 9,
+        "WRR_percent": 18.181818181818183,
+        "WER_percent": 81.81818181818181
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "e6945394953e87ba180a6d3e2891d75607f3a0d5f897d8514ca5e2daa6da7407",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "c580aef9e40187aa6bb14cda2b05591853a9eead344503277b94af17e99b7d5e",
+      "paired_full_output_difference": {
+        "rms_dbfs": -17.991,
+        "changed_sample_pct": 89.3696,
+        "max_abs": 1.3067631721496582
+      },
+      "missing_output_packets": 0,
+      "delivered_output_packets": 1447,
+      "worker": {
+        "error": null,
+        "completed": 1447,
+        "dropped": 0,
+        "state_processed": 1447,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 15,
+        "queue_high_water": 3,
+        "state_backlog_ms": 80,
+        "max_observed_ms": 6.027625,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 2,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 1447
+        },
+        "processing_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.3,
+          "p95_ms": 0.675,
+          "p99_ms": 1.437,
+          "max_ms": 6.028
+        },
+        "queue_wait_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.014,
+          "p95_ms": 0.029,
+          "p99_ms": 0.087,
+          "max_ms": 3.286
+        },
+        "start_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.018,
+          "p95_ms": 0.036,
+          "p99_ms": 0.114,
+          "max_ms": 3.301
+        },
+        "finish_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.32,
+          "p95_ms": 0.701,
+          "p99_ms": 2.002,
+          "max_ms": 8.89
+        },
+        "delivery_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.344,
+          "p95_ms": 0.783,
+          "p99_ms": 2.396,
+          "max_ms": 11.957
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 1,
+          "submitted": 745,
+          "completed": 737,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 738,
+            "window_samples": 738,
+            "p50_ms": 2.741,
+            "p95_ms": 3.195,
+            "p99_ms": 5.134,
+            "max_ms": 84.799
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 26,
+            "withheld": 120,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.873,
+            "p95_ms": 6.873,
+            "p99_ms": 42.326,
+            "max_ms": 42.326
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 75,
+        "vad_missed": 1,
+        "vad_late": 1,
+        "neural_rejected": 26,
+        "control_ms": 40.0,
+        "cursor": 370432,
+        "monitor": {
+          "latePackets": 2,
+          "lateSamples": 416,
+          "missingSamples": 73920,
+          "playedSamples": 320992,
+          "dropoutRuns": 1,
+          "receivedPackets": 617,
+          "checked": 769,
+          "missing": 156
+        }
+      },
+      "elapsed_s": 7.771
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "contest",
+      "snr_db": 0,
+      "fault": "none",
+      "fault_injection": [],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "Number 7, fresh Chanel, he is waiting on you. Good night, husband.",
+      "score": {
+        "words": 11,
+        "S": 2,
+        "D": 0,
+        "I": 1,
+        "errors": 3,
+        "WRR_percent": 81.81818181818181,
+        "WER_percent": 27.272727272727273
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "c713e68dff8e1434ef270f776dccb15ba79467e49a1b075992add03350da2497",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "2abcd6469477faba1ef9ec0aceac0e2733b18f9dab323819435db650d0e9558e",
+      "paired_full_output_difference": null,
+      "missing_output_packets": 0,
+      "delivered_output_packets": 1447,
+      "worker": {
+        "error": null,
+        "completed": 1447,
+        "dropped": 0,
+        "state_processed": 1447,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 15,
+        "queue_high_water": 1,
+        "state_backlog_ms": 80,
+        "max_observed_ms": 3.109291,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 2,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 1447
+        },
+        "processing_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.288,
+          "p95_ms": 0.615,
+          "p99_ms": 0.864,
+          "max_ms": 3.109
+        },
+        "queue_wait_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.013,
+          "p95_ms": 0.026,
+          "p99_ms": 0.038,
+          "max_ms": 0.176
+        },
+        "start_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.016,
+          "p95_ms": 0.032,
+          "p99_ms": 0.046,
+          "max_ms": 0.179
+        },
+        "finish_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.306,
+          "p95_ms": 0.636,
+          "p99_ms": 0.878,
+          "max_ms": 3.165
+        },
+        "delivery_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.327,
+          "p95_ms": 0.718,
+          "p99_ms": 0.978,
+          "max_ms": 3.206
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 0,
+          "submitted": 771,
+          "completed": 771,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 771,
+            "window_samples": 771,
+            "p50_ms": 2.714,
+            "p95_ms": 3.064,
+            "p99_ms": 3.204,
+            "max_ms": 3.421
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.901,
+            "p95_ms": 6.748,
+            "p99_ms": 6.91,
+            "max_ms": 6.91
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 370432,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 0,
+          "playedSamples": 320992,
+          "dropoutRuns": 0,
+          "receivedPackets": 771,
+          "checked": 769,
+          "missing": 0
+        }
+      },
+      "elapsed_s": 7.771
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "contest",
+      "snr_db": 0,
+      "fault": "delay80",
+      "fault_injection": [
+        {
+          "call_index": 250,
+          "fault": "delay80",
+          "actual_delay_ms": 80.444875
+        }
+      ],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "number 10, fresh and now he is waiting on you. Good night, husband.",
+      "score": {
+        "words": 11,
+        "S": 2,
+        "D": 0,
+        "I": 2,
+        "errors": 4,
+        "WRR_percent": 81.81818181818181,
+        "WER_percent": 36.36363636363637
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "c713e68dff8e1434ef270f776dccb15ba79467e49a1b075992add03350da2497",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "f65c3e2965d140dd7b12f2d020e8c1b7af6093d02d9245359eb07dcd4bd1b6bf",
+      "paired_full_output_difference": {
+        "rms_dbfs": -20.885,
+        "changed_sample_pct": 67.2067,
+        "max_abs": 0.8450543880462646
+      },
+      "missing_output_packets": 0,
+      "delivered_output_packets": 1447,
+      "worker": {
+        "error": null,
+        "completed": 1447,
+        "dropped": 0,
+        "state_processed": 1447,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 15,
+        "queue_high_water": 1,
+        "state_backlog_ms": 80,
+        "max_observed_ms": 3.811417,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 2,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 1447
+        },
+        "processing_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.3,
+          "p95_ms": 0.657,
+          "p99_ms": 0.911,
+          "max_ms": 3.811
+        },
+        "queue_wait_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.015,
+          "p95_ms": 0.029,
+          "p99_ms": 0.058,
+          "max_ms": 0.163
+        },
+        "start_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.018,
+          "p95_ms": 0.037,
+          "p99_ms": 0.071,
+          "max_ms": 0.192
+        },
+        "finish_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.322,
+          "p95_ms": 0.68,
+          "p99_ms": 0.943,
+          "max_ms": 3.86
+        },
+        "delivery_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.347,
+          "p95_ms": 0.742,
+          "p99_ms": 1.133,
+          "max_ms": 3.924
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 1,
+          "submitted": 745,
+          "completed": 737,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 738,
+            "window_samples": 738,
+            "p50_ms": 2.725,
+            "p95_ms": 3.123,
+            "p99_ms": 3.394,
+            "max_ms": 82.882
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 26,
+            "withheld": 120,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.999,
+            "p95_ms": 6.806,
+            "p99_ms": 7.219,
+            "max_ms": 7.219
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 26,
+        "control_ms": 40.0,
+        "cursor": 370432,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 73920,
+          "playedSamples": 320992,
+          "dropoutRuns": 1,
+          "receivedPackets": 617,
+          "checked": 769,
+          "missing": 154
+        }
+      },
+      "elapsed_s": 7.77
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "contest",
+      "snr_db": 5,
+      "fault": "none",
+      "fault_injection": [],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "Number 10, Freshmanelli is waiting on you. Good night, husband.",
+      "score": {
+        "words": 11,
+        "S": 2,
+        "D": 1,
+        "I": 0,
+        "errors": 3,
+        "WRR_percent": 72.72727272727273,
+        "WER_percent": 27.272727272727273
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "2562c2500d542edd163b67a8e1c6ce1dbfeb789cff8a397ec6d8f1dbab9fb423",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "ab28322330e579c71aafe5ed32114f7759ebd21fabb028f97d708ecd4575af50",
+      "paired_full_output_difference": null,
+      "missing_output_packets": 0,
+      "delivered_output_packets": 1447,
+      "worker": {
+        "error": null,
+        "completed": 1447,
+        "dropped": 0,
+        "state_processed": 1447,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 15,
+        "queue_high_water": 1,
+        "state_backlog_ms": 80,
+        "max_observed_ms": 2.979083,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 2,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 1447
+        },
+        "processing_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.294,
+          "p95_ms": 0.636,
+          "p99_ms": 0.892,
+          "max_ms": 2.979
+        },
+        "queue_wait_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.014,
+          "p95_ms": 0.026,
+          "p99_ms": 0.046,
+          "max_ms": 0.067
+        },
+        "start_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.018,
+          "p95_ms": 0.032,
+          "p99_ms": 0.052,
+          "max_ms": 0.077
+        },
+        "finish_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.311,
+          "p95_ms": 0.661,
+          "p99_ms": 0.915,
+          "max_ms": 3.024
+        },
+        "delivery_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.337,
+          "p95_ms": 0.72,
+          "p99_ms": 0.977,
+          "max_ms": 3.059
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 0,
+          "submitted": 771,
+          "completed": 771,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 771,
+            "window_samples": 771,
+            "p50_ms": 2.734,
+            "p95_ms": 3.047,
+            "p99_ms": 3.191,
+            "max_ms": 3.273
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.895,
+            "p95_ms": 6.543,
+            "p99_ms": 6.718,
+            "max_ms": 6.718
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 370432,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 0,
+          "playedSamples": 320992,
+          "dropoutRuns": 0,
+          "receivedPackets": 771,
+          "checked": 769,
+          "missing": 0
+        }
+      },
+      "elapsed_s": 7.771
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "contest",
+      "snr_db": 5,
+      "fault": "delay80",
+      "fault_injection": [
+        {
+          "call_index": 250,
+          "fault": "delay80",
+          "actual_delay_ms": 80.173375
+        }
+      ],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "Number 10, fresh Nelly is waiting on you. Good night, husband.",
+      "score": {
+        "words": 11,
+        "S": 1,
+        "D": 0,
+        "I": 0,
+        "errors": 1,
+        "WRR_percent": 90.9090909090909,
+        "WER_percent": 9.090909090909092
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "2562c2500d542edd163b67a8e1c6ce1dbfeb789cff8a397ec6d8f1dbab9fb423",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "52378cacea16a3fc2d47e31602848ac19ffd8447040e2e36c511d8951fca346a",
+      "paired_full_output_difference": {
+        "rms_dbfs": -25.063,
+        "changed_sample_pct": 67.2057,
+        "max_abs": 0.6101623177528381
+      },
+      "missing_output_packets": 0,
+      "delivered_output_packets": 1447,
+      "worker": {
+        "error": null,
+        "completed": 1447,
+        "dropped": 0,
+        "state_processed": 1447,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 15,
+        "queue_high_water": 1,
+        "state_backlog_ms": 80,
+        "max_observed_ms": 3.06475,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 2,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 1447
+        },
+        "processing_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.297,
+          "p95_ms": 0.641,
+          "p99_ms": 0.888,
+          "max_ms": 3.065
+        },
+        "queue_wait_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.014,
+          "p95_ms": 0.026,
+          "p99_ms": 0.044,
+          "max_ms": 0.092
+        },
+        "start_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.018,
+          "p95_ms": 0.033,
+          "p99_ms": 0.053,
+          "max_ms": 0.109
+        },
+        "finish_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.317,
+          "p95_ms": 0.663,
+          "p99_ms": 0.907,
+          "max_ms": 3.109
+        },
+        "delivery_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.345,
+          "p95_ms": 0.74,
+          "p99_ms": 1.01,
+          "max_ms": 3.146
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 1,
+          "submitted": 746,
+          "completed": 738,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 739,
+            "window_samples": 739,
+            "p50_ms": 2.708,
+            "p95_ms": 3.129,
+            "p99_ms": 3.592,
+            "max_ms": 83.144
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 25,
+            "withheld": 120,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.867,
+            "p95_ms": 6.869,
+            "p99_ms": 7.115,
+            "max_ms": 7.115
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 25,
+        "control_ms": 40.0,
+        "cursor": 370432,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 73440,
+          "playedSamples": 320992,
+          "dropoutRuns": 1,
+          "receivedPackets": 618,
+          "checked": 769,
+          "missing": 153
+        }
+      },
+      "elapsed_s": 7.771
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "contest",
+      "snr_db": 10,
+      "fault": "none",
+      "fault_injection": [],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "Number 10, Fresh Nelly is waiting on you. Good night, husband.",
+      "score": {
+        "words": 11,
+        "S": 1,
+        "D": 0,
+        "I": 0,
+        "errors": 1,
+        "WRR_percent": 90.9090909090909,
+        "WER_percent": 9.090909090909092
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "718eaae4739e4827480311866cfc32385003c22c1686ac9ae11273a606d21c90",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "9ba91abbfe32c26edd97c26a6facd06354c5a5fcc438288ebbda3d8be3e3e8bd",
+      "paired_full_output_difference": null,
+      "missing_output_packets": 0,
+      "delivered_output_packets": 1447,
+      "worker": {
+        "error": null,
+        "completed": 1447,
+        "dropped": 0,
+        "state_processed": 1447,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 15,
+        "queue_high_water": 1,
+        "state_backlog_ms": 80,
+        "max_observed_ms": 3.242833,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 2,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 1447
+        },
+        "processing_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.314,
+          "p95_ms": 0.66,
+          "p99_ms": 0.997,
+          "max_ms": 3.243
+        },
+        "queue_wait_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.015,
+          "p95_ms": 0.032,
+          "p99_ms": 0.057,
+          "max_ms": 0.466
+        },
+        "start_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.019,
+          "p95_ms": 0.038,
+          "p99_ms": 0.071,
+          "max_ms": 0.786
+        },
+        "finish_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.333,
+          "p95_ms": 0.695,
+          "p99_ms": 1.061,
+          "max_ms": 3.284
+        },
+        "delivery_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.361,
+          "p95_ms": 0.804,
+          "p99_ms": 1.155,
+          "max_ms": 3.331
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 0,
+          "submitted": 771,
+          "completed": 771,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 771,
+            "window_samples": 771,
+            "p50_ms": 2.724,
+            "p95_ms": 3.049,
+            "p99_ms": 4.45,
+            "max_ms": 5.95
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 6.047,
+            "p95_ms": 6.706,
+            "p99_ms": 8.749,
+            "max_ms": 8.749
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 370432,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 0,
+          "playedSamples": 320992,
+          "dropoutRuns": 0,
+          "receivedPackets": 771,
+          "checked": 769,
+          "missing": 0
+        }
+      },
+      "elapsed_s": 7.77
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "contest",
+      "snr_db": 10,
+      "fault": "delay80",
+      "fault_injection": [
+        {
+          "call_index": 250,
+          "fault": "delay80",
+          "actual_delay_ms": 84.970375
+        }
+      ],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "Number 10, Fresh Nelly is waiting on you. Good night, husband.",
+      "score": {
+        "words": 11,
+        "S": 1,
+        "D": 0,
+        "I": 0,
+        "errors": 1,
+        "WRR_percent": 90.9090909090909,
+        "WER_percent": 9.090909090909092
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "718eaae4739e4827480311866cfc32385003c22c1686ac9ae11273a606d21c90",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "946d8dde30aa57261b90f9980d8aa80c0e860b55c26054e61537770b0a794b23",
+      "paired_full_output_difference": {
+        "rms_dbfs": -29.687,
+        "changed_sample_pct": 67.2057,
+        "max_abs": 0.279994398355484
+      },
+      "missing_output_packets": 0,
+      "delivered_output_packets": 1447,
+      "worker": {
+        "error": null,
+        "completed": 1447,
+        "dropped": 0,
+        "state_processed": 1447,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 15,
+        "queue_high_water": 2,
+        "state_backlog_ms": 80,
+        "max_observed_ms": 11.284792,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 2,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 1447
+        },
+        "processing_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.327,
+          "p95_ms": 0.793,
+          "p99_ms": 1.245,
+          "max_ms": 11.285
+        },
+        "queue_wait_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.017,
+          "p95_ms": 0.037,
+          "p99_ms": 0.074,
+          "max_ms": 1.104
+        },
+        "start_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.021,
+          "p95_ms": 0.047,
+          "p99_ms": 0.092,
+          "max_ms": 1.11
+        },
+        "finish_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.351,
+          "p95_ms": 0.829,
+          "p99_ms": 1.286,
+          "max_ms": 11.329
+        },
+        "delivery_age_ms": {
+          "count": 1447,
+          "window_samples": 1447,
+          "p50_ms": 0.379,
+          "p95_ms": 0.922,
+          "p99_ms": 1.379,
+          "max_ms": 11.592
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 1,
+          "submitted": 746,
+          "completed": 738,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 739,
+            "window_samples": 739,
+            "p50_ms": 2.719,
+            "p95_ms": 3.279,
+            "p99_ms": 4.565,
+            "max_ms": 88.099
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 25,
+            "withheld": 120,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 6.01,
+            "p95_ms": 7.333,
+            "p99_ms": 8.403,
+            "max_ms": 8.403
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 25,
+        "control_ms": 40.0,
+        "cursor": 370432,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 73440,
+          "playedSamples": 320992,
+          "dropoutRuns": 1,
+          "receivedPackets": 618,
+          "checked": 769,
+          "missing": 153
+        }
+      },
+      "elapsed_s": 7.77
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "normal",
+      "snr_db": -10,
+      "fault": "none",
+      "fault_injection": [],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "It's not a bad, fresh, no-yay, way to talk to me. Let's get back up on the bench.",
+      "score": {
+        "words": 11,
+        "S": 10,
+        "D": 0,
+        "I": 8,
+        "errors": 18,
+        "WRR_percent": 9.090909090909092,
+        "WER_percent": 163.63636363636363
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "41529c39418ba3d79881cd7f6dd2dc987186bf8bd7605aec61d36b432dda17d5",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "f24e2f5e4937c055ad7f926956068ab6796b3c7f1b4d334b4c5dd643c6d4b3f6",
+      "paired_full_output_difference": null,
+      "missing_output_packets": 0,
+      "delivered_output_packets": 724,
+      "worker": {
+        "error": null,
+        "completed": 724,
+        "dropped": 0,
+        "state_processed": 724,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 12,
+        "queue_high_water": 1,
+        "state_backlog_ms": 120,
+        "max_observed_ms": 9.652792,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 4,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 724
+        },
+        "processing_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.51,
+          "p95_ms": 1.161,
+          "p99_ms": 2.553,
+          "max_ms": 9.653
+        },
+        "queue_wait_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.019,
+          "p95_ms": 0.04,
+          "p99_ms": 0.072,
+          "max_ms": 8.163
+        },
+        "start_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.025,
+          "p95_ms": 0.051,
+          "p99_ms": 0.101,
+          "max_ms": 8.179
+        },
+        "finish_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.538,
+          "p95_ms": 1.199,
+          "p99_ms": 2.737,
+          "max_ms": 9.69
+        },
+        "delivery_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.576,
+          "p95_ms": 1.259,
+          "p99_ms": 3.026,
+          "max_ms": 9.732
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 0,
+          "submitted": 772,
+          "completed": 772,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 772,
+            "window_samples": 772,
+            "p50_ms": 2.69,
+            "p95_ms": 3.157,
+            "p99_ms": 5.133,
+            "max_ms": 19.554
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.804,
+            "p95_ms": 6.789,
+            "p99_ms": 17.792,
+            "max_ms": 17.792
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 370688,
+        "monitor": {
+          "latePackets": 2,
+          "lateSamples": 192,
+          "missingSamples": 192,
+          "playedSamples": 321488,
+          "dropoutRuns": 2,
+          "receivedPackets": 771,
+          "checked": 770,
+          "missing": 2
+        }
+      },
+      "elapsed_s": 7.776
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "normal",
+      "snr_db": -10,
+      "fault": "delay80",
+      "fault_injection": [
+        {
+          "call_index": 250,
+          "fault": "delay80",
+          "actual_delay_ms": 85.038917
+        }
+      ],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "Now we will be going to talk to you about the future.",
+      "score": {
+        "words": 11,
+        "S": 10,
+        "D": 0,
+        "I": 1,
+        "errors": 11,
+        "WRR_percent": 9.090909090909092,
+        "WER_percent": 100.0
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "41529c39418ba3d79881cd7f6dd2dc987186bf8bd7605aec61d36b432dda17d5",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "ca73d160de5bf2ce16b99b53c61d1142210a0ecfe1f5d2390cafda51b31fe0f7",
+      "paired_full_output_difference": {
+        "rms_dbfs": -15.829,
+        "changed_sample_pct": 93.9799,
+        "max_abs": 1.660163164138794
+      },
+      "missing_output_packets": 0,
+      "delivered_output_packets": 724,
+      "worker": {
+        "error": null,
+        "completed": 724,
+        "dropped": 0,
+        "state_processed": 724,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 12,
+        "queue_high_water": 1,
+        "state_backlog_ms": 120,
+        "max_observed_ms": 15.829958,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 4,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 724
+        },
+        "processing_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.537,
+          "p95_ms": 1.475,
+          "p99_ms": 3.062,
+          "max_ms": 15.83
+        },
+        "queue_wait_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.02,
+          "p95_ms": 0.053,
+          "p99_ms": 0.523,
+          "max_ms": 13.369
+        },
+        "start_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.026,
+          "p95_ms": 0.069,
+          "p99_ms": 0.536,
+          "max_ms": 13.384
+        },
+        "finish_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.565,
+          "p95_ms": 1.563,
+          "p99_ms": 3.634,
+          "max_ms": 23.875
+        },
+        "delivery_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.599,
+          "p95_ms": 1.641,
+          "p99_ms": 4.242,
+          "max_ms": 25.098
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 1,
+          "submitted": 747,
+          "completed": 739,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 740,
+            "window_samples": 740,
+            "p50_ms": 2.728,
+            "p95_ms": 3.25,
+            "p99_ms": 8.947,
+            "max_ms": 90.221
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 25,
+            "withheld": 120,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.943,
+            "p95_ms": 11.486,
+            "p99_ms": 14.292,
+            "max_ms": 14.292
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 25,
+        "control_ms": 40.0,
+        "cursor": 370688,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1440,
+          "missingSamples": 73440,
+          "playedSamples": 321488,
+          "dropoutRuns": 1,
+          "receivedPackets": 618,
+          "checked": 770,
+          "missing": 158
+        }
+      },
+      "elapsed_s": 7.776
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "normal",
+      "snr_db": -5,
+      "fault": "none",
+      "fault_injection": [],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "I wish that fresh now you've landed on me. Goodnight, husband.",
+      "score": {
+        "words": 11,
+        "S": 7,
+        "D": 1,
+        "I": 1,
+        "errors": 9,
+        "WRR_percent": 27.272727272727273,
+        "WER_percent": 81.81818181818181
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "e6945394953e87ba180a6d3e2891d75607f3a0d5f897d8514ca5e2daa6da7407",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "3cd69fcf317f78005c4a446d3a5172d9236f23cb1b2859570ef0a42f895bbb4f",
+      "paired_full_output_difference": null,
+      "missing_output_packets": 0,
+      "delivered_output_packets": 724,
+      "worker": {
+        "error": null,
+        "completed": 724,
+        "dropped": 0,
+        "state_processed": 724,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 12,
+        "queue_high_water": 1,
+        "state_backlog_ms": 120,
+        "max_observed_ms": 13.120375,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 4,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 724
+        },
+        "processing_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.538,
+          "p95_ms": 1.093,
+          "p99_ms": 1.869,
+          "max_ms": 13.12
+        },
+        "queue_wait_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.019,
+          "p95_ms": 0.041,
+          "p99_ms": 0.067,
+          "max_ms": 0.116
+        },
+        "start_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.026,
+          "p95_ms": 0.052,
+          "p99_ms": 0.077,
+          "max_ms": 0.131
+        },
+        "finish_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.568,
+          "p95_ms": 1.123,
+          "p99_ms": 1.895,
+          "max_ms": 13.152
+        },
+        "delivery_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.603,
+          "p95_ms": 1.189,
+          "p99_ms": 1.925,
+          "max_ms": 15.988
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 0,
+          "submitted": 772,
+          "completed": 772,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 772,
+            "window_samples": 772,
+            "p50_ms": 2.773,
+            "p95_ms": 3.125,
+            "p99_ms": 3.303,
+            "max_ms": 13.848
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 6.084,
+            "p95_ms": 6.702,
+            "p99_ms": 32.783,
+            "max_ms": 32.783
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 370688,
+        "monitor": {
+          "latePackets": 1,
+          "lateSamples": 176,
+          "missingSamples": 0,
+          "playedSamples": 321488,
+          "dropoutRuns": 0,
+          "receivedPackets": 771,
+          "checked": 770,
+          "missing": 1
+        }
+      },
+      "elapsed_s": 7.775
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "normal",
+      "snr_db": -5,
+      "fault": "delay80",
+      "fault_injection": [
+        {
+          "call_index": 250,
+          "fault": "delay80",
+          "actual_delay_ms": 85.190292
+        }
+      ],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "That's hilarious, link it on me. Goodnight, husband.",
+      "score": {
+        "words": 11,
+        "S": 6,
+        "D": 3,
+        "I": 0,
+        "errors": 9,
+        "WRR_percent": 18.181818181818183,
+        "WER_percent": 81.81818181818181
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "e6945394953e87ba180a6d3e2891d75607f3a0d5f897d8514ca5e2daa6da7407",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "a429aa059272d5c0c7e8466570e0cd2e10fbd72924352f9ca044c76ec31d2bfd",
+      "paired_full_output_difference": {
+        "rms_dbfs": -18.927,
+        "changed_sample_pct": 70.5165,
+        "max_abs": 1.4007072448730469
+      },
+      "missing_output_packets": 0,
+      "delivered_output_packets": 724,
+      "worker": {
+        "error": null,
+        "completed": 724,
+        "dropped": 0,
+        "state_processed": 724,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 12,
+        "queue_high_water": 1,
+        "state_backlog_ms": 120,
+        "max_observed_ms": 4.450083,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 4,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 724
+        },
+        "processing_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.529,
+          "p95_ms": 1.261,
+          "p99_ms": 2.285,
+          "max_ms": 4.45
+        },
+        "queue_wait_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.019,
+          "p95_ms": 0.047,
+          "p99_ms": 0.075,
+          "max_ms": 1.218
+        },
+        "start_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.025,
+          "p95_ms": 0.059,
+          "p99_ms": 0.085,
+          "max_ms": 1.233
+        },
+        "finish_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.557,
+          "p95_ms": 1.292,
+          "p99_ms": 2.343,
+          "max_ms": 5.684
+        },
+        "delivery_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.591,
+          "p95_ms": 1.388,
+          "p99_ms": 2.384,
+          "max_ms": 5.754
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 1,
+          "submitted": 747,
+          "completed": 739,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 740,
+            "window_samples": 740,
+            "p50_ms": 2.722,
+            "p95_ms": 3.162,
+            "p99_ms": 4.5,
+            "max_ms": 89.046
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 25,
+            "withheld": 120,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.865,
+            "p95_ms": 7.802,
+            "p99_ms": 13.116,
+            "max_ms": 13.116
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 25,
+        "control_ms": 40.0,
+        "cursor": 370688,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 73440,
+          "playedSamples": 321488,
+          "dropoutRuns": 1,
+          "receivedPackets": 618,
+          "checked": 770,
+          "missing": 153
+        }
+      },
+      "elapsed_s": 7.775
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "normal",
+      "snr_db": 0,
+      "fault": "none",
+      "fault_injection": [],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "Number 7, fresh you know he is waiting on you. Good night husband.",
+      "score": {
+        "words": 11,
+        "S": 2,
+        "D": 0,
+        "I": 2,
+        "errors": 4,
+        "WRR_percent": 81.81818181818181,
+        "WER_percent": 36.36363636363637
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "c713e68dff8e1434ef270f776dccb15ba79467e49a1b075992add03350da2497",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "742d0649ec4636ce9c96a351c41c00451bb5f773094c280e6b89331bae6632fb",
+      "paired_full_output_difference": null,
+      "missing_output_packets": 0,
+      "delivered_output_packets": 724,
+      "worker": {
+        "error": null,
+        "completed": 724,
+        "dropped": 0,
+        "state_processed": 724,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 12,
+        "queue_high_water": 1,
+        "state_backlog_ms": 120,
+        "max_observed_ms": 4.430792,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 4,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 724
+        },
+        "processing_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.479,
+          "p95_ms": 1.056,
+          "p99_ms": 1.454,
+          "max_ms": 4.431
+        },
+        "queue_wait_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.016,
+          "p95_ms": 0.027,
+          "p99_ms": 0.044,
+          "max_ms": 0.116
+        },
+        "start_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.021,
+          "p95_ms": 0.036,
+          "p99_ms": 0.053,
+          "max_ms": 0.128
+        },
+        "finish_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.502,
+          "p95_ms": 1.083,
+          "p99_ms": 1.473,
+          "max_ms": 4.472
+        },
+        "delivery_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.531,
+          "p95_ms": 1.159,
+          "p99_ms": 1.536,
+          "max_ms": 4.51
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 0,
+          "submitted": 772,
+          "completed": 772,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 772,
+            "window_samples": 772,
+            "p50_ms": 2.646,
+            "p95_ms": 2.957,
+            "p99_ms": 3.186,
+            "max_ms": 4.871
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.695,
+            "p95_ms": 6.755,
+            "p99_ms": 8.533,
+            "max_ms": 8.533
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 370688,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 0,
+          "playedSamples": 321488,
+          "dropoutRuns": 0,
+          "receivedPackets": 771,
+          "checked": 770,
+          "missing": 0
+        }
+      },
+      "elapsed_s": 7.776
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "normal",
+      "snr_db": 0,
+      "fault": "delay80",
+      "fault_injection": [
+        {
+          "call_index": 250,
+          "fault": "delay80",
+          "actual_delay_ms": 80.28975
+        }
+      ],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "Now we're dead. Especially now he is waiting on you. Good night, husband.",
+      "score": {
+        "words": 11,
+        "S": 4,
+        "D": 0,
+        "I": 2,
+        "errors": 6,
+        "WRR_percent": 63.63636363636363,
+        "WER_percent": 54.54545454545455
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "c713e68dff8e1434ef270f776dccb15ba79467e49a1b075992add03350da2497",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "bb80d0776a9f9f71177da59de9983619d6c874e4d6d2cc0eb0377c9e621dd11a",
+      "paired_full_output_difference": {
+        "rms_dbfs": -20.305,
+        "changed_sample_pct": 67.2713,
+        "max_abs": 0.9398979544639587
+      },
+      "missing_output_packets": 0,
+      "delivered_output_packets": 724,
+      "worker": {
+        "error": null,
+        "completed": 724,
+        "dropped": 0,
+        "state_processed": 724,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 12,
+        "queue_high_water": 3,
+        "state_backlog_ms": 120,
+        "max_observed_ms": 26.475541,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 4,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 724
+        },
+        "processing_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.668,
+          "p95_ms": 1.747,
+          "p99_ms": 4.338,
+          "max_ms": 26.476
+        },
+        "queue_wait_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.023,
+          "p95_ms": 0.074,
+          "p99_ms": 0.524,
+          "max_ms": 8.424
+        },
+        "start_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.03,
+          "p95_ms": 0.1,
+          "p99_ms": 0.529,
+          "max_ms": 8.424
+        },
+        "finish_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.702,
+          "p95_ms": 1.902,
+          "p99_ms": 6.253,
+          "max_ms": 34.835
+        },
+        "delivery_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.757,
+          "p95_ms": 2.152,
+          "p99_ms": 6.574,
+          "max_ms": 34.966
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 1,
+          "submitted": 747,
+          "completed": 739,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 740,
+            "window_samples": 740,
+            "p50_ms": 2.763,
+            "p95_ms": 5.56,
+            "p99_ms": 7.794,
+            "max_ms": 84.571
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 25,
+            "withheld": 120,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.967,
+            "p95_ms": 14.436,
+            "p99_ms": 32.093,
+            "max_ms": 32.093
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 75,
+        "vad_missed": 1,
+        "vad_late": 1,
+        "neural_rejected": 25,
+        "control_ms": 40.0,
+        "cursor": 370688,
+        "monitor": {
+          "latePackets": 13,
+          "lateSamples": 4992,
+          "missingSamples": 78432,
+          "playedSamples": 321488,
+          "dropoutRuns": 5,
+          "receivedPackets": 618,
+          "checked": 770,
+          "missing": 166
+        }
+      },
+      "elapsed_s": 7.776
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "normal",
+      "snr_db": 5,
+      "fault": "none",
+      "fault_injection": [],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "Number 10, Freshmanelli is waiting on you. Good night, husband.",
+      "score": {
+        "words": 11,
+        "S": 2,
+        "D": 1,
+        "I": 0,
+        "errors": 3,
+        "WRR_percent": 72.72727272727273,
+        "WER_percent": 27.272727272727273
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "2562c2500d542edd163b67a8e1c6ce1dbfeb789cff8a397ec6d8f1dbab9fb423",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "d7ab3ace3db674d73d4750ae50bafa0de278332824f3b011f2383b184263c415",
+      "paired_full_output_difference": null,
+      "missing_output_packets": 0,
+      "delivered_output_packets": 724,
+      "worker": {
+        "error": null,
+        "completed": 724,
+        "dropped": 0,
+        "state_processed": 724,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 12,
+        "queue_high_water": 4,
+        "state_backlog_ms": 120,
+        "max_observed_ms": 24.805875,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 4,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 724
+        },
+        "processing_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.56,
+          "p95_ms": 1.573,
+          "p99_ms": 6.548,
+          "max_ms": 24.806
+        },
+        "queue_wait_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.021,
+          "p95_ms": 0.051,
+          "p99_ms": 6.682,
+          "max_ms": 31.447
+        },
+        "start_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.029,
+          "p95_ms": 0.072,
+          "p99_ms": 6.695,
+          "max_ms": 31.45
+        },
+        "finish_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.59,
+          "p95_ms": 1.858,
+          "p99_ms": 7.987,
+          "max_ms": 48.339
+        },
+        "delivery_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.623,
+          "p95_ms": 1.925,
+          "p99_ms": 13.084,
+          "max_ms": 48.819
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 0,
+          "submitted": 772,
+          "completed": 772,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 772,
+            "window_samples": 772,
+            "p50_ms": 2.691,
+            "p95_ms": 4.136,
+            "p99_ms": 6.975,
+            "max_ms": 31.777
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.743,
+            "p95_ms": 7.754,
+            "p99_ms": 17.993,
+            "max_ms": 17.993
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 370688,
+        "monitor": {
+          "latePackets": 14,
+          "lateSamples": 5392,
+          "missingSamples": 480,
+          "playedSamples": 321488,
+          "dropoutRuns": 2,
+          "receivedPackets": 771,
+          "checked": 770,
+          "missing": 14
+        }
+      },
+      "elapsed_s": 7.775
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "normal",
+      "snr_db": 5,
+      "fault": "delay80",
+      "fault_injection": [
+        {
+          "call_index": 250,
+          "fault": "delay80",
+          "actual_delay_ms": 85.007541
+        }
+      ],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "Number 10, fresh Nelly is waiting on you. Good night, husband.",
+      "score": {
+        "words": 11,
+        "S": 1,
+        "D": 0,
+        "I": 0,
+        "errors": 1,
+        "WRR_percent": 90.9090909090909,
+        "WER_percent": 9.090909090909092
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "2562c2500d542edd163b67a8e1c6ce1dbfeb789cff8a397ec6d8f1dbab9fb423",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "f9d953ab9368b7c082b489046e8b4919758fcc3b1636e813357f7c18c2368130",
+      "paired_full_output_difference": {
+        "rms_dbfs": -24.688,
+        "changed_sample_pct": 86.3603,
+        "max_abs": 0.8499969244003296
+      },
+      "missing_output_packets": 0,
+      "delivered_output_packets": 724,
+      "worker": {
+        "error": null,
+        "completed": 724,
+        "dropped": 0,
+        "state_processed": 724,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 12,
+        "queue_high_water": 1,
+        "state_backlog_ms": 120,
+        "max_observed_ms": 6.17725,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 4,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 724
+        },
+        "processing_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.525,
+          "p95_ms": 1.304,
+          "p99_ms": 2.712,
+          "max_ms": 6.177
+        },
+        "queue_wait_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.018,
+          "p95_ms": 0.046,
+          "p99_ms": 0.062,
+          "max_ms": 0.933
+        },
+        "start_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.023,
+          "p95_ms": 0.058,
+          "p99_ms": 0.08,
+          "max_ms": 0.945
+        },
+        "finish_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.554,
+          "p95_ms": 1.349,
+          "p99_ms": 2.761,
+          "max_ms": 6.441
+        },
+        "delivery_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.582,
+          "p95_ms": 1.405,
+          "p99_ms": 3.756,
+          "max_ms": 7.07
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 1,
+          "submitted": 747,
+          "completed": 739,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 740,
+            "window_samples": 740,
+            "p50_ms": 2.72,
+            "p95_ms": 3.159,
+            "p99_ms": 5.338,
+            "max_ms": 87.734
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 25,
+            "withheld": 120,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 6.046,
+            "p95_ms": 7.619,
+            "p99_ms": 12.515,
+            "max_ms": 12.515
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 25,
+        "control_ms": 40.0,
+        "cursor": 370688,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 73440,
+          "playedSamples": 321488,
+          "dropoutRuns": 1,
+          "receivedPackets": 618,
+          "checked": 770,
+          "missing": 153
+        }
+      },
+      "elapsed_s": 7.776
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "normal",
+      "snr_db": 10,
+      "fault": "none",
+      "fault_injection": [],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "Number 10, Fresh Nelly is waiting on you. Good night, husband.",
+      "score": {
+        "words": 11,
+        "S": 1,
+        "D": 0,
+        "I": 0,
+        "errors": 1,
+        "WRR_percent": 90.9090909090909,
+        "WER_percent": 9.090909090909092
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "718eaae4739e4827480311866cfc32385003c22c1686ac9ae11273a606d21c90",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "6efea029b0d5865e4dc58cd865a61716819ec092f7f07bda18b50f02cc30bf8c",
+      "paired_full_output_difference": null,
+      "missing_output_packets": 0,
+      "delivered_output_packets": 724,
+      "worker": {
+        "error": null,
+        "completed": 724,
+        "dropped": 0,
+        "state_processed": 724,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 12,
+        "queue_high_water": 1,
+        "state_backlog_ms": 120,
+        "max_observed_ms": 4.437666,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 4,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 724
+        },
+        "processing_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.543,
+          "p95_ms": 1.269,
+          "p99_ms": 2.349,
+          "max_ms": 4.438
+        },
+        "queue_wait_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.018,
+          "p95_ms": 0.033,
+          "p99_ms": 0.054,
+          "max_ms": 0.599
+        },
+        "start_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.025,
+          "p95_ms": 0.046,
+          "p99_ms": 0.075,
+          "max_ms": 0.617
+        },
+        "finish_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.57,
+          "p95_ms": 1.308,
+          "p99_ms": 2.446,
+          "max_ms": 4.482
+        },
+        "delivery_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.605,
+          "p95_ms": 1.353,
+          "p99_ms": 2.532,
+          "max_ms": 4.527
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 0,
+          "submitted": 772,
+          "completed": 772,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 772,
+            "window_samples": 772,
+            "p50_ms": 2.714,
+            "p95_ms": 3.174,
+            "p99_ms": 5.325,
+            "max_ms": 15.141
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.871,
+            "p95_ms": 7.232,
+            "p99_ms": 17.663,
+            "max_ms": 17.663
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 370688,
+        "monitor": {
+          "latePackets": 1,
+          "lateSamples": 272,
+          "missingSamples": 272,
+          "playedSamples": 321488,
+          "dropoutRuns": 1,
+          "receivedPackets": 771,
+          "checked": 770,
+          "missing": 1
+        }
+      },
+      "elapsed_s": 7.776
+    },
+    {
+      "id": "1089-134686-0004",
+      "mode": "normal",
+      "snr_db": 10,
+      "fault": "delay80",
+      "fault_injection": [
+        {
+          "call_index": 250,
+          "fault": "delay80",
+          "actual_delay_ms": 84.740792
+        }
+      ],
+      "reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+      "hypothesis": "Number 10, Fresh Nelly is waiting on you. Good night, husband.",
+      "score": {
+        "words": 11,
+        "S": 1,
+        "D": 0,
+        "I": 0,
+        "errors": 1,
+        "WRR_percent": 90.9090909090909,
+        "WER_percent": 9.090909090909092
+      },
+      "speech_samples": 250323,
+      "filter_activation_sample": 0,
+      "scoring_cutoff_sample": 24000,
+      "scored_segment": "complete clean speech segment after 2 s noise pre-roll; delay aligned; no speech onset removed",
+      "mixture_sha256": "718eaae4739e4827480311866cfc32385003c22c1686ac9ae11273a606d21c90",
+      "source_flac": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+      "source_flac_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+      "output_sha256": "de7bbe76b5361357edf4057923107ae00afa12c040777041779d652c6e70a480",
+      "paired_full_output_difference": {
+        "rms_dbfs": -29.721,
+        "changed_sample_pct": 67.2697,
+        "max_abs": 0.28510844707489014
+      },
+      "missing_output_packets": 0,
+      "delivered_output_packets": 724,
+      "worker": {
+        "error": null,
+        "completed": 724,
+        "dropped": 0,
+        "state_processed": 724,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 12,
+        "queue_high_water": 1,
+        "state_backlog_ms": 120,
+        "max_observed_ms": 4.916666,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 4,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 724
+        },
+        "processing_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.53,
+          "p95_ms": 1.3,
+          "p99_ms": 1.933,
+          "max_ms": 4.917
+        },
+        "queue_wait_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.019,
+          "p95_ms": 0.041,
+          "p99_ms": 0.06,
+          "max_ms": 0.115
+        },
+        "start_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.025,
+          "p95_ms": 0.053,
+          "p99_ms": 0.082,
+          "max_ms": 0.117
+        },
+        "finish_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.554,
+          "p95_ms": 1.326,
+          "p99_ms": 1.991,
+          "max_ms": 4.975
+        },
+        "delivery_age_ms": {
+          "count": 724,
+          "window_samples": 724,
+          "p50_ms": 0.588,
+          "p95_ms": 1.431,
+          "p99_ms": 2.105,
+          "max_ms": 5.013
+        }
+      },
+      "capture": {
+        "receiver_resets": 0,
+        "input_missing_packets": 0
+      },
+      "recovery": {
+        "neural": {
+          "generation": 1,
+          "submitted": 747,
+          "completed": 739,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 740,
+            "window_samples": 740,
+            "p50_ms": 2.703,
+            "p95_ms": 3.042,
+            "p99_ms": 4.12,
+            "max_ms": 87.889
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 25,
+            "withheld": 120,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 77,
+          "completed": 77,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.902,
+            "p95_ms": 6.821,
+            "p99_ms": 12.868,
+            "max_ms": 12.868
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 76,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 25,
+        "control_ms": 40.0,
+        "cursor": 370688,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 73440,
+          "playedSamples": 321488,
+          "dropoutRuns": 1,
+          "receivedPackets": 618,
+          "checked": 770,
+          "missing": 153
+        }
+      },
+      "elapsed_s": 7.776
+    }
+  ],
+  "models": {
+    "dpdf_sha256": "cf95fcd809f406b90c1d3895099e7bc7c7bdb02a136edc39b2ac69863a180b37",
+    "vad_sha256": "e5b5b7eb56dc6278c689cb2f6811fad000580ec4ea82bacd617ec194b7eb63f0",
+    "whisper_base_en_model_bin_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef"
+  },
+  "notes": "Single-speech test-clean screen; one Gaussian mixture per SNR reused exactly between fault/no-fault; Whisper base.en, CPU int8, beam 1. WRR is descriptive for one utterance, not inferential. No speech onset removed; fixed filters active from sample 0, with 0.5 s cutoff before pre-roll speech. Delay is 2654 calibrated model samples plus configured neural buffer."
+}
