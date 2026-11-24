@@ -28,6 +28,16 @@ function reset(mode=config.signal_mode||'ssb'){
  }
  tracker=new TrackingBank(config);trackerResult=null;monitor=null;
  output=config.output!==null&&config.output!==undefined?new OutputStage(config,kind):null;
+ // Experimental virtual startup clock: preserve the baseline state without
+ // actually transmitting the extra initial silence. VAD off, fixed band.
+ if(neural&&signalMode==='ssb'&&config.reference_buffer_ms!=null){
+  const extra=Math.round(48*(config.reference_buffer_ms-config.dpdf_buffer_ms));
+  if(!Number.isInteger(extra)||extra<0||extra>7200||config.vad)throw Error('Invalid experimental startup clock');
+  const target=dsp.bypass?0:dsp.wet,alpha=1-Math.exp(-1/(dsp.fs*.015));
+  for(let i=0;i<extra;i++)dsp.mix+=(target-dsp.mix)*alpha;
+  if(output){for(let i=0;i<extra;i+=128){const z=new Float32Array(Math.min(128,extra-i));output.process(z,z,new Float32Array(z.length));}output.takeFrames();}
+ }
+
 }
 function applyTrackedNotches(result){trackerResult=result;notches(config.auto_notch?(result?.notches||[]).slice(0,1):result?.notches||[]);}
 function scan(kind,db){applyTrackedNotches(tracker.scan(kind,db));}

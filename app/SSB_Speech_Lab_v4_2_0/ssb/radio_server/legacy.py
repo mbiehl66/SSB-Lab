@@ -53,6 +53,16 @@ class LegacyDSP:
         lag = config.get('dpdf_lag_samples')
         if lag is not None and (type(lag) is not int or not 0<=lag<=4080):
             raise ValueError('dpdf_lag_samples must be 0–4080 or null')
+        # Experimental startup-state matching. Restrict to the tested scope;
+        # asynchronous analysis and changing final cutoffs need separate tests.
+        reference_buffer = config.get('reference_buffer_ms')
+        if reference_buffer is not None:
+            if (engine != 'dpdfnet' or type(reference_buffer) is not int
+                    or not buffer_ms <= reference_buffer <= 150 or lag is None
+                    or vad_config is not None or furnace or solar or auto
+                    or params.get('band_low',250)!=250 or params.get('band_high',2950)!=2950
+                    or output.get('finalBandLow',250)!=250 or output.get('finalBandHigh',2950)!=2950):
+                raise ValueError('Experimental reference_buffer_ms requires DPDF, fixed lag/default band and no VAD or trackers')
         self.config = dict(config, params=params, output=output, dpdf_buffer_ms=buffer_ms, dpdf_packet_ms=neural_packet_samples//48,
                            dpdf_lag_samples=lag, furnace=furnace, furnace_floor=floor,
                            solar=solar, solar_margin=margin, auto_notch=auto)
