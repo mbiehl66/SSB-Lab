@@ -617,3 +617,7 @@ long-duration reliability and separate inference scheduling still open.
 ## Phase 13 — expanded ASR and startup compensation
 
 Completed 240 transcriptions (8 speakers, Gaussian/furnace/solar, -10/0 dB). Uncompensated 10 ms contest pooled WER unchanged at 52.92%; normal 52.63 -> 53.65%. No equivalence claim. Experimental reference_buffer_ms reproduces exact aligned baseline waveform in tested radio and noisy speech clips, with VAD/trackers off. All 40 tests passed. Details and paired scores in experiments/radio-server-dpdf16-expanded-20261124/REPORT.md and paired_errors.csv. No defaults changed; validate VAD interactions and actual hardware latency next.
+
+## Evaluation metric clarification
+
+WRR (excluding insertions) is the primary metric; WER and deletion rate are secondary. User specified new five-SNR operating weights 5/32.25/32.25/20/10%, summing to 99.5%; clarification pending. Do not report incomplete-grid weighted scores. Phase 13 rescored in experiments/radio-server-dpdf16-expanded-20261124/WRR_RESCORE.md. No runtime changes.
