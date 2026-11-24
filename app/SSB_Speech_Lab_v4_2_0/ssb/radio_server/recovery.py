@@ -22,7 +22,7 @@ class RecoveringWorker:
             self.consecutive += 1
         return error, busy
 
-    def submit(self, key, value):
+    def submit(self, key, value, **kwargs):
         error, busy = self._fault()
         if error is not None:
             if busy or self.clock() < self.retry_at:
@@ -34,7 +34,7 @@ class RecoveringWorker:
             self.attempts += 1
             self.retry_at = None
             self.valid_from = key + self.warmup_samples
-        accepted = self.worker.submit(key, value)
+        accepted = self.worker.submit(key, value, **kwargs)
         if not accepted:
             self.skipped += 1
             self._fault()

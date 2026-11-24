@@ -10,6 +10,7 @@ import numpy as np
 from .legacy import LegacyDSP
 from .ordered_worker import OrderedWorker
 from .recovery import RecoveringWorker
+from .gap_inference import GapInference
 from .vad import VadAnalysis
 
 
@@ -20,6 +21,7 @@ def decode(s):return np.frombuffer(base64.b64decode(s,validate=True),dtype='<f4'
 class ScheduledNeural(LegacyDSP):
     def __init__(self, engine, contest, config):
         self.neural_worker=self.vad_worker=None
+        self.gap_inference=None
         self.vad_model=None
         self.vad_due=deque();self.vad_ready={};self.cursor=0;self.scheduler_monitor=None
         self.vad_applied=self.vad_missed=self.vad_late=self.neural_rejected=0
@@ -36,6 +38,11 @@ class ScheduledNeural(LegacyDSP):
         if type(capacity) is not int or not 8<=capacity<=32:raise ValueError('DPDF state queue must contain 8–32 packets')
         warmup=cfg.get('dpdf_restart_warmup_ms',1200)
         if type(warmup) is not int or not 100<=warmup<=2000 or warmup%10:raise ValueError('DPDF restart warmup must be 100–2000 ms in 10 ms steps')
+        gap_policy=cfg.get('dpdf_gap_policy','reset')
+        if gap_policy not in ('reset','contiguous','stride3','stride4'):
+            raise ValueError('Invalid DPDF gap policy')
+        if gap_policy!='reset' and not recover:
+            raise ValueError('DPDF gap policy requires recover_inference')
         delay=cfg.get('vad_control_ms',20)
         if type(delay) is not int or not 10<=delay<=80:raise ValueError('VAD control delay must be 10–80 ms')
         self.control_samples=delay*48
@@ -43,7 +50,12 @@ class ScheduledNeural(LegacyDSP):
         try:
             self.config['vad']=vad;self.config['clocked_vad']=True
             self.extra=(self.config.get('reference_buffer_ms',self.config['dpdf_buffer_ms'])-self.config['dpdf_buffer_ms'])*48
-            self.neural_worker=OrderedWorker(self.dpdf.process,self.dpdf.reset,self.dpdf.close,capacity=capacity,name='ssb-dpdf')
+            if gap_policy!='reset':
+                self.gap_inference=GapInference(self.dpdf,lag_samples=cfg['dpdf_lag_samples'],restart_warmup_ms=warmup)
+                self.neural_worker=OrderedWorker(self.gap_inference.process,self.gap_inference.reset,self.dpdf.close,
+                                                capacity=capacity,name='ssb-dpdf',packet_samples=self.dpdf.packet_size,
+                                                shed_stride=int(gap_policy[-1]) if gap_policy.startswith('stride') else 0)
+            else:self.neural_worker=OrderedWorker(self.dpdf.process,self.dpdf.reset,self.dpdf.close,capacity=capacity,name='ssb-dpdf')
             if recover:
                 # Keep 1.2 s default until post-reset activation is measured.
                 self.neural_worker=RecoveringWorker(self.neural_worker,warmup*48)
@@ -57,7 +69,7 @@ class ScheduledNeural(LegacyDSP):
         except BaseException:self.close();raise
 
     def schedule_state(self):
-        return dict(neural=self.neural_worker.state(),vad=self.vad_worker.state() if self.vad_worker else None,vad_applied=self.vad_applied,vad_missed=self.vad_missed,vad_late=self.vad_late,neural_rejected=self.neural_rejected,control_ms=self.control_samples/48,cursor=self.cursor,monitor=self.scheduler_monitor)
+        return dict(neural=self.neural_worker.state(),gap=self.gap_inference.state() if self.gap_inference else None,vad=self.vad_worker.state() if self.vad_worker else None,vad_applied=self.vad_applied,vad_missed=self.vad_missed,vad_late=self.vad_late,neural_rejected=self.neural_rejected,control_ms=self.control_samples/48,cursor=self.cursor,monitor=self.scheduler_monitor)
 
     def reset(self):
         self.neural_worker.reset()
@@ -94,7 +106,12 @@ class ScheduledNeural(LegacyDSP):
             out.append(y)
             self.cursor+=stop-offset;offset=stop
             for ch in r['chunks']:
-                if not self.neural_worker.submit(ch['start'],decode(ch['pcm'])):self.neural_rejected+=1
+                key=ch['start'];audio=decode(ch['pcm'])
+                if self.gap_inference is not None:
+                    accepted=self.neural_worker.submit(key,(key,audio),
+                        expired_before=self.cursor-self.config['dpdf_buffer_ms']*48)
+                else:accepted=self.neural_worker.submit(key,audio)
+                if not accepted:self.neural_rejected+=1
             if self.vad_worker and mode=='ssb':
                 for frame in r['vad_frames']:
                     due=self.cursor+self.extra+self.control_samples
