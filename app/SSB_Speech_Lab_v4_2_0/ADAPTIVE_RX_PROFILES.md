@@ -1,0 +1,42 @@
+# Experimental automatic voice receive profiles
+
+The operator selects Conventional or DPDFNet (or existing Off for A/B).
+Enable **Automatic receive profiles (experimental)** to allow the host to select
+interference, suppression and VAD policy without selecting a different engine.
+Uncheck it to return to stored manual settings. Digital modes are excluded.
+
+- Raw AF temporal quiet-frame estimator, not the processed S/N meter. 10-second
+  history, at least four seconds before an estimate, 2-second profile dwell.
+  This is an uncalibrated speech-excess proxy, not known mixture SNR.
+- Furnace: Phase 26 evidence gate, 40 confirmation scans, 250 release-hold scans,
+  unrestricted original notches, protected below 800 Hz, strength 0.70.
+  Furnace 2a failed acquisition in previous offline experiments; unknown noise
+  deliberately does not trigger the furnace filter. No furnace notch before
+  DPDFNet given the measured adverse interaction on Furnace 3 (8 kHz model).
+- Solar: experimental fast60 from phase 25, confirmed lock/hold only, no solo
+  fallback; existing manual tracker remains baseline. Blanker: conservative
+  sparse-peak heuristic, classic defaults, two positive observations and hold.
+  Neither automatic blanker classifier nor integrated timing is validated.
+- CF furnace spectral-only 70% is a VAD-derived candidate for very weak signals;
+  milder 50/30% and bypass at estimated very strong SNR are provisional.
+  Diffuse mask-only settings are provisional; diffuse is not proof of Gaussian
+  noise. Unknown noise falls back to lighter existing ladder settings.
+  Solar CF strengths are provisional. All tables are in adaptive_rx.js.
+- DPDF wet 95% reference; 90/80% above estimated +5/+12 dB are provisional,
+  not equivalent to the earlier offline attenuation-cap experiments.
+- CNN-GRU current guarded VAD settings (40/120/300 ms, threshold 0.5); no hard
+  time gate and no automatic model or threshold churn. Contest retains its
+  existing baseline output detector. The long buffered VAD experiment does not
+  establish low-latency settings; do not add a one-second audio delay.
+- Manual and digital settings are preserved; host owns the automatic controller.
+  Existing Off remains a bypass choice.
+
+This branch is a browser-host integration prototype, not a production promotion.
+Policy unit checks exercise engine preservation, range guards, DPDF/furnace
+separation, dwell, impulse expiry, reset, estimator and stationary furnace
+controls. Live browser, LAN, capture timing, noise classification, calibrated
+SNR, VAD and full-chain WRR/WER/deletions and listening require validation.
+No measured performance claim for this integrated controller. The independent
+headless radio-server branch is not changed.
+
+Run: `node tests/test_adaptive_rx.js` from the application directory.

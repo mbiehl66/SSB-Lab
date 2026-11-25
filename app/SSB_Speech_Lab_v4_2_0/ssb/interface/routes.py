@@ -239,3 +239,8 @@ def quit_app(self, u):
     self._respond_json({'stopped': True})
     for srv in SERVERS:
         Thread(target=srv.shutdown, daemon=True).start()
+
+
+# Experimental automatic receive policy and host bridge.
+ROUTER.asset('/adaptive_rx.js', config.INTERFACE_DIR / 'adaptive_rx.js')
+ROUTER.asset('/adaptive_rx_bridge.js', config.INTERFACE_DIR / 'adaptive_rx_bridge.js')

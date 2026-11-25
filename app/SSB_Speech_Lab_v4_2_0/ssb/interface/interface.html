@@ -474,6 +474,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
  </div>
 </div>
 </div>
+<div class="live-group" id="adaptive-rx-group"><label class="check"><input type="checkbox" id="adaptive-rx" onchange="adaptiveToggle()"> <strong>Automatic receive profiles (experimental)</strong></label><small>Choose CF or DPDFNet above. Auto controls interference, suppression and guarded VAD for voice reception; turn off to restore manual settings.</small><div class="fine" id="adaptive-rx-status">Automatic profiles inactive</div></div>
 <div class="rms-meters" role="status" aria-label="Live level measurements">
 <div class="rms-row"><span>Input · AF/IF</span><strong id="rms-demod">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-demod-bar"></div></div></div>
 <div class="rms-row"><span>Speaker output</span><strong id="rms-speaker">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-speaker-bar"></div></div></div>
@@ -650,7 +651,9 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="fine">Hamlib — rig control through rigctl/rigctld with app-local radio profiles</div>
 <div class="fine" style="margin:0 0 10px">RumLogNG — QSO logging, using the WSJT-X/N1MM datagram format</div>
 </main>
-<script src="/solar_comb.js?v=3.34"></script>
+<script src="/solar_comb.js?v=adaptive1"></script>
+<script src="/adaptive_rx.js?v=1"></script>
+<script src="/adaptive_rx_bridge.js?v=1"></script>
 <script src="/furnace_comb.js?v=4"></script>
 <script src="/digital_ui.js?v=4.5.13-v4"></script>
 <script>
@@ -2010,9 +2013,10 @@ function syncNeuralButtons(){
 let neuralWetManual=false;
 function neuralWetChanged(){neuralWetManual=true;neuralSettings();}
 function neuralSettings(){
- $('neural-wet-readout').textContent=$('neural-wet').value+'% neural';
+ const auto=adaptiveEffective(),wet=auto?auto.wet:Number($('neural-wet').value)/100;
+ $('neural-wet-readout').textContent=Math.round(wet*100)+'% neural'+(auto?' (auto)':'');
  $('dpdf-guard-status').textContent='Input peak conditioner: '+($('dpdf-input-guard').checked?'enabled for DPDFNet only':'off');
- if(live.neuralNode)live.neuralNode.port.postMessage({type:'settings',bypass:!suppressionOn(),wet:Number($('neural-wet').value)/100,adaptiveWet:false,artifactMode:$('neural-artifact').value,dpdfInputGuard:$('dpdf-input-guard').checked});
+ if(live.neuralNode)live.neuralNode.port.postMessage({type:'settings',bypass:!suppressionOn(),wet,adaptiveWet:false,artifactMode:$('neural-artifact').value,dpdfInputGuard:$('dpdf-input-guard').checked});
 }
 // Switching changes only the processing branch. Keep the source, IF decoder,
 // input analysers and USB media tracks connected throughout the transition.
@@ -2043,7 +2047,7 @@ function attachProcessingSource(source){
  if(!source)throw Error('No audio source to process');
  if(live.neuralNode)source.connect(live.neuralNode);
  else linkConventionalBranch(source);
- source.connect(live.analyser);source.connect(live.combAnalyser);source.connect(live.furnaceAnalyser);
+ source.connect(live.analyser);source.connect(live.combAnalyser);source.connect(live.furnaceAnalyser);if(live.adaptiveSolarAnalyser)source.connect(live.adaptiveSolarAnalyser);
 }
 async function switchLiveEnhancement(){
  ++bypassRevision; // cancel pending bypass A/B transition
@@ -2362,6 +2366,7 @@ async function applyRemoteCommand(cmd){
  try{
   if(cmd.type==='settings')applyRemoteSettings(cmd.params,true);
   else if(cmd.type==='engine')selectEnhancementEngine(cmd.value);
+   else if(cmd.type==='adaptive_rx'&&typeof cmd.enabled==='boolean')adaptiveToggle(cmd.enabled);
   else if(cmd.type==='listening')selectListeningMode(cmd.value);
   else if(cmd.type==='band_order')selectBandOrder(cmd.value);
   else if(cmd.type==='digital_band')setDigitalBand(cmd.value);
@@ -2430,6 +2435,7 @@ function publishHostState(){
    levelText:$('suppression-values')?.textContent||'',levelLabel:$('suppression-label')?.textContent||'',
    mode:listeningMode
   },
+  adaptiveRx:{enabled:!!$('adaptive-rx')?.checked,status:$('adaptive-rx-status')?.textContent||''},
   appMode,
   rigHz:Number.isFinite(live.rigHz)?live.rigHz:null,
   // The host owns the latency figure; a remote page can only mirror it.
@@ -2516,6 +2522,7 @@ function applyRemoteState(s){
   if(s.engine!=='off')$('live-engine').value=s.engine;
   syncEngineButtons();
  }
+ if(s.adaptiveRx){$('adaptive-rx').checked=!!s.adaptiveRx.enabled;$('adaptive-rx-status').textContent=s.adaptiveRx.status||'';}
  if(s.controls){
   const c=s.controls,setCheck=(id,value)=>{const el=$(id);if(el)el.checked=!!value;};
   const setStage=(id,value)=>{
@@ -3263,7 +3270,7 @@ lufs_target:$('lufs_target').checked,audible_target_enabled:$('audible-target-en
 audible_target_db:Number($('audible-target-db').value),vad_mode:$('vad-mode').value
 };}
 function processingHighHz(){return Number($('band_high').value);}
-function frontEndParams(){return liveParams();}
+function frontEndParams(){return adaptiveFront(liveParams());}
 async function blankerAlgorithmChanged(){
  if(live.playing){fadeLiveOutput(0,28);await new Promise(resolve=>setTimeout(resolve,45));}
  sendLiveSettings();
@@ -3283,17 +3290,17 @@ function sendLiveSettings(){
  
  }
 
- if(live.node){const params=liveParams();params.enable_bandpass=false;params.enable_blanker=false;params.enable_notch=false;const wantNr=$('enable_nr').checked&&(Object.values(chainEnabled()).some(Boolean)||$('enable_gate').checked);params.low_latency=listeningMode==='contest';params.fast_path=listeningMode==='contest'&&!wantNr;live.node.port.postMessage({type:'parameters',params,bypass:!suppressionOn()});
+ if(live.node){const params=adaptiveCF(liveParams());params.enable_bandpass=false;params.enable_blanker=false;params.enable_notch=false;const wantNr=params.enable_nr&&(Object.values(params.chain_enabled).some(Boolean)||params.enable_gate);params.low_latency=listeningMode==='contest';params.fast_path=listeningMode==='contest'&&!wantNr;live.node.port.postMessage({type:'parameters',params,bypass:!suppressionOn()});
 
  }
- setReceiverNotches(autoNotches,combEnabled());
+ setReceiverNotches(adaptiveActive()?adaptiveNotches():autoNotches,adaptiveActive()||combEnabled());
  postOutputSettings();neuralSettings();drawSpectrum();}
 function postOutputSettings(){
  // A remote page has no output worklet: the host owns this stage, so the
  // setting has to travel as a command instead of being posted locally.
  if(remotePage()){sendLiveSettings();return;}
  if(live.outputNode)live.outputNode.port.postMessage({type:'settings',match:$('level_match').checked,mode:$('output-rms-mode').value,gain:Number($('gain').value),bypass:!suppressionOn(),lufsTarget:$('lufs_target').checked,audibleTargetEnabled:$('audible-target-enable').checked,audibleTargetDb:Number($('audible-target-db').value),restoreTaperDb:$('live-engine').value==='conventional'?12:24,restoreFloor:$('live-engine').value==='conventional'?0:.6,finalBandLimit:$('enable_bandpass').checked,finalBandHigh:Number($('band_high').value),finalBandLow:Number($('band_low').value),finalBandOrder:Number($('band_order').value)});
- if(listeningMode!=='contest' && $('vad-mode').value!=='off')startVad();else stopVad();
+ if(listeningMode!=='contest' && effectiveVadMode()!=='off')startVad();else stopVad();
 }
 function vadStatus(message){$('vad-status').textContent='VAD: '+message;}
 function stopVad(){
@@ -3303,21 +3310,21 @@ function stopVad(){
  if(!old&&!live.vadStarting)return;
  live.vadGeneration++;live.vadSession=null;live.vadStarting=false;
  if(old)fetch('/api/vad/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:old.id})}).catch(()=>{});
- if($('vad-mode').value==='off')vadStatus('baseline detector only.');
+ if(effectiveVadMode()==='off')vadStatus('baseline detector only.');
 }
 async function startVad(){
  if(!live.outputNode||live.vadSession||live.vadStarting||live.vadError)return;
  const generation=++live.vadGeneration;
  live.vadStarting=true;vadStatus('starting WebRTC detector…');
  try{
-  const resp=await fetch('/api/vad/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('vad-mode').value,attack_ms:Number($('vad-attack').value),hold_ms:Number($('vad-hold').value),release_ms:Number($('vad-release').value),threshold:Number($('vad-threshold').value)})});
+  const resp=await fetch('/api/vad/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(adaptiveVadConfig())});
   const info=await resp.json();if(!resp.ok)throw Error(info.error||'Detector unavailable');
-  if(generation!==live.vadGeneration||!live.outputNode||$('vad-mode').value==='off'){
+  if(generation!==live.vadGeneration||!live.outputNode||effectiveVadMode()==='off'){
     fetch('/api/vad/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:info.id})}).catch(()=>{});return;
   }
   live.vadSession={id:info.id,seq:0,busy:false};
-  live.outputNode.port.postMessage({type:'settings',vadEnabled:true,vadGainGuard:$('vad-mode').value==='cnn_gru'});
-  vadStatus($('vad-mode').value==='cnn_gru'?'CNN-GRU v7 active · conservative no-speech gain guard; no PSD guidance.':'WebRTC active ('+($('vad-mode').value==='dual'?'dual with mild Wiener probe + PSD guidance':'single receiver reference')+'; mode 2).');
+  live.outputNode.port.postMessage({type:'settings',vadEnabled:true,vadGainGuard:effectiveVadMode()==='cnn_gru'});
+  vadStatus(effectiveVadMode()==='cnn_gru'?'CNN-GRU v7 active · conservative no-speech gain guard; no PSD guidance.':'WebRTC active ('+($('vad-mode').value==='dual'?'dual with mild Wiener probe + PSD guidance':'single receiver reference')+'; mode 2).');
  }catch(err){
   if(generation===live.vadGeneration){
    live.vadError=true;
@@ -3338,28 +3345,29 @@ async function processVadAudio(audio){
   if(live.vadSession!==ss)return;
   ss.seq++;
   live.outputNode?.port.postMessage({type:'vad_decision',fraction:
-    $('vad-mode').value==='dual' ? (m.agreement_fraction??m.speech_fraction) : m.speech_fraction});
+    effectiveVadMode()==='dual' ? (m.agreement_fraction??m.speech_fraction) : m.speech_fraction});
   // The conventional engine alone owns the noise PSD estimators. No control
   // traffic goes to the neural engine and internals.
   live.node?.port.postMessage({type:'vad_guidance',
-    enabled:$('vad-mode').value==='dual',agreement:m.agreement_fraction??0});
-  if($('vad-mode').value==='cnn_gru')vadStatus('CNN-GRU v7 · raw '+Math.round(100*m.raw_probability)+'% · persistence '+Math.round(100*m.speech_state)+'%');
-  if($('vad-mode').value==='dual')vadStatus('dual active · raw '+Math.round(100*m.speech_fraction)+'% · Wiener '+Math.round(100*m.refined_fraction)+'% · agreement '+Math.round(100*m.agreement_fraction)+'%');
+    enabled:effectiveVadMode()==='dual',agreement:m.agreement_fraction??0});
+  if(effectiveVadMode()==='cnn_gru')vadStatus('CNN-GRU v7 · raw '+Math.round(100*m.raw_probability)+'% · persistence '+Math.round(100*m.speech_state)+'%');
+  if(effectiveVadMode()==='dual')vadStatus('dual active · raw '+Math.round(100*m.speech_fraction)+'% · Wiener '+Math.round(100*m.refined_fraction)+'% · agreement '+Math.round(100*m.agreement_fraction)+'%');
  }catch(e){
   if(live.vadSession===ss){stopVad();live.vadError=true;vadStatus('stream failed: '+e.message+'. Baseline detector remains active.');}
  }finally{ss.busy=false;}
 }
 
 function setReceiverNotches(notches,solarComb){
- const manual=$('notch_manual').checked;
+ const manual=!adaptiveActive()&&$('notch_manual').checked;
  const tones=manual?[{freq:Number($('notch_frequency').value),width:Number($('notch_width').value),depth:1,kind:'manual'}]:notches;
  const all=(tones||[]).map(v=>typeof v==='number'?{freq:v,width:8,depth:1,kind:'tone'}:{...v,kind:v.kind||'tone'});
- if($('adjacent_enable').checked)all.push({freq:Number($('adjacent_frequency').value),width:Number($('adjacent_width').value),depth:1,kind:'adjacent'});
+ if(!adaptiveActive()&&$('adjacent_enable').checked)all.push({freq:Number($('adjacent_frequency').value),width:Number($('adjacent_width').value),depth:1,kind:'adjacent'});
  const msg={notches:all,solarComb:!!solarComb&&!manual};
  if(live.frontNode)live.frontNode.port.postMessage({type:'notches',...msg});
  if(live.neuralNode)live.neuralNode.port.postMessage({type:'frontNotches',...msg});
 }
 function resetBlankerOnNewInput(){
+ adaptiveReset();
  // Discard learned interference and buffered audio from the previous receiver
  // session before connecting a new live device or recording.
  live.frontNode?.port.postMessage({type:'resetBlanker'});
@@ -3378,6 +3386,7 @@ function closeNeuralStream(){
  live.neuralStream=null;live.neuralNode=null;
 }
 function liveStop(){
+ adaptiveReset();
  if(live.furnaceTimer){clearInterval(live.furnaceTimer);live.furnaceTimer=null;}
  live.furnaceNotches=[];live.solarNotches=[];
  if(live.fileRec)stopFileRecord(true);
@@ -3403,7 +3412,7 @@ function liveStop(){
  if(live.timer){clearInterval(live.timer);live.timer=null;}
  if(live.scanTimer){clearInterval(live.scanTimer);live.scanTimer=null;}
 }
-function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e){};if(live.outputNode)try{live.outputNode.disconnect();live.outputNode.port.close();}catch(e){};if(live.frontNode)try{live.frontNode.disconnect();live.frontNode.port.close();}catch(e){};if(live.analyser)try{live.analyser.disconnect();}catch(e){};if(live.combAnalyser)try{live.combAnalyser.disconnect();}catch(e){};if(live.furnaceAnalyser)try{live.furnaceAnalyser.disconnect();}catch(e){};if(live.procAnalyser)try{live.procAnalyser.disconnect();}catch(e){};
+function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e){};if(live.outputNode)try{live.outputNode.disconnect();live.outputNode.port.close();}catch(e){};if(live.frontNode)try{live.frontNode.disconnect();live.frontNode.port.close();}catch(e){};if(live.analyser)try{live.analyser.disconnect();}catch(e){};if(live.combAnalyser)try{live.combAnalyser.disconnect();}catch(e){};if(live.furnaceAnalyser)try{live.furnaceAnalyser.disconnect();}catch(e){};if(live.adaptiveSolarAnalyser)try{live.adaptiveSolarAnalyser.disconnect();}catch(e){};live.adaptiveSolarAnalyser=null;if(live.procAnalyser)try{live.procAnalyser.disconnect();}catch(e){};
  if(live.silent)try{live.silent.disconnect();}catch(e){};
  if(live.ctx){let c=live.ctx;live.ctx=null;c.close().catch(()=>{});}live.buffer=null;live.loaded=false;live.node=null;live.frontNode=null;live.frontMeter=null;live.outputNode=null;live.outputMeter=null;live.ifCarrierLocked=false;live.ifEstimate=null;live.neuralModuleLoaded=false;live.tracks=[];live.solarTracker.reset();live.furnaceTracker?.reset();live.preserveSolarRestart=false;live.restartIfMode=null;live.position=0;live.fileDuration=0;live.pendingSeekRatio=null;
  $('live-play').disabled=false;$('live-seek').value=0;$('live-seek').disabled=true;$('live-clock').textContent='00:00 / 00:00';liveSpectrum=null;liveProcessedSpectrum=null;autoNotches=[];drawSpectrum();
@@ -3465,6 +3474,7 @@ async function livePrepareAudio(){
  live.analyser.connect(live.silent).connect(live.ctx.destination);
  live.combAnalyser=live.ctx.createAnalyser();live.combAnalyser.fftSize=32768;live.combAnalyser.smoothingTimeConstant=.55;live.combAnalyser.connect(live.silent);
  live.furnaceAnalyser=live.ctx.createAnalyser();live.furnaceAnalyser.fftSize=4096;live.furnaceAnalyser.smoothingTimeConstant=.2;live.furnaceAnalyser.connect(live.silent);
+ live.adaptiveSolarAnalyser=live.ctx.createAnalyser();live.adaptiveSolarAnalyser.fftSize=16384;live.adaptiveSolarAnalyser.smoothingTimeConstant=Math.sqrt(.55);live.adaptiveSolarAnalyser.connect(live.silent);
  live.procAnalyser=live.ctx.createAnalyser();
  live.procAnalyser.fftSize=16384;live.procAnalyser.smoothingTimeConstant=.78;
  live.outputNode.connect(live.procAnalyser);
@@ -4155,6 +4165,7 @@ function ifSidebandChanged(){
 }
 function applyCombNotches(){
  if(!window.__ssbLiveReady)return [];
+ if(adaptiveActive()){autoNotches=adaptiveNotches();setReceiverNotches(autoNotches,true);return autoNotches;}
  if($('notch_manual').checked)return [];
  const solarOn=$('solar_comb').checked,furnaceOn=$('furnace_comb').checked;
  if(!solarOn&&!furnaceOn)return [];
@@ -4167,7 +4178,7 @@ function applyCombNotches(){
 }
 function syncFurnaceTimer(){
  if(!window.__ssbLiveReady)return;
- const on=!!($('furnace_comb')?.checked&&live.playing&&!$('notch_manual').checked);
+ const on=!!(live.playing&&(adaptiveActive()||($('furnace_comb')?.checked&&!$('notch_manual').checked)));
  if(on&&!live.furnaceTimer)live.furnaceTimer=setInterval(runFurnaceScan,8);
  else if(!on&&live.furnaceTimer){clearInterval(live.furnaceTimer);live.furnaceTimer=null;}
 }
@@ -4177,6 +4188,7 @@ function furnaceFloorHz(){
  return 800;
 }
 function runFurnaceScan(){
+ if(adaptiveActive()){adaptiveTrackerScan();return;}
  if(!live.playing||!live.furnaceAnalyser||!$('furnace_comb').checked||$('notch_manual').checked)return;
  const ca=live.furnaceAnalyser,hd=new Float32Array(ca.frequencyBinCount);ca.getFloatFrequencyData(hd);
  const result=live.furnaceTracker.update(hd,live.ctx.sampleRate/ca.fftSize,furnaceFloorHz(),processingHighHz());
@@ -4234,6 +4246,7 @@ function liveScan(){
  // S/N of the filtered signal: blanking, bandpass, notches and enhancement
  // are already applied on the path feeding procAnalyser.
  updateSnrMeter(out&&out.length===bins?out:d,bins,fftHz);
+ if(adaptiveActive()){adaptiveObserve(d,fftHz);drawSpectrum();return;}
  $('spectrum-kind').textContent='Live · radio AF vs speaker feed · '+$('live-engine').selectedOptions[0].text;
  const solarOn=$('solar_comb').checked,furnaceOn=$('furnace_comb').checked;
  if((solarOn||furnaceOn)&&!$('notch_manual').checked){
