@@ -244,3 +244,6 @@ def quit_app(self, u):
 # Experimental automatic receive policy and host bridge.
 ROUTER.asset('/adaptive_rx.js', config.INTERFACE_DIR / 'adaptive_rx.js')
 ROUTER.asset('/adaptive_rx_bridge.js', config.INTERFACE_DIR / 'adaptive_rx_bridge.js')
+
+ROUTER.asset('/snr_meter.js', config.INTERFACE_DIR / 'snr_meter.js')
+ROUTER.asset('/snr_meter_bridge.js', config.INTERFACE_DIR / 'snr_meter_bridge.js')

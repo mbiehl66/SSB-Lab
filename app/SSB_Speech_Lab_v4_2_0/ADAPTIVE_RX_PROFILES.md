@@ -42,3 +42,31 @@ headless radio-server branch is not changed.
 Run: `node tests/test_adaptive_rx.js` from the application directory.
 
 Additional host-bridge checks: `node tests/test_adaptive_rx_bridge.js`.
+
+
+## Input SNR calibration pilot (guarded stable reference)
+
+Separate unsmoothed 16384-point raw-AF analyser, 100 ms scans, 4 s stable
+reference (8 half-second power blocks), 2 s mean speech-excess power, 30 s
+reference expiration, spectral-shape guard for uniform increases, abstention.
+Resets on source, band, IF and tuning changes or scan gaps. Uncertain SNR
+immediately returns to unknown profile. The output display remains the legacy
+spectral estimate for listening; it never controls processing. Host mirrors both.
+
+Python development replay: 324 mixtures, six reused LibriSpeech utterances,
+six noise recordings, nine SNR levels -10 to +15 dB, 10 s noise preroll,
+36 noise-only controls. Local truth: 2 s in-band speech/noise energy ratio
+from separately known components. Legacy MAE 13.43 dB at 100% coverage;
+prior temporal prototype 1.73 dB at 84.2%; stable reference .44 dB at 70.8%;
+final guarded reference .44 dB at 70.7%. Guarded noise-only false >=-5 dB
+0% in controls. Conditional errors must be interpreted with coverage.
+F2 0% coverage, solar1 45.3%, F1 93.9%, F3 95.1%, Gaussian 97.3%, solar2
+92.8%. Cold-start without noise preroll: no readings across 324 mixtures.
+Uniform +6/+12 dB noise steps: original stable reference false >=-5 dB
+75% post-step frames; final guard 0%/2.1% (excluding initial two seconds).
+Negative steps no false >=-5 dB. Reused material, short Solar2 repeated.
+JS port passed synthetic checks, not exact audio parity or live Web Audio
+tests. Not validated for QSB, AGC, continuous speech or noise-type changes.
+Output meter has NOT been calibrated under nonlinear suppression; do not
+subtract these estimates to claim true SNR improvement.
+Run: node tests/test_snr_meter.js.

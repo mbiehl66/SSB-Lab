@@ -94,7 +94,8 @@ function adaptiveTrackerScan(){
 }
 function adaptiveObserve(db,hz){
  const s=adaptiveEnsure(),now=performance.now();
- s.input=s.policy.input.observe(db,hz,Math.max(120,Number($('band_low').value)),processingHighHz(),now);
+ const classification=s.policy.input.observe(db,hz,Math.max(120,Number($('band_low').value)),processingHighHz(),now);
+ s.input={...classification,snr:live.inputSnrEstimate?.snr??null};
  const a=live.furnaceAnalyser||live.analyser,x=new Float32Array(a.fftSize);a.getFloatTimeDomainData(x);
  s.policy.observeImpulse(SSBAdaptiveRx.impulseEvidence(x),now);
  adaptiveRefresh(now);adaptiveStatus();syncFurnaceTimer();
