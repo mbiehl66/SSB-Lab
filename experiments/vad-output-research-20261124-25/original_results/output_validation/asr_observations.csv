@@ -1,0 +1,13 @@
+noise,contrast,operator,controller,words,errors,correct,reference,hypothesis
+furnace,10,0,speech_gain_only,15,1,14,WELL WHAT CAN'T BE DONE BY MAIN COURAGE IN WAR MUST BE DONE BY CIRCUMVENTION,"Well, what can't be done by main courage and war must be done by circumvention."
+furnace,10,1,speech_gain_only,16,2,14,IT IS THE ONLY AMENDS I ASK OF YOU FOR THE WRONG YOU HAVE DONE ME,It is the only amount I ask of you for the wrong you have done.
+furnace,10,2,speech_gain_only,10,4,6,SEVERAL HUNDRED FREE STATE MEN PROMPTLY RESPONDED TO THE SUMMONS,Federal-handed free-state men properly responded to the summit.
+furnace,10,0,complete_controller,15,1,14,WELL WHAT CAN'T BE DONE BY MAIN COURAGE IN WAR MUST BE DONE BY CIRCUMVENTION,"Well, what can't be done by main courage and war must be done by circumvention."
+furnace,10,1,complete_controller,16,2,14,IT IS THE ONLY AMENDS I ASK OF YOU FOR THE WRONG YOU HAVE DONE ME,It is the only amount I ask of you for the wrong you have done.
+furnace,10,2,complete_controller,10,4,6,SEVERAL HUNDRED FREE STATE MEN PROMPTLY RESPONDED TO THE SUMMONS,Federal-handed free-state men properly responded to the summit.
+4,15,0,speech_gain_only,15,1,14,WELL WHAT CAN'T BE DONE BY MAIN COURAGE IN WAR MUST BE DONE BY CIRCUMVENTION,"Well, what can't be done by main courage and war must be done by circumvention."
+4,15,1,speech_gain_only,16,4,12,IT IS THE ONLY AMENDS I ASK OF YOU FOR THE WRONG YOU HAVE DONE ME,It is the only immense I ask of you for the wrong done.
+4,15,2,speech_gain_only,10,1,9,SEVERAL HUNDRED FREE STATE MEN PROMPTLY RESPONDED TO THE SUMMONS,Several hundred free state men promptly responded to the summit.
+4,15,0,complete_controller,15,1,14,WELL WHAT CAN'T BE DONE BY MAIN COURAGE IN WAR MUST BE DONE BY CIRCUMVENTION,"Well, what can't be done by main courage and war must be done by circumvention."
+4,15,1,complete_controller,16,4,12,IT IS THE ONLY AMENDS I ASK OF YOU FOR THE WRONG YOU HAVE DONE ME,It is the only immense I ask of you for the wrong done.
+4,15,2,complete_controller,10,1,9,SEVERAL HUNDRED FREE STATE MEN PROMPTLY RESPONDED TO THE SUMMONS,Several hundred free state men promptly responded to the summit.

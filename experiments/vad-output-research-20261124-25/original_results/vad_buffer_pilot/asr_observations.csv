@@ -1,0 +1,157 @@
+speaker,noise,snr,engine,buffer_ms,depth_db,ref,hyp,words,errors,correct
+121,furnace,-10,DPDF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO, I have to go in place to be raised too.,8,6,4
+121,furnace,-10,DPDF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, for rain. The cryosynthetic and the cryonistope.,8,8,1
+121,furnace,-10,DPDF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO, I have to go in place to be raised too.,8,6,4
+121,furnace,-10,DPDF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, for rain. The cryosyntotic and the cryonus toe.,8,8,1
+121,furnace,-10,CF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO, Excuse me. I'm going to make a secret.,8,7,1
+121,furnace,-10,CF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, You're right.  I can't even find anything.,8,8,0
+121,furnace,-10,CF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO, Excuse me. I'm going to make a secret.,8,7,1
+121,furnace,-10,CF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, You're right.  I can't even find anything.,8,8,0
+121,furnace,-5,DPDF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO, I have good place to be raised to.,8,2,6
+121,furnace,-5,DPDF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray! The tires and product of a tireless tone.,8,4,5
+121,furnace,-5,DPDF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO, I have good place to be raised to.,8,2,6
+121,furnace,-5,DPDF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray!  The tires and product of a tireless tone.,8,4,5
+121,furnace,-5,CF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO, Excuse me. I was going to say it should be great.,8,10,2
+121,furnace,-5,CF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray.  The tires and body can tireless tone.,8,6,2
+121,furnace,-5,CF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO, Excuse me. I was going to say it should be great.,8,10,2
+121,furnace,-5,CF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray.  The tires and body can tireless tone.,8,6,2
+121,furnace,0,DPDF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO," Kevin, a good place to be raised to...",8,1,7
+121,furnace,0,DPDF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray!  The tires and product of a tireless tongue.,8,3,6
+121,furnace,0,DPDF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO," Kevin, a good place to be raised to...",8,1,7
+121,furnace,0,DPDF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray!  The tires and product of a tireless tongue.,8,3,6
+121,furnace,0,CF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO, Heaven are good place to be raised to you.,8,2,7
+121,furnace,0,CF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hoorang.  The tires and product of the tireless tongue.,8,4,5
+121,furnace,0,CF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO, Heaven are good place to be raised to you.,8,2,7
+121,furnace,0,CF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hoorang.  The tires and product of the tireless tongue.,8,4,5
+121,gaussian,-10,DPDF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO," Okay, let's go.  Thanks, guys.  Thanks, right now.",8,8,0
+121,gaussian,-10,DPDF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, It's a radish.  It might be public to try this time.,8,11,0
+121,gaussian,-10,DPDF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO, I'm going to go ahead and see if I can get a little bit of water.,8,16,0
+121,gaussian,-10,DPDF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, ...the radish.  Which might be public with sizes of...,8,9,1
+121,gaussian,-10,CF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO," Okay, let's go.",8,8,0
+121,gaussian,-10,CF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, I'm not going to be the right person to be the right person to be the right person to be the right person to be the right person to be the right person to be the right person to be the right person to be the right person,8,47,1
+121,gaussian,-10,CF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO," Okay, let's go.",8,8,0
+121,gaussian,-10,CF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE," Mr. Rags, Mr. Rags, Mr. Rags, Mr. Rags.",8,8,0
+121,gaussian,-5,DPDF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO, Perfect.  Excellent.  See you very soon.,8,8,0
+121,gaussian,-5,DPDF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray.  The fire can fall into the silence sound.,8,8,1
+121,gaussian,-5,DPDF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO, Perfect.  Excellent.  See you very soon.  through you.,8,8,0
+121,gaussian,-5,DPDF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray.  The fire can fall into the silence sound.,8,8,1
+121,gaussian,-5,CF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO," It's nothing.  Hey, good.  It's like, he's ready.",8,8,1
+121,gaussian,-5,CF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray.  It's my important product. It's my important product.,8,8,1
+121,gaussian,-5,CF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO," It's nothing.  Hey, good.  It's like, he's ready.",8,8,1
+121,gaussian,-5,CF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE," Hooray!  It's my important product, it's my important product.",8,8,1
+121,gaussian,0,DPDF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO, Heaven and good flight to be raised to.,8,2,6
+121,gaussian,0,DPDF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray!  The tires and saw bits of the tireless come.,8,7,3
+121,gaussian,0,DPDF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO, Heaven and good flight to be raised to.,8,2,6
+121,gaussian,0,DPDF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray!  The tires and saw bits of the tireless come.,8,7,3
+121,gaussian,0,CF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO," So, heaven and good place to be raised to...",8,2,7
+121,gaussian,0,CF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE," Hooray. It's higher than product, it's higher than phone.",8,8,1
+121,gaussian,0,CF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO," So, heaven and good place to be raised to...",8,2,7
+121,gaussian,0,CF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE," Hooray!  It's higher than product, it's higher than phone.",8,8,1
+121,solar,-10,DPDF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO," Kevin, a good place to be raised to.",8,1,7
+121,solar,-10,DPDF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, The tire is problematic to the tireless turn.,8,7,2
+121,solar,-10,DPDF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO," Kevin, a good place to be raised to.",8,1,7
+121,solar,-10,DPDF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, The tire is problematic to the tireless turn.,8,7,2
+121,solar,-10,CF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO," Even then, they're into the security.",8,8,0
+121,solar,-10,CF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE," Terre, the time to monetize the...",8,7,1
+121,solar,-10,CF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO," Even then, they're into the security.",8,8,0
+121,solar,-10,CF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE," Terre, the time to monetize the...",8,7,1
+121,solar,-5,DPDF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO," Kevin, a good place to be raised to.",8,1,7
+121,solar,-5,DPDF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray. The tires and product of a tireless ton.,8,4,5
+121,solar,-5,DPDF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO," Kevin, a good place to be raised to.",8,1,7
+121,solar,-5,DPDF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hoorang. The tires and product of a tireless tongue.,8,3,6
+121,solar,-5,CF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO, Good and good place to be raised here.,8,3,5
+121,solar,-5,CF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray! The tires and product of the tireless top.,8,5,4
+121,solar,-5,CF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO, Good and good place to be raised here.,8,3,5
+121,solar,-5,CF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray! The tires and product of the tireless top.,8,5,4
+121,solar,0,DPDF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO, Heaven are good place to be raised too.,8,2,6
+121,solar,0,DPDF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hoorang. The tires and product of a tireless tongue.,8,3,6
+121,solar,0,DPDF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO, Heaven are good place to be raised too.,8,2,6
+121,solar,0,DPDF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hoorang. The tires and product of a tireless tongue.,8,3,6
+121,solar,0,CF,0,0,HEAVEN A GOOD PLACE TO BE RAISED TO, Heaven and good place to be raised here.,8,2,6
+121,solar,0,CF,0,0,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray! The tires and product of a tireless tongue.,8,3,6
+121,solar,0,CF,500,10,HEAVEN A GOOD PLACE TO BE RAISED TO, Heaven and good place to be raised here.,8,2,6
+121,solar,0,CF,500,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray! The tires and product of a tireless tongue.,8,3,6
+61,furnace,-10,DPDF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a struggling cage that turned it to a millet.",11,6,6
+61,furnace,-10,DPDF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He easily told his very veteran and treated unperceived by the spyman Mr. Smith used  to be rear and the top.,23,14,9
+61,furnace,-10,DPDF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a struggling cage that turned it to a millet.",11,6,6
+61,furnace,-10,DPDF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He easily told his very veteran and treated unperceived by the spyman Mr. Smith used to,23,16,7
+61,furnace,-10,CF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID, I'm so excited to see you.  You turned it right in.,11,10,1
+61,furnace,-10,CF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, I'm feeling a bit nervous now.  I'm feeling a bit nervous now.  I'm feeling a bit nervous now.,23,23,0
+61,furnace,-10,CF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID, I'm so excited to see you.  You turned it right in.,11,10,1
+61,furnace,-10,CF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, I'm feeling a bit nervous now.  I'm feeling a bit nervous now.  I'm feeling a bit nervous now.,23,23,0
+61,furnace,-5,DPDF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a scripting page that turned it to a meat.",11,5,7
+61,furnace,-5,DPDF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the others very readily and intruded unperceived by the spire and Mr.  Fitzyves to the rear of the tent.,23,4,19
+61,furnace,-5,DPDF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a scripting page that turned it to a meat.",11,5,7
+61,furnace,-5,DPDF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the other's very readily and intruded unperceived by the spire and Mr.  Fitzy's to the rear of the tent.,23,5,18
+61,furnace,-5,CF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a struggling page. He turned it to a minute.",11,5,7
+61,furnace,-5,CF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, The gateway to another very better country to get home this week on this fire and look just confused at the view of the tide.,23,21,6
+61,furnace,-5,CF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a struggling page. He turned it to a minute.",11,5,7
+61,furnace,-5,CF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, The gateway to another very better country to get home this week on this fire and look just confused at the view of the tide.,23,21,6
+61,furnace,0,DPDF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a scripting page who turned it to a mead.",11,4,8
+61,furnace,0,DPDF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the others very readily and retreated unperceived by the squire and Mr.  Fitzsouve to the rear of the tent.,23,2,21
+61,furnace,0,DPDF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a scripting page who turned it to a mead.",11,4,8
+61,furnace,0,DPDF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the others very readily and retreated unperceived by the squire and Mr.  Fitzsouve to the rear of the tent.,23,2,21
+61,furnace,0,CF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a struggling page. He turned it to a need.",11,5,7
+61,furnace,0,CF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the others very readily and retreated unperceived by the spider and looked  at the tooth to the rear of the tent.,23,5,20
+61,furnace,0,CF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a struggling page. He turned it to a need.",11,5,7
+61,furnace,0,CF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the others very readily and retreated unperceived by the spider and looked  at the tooth to the rear of the tent.,23,5,20
+61,gaussian,-10,DPDF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Thank you.  Thank you. I'm terrific, isn't it?",11,11,0
+61,gaussian,-10,DPDF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT," It usually is obvious that in a system, it's not as bio as the 6-6-6-6-6-6-6-6-6-6-6-6-6-6-6-6-6",23,30,1
+61,gaussian,-10,DPDF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Thank you.  Thank you. I'm terrific, isn't it?",11,11,0
+61,gaussian,-10,DPDF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT," It usually is obvious that in a system, it's not as bio as the 6-6-6-6-6-6-6-6-6-6-6-6-6-6-6-6-6",23,30,1
+61,gaussian,-10,CF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID, I'm so nervous. I'm so nervous.,11,11,0
+61,gaussian,-10,CF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, I'm losing my strength.  I'm losing my strength.  I'm losing my strength.  I'm losing my strength.  I'm losing my strength.  I'm losing my strength.,23,24,0
+61,gaussian,-10,CF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID, I'm so nervous. I'm so nervous.,11,11,0
+61,gaussian,-10,CF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT,,23,23,0
+61,gaussian,-5,DPDF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," So, it was a definite thing.  He turned it for a minute.",11,8,4
+61,gaussian,-5,DPDF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, It usually is the office's very best and untreated and system inside is fired and you  just sit through the vehicle first.,23,20,5
+61,gaussian,-5,DPDF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," So, it was a definite thing.  He turned it for a minute.",11,8,4
+61,gaussian,-5,DPDF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, It usually is the office's very best and untreated and system inside is fired and you  just sit through the vehicle first.,23,20,5
+61,gaussian,-5,CF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," I'm sorry, I was expecting you.  You can't make it, but I'm not.",11,12,1
+61,gaussian,-5,CF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, The group needs to be very very representative of the treated and system-time and power in this  district's youth category of the past.,23,19,5
+61,gaussian,-5,CF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," I'm sorry, there's a section here. It's kind of a thing.",11,9,2
+61,gaussian,-5,CF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, The news needs to be very very representative of the treated and system-time and power in this specific use of the hearing attack.,23,19,5
+61,gaussian,0,DPDF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," So if it was a carefully made, we turned it to a meat.",11,9,4
+61,gaussian,0,DPDF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, The game leads to the others very readily and untreated unsistened fighting fire and  misgrisive groups that appear at the pet.,23,15,8
+61,gaussian,0,DPDF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," So if it was a stepping page, we turned it to a meat.",11,8,5
+61,gaussian,0,DPDF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, The game leads to the others very readily and untreated unsistened fighting fire and  misgrisive groups that appear at the pet.,23,15,8
+61,gaussian,0,CF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there is a suspecting hate in turn that will mean.",11,8,3
+61,gaussian,0,CF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave me to the other parents' gathering and he treated emphasis inside his choir and was just confused with his ear to pet.,23,18,6
+61,gaussian,0,CF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there is a suspecting hate in turn that will mean.",11,8,3
+61,gaussian,0,CF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He usually sees the other very brethren and he treated emphasis inside his choir and was  just confused with his ear to pet.,23,19,5
+61,solar,-10,DPDF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a strict link page in turn between the two of the two.",11,10,5
+61,solar,-10,DPDF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT," He's easy to believe there's very much in the intrudent perceived by this wiring,  must just switch to the rear of the tent.",23,15,9
+61,solar,-10,DPDF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a strict link page in turn between the two.",11,7,5
+61,solar,-10,DPDF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He's easy to believe there's very much in it and truly done perceived by this wiring  was just a good excuse to the rear of the tent.,23,18,10
+61,solar,-10,CF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID,,11,11,0
+61,solar,-10,CF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, The young lady told us her exactly how to treat a number of different survivors of the  response to the period they did.,23,22,2
+61,solar,-10,CF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID,,11,11,0
+61,solar,-10,CF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, The young lady told us her exactly how to treat a number of different survivors of the  response to the period they did.,23,22,2
+61,solar,-5,DPDF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a strip link page that turned it to a lead.",11,6,7
+61,solar,-5,DPDF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the others very readily and retreated unperceived by this wire and mistrous  includes to the rear of the tent.,23,4,19
+61,solar,-5,DPDF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a strip link page that turned it to a lead.",11,6,7
+61,solar,-5,DPDF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the others very readily and retreated unperceived by this wire and mistrous  includes to the rear of the tent.,23,4,19
+61,solar,-5,CF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID, So there was a stripping page that turned into a lead.,11,4,7
+61,solar,-5,CF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He's usually to understand that he's very regularly and treated over-seaved by the spider and was just confused to the fear of the dead.,23,16,10
+61,solar,-5,CF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID, So there was a stripping page that turned into a lead.,11,4,7
+61,solar,-5,CF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He's usually to understand that he's very regularly and treated over-seaved by the spider and was just confused to the fear of the dead.,23,16,10
+61,solar,0,DPDF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a striping page who turned it to a lead.",11,4,8
+61,solar,0,DPDF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the others very readily and retreated unperceived by the squire and mistress  exude to the rear of the tent.,23,1,22
+61,solar,0,DPDF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a striping page who turned it to a lead.",11,4,8
+61,solar,0,DPDF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the others very readily and retreated unperceived by the squire and mistress  exude to the rear of the tent.,23,1,22
+61,solar,0,CF,0,0,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID, So there was a stripping page who turned it to a lead.,11,5,7
+61,solar,0,CF,0,0,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the others very readily and retreated unperceived by the spire and was  just hit soothed to the rear of the tent.,23,5,20
+61,solar,0,CF,500,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID, So there was a stripping page who turned it to a lead.,11,5,7
+61,solar,0,CF,500,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the others very readily and retreated unperceived by the spire and was  just hit soothed to the rear of the tent.,23,5,20
+121,furnace,-5,DPDF,1000,10,HEAVEN A GOOD PLACE TO BE RAISED TO, I have good place to be raised to.,8,2,6
+121,furnace,-5,DPDF,1000,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray!  The tires and product of a tireless tone.,8,4,5
+121,gaussian,-5,DPDF,1000,10,HEAVEN A GOOD PLACE TO BE RAISED TO, Perfect.  Excellent.  See you very soon.,8,8,0
+121,gaussian,-5,DPDF,1000,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hooray.  The fire can fall into the silence sound.,8,8,1
+121,solar,-5,DPDF,1000,10,HEAVEN A GOOD PLACE TO BE RAISED TO," Kevin, a good place to be raised to.",8,1,7
+121,solar,-5,DPDF,1000,10,HARANGUE THE TIRESOME PRODUCT OF A TIRELESS TONGUE, Hoorang. The tires and product of a tireless tongue.,8,3,6
+61,furnace,-5,DPDF,1000,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a scripting page that turned it to a meat.",11,5,7
+61,furnace,-5,DPDF,1000,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the other's very readily and intruded unperceived by the spire and Mr.  Fitzy's to the rear of the tent.,23,5,18
+61,gaussian,-5,DPDF,1000,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," So, it was a definite thing.  Returned it for a minute.",11,8,3
+61,gaussian,-5,DPDF,1000,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, It usually is the office's very best and untreated and system inside is fired and you  just sit through the vehicle first.,23,20,5
+61,solar,-5,DPDF,1000,10,ALSO THERE WAS A STRIPLING PAGE WHO TURNED INTO A MAID," Also, there was a strip link page that turned it to a lead.",11,6,7
+61,solar,-5,DPDF,1000,10,HE GAVE WAY TO THE OTHERS VERY READILY AND RETREATED UNPERCEIVED BY THE SQUIRE AND MISTRESS FITZOOTH TO THE REAR OF THE TENT, He gave way to the others very readily and retreated unperceived by this wire and mistrous  It leads to the rear of the tent.,23,5,19

@@ -1,0 +1,15 @@
+id,speaker,snr,path,reference,hypothesis,words,errors,correct
+0,1320,-5,raw,WELL WHAT CAN'T BE DONE BY MAIN COURAGE IN WAR MUST BE DONE BY CIRCUMVENTION,"Well, what can't be done by hearing the stories? I'm not too bad about shifting the lines.",15,11,6
+0,1320,-5,mask70,WELL WHAT CAN'T BE DONE BY MAIN COURAGE IN WAR MUST BE DONE BY CIRCUMVENTION,"Well, what can't be done by name and story before, must be done by certain events.",15,6,10
+0,1320,-5,spectral50,WELL WHAT CAN'T BE DONE BY MAIN COURAGE IN WAR MUST BE DONE BY CIRCUMVENTION,"Well, what can't be done by any situation or must be done by person or anything?",15,7,10
+0,1320,-5,70/70,WELL WHAT CAN'T BE DONE BY MAIN COURAGE IN WAR MUST BE DONE BY CIRCUMVENTION,"Well, what can't be done by any decision or must be done by decision?",15,5,10
+0,1320,-5,raw + VAD(70/70),WELL WHAT CAN'T BE DONE BY MAIN COURAGE IN WAR MUST BE DONE BY CIRCUMVENTION,"Well, what can't be done by hearing the stories before, must be done by certain events.",15,6,10
+0,1320,-5,DPDF,WELL WHAT CAN'T BE DONE BY MAIN COURAGE IN WAR MUST BE DONE BY CIRCUMVENTION,"Well, what can't be done by any facility in the world, not to be done by certain events.",15,8,10
+0,1320,-5,DPDF + VAD,WELL WHAT CAN'T BE DONE BY MAIN COURAGE IN WAR MUST BE DONE BY CIRCUMVENTION,"Well, what can't be done by any facility in the world, not to be done by certain events.",15,8,10
+0,5639,-5,raw,IT IS THE ONLY AMENDS I ASK OF YOU FOR THE WRONG YOU HAVE DONE ME,It is the only amount I have to be forgotten with.,16,11,5
+0,5639,-5,mask70,IT IS THE ONLY AMENDS I ASK OF YOU FOR THE WRONG YOU HAVE DONE ME,It is the only amount I have to be forgotten with.,16,11,5
+0,5639,-5,spectral50,IT IS THE ONLY AMENDS I ASK OF YOU FOR THE WRONG YOU HAVE DONE ME,"It would be only the name I have, and it was always the time I have.",16,13,5
+0,5639,-5,70/70,IT IS THE ONLY AMENDS I ASK OF YOU FOR THE WRONG YOU HAVE DONE ME,It is the only thing I have in the long run.,16,10,6
+0,5639,-5,raw + VAD(70/70),IT IS THE ONLY AMENDS I ASK OF YOU FOR THE WRONG YOU HAVE DONE ME,It is the only amount I have to be forgotten with the time I have.,16,10,7
+0,5639,-5,DPDF,IT IS THE ONLY AMENDS I ASK OF YOU FOR THE WRONG YOU HAVE DONE ME,If the only of men's eye axis will be filled with sunning.,16,13,3
+0,5639,-5,DPDF + VAD,IT IS THE ONLY AMENDS I ASK OF YOU FOR THE WRONG YOU HAVE DONE ME,"If the only of men's eye acts, we should be wrong with sunning.",16,13,3
