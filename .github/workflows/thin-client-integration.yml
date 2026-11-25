@@ -47,3 +47,30 @@ jobs:
           python -m playwright install chromium
           cd app/SSB_Speech_Lab_v4_2_0
           python -m unittest discover -s tests -p test_thin_client_browser.py -v
+
+  production-dpdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            app
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install DPDF runtime
+        run: python -m pip install 'dpdfnet>=0.6.0,<0.7' numpy scipy soundfile onnxruntime
+      - name: Run actual bundled SSB checkpoint tests
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+          SSB_TEST_DPDF_PROFILE: dpdfnet8
+        run: |
+          cd app/SSB_Speech_Lab_v4_2_0
+          export SSB_TEST_DPDF_PATH="$PWD/ssb/suppression/neural/models/dpdfnet8_ssb_step1000.onnx"
+          test -s "$SSB_TEST_DPDF_PATH"
+          python -m unittest discover -s tests -p test_radio_server_dpdf_packets.py -v
