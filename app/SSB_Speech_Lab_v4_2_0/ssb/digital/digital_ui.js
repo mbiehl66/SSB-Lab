@@ -41,6 +41,7 @@ function applyAppModeVisual(mode){
  $('band-presets-digital').classList.toggle('hidden',!digital);
  // The 10 m window differs by mode, so rebuild the band controls now.
  if(typeof refreshBandControls==='function')refreshBandControls();
+ if(typeof refreshProcessingPanels==='function')refreshProcessingPanels();
 }
 async function setAppMode(mode){
  mode=mode==='digital'?'digital':'ssb';
@@ -55,6 +56,8 @@ async function setAppMode(mode){
  const digital=mode==='digital';
  // Never carry buffered speech gating into CW/PSK/RTTY, even if no stage toggle follows.
  if(digital&&$('vad-mode')?.value==='qso')stopVad();
+ // Apply the shared output mode even if no receiver switch changes.
+ if(typeof sendLiveSettings==='function')sendLiveSettings();
  if(typeof syncBandButtons==='function')syncBandButtons();
  if(typeof applyIfSideband==='function')applyIfSideband();
  if(digital){
