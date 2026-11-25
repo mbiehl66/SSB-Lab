@@ -31,6 +31,9 @@ def main():
             name = full[len(APP):]
             if kind != 'blob' or mode not in ('100644', '100755'):
                 raise ValueError(f'Unsupported Git entry: {full}')
+            # Historical tracked setup state and empty-directory placeholders are not application files.
+            if name == '.setup-status.json' or Path(name).name == '.gitkeep':
+                continue
             if any(s.startswith('.') or s == '__pycache__' for s in Path(name).parts) or name == 'RELEASE.json':
                 raise ValueError(f'Unexpected tracked hidden/cache or generated file: {full}')
             data = subprocess.check_output(['git', 'cat-file', 'blob', oid], cwd=ROOT)

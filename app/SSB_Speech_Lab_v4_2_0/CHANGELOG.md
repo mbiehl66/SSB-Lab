@@ -8,3 +8,8 @@
 - Distribution regression: eight updater tests and Git package fixture passed locally. Automatic release workflow checks worklet consistency and selected JS/Python regression tests. Code rollback does not roll back pip packages or settings. Initial migration requires copying external models once.
 
 Future app changes should add entries here before publication.
+
+### Release build corrections
+
+- The first 4.6.00 CI run passed the updater and QSO tests but stopped at packaging a historical `.setup-status.json`. Exclude that setup marker and `.gitkeep` placeholders from the manifest; preserve local setup state.
+- The existing digital-mode regression harness lacked the QSO VAD control. Supply the control and add explicit tests for QSO shutoff/restoration and unchanged legacy VAD transitions. Include these tests in release CI. No runtime DSP behavior changed.

@@ -6,6 +6,9 @@ on:
       - 'app/SSB_Speech_Lab_v4_2_0/**'
       - 'tools/distribution/**'
       - 'tests/test_release_update.py'
+      - 'tests/digital_mode_blanker.test.cjs'
+      - 'tests/qso*.test.cjs'
+      - 'tests/lufs_guard.test.cjs'
       - '.github/workflows/release-app.yml'
   workflow_dispatch:
 
@@ -36,6 +39,7 @@ jobs:
           node tests/qso_buffered_output.test.cjs
           node tests/qso_transport.test.cjs
           node tests/lufs_guard.test.cjs
+          node --test tests/digital_mode_blanker.test.cjs
       - name: Build application and verify archive
         run: |
           set -euo pipefail
@@ -43,7 +47,7 @@ jobs:
           TAG="v${VERSION}-build.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           python tools/distribution/build_app.py --build "$TAG" --output SSB_Speech_Lab.zip
-          PYTHONPATH=app/SSB_Speech_Lab_v4_2_0 python -c "from pathlib import Path; from release_update import read_bundle; m, f=read_bundle(Path('SSB_Speech_Lab.zip')); assert 'ssb/digital/models/deepcw/model.onnx' in f; print(m['build'], len(f))"
+          PYTHONPATH=app/SSB_Speech_Lab_v4_2_0 python -c "from pathlib import Path; from release_update import read_bundle; m, f=read_bundle(Path('SSB_Speech_Lab.zip')); assert 'ssb/digital/models/deepcw/model.onnx' in f; assert '.setup-status.json' not in f; print(m['build'], len(f))"
           sha256sum -c SSB_Speech_Lab.zip.sha256
       - name: Publish immutable build and mark latest
         env:

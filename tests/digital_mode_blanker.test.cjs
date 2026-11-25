@@ -16,12 +16,13 @@ const to = source.indexOf('\nfunction setBandEdges(',from);
 assert(from>=0&&to>from, 'setAppMode must be present');
 const fnSource = source.slice(from,to)+'\nsetAppMode;';
 
-function harness(initialBlanker, remote=false){
+function harness(initialBlanker, remote=false, vad='cnn_gru'){
   const controls = {
     enable_blanker:{id:'enable_blanker',checked:initialBlanker},
     enable_notch:{id:'enable_notch',checked:true},
     solar_comb:{id:'solar_comb',checked:false},
-    'digital-status':{textContent:''}
+    'digital-status':{textContent:''},
+    'vad-mode':{value:vad}
   };
   const calls=[];
   const ctx={
@@ -39,6 +40,8 @@ function harness(initialBlanker, remote=false){
     digitalFeedStreamWanted:()=>false,digitalStart:async()=>calls.push(['start']),
     digitalStop:async()=>calls.push(['stop']),
     digitalFeedStart:async()=>{},
+    stopVad:()=>calls.push(['stopVad']),
+    postOutputSettings:()=>calls.push(['postOutputSettings']),
   };
   const setAppMode=runInNewContext(fnSource,ctx,{filename:'digital_ui.js'});
   return {setAppMode,ctx,controls,calls};
@@ -87,4 +90,19 @@ test('Remote page forwards mode transition and does not locally alter controls',
 
 test('Main UI has a dedicated savedBlanker state variable',()=>{
   assert.match(html,/let appMode='ssb',savedBlanker=false,savedNotch=false/);
+});
+
+test('QSO buffer shuts off before digital decoding and resumes when returning to SSB',async()=>{
+  const h=harness(true,false,'qso');
+  await h.setAppMode('digital');
+  assert.ok(h.calls.findIndex(x=>x[0]==='stopVad')>=0);
+  assert.ok(h.calls.findIndex(x=>x[0]==='stopVad')<h.calls.findIndex(x=>x[0]==='start'));
+  await h.setAppMode('ssb');
+  assert.equal(h.calls.filter(x=>x[0]==='postOutputSettings').length,1);
+});
+test('Existing VAD mode is not stopped by the QSO-specific transition',async()=>{
+  const h=harness(true,false,'cnn_gru');
+  await h.setAppMode('digital');
+  await h.setAppMode('ssb');
+  assert.equal(h.calls.filter(x=>x[0]==='stopVad'||x[0]==='postOutputSettings').length,0);
 });
