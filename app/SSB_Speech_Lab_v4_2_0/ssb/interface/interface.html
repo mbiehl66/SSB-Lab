@@ -466,11 +466,11 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
   </select>
  </div>
 </div>
-<div id="neural-quick" class="live-group hidden" aria-label="Neural quick settings">
+<div id="neural-quick" class="live-group" aria-label="Enhancement mix">
  <div class="live-row neural">
-  <label for="neural-wet" class="live-label">Neural mix</label>
+  <label for="neural-wet" class="live-label">Wet/dry mix</label>
   <input id="neural-wet" type="range" min="80" max="100" value="95" step="5" oninput="neuralWetChanged()">
-  <output id="neural-wet-readout">100% neural</output>
+  <output id="neural-wet-readout">95% wet / 5% dry</output>
  </div>
 </div>
 </div>
@@ -1982,7 +1982,7 @@ function refreshProcessingPanels(){
  const isNeural=engine!=='conventional';
  const on=suppressionOn();
  $('conventional-quick').classList.toggle('hidden',!on||isNeural);
- $('neural-quick').classList.toggle('hidden',!on||!isNeural);
+ $('neural-quick').classList.toggle('hidden',!on);
  $('neural-control').classList.toggle('inactive-engine',!on||!isNeural);
  $('conventional-control').classList.toggle('inactive-engine',!on||isNeural);
 
@@ -2008,12 +2008,21 @@ function syncNeuralButtons(){
   button.setAttribute('aria-pressed',String(active));
  }
 }
-let neuralWetManual=false;
-function neuralWetChanged(){neuralWetManual=true;neuralSettings();}
+function neuralWetChanged(){
+ updateEnhancementMixReadout();
+ if(remotePage()){sendLiveSettings();return;}
+ neuralSettings();
+}
+function updateEnhancementMixReadout(){
+ const wet=Number($('neural-wet').value);
+ $('neural-wet-readout').textContent=wet+'% wet / '+(100-wet)+'% dry';
+}
 function neuralSettings(){
- $('neural-wet-readout').textContent=$('neural-wet').value+'% neural';
+ updateEnhancementMixReadout();
+ const wet=Number($('neural-wet').value)/100;
+ if(live.node)live.node.port.postMessage({type:'mix',wet});
  $('dpdf-guard-status').textContent='Input peak conditioner: '+($('dpdf-input-guard').checked?'enabled for DPDFNet only':'off');
- if(live.neuralNode)live.neuralNode.port.postMessage({type:'settings',bypass:!suppressionOn(),wet:Number($('neural-wet').value)/100,adaptiveWet:false,artifactMode:$('neural-artifact').value,dpdfInputGuard:$('dpdf-input-guard').checked});
+ if(live.neuralNode)live.neuralNode.port.postMessage({type:'settings',bypass:!suppressionOn(),wet,adaptiveWet:false,artifactMode:$('neural-artifact').value,dpdfInputGuard:$('dpdf-input-guard').checked});
 }
 // Switching changes only the processing branch. Keep the source, IF decoder,
 // input analysers and USB media tracks connected throughout the transition.
@@ -2307,6 +2316,10 @@ function applyRemoteSettings(p,send=true){
   if(p.blanker_mode)$('blanker-mode').value=p.blanker_mode;
   if(Number.isFinite(Number(p.band_order))){$('band_order').value=String(p.band_order);syncBandButtons();}
   if(p.conventional_rms_mode)$('output-rms-mode').value=p.conventional_rms_mode;
+  if(typeof p.enhancement_wet==='number'&&Number.isFinite(p.enhancement_wet)){
+   const el=$('neural-wet');
+   if(send||document.activeElement!==el){el.value=String(Math.max(80,Math.min(100,p.enhancement_wet*100)));updateEnhancementMixReadout();}
+  }
   // Output stage: loudness, speech floor and VAD live in the same worklet.
   if(typeof p.lufs_target==='boolean')$('lufs_target').checked=p.lufs_target;
   if(typeof p.audible_target_enabled==='boolean')$('audible-target-enable').checked=p.audible_target_enabled;
@@ -3002,11 +3015,8 @@ async function selectEnhancementEngine(engine){
   return;
  }
  sel.value=engine;
- // DPDFNet default is 95% neural / 5% filtered original: measured best across
- // -10..+5 dB SNR (insertion-weighted ASR WER, speaker-disjoint clips); 100%
- // over-suppresses and 85% leaves audible residual. Never override the
- // operator's deliberate blend selection.
- if(!neuralWetManual){$('neural-wet').value=engine==='dpdfnet'?'95':'100';neuralSettings();}
+ // CF and DPDF share one 95% wet default. Preserve the operator's setting
+ // when switching engines; never reset the shared slider here.
  await processingEngineChanged();
 }
 function syncEngineButtons(){
@@ -3250,6 +3260,7 @@ async function selectListeningMode(mode){
  }finally{listeningModeBusy=false;updateListeningModeButtons();}
 }
 function liveParams(){return {
+ enhancement_wet:Number($('neural-wet').value)/100,
  enable_blanker:$('enable_blanker').checked,
  enable_notch:$('enable_notch').checked,
  enable_nr:$('enable_nr').checked,

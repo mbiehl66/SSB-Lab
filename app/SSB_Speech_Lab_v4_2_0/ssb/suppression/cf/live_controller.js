@@ -9,6 +9,8 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
     this.lastSample=0;this.blankRun=0;this.v3Blanker=this.fs===48000?new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12}):null;
     initializeConventionalInterference(this);
     this.dryWet=1;this.dryWetTarget=1;
+    // Shared enhancement slider: separate from the existing bypass crossfade.
+    this.cfWet=.95;this.cfWetTarget=.95;
     this.params={blank_threshold:11,blank_max_ms:2,notch:0.7,notch_width:8,notch_threshold:14,nr:.3,gain:1,
       enable_blanker:true,blanker_mode:'classic',enable_notch:true,enable_nr:true,fast_path:false,low_latency:false,enable_bandpass:true, band_low:250,band_high:2950,notch_manual:false,notch_frequency:1200, nr_method:'spectral',
       chain_order:['spectral','multi','mask'],chain_enabled:{spectral:true,mask:false,multi:false},
@@ -23,6 +25,10 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
     this.port.onmessage=e=>this.onMessage(e.data);
   }
   onMessage(m){
+    if(m.type==='mix'){
+      if(Number.isFinite(m.wet))this.cfWetTarget=Math.max(0,Math.min(1,m.wet));
+      return;
+    }
     if(m.type==='resetBlanker'){if(this.v3Blanker)this.v3Blanker=new AdaptiveRingBlankerV3(48000,{lookaheadMs:12});return;}
     if(m.type==='vad_guidance'){
       this.vadGuide=!!m.enabled;
@@ -105,6 +111,10 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
         raw=this.dry[read&(this.dry.length-1)];
         post12=this.post12[read&(this.post12.length-1)];
       }
+      // Blend against the sample-aligned post-receiver reference, not raw RF/AF.
+      // Keep the optional gate downstream and the reference channel untouched.
+      this.cfWet+=.001*(this.cfWetTarget-this.cfWet);
+      proc=post12*(1-this.cfWet)+proc*this.cfWet;
       // Time-domain short-interval gate / downward expander.
       // Speech-energy detector follows processed audio RMS (~6 ms rise,
       // ~35 ms fall). A 3 dB hysteresis reduces gate chatter.

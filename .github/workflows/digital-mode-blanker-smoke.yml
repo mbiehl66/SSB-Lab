@@ -5,12 +5,18 @@ on:
       - "app/SSB_Speech_Lab_v4_2_0/ssb/digital/digital_ui.js"
       - "app/SSB_Speech_Lab_v4_2_0/ssb/interface/interface.html"
       - "tests/digital_mode_blanker.test.cjs"
+      - "tests/cf_wetdry.test.cjs"
+      - "app/SSB_Speech_Lab_v4_2_0/ssb/suppression/cf/live_controller.js"
+      - "app/SSB_Speech_Lab_v4_2_0/worklets/live_worklet.js"
       - ".github/workflows/digital-mode-blanker-smoke.yml"
   pull_request:
     paths:
       - "app/SSB_Speech_Lab_v4_2_0/ssb/digital/digital_ui.js"
       - "app/SSB_Speech_Lab_v4_2_0/ssb/interface/interface.html"
       - "tests/digital_mode_blanker.test.cjs"
+      - "tests/cf_wetdry.test.cjs"
+      - "app/SSB_Speech_Lab_v4_2_0/ssb/suppression/cf/live_controller.js"
+      - "app/SSB_Speech_Lab_v4_2_0/worklets/live_worklet.js"
       - ".github/workflows/digital-mode-blanker-smoke.yml"
   workflow_dispatch:
 jobs:
@@ -22,4 +28,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --test tests/digital_mode_blanker.test.cjs
+      - run: node --test tests/digital_mode_blanker.test.cjs tests/cf_wetdry.test.cjs
