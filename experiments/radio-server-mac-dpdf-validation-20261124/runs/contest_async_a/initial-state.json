@@ -1,0 +1,118 @@
+{
+  "audio": {
+    "profile": {
+      "mode": "contest",
+      "limit_ms": 60,
+      "block": 256,
+      "queue_blocks": 2,
+      "max_queue_ms": 15
+    },
+    "sample_rate": 48000,
+    "format": "float32-le-mono",
+    "running": true,
+    "reported_input_latency_ms": 8.416666666666666,
+    "clients": 0,
+    "listen_clients": 0,
+    "dsp_worker": {
+      "error": null,
+      "dropped": 0,
+      "completed": 0,
+      "queue_depth": 0,
+      "queue_capacity": 2,
+      "processing_ms": {
+        "count": 0,
+        "window_samples": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      }
+    },
+    "receiver": "if",
+    "overflows": 0,
+    "evictions": 0,
+    "expired": 0,
+    "published": 0
+  },
+  "radio": {
+    "connected": false,
+    "hz": null,
+    "mode": null,
+    "error": null
+  },
+  "filters": {
+    "bandpass": false,
+    "low": 250,
+    "high": 2950,
+    "notch": false,
+    "frequency": 1000,
+    "width": 8
+  },
+  "legacy_dsp": {
+    "engine": "dpdfnet",
+    "nominal_delay_ms": 30,
+    "tracker": null,
+    "monitor": null,
+    "output": null,
+    "vad": null,
+    "model": {
+      "profile": "dpdfnet8",
+      "native_sr": 16000,
+      "startup_padding": 0,
+      "packet_ms": 10,
+      "buffer_ms": 30
+    },
+    "scheduler": {
+      "neural": {
+        "generation": 0,
+        "submitted": 0,
+        "completed": 0,
+        "discarded": 0,
+        "overflows": 0,
+        "pending": 0,
+        "ready": 0,
+        "capacity": 8,
+        "error": null,
+        "processing_ms": {
+          "count": 0,
+          "window_samples": 0,
+          "p50_ms": null,
+          "p95_ms": null,
+          "p99_ms": null,
+          "max_ms": null
+        }
+      },
+      "vad": {
+        "generation": 0,
+        "submitted": 0,
+        "completed": 0,
+        "discarded": 0,
+        "overflows": 0,
+        "pending": 0,
+        "ready": 0,
+        "capacity": 2,
+        "error": null,
+        "processing_ms": {
+          "count": 0,
+          "window_samples": 0,
+          "p50_ms": null,
+          "p95_ms": null,
+          "p99_ms": null,
+          "max_ms": null
+        }
+      },
+      "vad_applied": 0,
+      "vad_missed": 0,
+      "vad_late": 0,
+      "neural_rejected": 0,
+      "control_ms": 40.0,
+      "cursor": 0,
+      "monitor": null
+    },
+    "active_notches": 0,
+    "signal_mode": "ssb",
+    "applied_signal_mode": "ssb",
+    "analysis": null
+  },
+  "server_monotonic_ns": 501785401436750
+}

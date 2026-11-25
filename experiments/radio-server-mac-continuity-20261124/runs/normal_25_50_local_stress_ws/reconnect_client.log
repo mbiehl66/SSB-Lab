@@ -1,0 +1,28 @@
+{
+  "cycles": [
+    {
+      "cycle": 0,
+      "connected_s": 12.0,
+      "messages": 1125,
+      "gaps": 0
+    },
+    {
+      "cycle": 1,
+      "connected_s": 12.001,
+      "messages": 1125,
+      "gaps": 0
+    },
+    {
+      "cycle": 2,
+      "connected_s": 12.003,
+      "messages": 1125,
+      "gaps": 0
+    },
+    {
+      "cycle": 3,
+      "connected_s": 12.001,
+      "messages": 1125,
+      "gaps": 0
+    }
+  ]
+}

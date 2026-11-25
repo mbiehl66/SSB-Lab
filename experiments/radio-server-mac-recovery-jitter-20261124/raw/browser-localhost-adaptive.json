@@ -1,0 +1,46 @@
+{
+  "client_url": "http://127.0.0.1:8765/?jitter=adaptive",
+  "mode": "contest",
+  "capture": "live IC-7300 USB Audio CODEC, input device 5, 48 kHz, 256 samples",
+  "transport": "localhost in-app browser; no LAN client tested",
+  "radio": {
+    "civ_connected": true,
+    "vfo_hz": 3642600
+  },
+  "browser_ui": {
+    "status": "Listening; waterfall canvas visible with span label 3.5\u20134.0 MHz; stopped cleanly after observation"
+  },
+  "adaptive_playback": {
+    "buffer_ms": 49.854,
+    "target_ms": 12,
+    "limit_ms": 80,
+    "underruns": 0,
+    "overruns": 0,
+    "gaps": 0,
+    "concealed_samples": 0,
+    "discarded_samples": 0,
+    "silent_frames": 0,
+    "duplicates": 0,
+    "unfilled_gap_samples": 0,
+    "output_latency_ms": 5.333
+  },
+  "server_continuity": {
+    "receiver_resets": 0,
+    "input_missing_packets": 0,
+    "raw_handoff_depth": 0,
+    "raw_handoff_capacity": 5,
+    "raw_handoff_high_water": 2,
+    "raw_handoff_evicted": 0,
+    "client_evictions_raw": 0,
+    "client_evictions_processed": 0,
+    "client_expired_raw": 0,
+    "client_expired_processed": 0,
+    "send_timeouts_raw": 0,
+    "send_timeouts_processed": 0,
+    "worker_drops": 3,
+    "worker_state_only": 3,
+    "event_loop_max_lag_ms": 28.004
+  },
+  "rf_transmit": "disabled; no tune command issued",
+  "limitations": "short browser screen; local machine only; browser playback output latency reported by the client; no client LAN or iPad test"
+}

@@ -1,0 +1,49 @@
+{
+  "raw": {
+    "clips": 12,
+    "reference_words": 249,
+    "edits": 60,
+    "pooled_wer_pct": 24.096385542168676
+  },
+  "dpdf": {
+    "clips": 12,
+    "reference_words": 249,
+    "edits": 11,
+    "pooled_wer_pct": 4.417670682730924
+  },
+  "dpdf_minus_raw_wer_pp": -19.678714859437754,
+  "radio_sample": {
+    "clip_id": "HAM 40m British radio 2021-11-28 7157.0kHz.wav by klankbeeld.mp3",
+    "source_sha256": "6feb22acad114d30b2ffa901d91ac7e4e826cc088e53698681c9d80e133c2dad",
+    "reference_kind": "raw_audio_asr_pseudo_reference",
+    "reference": "doing stuff in the back garden and then denoid it. That's what makes it even worse. It's coming straight up to my face and said it's nothing to do with me. So that shows you how to face and how nasty people can be. But yeah, I've had 25 years of this crap. So it is what it is. And you're right, I've been licensed for a long time and I'm sorry, we're not going to give in, we're not going to move out. And I'm going to start putting everything in fact is equal.",
+    "raw_asr": "doing stuff in the back garden and then denoid it. That's what makes it even worse. It's coming straight up to my face and said it's nothing to do with me. So that shows you how to face and how nasty people can be. But yeah, I've had 25 years of this crap. So it is what it is. And you're right, I've been licensed for a long time and I'm sorry, we're not going to give in, we're not going to move out. And I'm going to start putting everything in fact is equal.",
+    "dpdf_asr": "doing stuff in the back garden and then denied it. That's what makes it even worse is that it comes straight up to my face and said it's nothing to do with me. So that shows you how too faced and how nasty people can be. I've had 25 years of this crap so it is what it is and you're right, I've been licensed a long time and I decided we're not going to give in, we're not going to move out and and I'm going to start putting everything back to the...",
+    "raw": {
+      "n_ref_words": 95,
+      "n_edits": 0,
+      "wer_pct": 0.0,
+      "word_accuracy_pct": 100.0
+    },
+    "dpdf": {
+      "n_ref_words": 95,
+      "n_edits": 17,
+      "wer_pct": 17.894736842105264,
+      "word_accuracy_pct": 82.10526315789474
+    },
+    "duration_s": 30.0
+  },
+  "paired_bootstrap": {
+    "method": "paired speaker-cluster bootstrap of pooled WER difference; percentile nearest-rank interval",
+    "clusters": 12,
+    "replicates": 50000,
+    "seed": 1337,
+    "improved_clips": 2,
+    "unchanged_clips": 5,
+    "worsened_clips": 5,
+    "dpdf_minus_raw_wer_pp_ci95": [
+      -71.49321266968326,
+      3.0434782608695654
+    ]
+  }
+}

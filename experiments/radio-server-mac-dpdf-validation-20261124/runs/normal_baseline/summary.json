@@ -1,0 +1,271 @@
+{
+  "name": "normal_baseline",
+  "mode": "normal",
+  "block_samples": 512,
+  "input_mode": "12kHz IF",
+  "carrier_hz": 12000,
+  "sideband": "usb",
+  "input_device": 5,
+  "output_device": 8,
+  "requested_seconds": 60,
+  "config": "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/experiments/radio-server-mac-dpdf-validation-20261124/configs/normal_baseline.json",
+  "serial": null,
+  "tune_enabled": false,
+  "ptt_enabled": false,
+  "started_local": "2026-11-24T11:48:26.255406-05:00",
+  "server_pid": 79688,
+  "initial_state": {
+    "audio": {
+      "profile": {
+        "mode": "normal",
+        "limit_ms": 150,
+        "block": 512,
+        "queue_blocks": 4,
+        "max_queue_ms": 50
+      },
+      "sample_rate": 48000,
+      "format": "float32-le-mono",
+      "running": true,
+      "reported_input_latency_ms": 13.75,
+      "clients": 0,
+      "listen_clients": 0,
+      "dsp_worker": {
+        "error": null,
+        "dropped": 0,
+        "completed": 13,
+        "queue_depth": 0,
+        "queue_capacity": 4,
+        "processing_ms": {
+          "count": 13,
+          "window_samples": 13,
+          "p50_ms": 5.542,
+          "p95_ms": 8.847,
+          "p99_ms": 8.847,
+          "max_ms": 8.847
+        }
+      },
+      "receiver": "if",
+      "overflows": 0,
+      "evictions": 0,
+      "expired": 0,
+      "published": 13
+    },
+    "radio": {
+      "connected": false,
+      "hz": null,
+      "mode": null,
+      "error": null
+    },
+    "filters": {
+      "bandpass": false,
+      "low": 250,
+      "high": 2950,
+      "notch": false,
+      "frequency": 1000,
+      "width": 8
+    },
+    "legacy_dsp": {
+      "engine": "dpdfnet",
+      "nominal_delay_ms": 50,
+      "tracker": null,
+      "monitor": null,
+      "output": null,
+      "vad": {
+        "mode": "cnn_gru",
+        "completed": 1,
+        "dropped": 0,
+        "error": null,
+        "pending": 0,
+        "capacity": 2,
+        "decision": {
+          "probability": 0.0026246318593621254,
+          "speech_state": 0.0076576793140934385,
+          "new_frames": 4,
+          "speech_fraction": 0.0076576793140934385
+        },
+        "processing_ms": {
+          "count": 1,
+          "window_samples": 1,
+          "p50_ms": 14.703,
+          "p95_ms": 14.703,
+          "p99_ms": 14.703,
+          "max_ms": 14.703
+        }
+      },
+      "model": {
+        "profile": "dpdfnet8",
+        "native_sr": 16000,
+        "startup_padding": 480,
+        "packet_ms": 20,
+        "buffer_ms": 50
+      },
+      "scheduler": null,
+      "active_notches": 0,
+      "signal_mode": "ssb",
+      "applied_signal_mode": "ssb",
+      "analysis": null
+    },
+    "server_monotonic_ns": 502053628737500
+  },
+  "raw_probe_exit": 0,
+  "processed_probe_exit": 0,
+  "playback_exit": 0,
+  "elapsed_s": 60.516,
+  "final_state": {
+    "audio": {
+      "profile": {
+        "mode": "normal",
+        "limit_ms": 150,
+        "block": 512,
+        "queue_blocks": 4,
+        "max_queue_ms": 50
+      },
+      "sample_rate": 48000,
+      "format": "float32-le-mono",
+      "running": true,
+      "reported_input_latency_ms": 13.75,
+      "clients": 0,
+      "listen_clients": 0,
+      "dsp_worker": {
+        "error": null,
+        "dropped": 4,
+        "completed": 5683,
+        "queue_depth": 0,
+        "queue_capacity": 4,
+        "processing_ms": {
+          "count": 5687,
+          "window_samples": 4096,
+          "p50_ms": 4.922,
+          "p95_ms": 5.886,
+          "p99_ms": 6.254,
+          "max_ms": 45.706
+        }
+      },
+      "receiver": "if",
+      "overflows": 0,
+      "evictions": 0,
+      "expired": 0,
+      "published": 5687
+    },
+    "radio": {
+      "connected": false,
+      "hz": null,
+      "mode": null,
+      "error": null
+    },
+    "filters": {
+      "bandpass": false,
+      "low": 250,
+      "high": 2950,
+      "notch": false,
+      "frequency": 1000,
+      "width": 8
+    },
+    "legacy_dsp": {
+      "engine": "dpdfnet",
+      "nominal_delay_ms": 50,
+      "tracker": null,
+      "monitor": {
+        "type": "monitor",
+        "missing": 0,
+        "checked": 3023,
+        "rms_demod_db": -30.816631756587892,
+        "rms_stage12_db": -31.14182014487374,
+        "alignment_ms": 55.3,
+        "adaptive_wet": false,
+        "effective_wet_pct": 95,
+        "alignment_corr": 0,
+        "alignment_source": "configured checkpoint lag",
+        "sharedImpulses": 0,
+        "sharedNotches": 0,
+        "delayMs": 50,
+        "inputPeakDb": -18.6,
+        "inputGuardDb": 0,
+        "inputGuardSoftSamples": 0,
+        "latePackets": 0,
+        "receivedPackets": 3024,
+        "dropoutRuns": 0,
+        "missingSamples": 0,
+        "playedSamples": 2853664,
+        "missingSamplePct": 0
+      },
+      "output": {
+        "type": "meter",
+        "rms_speaker_db": -15.4,
+        "rms_gain_db": 15.2,
+        "rms_mode": "speech",
+        "speech_active": true,
+        "vad_enabled": true,
+        "vad_gain_inhibit": true,
+        "vad_quiet_ms": 10000,
+        "vad_fraction": 0.0032980218461126087,
+        "vad_age_ms": 96,
+        "matching_target_db": 15.793882217451067,
+        "lufs_db": -14.7,
+        "lufs_fast_db": -13.8,
+        "lufs_gain_db": 18,
+        "lufs_target_db": -14,
+        "modulation_db": 0.3,
+        "peak_guard_db": 0,
+        "pause_attenuation_db": 0,
+        "snr_proxy_db": 0.8735676304978215,
+        "suppression_db": 19.6,
+        "limited_samples": 605,
+        "clipped_samples": 0
+      },
+      "vad": {
+        "mode": "cnn_gru",
+        "completed": 606,
+        "dropped": 0,
+        "error": null,
+        "pending": 0,
+        "capacity": 2,
+        "decision": {
+          "probability": 0.003101492300629616,
+          "speech_state": 0.0034151710681893563,
+          "new_frames": 5,
+          "speech_fraction": 0.0034151710681893563
+        },
+        "processing_ms": {
+          "count": 606,
+          "window_samples": 606,
+          "p50_ms": 5.456,
+          "p95_ms": 6.048,
+          "p99_ms": 6.361,
+          "max_ms": 21.249
+        }
+      },
+      "model": {
+        "profile": "dpdfnet8",
+        "native_sr": 16000,
+        "startup_padding": 480,
+        "packet_ms": 20,
+        "buffer_ms": 50
+      },
+      "scheduler": null,
+      "active_notches": 0,
+      "signal_mode": "ssb",
+      "applied_signal_mode": "ssb",
+      "analysis": null
+    },
+    "server_monotonic_ns": 502114150268250
+  },
+  "process_monitor": {
+    "samples": 59,
+    "cpu_pct_sampled": {
+      "median": 35.6,
+      "p95": 39.1,
+      "p99": 40.2,
+      "max": 40.4
+    },
+    "rss_sum_kb_sampled": {
+      "median": 358064,
+      "p95": 407584,
+      "p99": 407584,
+      "max": 407680
+    },
+    "note": "ps CPU% is sampled cumulative process CPU; summed RSS includes shared pages."
+  },
+  "server_exit": 0,
+  "finished_local": "2026-11-24T11:49:29.214134-05:00"
+}

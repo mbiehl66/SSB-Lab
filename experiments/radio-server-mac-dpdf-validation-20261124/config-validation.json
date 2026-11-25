@@ -1,0 +1,254 @@
+[
+  {
+    "name": "contest_async_a",
+    "ok": true,
+    "block": 256,
+    "config_mode": "scheduled",
+    "elapsed_start_and_one_block_ms": 969.466,
+    "profile": "dpdfnet8",
+    "native_sample_rate": 16000,
+    "dpdf_packet_ms": 10,
+    "dpdf_buffer_ms": 30,
+    "vad_mode": "cnn_gru",
+    "vad_worker": {
+      "generation": 0,
+      "submitted": 0,
+      "completed": 0,
+      "discarded": 0,
+      "overflows": 0,
+      "pending": 0,
+      "ready": 0,
+      "capacity": 2,
+      "error": null,
+      "processing_ms": {
+        "count": 0,
+        "window_samples": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      }
+    },
+    "output_samples": 256
+  },
+  {
+    "name": "contest_async_b",
+    "ok": true,
+    "block": 256,
+    "config_mode": "scheduled",
+    "elapsed_start_and_one_block_ms": 69.397,
+    "profile": "dpdfnet8",
+    "native_sample_rate": 16000,
+    "dpdf_packet_ms": 10,
+    "dpdf_buffer_ms": 24,
+    "vad_mode": "cnn_gru",
+    "vad_worker": {
+      "generation": 0,
+      "submitted": 0,
+      "completed": 0,
+      "discarded": 0,
+      "overflows": 0,
+      "pending": 0,
+      "ready": 0,
+      "capacity": 2,
+      "error": null,
+      "processing_ms": {
+        "count": 0,
+        "window_samples": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      }
+    },
+    "output_samples": 256
+  },
+  {
+    "name": "contest_async_c",
+    "ok": true,
+    "block": 256,
+    "config_mode": "scheduled",
+    "elapsed_start_and_one_block_ms": 68.697,
+    "profile": "dpdfnet8",
+    "native_sample_rate": 16000,
+    "dpdf_packet_ms": 10,
+    "dpdf_buffer_ms": 35,
+    "vad_mode": "cnn_gru",
+    "vad_worker": {
+      "generation": 0,
+      "submitted": 0,
+      "completed": 0,
+      "discarded": 0,
+      "overflows": 0,
+      "pending": 0,
+      "ready": 0,
+      "capacity": 2,
+      "error": null,
+      "processing_ms": {
+        "count": 0,
+        "window_samples": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      }
+    },
+    "output_samples": 256
+  },
+  {
+    "name": "contest_baseline",
+    "ok": true,
+    "block": 256,
+    "config_mode": "baseline",
+    "elapsed_start_and_one_block_ms": 64.897,
+    "profile": "dpdfnet8",
+    "native_sample_rate": 16000,
+    "dpdf_packet_ms": 20,
+    "dpdf_buffer_ms": 30,
+    "vad_mode": "cnn_gru",
+    "vad_worker": {
+      "mode": "cnn_gru",
+      "completed": 0,
+      "dropped": 0,
+      "error": null,
+      "pending": 0,
+      "capacity": 2,
+      "decision": null,
+      "processing_ms": {
+        "count": 0,
+        "window_samples": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      }
+    },
+    "output_samples": 256
+  },
+  {
+    "name": "normal_async_a",
+    "ok": true,
+    "block": 512,
+    "config_mode": "scheduled",
+    "elapsed_start_and_one_block_ms": 75.851,
+    "profile": "dpdfnet8",
+    "native_sample_rate": 16000,
+    "dpdf_packet_ms": 10,
+    "dpdf_buffer_ms": 35,
+    "vad_mode": "cnn_gru",
+    "vad_worker": {
+      "generation": 0,
+      "submitted": 0,
+      "completed": 0,
+      "discarded": 0,
+      "overflows": 0,
+      "pending": 0,
+      "ready": 0,
+      "capacity": 2,
+      "error": null,
+      "processing_ms": {
+        "count": 0,
+        "window_samples": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      }
+    },
+    "output_samples": 512
+  },
+  {
+    "name": "normal_async_b",
+    "ok": true,
+    "block": 512,
+    "config_mode": "scheduled",
+    "elapsed_start_and_one_block_ms": 70.296,
+    "profile": "dpdfnet8",
+    "native_sample_rate": 16000,
+    "dpdf_packet_ms": 10,
+    "dpdf_buffer_ms": 25,
+    "vad_mode": "cnn_gru",
+    "vad_worker": {
+      "generation": 0,
+      "submitted": 0,
+      "completed": 0,
+      "discarded": 0,
+      "overflows": 0,
+      "pending": 0,
+      "ready": 0,
+      "capacity": 2,
+      "error": null,
+      "processing_ms": {
+        "count": 0,
+        "window_samples": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      }
+    },
+    "output_samples": 512
+  },
+  {
+    "name": "normal_async_c",
+    "ok": true,
+    "block": 512,
+    "config_mode": "scheduled",
+    "elapsed_start_and_one_block_ms": 69.81,
+    "profile": "dpdfnet8",
+    "native_sample_rate": 16000,
+    "dpdf_packet_ms": 10,
+    "dpdf_buffer_ms": 45,
+    "vad_mode": "cnn_gru",
+    "vad_worker": {
+      "generation": 0,
+      "submitted": 0,
+      "completed": 0,
+      "discarded": 0,
+      "overflows": 0,
+      "pending": 0,
+      "ready": 0,
+      "capacity": 2,
+      "error": null,
+      "processing_ms": {
+        "count": 0,
+        "window_samples": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      }
+    },
+    "output_samples": 512
+  },
+  {
+    "name": "normal_baseline",
+    "ok": true,
+    "block": 512,
+    "config_mode": "baseline",
+    "elapsed_start_and_one_block_ms": 67.013,
+    "profile": "dpdfnet8",
+    "native_sample_rate": 16000,
+    "dpdf_packet_ms": 20,
+    "dpdf_buffer_ms": 50,
+    "vad_mode": "cnn_gru",
+    "vad_worker": {
+      "mode": "cnn_gru",
+      "completed": 0,
+      "dropped": 0,
+      "error": null,
+      "pending": 0,
+      "capacity": 2,
+      "decision": null,
+      "processing_ms": {
+        "count": 0,
+        "window_samples": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      }
+    },
+    "output_samples": 512
+  }
+]

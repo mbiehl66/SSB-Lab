@@ -1,0 +1,110 @@
+[
+  {
+    "file": "solar1.f32",
+    "block": 256,
+    "seconds": 30.933333333333334,
+    "off": {
+      "blocks": 5800,
+      "median_ms": 0.0773665,
+      "p99_ms": 0.38387466000000076,
+      "max_ms": 6.863185,
+      "over_block": 2,
+      "first_notch_s": null,
+      "first_lock_s": null,
+      "median_lines": 0
+    },
+    "on": {
+      "blocks": 5800,
+      "median_ms": 0.0904765,
+      "p99_ms": 3.476614740000001,
+      "max_ms": 9.196706,
+      "over_block": 16,
+      "first_notch_s": 2.704,
+      "first_lock_s": null,
+      "median_lines": 0
+    },
+    "rms_reduction_db": 0.00004508612888865179,
+    "settled_rms_reduction_db": 0.000024076504505744846
+  },
+  {
+    "file": "solar1.f32",
+    "block": 512,
+    "seconds": 30.933333333333334,
+    "off": {
+      "blocks": 2900,
+      "median_ms": 0.104042,
+      "p99_ms": 0.6007618799999996,
+      "max_ms": 10.443771,
+      "over_block": 0,
+      "first_notch_s": null,
+      "first_lock_s": null,
+      "median_lines": 0
+    },
+    "on": {
+      "blocks": 2900,
+      "median_ms": 0.1319995,
+      "p99_ms": 4.815259229999989,
+      "max_ms": 9.369571,
+      "over_block": 0,
+      "first_notch_s": 2.7093333333333334,
+      "first_lock_s": null,
+      "median_lines": 0
+    },
+    "rms_reduction_db": 0.00004508612888865179,
+    "settled_rms_reduction_db": 0.000024076504505744846
+  },
+  {
+    "file": "solar2.f32",
+    "block": 256,
+    "seconds": 4.266666666666667,
+    "off": {
+      "blocks": 800,
+      "median_ms": 0.074487,
+      "p99_ms": 0.4992660599999999,
+      "max_ms": 2.913878,
+      "over_block": 0,
+      "first_notch_s": null,
+      "first_lock_s": null,
+      "median_lines": 0
+    },
+    "on": {
+      "blocks": 800,
+      "median_ms": 0.13353199999999998,
+      "p99_ms": 7.78897597,
+      "max_ms": 9.647059,
+      "over_block": 18,
+      "first_notch_s": 3.002666666666667,
+      "first_lock_s": 3.104,
+      "median_lines": 0
+    },
+    "rms_reduction_db": 0.7367737220476055,
+    "settled_rms_reduction_db": null
+  },
+  {
+    "file": "solar2.f32",
+    "block": 512,
+    "seconds": 4.266666666666667,
+    "off": {
+      "blocks": 400,
+      "median_ms": 0.1093655,
+      "p99_ms": 0.9862017799999996,
+      "max_ms": 3.97508,
+      "over_block": 0,
+      "first_notch_s": null,
+      "first_lock_s": null,
+      "median_lines": 0
+    },
+    "on": {
+      "blocks": 400,
+      "median_ms": 0.21539,
+      "p99_ms": 9.388679199999984,
+      "max_ms": 15.55106,
+      "over_block": 4,
+      "first_notch_s": 3.008,
+      "first_lock_s": 3.104,
+      "median_lines": 0
+    },
+    "rms_reduction_db": 0.7367737220476055,
+    "settled_rms_reduction_db": null
+  }
+]

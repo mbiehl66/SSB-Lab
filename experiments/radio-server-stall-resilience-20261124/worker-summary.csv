@@ -1,0 +1,9 @@
+trial,torch_threads,capacity,stall_ms,packets,missed,delivered_exact,delivered_different,model_calls,overflow,vad_missed,vad_overflow,dpdf_max_ms,vad_max_ms
+cold,1,24,0,600,25,575,0,600,0,60,1,147.76,538.40
+cold,2,24,0,600,3,597,0,600,0,2,0,27.28,65.65
+unprimed_later,1,8,80,600,405,195,0,201,1,0,0,85.16,19.29
+unprimed_later,1,24,80,600,20,580,0,600,0,0,0,87.26,26.25
+unprimed_later,1,8,120,600,400,200,0,201,1,0,0,125.06,23.16
+unprimed_later,1,24,120,600,17,583,0,600,0,0,0,126.28,16.29
+warmed,1,24,0,600,0,600,0,600,0,0,0,16.895,20.986
+warmed,2,24,0,600,10,590,0,600,0,1,0,28.126,72.710

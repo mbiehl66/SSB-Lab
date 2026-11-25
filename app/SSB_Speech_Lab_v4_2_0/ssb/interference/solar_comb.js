@@ -6,7 +6,7 @@
  */
 'use strict';
 class SolarCombTracker {
-  constructor(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.marginHz=0;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.scanMs=100;this.offset=null;this.spacing=null;this.energyHist=[];this.pending=null;}
+  constructor(profile='baseline'){if(!['baseline','fast60'].includes(profile))throw Error('Invalid solar profile');this.fast=profile==='fast60';this.tracks=[];this.scans=0;this.lastSpacing=null;this.marginHz=0;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.scanMs=this.fast?50:100;this.offset=null;this.spacing=null;this.energyHist=[];this.pending=null;}
   reset(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.energyHist=[];this.offset=null;this.spacing=null;this.pending=null;}
   update(db,hz,low,high,threshold=14){
     this.scans++;
@@ -19,9 +19,9 @@ class SolarCombTracker {
     let energy=0;
     for(let k=left;k<right;k++){const v=db[k];if(Number.isFinite(v))energy+=Math.pow(10,v/10);}
     this.energyHist=this.energyHist||[];
-    this.energyHist.push(energy);if(this.energyHist.length>40)this.energyHist.shift();
+    this.energyHist.push(energy);if(this.energyHist.length>(this.fast?80:40))this.energyHist.shift();
     const sortedE=this.energyHist.slice().sort((a,b)=>a-b);
-    const quiet=this.energyHist.length<8?false:energy<=sortedE[Math.floor(sortedE.length*0.3)];
+    const quiet=this.energyHist.length<(this.fast?6:8)?false:energy<=sortedE[Math.floor(sortedE.length*0.3)];
     for(let k=left;k<right;k++){
       const value=db[k];
       if(!Number.isFinite(value)||value < -110||value<=db[k-1]||value<db[k+1])continue;
@@ -63,8 +63,10 @@ class SolarCombTracker {
       }
       if(closest){
         const shift=Math.abs(p.freq-closest.freq);
-        closest.jitter=.93*closest.jitter+.07*shift;
-        closest.freq=.87*closest.freq+.13*p.freq;
+        const a=this.fast?Math.sqrt(.93):.93;
+        closest.jitter=a*closest.jitter+(this.fast?1-a:.07)*shift;
+        const b=this.fast?Math.sqrt(.87):.87;
+        closest.freq=b*closest.freq+(this.fast?1-b:.13)*p.freq;
         closest.width=.8*closest.width+.2*p.width;
         closest.score=.8*closest.score+.2*p.score;
         closest.hits++;closest.age++;closest.missed=0;closest.seen=true;closest.lastSeen=this.scans;
@@ -74,12 +76,12 @@ class SolarCombTracker {
     for(const t of this.tracks)if(!t.seen){t.missed++;t.age++;}
     // A verified line survives brief fades. New, unverified speech-like peaks
     // still need multiple consistent observations before they are eligible.
-    this.tracks=this.tracks.filter(t=>t.missed<=(t.verified?28:10))
+    this.tracks=this.tracks.filter(t=>t.missed<=(t.verified?(this.fast?56:28):(this.fast?20:10)))
       .sort((a,b)=>b.hits-a.hits).slice(0,125);
     // A solar comb is a set of steady lines: measured drift is under 0.2 Hz.
     // Broadband noise throws narrow-looking peaks too, but they wander by
     // 0.5-2 Hz, so stability is what separates a comb from noise.
-    const ready=this.tracks.filter(t=>t.hits>=18 && t.missed<=3 && (t.quietHits||0)>=4 &&
+    const ready=this.tracks.filter(t=>t.hits>=(this.fast?10:18) && t.missed<=(this.fast?6:3) && (this.fast||(t.quietHits||0)>=4) &&
       t.jitter<1.2 && (t.verified || t.hits/Math.max(1,t.age)>=.60))
       .sort((a,b)=>a.freq-b.freq);
     const strong=ready.filter(t=>t.missed===0 && t.score>=Math.max(8.5,Number(threshold)-5));
@@ -94,11 +96,17 @@ class SolarCombTracker {
       // two legitimate choices (60 and 120 Hz) fit nearly as well.
       if(this.lastSpacing!==null)delta.push(this.lastSpacing);
       for(const sp of delta){
-        if(!(sp>=48&&sp<=220))continue;
+        if(!(sp>=48&&sp<=220)||(this.fast&&Math.abs(sp-60)>2))continue;
         for(let off=0;off<sp;off+=2){
           const selected=ready.filter(t=>{const r=((t.freq-off)%sp+sp)%sp;return Math.min(r,sp-r)<=4.5;});
           const nStrong=selected.filter(t=>t.missed===0&&t.score>=Math.max(8.5,Number(threshold)-5)).length;
           if(nStrong<6)continue;
+          if(this.fast){
+            // Require both alternating 60 Hz line sets, not just a 120 Hz harmonic series.
+            const parity=[0,0];
+            for(const t of selected)if(t.missed===0&&t.score>=Math.max(8.5,Number(threshold)-5))parity[((Math.round((t.freq-off)/sp)%2)+2)%2]++;
+            if(parity.some(n=>n<3))continue;
+          }
           // A real comb carries most of the in-band energy on its lines. Broadband
           // noise offers plenty of stable-looking peaks but almost no energy in
           // them, so a lattice that explains <20% of the band is not a comb.
@@ -107,7 +115,12 @@ class SolarCombTracker {
             for(let j=-1;j<=1;j++){const v=db[k+j];if(Number.isFinite(v))s+=Math.pow(10,v/10);}
             return acc+s;
           },0);
-          if(!(energy>0)||lineEnergy/energy<0.08)continue;
+          if(!(energy>0)||lineEnergy/energy<(this.fast?.35:.08))continue;
+          if(this.fast){
+            const sectors=[0,0,0];let sumSq=0;
+            for(const t of selected){const k=Math.round(t.freq/hz);let power=0;for(let j=-1;j<=1;j++){const v=db[k+j];if(Number.isFinite(v))power+=Math.pow(10,v/10);}sumSq+=power*power;sectors[t.freq<1000?0:t.freq<1900?1:2]+=power;}
+            if(sectors.some(p=>p<.05*lineEnergy)||lineEnergy*lineEnergy/Math.max(sumSq,1e-30)<8)continue;
+          }
           const score=selected.length + selected.reduce((acc,t)=>acc+Math.min(2,t.score/20),0)*.01;
           const hysteresis=this.lastSpacing!==null && Math.abs(sp-this.lastSpacing)<2 ? .30:0;
           let priorBonus=0;
@@ -159,7 +172,7 @@ class SolarCombTracker {
     if(!lock){
       // No comb lattice: still notch individual persistent narrow tones.
       const solo=ready.filter(t=>t.missed===0&&t.score>=Math.max(8.5,Number(threshold)-5));
-      if(solo.length){
+      if(!this.fast&&solo.length){
         const notches=solo.slice(0,8).map(t=>({
           freq:Math.round(t.freq*100)/100,
           width:Math.max(3.5,Math.min(22,t.width+2.5+2*t.jitter+this.marginHz)),
@@ -170,7 +183,7 @@ class SolarCombTracker {
       return {notches:[],status:`Learning persistent tones (${strong.length}/4 strong, ${ready.length} stable)`,spacing:null,lines:ready.length,mode:'learning',held:0,events:{...this.events}};
     }
     const elapsed=this.scans-lock.seen;
-    if(elapsed>28){
+    if(elapsed>(this.fast?56:28)){
       this.lastLock=null;
       this.events.expired++;
       return {notches:[],status:'Solar comb lock expired; reacquiring verified tones',spacing:null,lines:0,mode:'learning',held:0,events:{...this.events}};
@@ -178,11 +191,11 @@ class SolarCombTracker {
     // Retain only frequencies previously measured and verified. Never create
     // a notch merely because the lattice predicts another harmonic.
     const qualifying=this.tracks.filter(t=>{
-      if(!(t.verified && t.missed<=28))return false;
+      if(!(t.verified && t.missed<=(this.fast?56:28)))return false;
       const r=((t.freq-lock.anchor)%lock.spacing+lock.spacing)%lock.spacing;
       return Math.min(r,lock.spacing-r)<=5;
     });
-    const active=qualifying.filter(t=>t.missed<=3).length;
+    const active=qualifying.filter(t=>t.missed<=(this.fast?6:3)).length;
     const notches=qualifying.sort((a,b)=>a.freq-b.freq).slice(0,48).map(t=>{
       // Snap the notch onto the peak actually measured now. A track's smoothed
       // frequency can sit several Hz off the line, and a 4-5 Hz notch placed
@@ -204,7 +217,7 @@ class SolarCombTracker {
       return {
         freq:Math.round(freq*100)/100,
         width:Math.max(driftWidth,Math.min(22,t.width+2.5+2*t.jitter+this.marginHz)),
-        depth:Math.max(.2,Math.min(1,t.score/10))*Math.max(.35,1-.024*t.missed)
+        depth:Math.max(.2,Math.min(1,t.score/10))*Math.max(.35,1-(this.fast?.012:.024)*t.missed)
       };
     });
     const held=qualifying.length-active;

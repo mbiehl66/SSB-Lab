@@ -1,0 +1,133 @@
+2026-11-24 15:32:23.749 Python[27928:59490809] 2026-11-24 15:32:23.749623 [W:onnxruntime:Default, telemetry_1ds.cc:613 operator()] Failed to persist telemetry device ID; using an in-memory identifier
+{
+  "fault": "repeat_exception",
+  "config": "experiments/radio-server-mac-recovery-jitter-20261124/configs/contest_recovery_30.json",
+  "mode": "contest",
+  "block_samples": 256,
+  "seconds_requested": 20.0,
+  "seconds_processed": 20.0,
+  "source_sample": "/Users/mbiehl/SSB-Lab-Modular-Test/radio samples/HAM 40m British radio 2021-11-28 7157.0kHz.wav by klankbeeld.mp3",
+  "source_sha256": "6feb22acad114d30b2ffa901d91ac7e4e826cc088e53698681c9d80e133c2dad",
+  "source_rate_hz": 8000,
+  "sample_rate_hz": 48000,
+  "fault_targets_call_index": [
+    100,
+    190,
+    280
+  ],
+  "injection_events": [
+    {
+      "call": 100,
+      "start_monotonic_ns": 515491189689875,
+      "fault": "repeat_exception",
+      "exception": "Injected one-shot RuntimeError"
+    },
+    {
+      "call": 190,
+      "start_monotonic_ns": 515492592410208,
+      "fault": "repeat_exception",
+      "exception": "Injected one-shot RuntimeError"
+    },
+    {
+      "call": 280,
+      "start_monotonic_ns": 515494490965750,
+      "fault": "repeat_exception",
+      "exception": "Injected one-shot RuntimeError"
+    }
+  ],
+  "injection_fired": true,
+  "audio_processing_error": null,
+  "audio_samples_returned": 960000,
+  "output_nonzero_blocks": 3738,
+  "output_blocks": 3750,
+  "output_rms_dbfs": {
+    "min": -140.0,
+    "max": -4.54
+  },
+  "output_peak_dbfs_max": -0.14,
+  "call_duration_ms": {
+    "p50": 0.275,
+    "p95": 0.685,
+    "p99": 1.138,
+    "max": 4.485
+  },
+  "final_scheduler": {
+    "neural": {
+      "generation": 4,
+      "submitted": 1532,
+      "completed": 1522,
+      "discarded": 8,
+      "overflows": 1,
+      "pending": 0,
+      "ready": 1,
+      "capacity": 8,
+      "error": null,
+      "processing_ms": {
+        "count": 1523,
+        "window_samples": 1523,
+        "p50_ms": 2.775,
+        "p95_ms": 3.16,
+        "p99_ms": 3.664,
+        "max_ms": 8.896
+      },
+      "recovery": {
+        "faults": 4,
+        "attempts": 4,
+        "recovered": 1,
+        "skipped": 468,
+        "withheld": 389,
+        "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+        "warming_up": false,
+        "waiting": false,
+        "warmup_samples": 57600
+      }
+    },
+    "vad": {
+      "generation": 1,
+      "submitted": 189,
+      "completed": 186,
+      "discarded": 2,
+      "overflows": 1,
+      "pending": 1,
+      "ready": 0,
+      "capacity": 2,
+      "error": null,
+      "processing_ms": {
+        "count": 187,
+        "window_samples": 187,
+        "p50_ms": 6.023,
+        "p95_ms": 10.671,
+        "p99_ms": 15.802,
+        "max_ms": 17.933
+      },
+      "recovery": {
+        "faults": 1,
+        "attempts": 1,
+        "recovered": 1,
+        "skipped": 11,
+        "withheld": 1,
+        "last_fault": "Inference queue capacity exceeded",
+        "warming_up": false,
+        "waiting": false,
+        "warmup_samples": 4800
+      }
+    },
+    "vad_applied": 185,
+    "vad_missed": 14,
+    "vad_late": 0,
+    "neural_rejected": 468,
+    "control_ms": 40.0,
+    "cursor": 960000,
+    "monitor": {
+      "latePackets": 5,
+      "lateSamples": 1792,
+      "missingSamples": 372000,
+      "playedSamples": 910560,
+      "dropoutRuns": 1,
+      "receivedPackets": 1131,
+      "checked": 1997,
+      "missing": 873
+    }
+  },
+  "limitations": "recorded AF replay; fault delays/exceptions injected into DpdfPackets.process; not live RF or CoreAudio; no model weights or DSP coefficients changed"
+}

@@ -1,0 +1,93 @@
+{
+  "audio": {
+    "profile": {
+      "mode": "normal",
+      "limit_ms": 150,
+      "block": 512,
+      "queue_blocks": 4,
+      "max_queue_ms": 50
+    },
+    "sample_rate": 48000,
+    "format": "float32-le-mono",
+    "running": true,
+    "reported_input_latency_ms": 13.75,
+    "clients": 0,
+    "listen_clients": 0,
+    "dsp_worker": {
+      "error": null,
+      "dropped": 0,
+      "completed": 13,
+      "queue_depth": 0,
+      "queue_capacity": 4,
+      "processing_ms": {
+        "count": 13,
+        "window_samples": 13,
+        "p50_ms": 5.542,
+        "p95_ms": 8.847,
+        "p99_ms": 8.847,
+        "max_ms": 8.847
+      }
+    },
+    "receiver": "if",
+    "overflows": 0,
+    "evictions": 0,
+    "expired": 0,
+    "published": 13
+  },
+  "radio": {
+    "connected": false,
+    "hz": null,
+    "mode": null,
+    "error": null
+  },
+  "filters": {
+    "bandpass": false,
+    "low": 250,
+    "high": 2950,
+    "notch": false,
+    "frequency": 1000,
+    "width": 8
+  },
+  "legacy_dsp": {
+    "engine": "dpdfnet",
+    "nominal_delay_ms": 50,
+    "tracker": null,
+    "monitor": null,
+    "output": null,
+    "vad": {
+      "mode": "cnn_gru",
+      "completed": 1,
+      "dropped": 0,
+      "error": null,
+      "pending": 0,
+      "capacity": 2,
+      "decision": {
+        "probability": 0.0026246318593621254,
+        "speech_state": 0.0076576793140934385,
+        "new_frames": 4,
+        "speech_fraction": 0.0076576793140934385
+      },
+      "processing_ms": {
+        "count": 1,
+        "window_samples": 1,
+        "p50_ms": 14.703,
+        "p95_ms": 14.703,
+        "p99_ms": 14.703,
+        "max_ms": 14.703
+      }
+    },
+    "model": {
+      "profile": "dpdfnet8",
+      "native_sr": 16000,
+      "startup_padding": 480,
+      "packet_ms": 20,
+      "buffer_ms": 50
+    },
+    "scheduler": null,
+    "active_notches": 0,
+    "signal_mode": "ssb",
+    "applied_signal_mode": "ssb",
+    "analysis": null
+  },
+  "server_monotonic_ns": 502053628737500
+}

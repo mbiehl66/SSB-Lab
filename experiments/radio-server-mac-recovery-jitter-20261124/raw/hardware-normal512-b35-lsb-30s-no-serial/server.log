@@ -1,0 +1,37 @@
+2026-11-24 15:28:35.961 Python[26743:59483731] 2026-11-24 15:28:35.961457 [W:onnxruntime:Default, telemetry_1ds.cc:613 operator()] Failed to persist telemetry device ID; using an in-memory identifier
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/app/SSB_Speech_Lab_v4_2_0/ssb/radio_server/server.py", line 314, in <module>
+    main()
+  File "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/app/SSB_Speech_Lab_v4_2_0/ssb/radio_server/server.py", line 309, in main
+    web.run_app(make_app(profile, a.device, a.serial, token, a.allow_tune, receiver,
+  File "/private/tmp/ssb-radio-server-deps/aiohttp/web.py", line 502, in run_app
+    loop.run_until_complete(main_task)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/private/tmp/ssb-radio-server-deps/aiohttp/web.py", line 319, in _run_app
+    await runner.setup()
+  File "/private/tmp/ssb-radio-server-deps/aiohttp/web_runner.py", line 310, in setup
+    self._server = await self._make_server()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/ssb-radio-server-deps/aiohttp/web_runner.py", line 419, in _make_server
+    await self._app.startup()
+  File "/private/tmp/ssb-radio-server-deps/aiohttp/web_app.py", line 465, in startup
+    await self.on_startup.send(self)
+  File "/private/tmp/ssb-radio-server-deps/aiosignal/__init__.py", line 52, in send
+    await receiver(*args, **kwargs)
+  File "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/app/SSB_Speech_Lab_v4_2_0/ssb/radio_server/server.py", line 50, in startup
+    capture.start(device)
+  File "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/app/SSB_Speech_Lab_v4_2_0/ssb/radio_server/capture.py", line 148, in start
+    sd.check_input_settings(device=device, channels=1, samplerate=RATE, dtype="float32")
+  File "/Users/mbiehl/SSB-Lab-Modular-Test/app/SSB_Speech_Lab_v4_2_0/.venv/lib/python3.12/site-packages/sounddevice.py", line 691, in check_input_settings
+    parameters, dtype, samplesize, samplerate = _get_stream_parameters(
+                                                ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/mbiehl/SSB-Lab-Modular-Test/app/SSB_Speech_Lab_v4_2_0/.venv/lib/python3.12/site-packages/sounddevice.py", line 2751, in _get_stream_parameters
+    info = query_devices(device)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/mbiehl/SSB-Lab-Modular-Test/app/SSB_Speech_Lab_v4_2_0/.venv/lib/python3.12/site-packages/sounddevice.py", line 578, in query_devices
+    raise PortAudioError(f'Error querying device {device}')
+sounddevice.PortAudioError: Error querying device 5

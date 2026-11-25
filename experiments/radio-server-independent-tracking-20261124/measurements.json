@@ -1,0 +1,82 @@
+[
+  {
+    "tracker": "solar",
+    "file": "solar2.f32",
+    "seconds": 4.266666666666667,
+    "independent": false,
+    "blocks": 800,
+    "median_ms": 0.2667119997568079,
+    "p99_ms": 8.204273389455919,
+    "max_ms": 13.08070699997188,
+    "over_block": 25,
+    "late_completion_blocks": 30,
+    "max_lateness_ms": 10.388312999566551,
+    "first_notch_s": 3.002666666666667,
+    "active_blocks": 238,
+    "analysis": null,
+    "rms_reduction_db": 0.7367739081382751
+  },
+  {
+    "tracker": "solar",
+    "file": "solar2.f32",
+    "seconds": 4.266666666666667,
+    "independent": true,
+    "blocks": 800,
+    "median_ms": 0.2680890002011438,
+    "p99_ms": 1.8647813500774624,
+    "max_ms": 4.250183000294783,
+    "over_block": 0,
+    "late_completion_blocks": 0,
+    "max_lateness_ms": 0,
+    "first_notch_s": 3.013333333333333,
+    "active_blocks": 236,
+    "analysis": {
+      "queued": 0,
+      "dropped": 0,
+      "completed": 800,
+      "resets": 0,
+      "error": null
+    },
+    "rms_reduction_db": 0.7292985320091248
+  },
+  {
+    "tracker": "furnace",
+    "file": "../radio_server_phase6/furnace1.f32",
+    "seconds": 8,
+    "independent": false,
+    "blocks": 1500,
+    "median_ms": 0.6353485000545334,
+    "p99_ms": 1.6752618599730336,
+    "max_ms": 7.320817000618263,
+    "over_block": 2,
+    "late_completion_blocks": 2,
+    "max_lateness_ms": 2.0670336671173573,
+    "first_notch_s": 0.02666666666666667,
+    "active_blocks": 1496,
+    "analysis": null,
+    "rms_reduction_db": 1.5768505334854126
+  },
+  {
+    "tracker": "furnace",
+    "file": "../radio_server_phase6/furnace1.f32",
+    "seconds": 8,
+    "independent": true,
+    "blocks": 1500,
+    "median_ms": 0.4573149999487214,
+    "p99_ms": 1.8609030296556737,
+    "max_ms": 5.359667999982776,
+    "over_block": 1,
+    "late_completion_blocks": 1,
+    "max_lateness_ms": 0.10660099997039651,
+    "first_notch_s": 0.032,
+    "active_blocks": 1495,
+    "analysis": {
+      "queued": 0,
+      "dropped": 0,
+      "completed": 1499,
+      "resets": 0,
+      "error": null
+    },
+    "rms_reduction_db": 1.5761265754699707
+  }
+]

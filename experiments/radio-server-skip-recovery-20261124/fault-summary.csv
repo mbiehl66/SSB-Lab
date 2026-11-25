@@ -1,0 +1,11 @@
+stall_ms,policy,capacity,missing_packets,longest_missing_ms,hard_overflows,recovery_attempts,skipped_inputs,stride_fallbacks,different_delivered_packets
+80,reset,8,176,1540,1,1,0,,231
+80,catchup,24,30,150,0,0,0,,0
+80,skip,8,31,150,0,0,5,,384
+120,reset,8,159,1550,1,1,0,,242
+120,catchup,24,29,160,0,0,0,,0
+120,skip,8,36,140,0,0,10,,364
+80,stride3,8,33,100,0,0,1,0,375
+80,stride4,8,21,110,0,0,1,0,383
+120,stride3,8,36,160,0,0,5,2,382
+120,stride4,8,28,140,0,0,5,3,379

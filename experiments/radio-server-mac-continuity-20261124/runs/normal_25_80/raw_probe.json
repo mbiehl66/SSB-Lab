@@ -1,0 +1,617 @@
+{
+  "elapsed_s": 60.021,
+  "stream": "raw",
+  "requested_s": 60.0,
+  "early_close": false,
+  "packets": 5625,
+  "missing_packets": 0,
+  "overflow_packets": 0,
+  "received_audio_s": 60.0,
+  "unknown_adc_packets": 0,
+  "interarrival_ms": {
+    "median": 10.666,
+    "p95": 10.852,
+    "p99": 10.975,
+    "max": 18.948
+  },
+  "sender_interval_ms": {
+    "median": 10.666,
+    "p95": 10.724,
+    "p99": 10.76,
+    "max": 15.855
+  },
+  "estimated_adc_to_callback_ms": {
+    "median": 13.825,
+    "p95": 13.858,
+    "p99": 13.872,
+    "max": 13.94
+  },
+  "same_host": true,
+  "callback_to_client_ms": {
+    "median": 0.376,
+    "p95": 0.548,
+    "p99": 0.742,
+    "max": 8.949
+  },
+  "estimated_adc_to_client_ms": {
+    "median": 14.205,
+    "p95": 14.377,
+    "p99": 14.552,
+    "max": 22.776
+  },
+  "state_http_rtt_ms": {
+    "median": 0.24,
+    "p95": 0.417,
+    "p99": 0.417,
+    "max": 0.503
+  },
+  "server_before": {
+    "audio": {
+      "profile": {
+        "mode": "normal",
+        "limit_ms": 150,
+        "block": 512,
+        "queue_blocks": 7,
+        "max_queue_ms": 80
+      },
+      "sample_rate": 48000,
+      "format": "float32-le-mono",
+      "running": true,
+      "reported_input_latency_ms": 13.75,
+      "clients": 0,
+      "listen_clients": 0,
+      "dsp_worker": {
+        "error": null,
+        "completed": 17,
+        "dropped": 0,
+        "state_processed": 17,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 12,
+        "queue_high_water": 1,
+        "state_backlog_ms": 120,
+        "max_observed_ms": 5.494292,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 7,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 17
+        },
+        "processing_ms": {
+          "count": 17,
+          "window_samples": 17,
+          "p50_ms": 2.084,
+          "p95_ms": 5.494,
+          "p99_ms": 5.494,
+          "max_ms": 5.494
+        },
+        "queue_wait_ms": {
+          "count": 17,
+          "window_samples": 17,
+          "p50_ms": 0.041,
+          "p95_ms": 0.084,
+          "p99_ms": 0.084,
+          "max_ms": 0.084
+        },
+        "start_age_ms": {
+          "count": 17,
+          "window_samples": 17,
+          "p50_ms": 0.067,
+          "p95_ms": 0.145,
+          "p99_ms": 0.145,
+          "max_ms": 0.145
+        },
+        "finish_age_ms": {
+          "count": 17,
+          "window_samples": 17,
+          "p50_ms": 2.155,
+          "p95_ms": 5.639,
+          "p99_ms": 5.639,
+          "max_ms": 5.639
+        },
+        "delivery_age_ms": {
+          "count": 17,
+          "window_samples": 17,
+          "p50_ms": 2.219,
+          "p95_ms": 5.668,
+          "p99_ms": 5.668,
+          "max_ms": 5.668
+        }
+      },
+      "receiver": "if",
+      "overflows": 0,
+      "evictions": 0,
+      "expired": 0,
+      "published": 17,
+      "raw_handoff": {
+        "depth": 0,
+        "capacity": 7,
+        "high_water": 1,
+        "evicted": 0,
+        "wakeups": 17
+      },
+      "raw_handoff_age_ms": {
+        "count": 17,
+        "window_samples": 17,
+        "p50_ms": 0.167,
+        "p95_ms": 1.018,
+        "p99_ms": 1.018,
+        "max_ms": 1.018
+      },
+      "event_loop_lag_ms": {
+        "count": 3,
+        "window_samples": 3,
+        "p50_ms": 0.501,
+        "p95_ms": 0.732,
+        "p99_ms": 0.732,
+        "max_ms": 0.732
+      },
+      "event_loop_max_lag_ms": 0.7317920099012554,
+      "input_rms_dbfs": {
+        "count": 17,
+        "window_samples": 17,
+        "p50_dbfs": -86.055,
+        "p95_dbfs": -58.842,
+        "p99_dbfs": -58.842,
+        "min_dbfs": -88.835,
+        "max_dbfs": -58.842
+      },
+      "input_peak_dbfs": {
+        "count": 17,
+        "window_samples": 17,
+        "p50_dbfs": -78.904,
+        "p95_dbfs": -41.371,
+        "p99_dbfs": -41.371,
+        "min_dbfs": -81.076,
+        "max_dbfs": -41.371
+      },
+      "raw_delivery_expired": 0,
+      "client_evictions": {
+        "raw": 0,
+        "processed": 0
+      },
+      "client_expired": {
+        "raw": 0,
+        "processed": 0
+      },
+      "send_timeouts": {
+        "raw": 0,
+        "processed": 0
+      },
+      "send_ms": {
+        "raw": {
+          "count": 0,
+          "window_samples": 0,
+          "p50_ms": null,
+          "p95_ms": null,
+          "p99_ms": null,
+          "max_ms": null
+        },
+        "processed": {
+          "count": 0,
+          "window_samples": 0,
+          "p50_ms": null,
+          "p95_ms": null,
+          "p99_ms": null,
+          "max_ms": null
+        }
+      },
+      "receiver_resets": 0,
+      "input_gap_resets": 0,
+      "overflow_resets": 0,
+      "input_missing_packets": 0
+    },
+    "radio": {
+      "connected": true,
+      "hz": 3642600,
+      "mode": null,
+      "error": ""
+    },
+    "filters": {
+      "bandpass": false,
+      "low": 250,
+      "high": 2950,
+      "notch": false,
+      "frequency": 1000,
+      "width": 8
+    },
+    "legacy_dsp": {
+      "engine": "dpdfnet",
+      "nominal_delay_ms": 25,
+      "tracker": null,
+      "monitor": null,
+      "output": null,
+      "vad": null,
+      "model": {
+        "profile": "dpdfnet8",
+        "native_sr": 16000,
+        "startup_padding": 480,
+        "packet_ms": 10,
+        "buffer_ms": 25
+      },
+      "scheduler": {
+        "neural": {
+          "generation": 0,
+          "submitted": 18,
+          "completed": 18,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 18,
+            "window_samples": 18,
+            "p50_ms": 2.843,
+            "p95_ms": 4.674,
+            "p99_ms": 4.674,
+            "max_ms": 4.674
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 1,
+          "completed": 1,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 1,
+            "window_samples": 1,
+            "p50_ms": 2.657,
+            "p95_ms": 2.657,
+            "p99_ms": 2.657,
+            "max_ms": 2.657
+          }
+        },
+        "vad_applied": 1,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 8704,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 0,
+          "playedSamples": 0,
+          "dropoutRuns": 0,
+          "receivedPackets": 17,
+          "checked": 16,
+          "missing": 0
+        }
+      },
+      "active_notches": 0,
+      "signal_mode": "ssb",
+      "applied_signal_mode": "ssb",
+      "analysis": null
+    },
+    "digital_decoder": {
+      "available": true,
+      "status": "stopped",
+      "mode": "cw",
+      "error": "",
+      "feed_dropped": 0,
+      "queue_depth": 0,
+      "queue_capacity": 0,
+      "text_seq": 0
+    },
+    "server_monotonic_ns": 508085177466875
+  },
+  "server_after": {
+    "audio": {
+      "profile": {
+        "mode": "normal",
+        "limit_ms": 150,
+        "block": 512,
+        "queue_blocks": 7,
+        "max_queue_ms": 80
+      },
+      "sample_rate": 48000,
+      "format": "float32-le-mono",
+      "running": true,
+      "reported_input_latency_ms": 13.75,
+      "clients": 1,
+      "listen_clients": 2,
+      "dsp_worker": {
+        "error": null,
+        "completed": 5643,
+        "dropped": 0,
+        "state_processed": 5643,
+        "input_evicted": 0,
+        "input_expired": 0,
+        "delivery_expired": 0,
+        "state_only": 0,
+        "queue_depth": 0,
+        "queue_capacity": 12,
+        "queue_high_water": 1,
+        "state_backlog_ms": 120,
+        "max_observed_ms": 10.687833,
+        "output_handoff": {
+          "depth": 0,
+          "capacity": 7,
+          "high_water": 1,
+          "evicted": 0,
+          "wakeups": 5643
+        },
+        "processing_ms": {
+          "count": 5643,
+          "window_samples": 4096,
+          "p50_ms": 0.671,
+          "p95_ms": 1.202,
+          "p99_ms": 1.646,
+          "max_ms": 10.688
+        },
+        "queue_wait_ms": {
+          "count": 5644,
+          "window_samples": 4096,
+          "p50_ms": 0.044,
+          "p95_ms": 0.086,
+          "p99_ms": 0.119,
+          "max_ms": 3.085
+        },
+        "start_age_ms": {
+          "count": 5644,
+          "window_samples": 4096,
+          "p50_ms": 0.079,
+          "p95_ms": 0.127,
+          "p99_ms": 0.163,
+          "max_ms": 3.12
+        },
+        "finish_age_ms": {
+          "count": 5643,
+          "window_samples": 4096,
+          "p50_ms": 0.755,
+          "p95_ms": 1.282,
+          "p99_ms": 1.735,
+          "max_ms": 10.879
+        },
+        "delivery_age_ms": {
+          "count": 5643,
+          "window_samples": 4096,
+          "p50_ms": 0.784,
+          "p95_ms": 1.413,
+          "p99_ms": 1.876,
+          "max_ms": 11.336
+        }
+      },
+      "receiver": "if",
+      "overflows": 0,
+      "evictions": 0,
+      "expired": 0,
+      "published": 5644,
+      "raw_handoff": {
+        "depth": 0,
+        "capacity": 7,
+        "high_water": 1,
+        "evicted": 0,
+        "wakeups": 5644
+      },
+      "raw_handoff_age_ms": {
+        "count": 5644,
+        "window_samples": 4096,
+        "p50_ms": 0.146,
+        "p95_ms": 0.221,
+        "p99_ms": 0.317,
+        "max_ms": 3.262
+      },
+      "event_loop_lag_ms": {
+        "count": 1188,
+        "window_samples": 1188,
+        "p50_ms": 0.643,
+        "p95_ms": 1.057,
+        "p99_ms": 1.274,
+        "max_ms": 2.385
+      },
+      "event_loop_max_lag_ms": 2.3849999997764826,
+      "input_rms_dbfs": {
+        "count": 5643,
+        "window_samples": 4096,
+        "p50_dbfs": -83.891,
+        "p95_dbfs": -79.793,
+        "p99_dbfs": -78.016,
+        "min_dbfs": -91.785,
+        "max_dbfs": -72.344
+      },
+      "input_peak_dbfs": {
+        "count": 5643,
+        "window_samples": 4096,
+        "p50_dbfs": -76.192,
+        "p95_dbfs": -71.899,
+        "p99_dbfs": -65.88,
+        "min_dbfs": -83.709,
+        "max_dbfs": -57.115
+      },
+      "raw_delivery_expired": 0,
+      "client_evictions": {
+        "raw": 0,
+        "processed": 0
+      },
+      "client_expired": {
+        "raw": 0,
+        "processed": 0
+      },
+      "send_timeouts": {
+        "raw": 0,
+        "processed": 0
+      },
+      "send_ms": {
+        "raw": {
+          "count": 5625,
+          "window_samples": 4096,
+          "p50_ms": 0.064,
+          "p95_ms": 0.163,
+          "p99_ms": 0.232,
+          "max_ms": 6.717
+        },
+        "processed": {
+          "count": 11236,
+          "window_samples": 4096,
+          "p50_ms": 0.017,
+          "p95_ms": 0.058,
+          "p99_ms": 0.129,
+          "max_ms": 0.771
+        }
+      },
+      "receiver_resets": 0,
+      "input_gap_resets": 0,
+      "overflow_resets": 0,
+      "input_missing_packets": 0
+    },
+    "radio": {
+      "connected": true,
+      "hz": 3642600,
+      "mode": null,
+      "error": ""
+    },
+    "filters": {
+      "bandpass": false,
+      "low": 250,
+      "high": 2950,
+      "notch": false,
+      "frequency": 1000,
+      "width": 8
+    },
+    "legacy_dsp": {
+      "engine": "dpdfnet",
+      "nominal_delay_ms": 25,
+      "tracker": null,
+      "monitor": {
+        "type": "monitor",
+        "missing": 3,
+        "checked": 5998,
+        "rms_demod_db": -83.92225777046512,
+        "rms_stage12_db": -87.53933207996553,
+        "alignment_ms": 55.3,
+        "adaptive_wet": false,
+        "effective_wet_pct": 95,
+        "alignment_corr": 0,
+        "alignment_source": "configured checkpoint lag",
+        "sharedImpulses": 0,
+        "sharedNotches": 0,
+        "delayMs": 25,
+        "inputPeakDb": -75.8,
+        "inputGuardDb": 0,
+        "inputGuardSoftSamples": 0,
+        "latePackets": 3,
+        "receivedPackets": 5998,
+        "dropoutRuns": 3,
+        "missingSamples": 240,
+        "playedSamples": 2830800,
+        "missingSamplePct": 0.00847816871555744
+      },
+      "output": {
+        "type": "meter",
+        "rms_speaker_db": -102.2,
+        "rms_gain_db": 0,
+        "rms_mode": "speech",
+        "speech_active": false,
+        "vad_enabled": true,
+        "vad_gain_inhibit": true,
+        "vad_quiet_ms": 10000,
+        "vad_fraction": 0.0039792294203879934,
+        "vad_age_ms": 60,
+        "matching_target_db": 0,
+        "lufs_db": null,
+        "lufs_fast_db": null,
+        "lufs_gain_db": 0,
+        "lufs_target_db": -14,
+        "modulation_db": 1.7,
+        "peak_guard_db": 0,
+        "pause_attenuation_db": -10,
+        "snr_proxy_db": 2.363697588983295,
+        "suppression_db": 0,
+        "limited_samples": 0,
+        "clipped_samples": 0
+      },
+      "vad": null,
+      "model": {
+        "profile": "dpdfnet8",
+        "native_sr": 16000,
+        "startup_padding": 480,
+        "packet_ms": 10,
+        "buffer_ms": 25
+      },
+      "scheduler": {
+        "neural": {
+          "generation": 0,
+          "submitted": 6019,
+          "completed": 6019,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 1,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 6019,
+            "window_samples": 4096,
+            "p50_ms": 2.962,
+            "p95_ms": 3.656,
+            "p99_ms": 4.872,
+            "max_ms": 20.301
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 601,
+          "completed": 601,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 601,
+            "window_samples": 601,
+            "p50_ms": 7.782,
+            "p95_ms": 8.73,
+            "p99_ms": 11.264,
+            "max_ms": 30.761
+          }
+        },
+        "vad_applied": 601,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 2889216,
+        "monitor": {
+          "latePackets": 3,
+          "lateSamples": 240,
+          "missingSamples": 240,
+          "playedSamples": 2840016,
+          "dropoutRuns": 3,
+          "receivedPackets": 6018,
+          "checked": 6017,
+          "missing": 3
+        }
+      },
+      "active_notches": 0,
+      "signal_mode": "ssb",
+      "applied_signal_mode": "ssb",
+      "analysis": null
+    },
+    "digital_decoder": {
+      "available": true,
+      "status": "stopped",
+      "mode": "cw",
+      "error": "",
+      "feed_dropped": 0,
+      "queue_depth": 0,
+      "queue_capacity": 0,
+      "text_seq": 0
+    },
+    "server_monotonic_ns": 508145196722666
+  },
+  "note": "Same-host delivery ages require shared monotonic clock; remote RTT is not one-way latency. No playback, algorithmic signal delay or RF-to-ADC delay measured."
+}

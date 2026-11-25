@@ -1,0 +1,153 @@
+test_audio_remains_live_with_blocked_tracker (test_radio_server_async_tracking.AsyncTrackingTest.test_audio_remains_live_with_blocked_tracker) ... ok
+test_bounded_and_old_generation_rejected (test_radio_server_async_tracking.AsyncTrackingTest.test_bounded_and_old_generation_rejected) ... ok
+test_expired_notches_are_removed (test_radio_server_async_tracking.AsyncTrackingTest.test_expired_notches_are_removed) ... ok
+test_real_detector_publishes (test_radio_server_async_tracking.AsyncTrackingTest.test_real_detector_publishes) ... ok
+test_contract (test_radio_server_capture.CaptureTest.test_contract) ... ok
+test_digital_tap_receives_demodulated_audio_before_legacy_dsp (test_radio_server_capture.CaptureTest.test_digital_tap_receives_demodulated_audio_before_legacy_dsp) ... ok
+test_expired_callback_is_not_replayed (test_radio_server_capture.CaptureTest.test_expired_callback_is_not_replayed) ... ok
+test_latest_audio_wins_independently (test_radio_server_capture.CaptureTest.test_latest_audio_wins_independently) ... ok
+test_signal_levels_measure_demodulated_audio_without_changing_output (test_radio_server_capture.CaptureTest.test_signal_levels_measure_demodulated_audio_without_changing_output) ... ok
+test_handoff_bounds_and_single_wakeup (test_radio_server_continuity.ContinuityTest.test_handoff_bounds_and_single_wakeup) ... ok
+test_hardware_overflow_resets_even_when_sequence_continuous (test_radio_server_continuity.ContinuityTest.test_hardware_overflow_resets_even_when_sequence_continuous) ... ok
+test_loop_stall_does_not_reset_receiver (test_radio_server_continuity.ContinuityTest.test_loop_stall_does_not_reset_receiver) ... ok
+test_real_backlog_loss_resets_once_and_resumes (test_radio_server_continuity.ContinuityTest.test_real_backlog_loss_resets_once_and_resumes) ... ok
+test_short_dsp_stall_advances_state_but_does_not_replay_old_audio (test_radio_server_continuity.ContinuityTest.test_short_dsp_stall_advances_state_but_does_not_replay_old_audio) ... ok
+test_slow_client_cannot_reset_dsp_or_drop_for_fast_client (test_radio_server_continuity.ContinuityTest.test_slow_client_cannot_reset_dsp_or_drop_for_fast_client) ... ok
+test_native_backend_partition (test_radio_server_dpdf_packets.PacketTest.test_native_backend_partition) ... skipped 'Set SSB_TEST_DPDF_PATH and SSB_TEST_DPDF_PROFILE'
+test_short_buffer_and_reset (test_radio_server_dpdf_packets.PacketTest.test_short_buffer_and_reset) ... skipped 'Set SSB_TEST_DPDF_PATH and SSB_TEST_DPDF_PROFILE'
+test_packet_and_buffer_bounds (test_radio_server_dpdf_packets.ScheduleTest.test_packet_and_buffer_bounds) ... ok
+test_actual_tracker_and_protection (test_radio_server_furnace.FurnaceTest.test_actual_tracker_and_protection) ... ok
+test_incompatible_static_notches (test_radio_server_furnace.FurnaceTest.test_incompatible_static_notches) ... ok
+test_sample_clock (test_radio_server_furnace.SpectrumTest.test_sample_clock) ... ok
+test_delay_and_reset (test_radio_server_legacy.LegacyTest.test_delay_and_reset) ... ok
+test_front_passthrough (test_radio_server_legacy.LegacyTest.test_front_passthrough) ... ok
+test_independent_streams (test_radio_server_legacy.WorkerTest.test_independent_streams) ... ok
+test_bounded_percentiles_and_count (test_radio_server_metrics.LatencyWindowTest.test_bounded_percentiles_and_count) ... ok
+test_empty (test_radio_server_metrics.LatencyWindowTest.test_empty) ... ok
+test_empty (test_radio_server_metrics.SignalLevelWindowTest.test_empty) ... ok
+test_signed_dbfs_percentiles_and_bound (test_radio_server_metrics.SignalLevelWindowTest.test_signed_dbfs_percentiles_and_bound) ... ok
+test_packets_and_discontinuity (test_radio_server_neural_output.ActualDpdfTest.test_packets_and_discontinuity) ... skipped 'Set SSB_TEST_DPDF_PATH and SSB_TEST_DPDF_PROFILE'
+test_aligned_reference_and_no_lookahead (test_radio_server_neural_output.OutputTest.test_aligned_reference_and_no_lookahead) ... ok
+test_output_bounded_and_meter (test_radio_server_neural_output.OutputTest.test_output_bounded_and_meter) ... ok
+test_vad_nonblocking_and_stale (test_radio_server_neural_output.OutputTest.test_vad_nonblocking_and_stale) ... ok
+test_async_switch (test_radio_server_notch_policy.NotchPolicyTest.test_async_switch) ... ok
+test_handover_and_stale_update (test_radio_server_notch_policy.NotchPolicyTest.test_handover_and_stale_update) ... ok
+test_manual_notch_stays_available (test_radio_server_notch_policy.NotchPolicyTest.test_manual_notch_stays_available) ... ok
+test_single_notch_and_digital_switch (test_radio_server_notch_policy.NotchPolicyTest.test_single_notch_and_digital_switch) ... ok
+test_stream_selection_and_early_close (test_radio_server_probe.ProbeTest.test_stream_selection_and_early_close) ... ERROR
+test_raw_and_processed (test_radio_server_rx.FanoutTest.test_raw_and_processed) ... ok
+test_priming_gap_and_bound (test_radio_server_rx.PlaybackTest.test_priming_gap_and_bound) ... ok
+test_steady_blocks (test_radio_server_rx.PlaybackTest.test_steady_blocks) ... ok
+test_af_exact (test_radio_server_rx.ReceiverTest.test_af_exact) ... ok
+test_if_sideband_and_partition (test_radio_server_rx.ReceiverTest.test_if_sideband_and_partition) ... /Users/mbiehl/SSB-Lab-Modular-Test/app/SSB_Speech_Lab_v4_2_0/.venv/lib/python3.12/site-packages/numpy/lib/_index_tricks_impl.py:694: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('0.0.0.0', 0)>
+  def __iter__(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_auth_and_controls (test_radio_server_thin.BrowserTest.test_auth_and_controls) ... ERROR
+test_filter_and_partition (test_radio_server_thin.FilterTest.test_filter_and_partition) ... ok
+test_invalid_settings_atomic (test_radio_server_thin.FilterTest.test_invalid_settings_atomic) ... ok
+test_cadence_and_partition (test_radio_server_trackers.ScanTest.test_cadence_and_partition) ... ok
+test_auto_detects_and_retires (test_radio_server_trackers.TrackerTest.test_auto_detects_and_retires) ... ok
+test_comb_coexistence (test_radio_server_trackers.TrackerTest.test_comb_coexistence) ... ok
+test_conflicting_modes (test_radio_server_trackers.TrackerTest.test_conflicting_modes) ... ok
+test_solar_comb_and_reset (test_radio_server_trackers.TrackerTest.test_solar_comb_and_reset) ... ok
+
+======================================================================
+ERROR: test_stream_selection_and_early_close (test_radio_server_probe.ProbeTest.test_stream_selection_and_early_close)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/app/SSB_Speech_Lab_v4_2_0/tests/test_radio_server_probe.py", line 21, in test_stream_selection_and_early_close
+    async with TestServer(app) as server:
+               ^^^^^^^^^^^^^^^
+  File "/private/tmp/ssb-radio-server-deps/aiohttp/test_utils.py", line 216, in __aenter__
+    await self.start_server(loop=self._loop)
+  File "/private/tmp/ssb-radio-server-deps/aiohttp/test_utils.py", line 141, in start_server
+    _sock = self.socket_factory(self.host, self.port, family)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/ssb-radio-server-deps/aiohttp/test_utils.py", line 85, in get_port_socket
+    s.bind((host, port))
+PermissionError: [Errno 1] Operation not permitted
+
+======================================================================
+ERROR: test_auth_and_controls (test_radio_server_thin.BrowserTest.test_auth_and_controls)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/app/SSB_Speech_Lab_v4_2_0/tests/test_radio_server_thin.py", line 49, in test_auth_and_controls
+    async with TestClient(TestServer(make_app(PROFILES['contest'],0,None,token,receiver=Receiver('af'),digital_session=digital))) as c:
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/ssb-radio-server-deps/aiohttp/test_utils.py", line 533, in __aenter__
+    await self.start_server()
+  File "/private/tmp/ssb-radio-server-deps/aiohttp/test_utils.py", line 312, in start_server
+    await self._server.start_server(loop=self._loop)
+  File "/private/tmp/ssb-radio-server-deps/aiohttp/test_utils.py", line 141, in start_server
+    _sock = self.socket_factory(self.host, self.port, family)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/ssb-radio-server-deps/aiohttp/test_utils.py", line 85, in get_port_socket
+    s.bind((host, port))
+PermissionError: [Errno 1] Operation not permitted
+
+----------------------------------------------------------------------
+Ran 50 tests in 4.895s
+
+FAILED (errors=2, skipped=3)
+Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x10f6b58b0>
+source_traceback: Object created at (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/__main__.py", line 18, in <module>
+    main(module=None)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/main.py", line 105, in __init__
+    self.runTests()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/main.py", line 281, in runTests
+    self.result = testRunner.run(self.test)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/runner.py", line 240, in run
+    test(result)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/suite.py", line 84, in __call__
+    return self.run(*args, **kwds)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/suite.py", line 122, in run
+    test(result)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/suite.py", line 84, in __call__
+    return self.run(*args, **kwds)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/suite.py", line 122, in run
+    test(result)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/suite.py", line 84, in __call__
+    return self.run(*args, **kwds)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/suite.py", line 122, in run
+    test(result)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/case.py", line 690, in __call__
+    return self.run(*args, **kwds)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/async_case.py", line 132, in run
+    return super().run(result)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/case.py", line 634, in run
+    self._callTestMethod(testMethod)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/async_case.py", line 91, in _callTestMethod
+    if self._callMaybeAsync(method) is not None:
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/unittest/async_case.py", line 113, in _callMaybeAsync
+    return self._asyncioRunner.run(
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py", line 678, in run_until_complete
+    self.run_forever()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py", line 645, in run_forever
+    self._run_once()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py", line 1991, in _run_once
+    handle._run()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/events.py", line 88, in _run
+    self._context.run(self._callback, *self._args)
+  File "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/app/SSB_Speech_Lab_v4_2_0/tests/test_radio_server_thin.py", line 49, in test_auth_and_controls
+    async with TestClient(TestServer(make_app(PROFILES['contest'],0,None,token,receiver=Receiver('af'),digital_session=digital))) as c:
+  File "/private/tmp/ssb-radio-server-deps/aiohttp/test_utils.py", line 305, in __init__
+    self._session = ClientSession(loop=loop, cookie_jar=cookie_jar, **kwargs)

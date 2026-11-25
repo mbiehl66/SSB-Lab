@@ -1,0 +1,180 @@
+{
+  "source": "/Users/mbiehl/SSB-Lab-Modular-Test/radio samples/Morse on HAM radio 170805.mp3",
+  "source_sha256": "9ec0a86fb7a66c449bac371021fa69adc86c71fc4e6560ab8f8836c7e3682c80",
+  "mode": "cw_deepcw_multi",
+  "sample_rate_hz": 48000,
+  "original_sample_rate_hz": 8000,
+  "duration_s": 30.0,
+  "capture_block_samples": 256,
+  "decoder_queue_capacity_blocks": 128,
+  "decoder_feed_dropped_blocks": 0,
+  "elapsed_s": 30.113,
+  "decoder_status": "stopped",
+  "decoder_error": "",
+  "dsp_scheduler_state": {
+    "neural": {
+      "generation": 0,
+      "submitted": 3000,
+      "completed": 3000,
+      "discarded": 0,
+      "overflows": 0,
+      "pending": 0,
+      "ready": 1,
+      "capacity": 8,
+      "error": null,
+      "processing_ms": {
+        "count": 3000,
+        "window_samples": 3000,
+        "p50_ms": 2.862,
+        "p95_ms": 3.421,
+        "p99_ms": 3.854,
+        "max_ms": 11.514
+      }
+    },
+    "vad": {
+      "generation": 0,
+      "submitted": 300,
+      "completed": 300,
+      "discarded": 0,
+      "overflows": 0,
+      "pending": 0,
+      "ready": 1,
+      "capacity": 2,
+      "error": null,
+      "processing_ms": {
+        "count": 300,
+        "window_samples": 300,
+        "p50_ms": 6.916,
+        "p95_ms": 8.213,
+        "p99_ms": 9.011,
+        "max_ms": 20.86
+      }
+    },
+    "vad_applied": 299,
+    "vad_missed": 0,
+    "vad_late": 0,
+    "neural_rejected": 0,
+    "control_ms": 40.0,
+    "cursor": 1440000,
+    "monitor": {
+      "latePackets": 1,
+      "lateSamples": 64,
+      "missingSamples": 64,
+      "playedSamples": 1390848,
+      "dropoutRuns": 1,
+      "receivedPackets": 2999,
+      "checked": 2998,
+      "missing": 1
+    }
+  },
+  "decoded_entries": [
+    {
+      "seq": 1,
+      "text": "\n[1863 Hz] I"
+    },
+    {
+      "seq": 2,
+      "text": " HA"
+    },
+    {
+      "seq": 3,
+      "text": "7"
+    },
+    {
+      "seq": 4,
+      "text": "UR"
+    },
+    {
+      "seq": 5,
+      "text": "G"
+    },
+    {
+      "seq": 6,
+      "text": " H"
+    },
+    {
+      "seq": 7,
+      "text": "Z"
+    },
+    {
+      "seq": 8,
+      "text": " R"
+    },
+    {
+      "seq": 9,
+      "text": " Y"
+    },
+    {
+      "seq": 10,
+      "text": "O"
+    },
+    {
+      "seq": 11,
+      "text": "3"
+    },
+    {
+      "seq": 12,
+      "text": "B"
+    },
+    {
+      "seq": 13,
+      "text": "O"
+    },
+    {
+      "seq": 14,
+      "text": "Q D"
+    },
+    {
+      "seq": 15,
+      "text": "E D"
+    },
+    {
+      "seq": 16,
+      "text": "L"
+    },
+    {
+      "seq": 17,
+      "text": "2"
+    },
+    {
+      "seq": 18,
+      "text": "SW"
+    },
+    {
+      "seq": 19,
+      "text": "K"
+    },
+    {
+      "seq": 20,
+      "text": "P"
+    },
+    {
+      "seq": 21,
+      "text": "SE"
+    },
+    {
+      "seq": 22,
+      "text": " K"
+    },
+    {
+      "seq": 23,
+      "text": "\n[2062 Hz] Y"
+    },
+    {
+      "seq": 24,
+      "text": "O3"
+    },
+    {
+      "seq": 25,
+      "text": "B"
+    },
+    {
+      "seq": 26,
+      "text": " N"
+    },
+    {
+      "seq": 27,
+      "text": "OQG"
+    }
+  ]
+}

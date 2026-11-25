@@ -1,0 +1,6 @@
+{
+  "source": "scope WebSocket; validates connection/data only, not browser UI rendering",
+  "duration_s": 60.002,
+  "messages": 239,
+  "scope_ok_messages": 239
+}

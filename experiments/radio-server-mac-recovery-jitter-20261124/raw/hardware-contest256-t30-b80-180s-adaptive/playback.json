@@ -1,0 +1,16 @@
+{
+  "buffer_ms": 21.333333333333332,
+  "target_ms": 20.0,
+  "limit_ms": 80.0,
+  "underruns": 1,
+  "overruns": 0,
+  "gaps": 0,
+  "ratio": 0.9999998773198531,
+  "concealed_samples": 0,
+  "discarded_samples": 0,
+  "silent_frames": 383,
+  "duplicates": 0,
+  "unfilled_gap_samples": 0,
+  "output_underflows": 0,
+  "reported_output_latency_ms": 19.291666666666664
+}

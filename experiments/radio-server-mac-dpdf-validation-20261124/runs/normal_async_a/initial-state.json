@@ -1,0 +1,127 @@
+{
+  "audio": {
+    "profile": {
+      "mode": "normal",
+      "limit_ms": 150,
+      "block": 512,
+      "queue_blocks": 4,
+      "max_queue_ms": 50
+    },
+    "sample_rate": 48000,
+    "format": "float32-le-mono",
+    "running": true,
+    "reported_input_latency_ms": 13.75,
+    "clients": 0,
+    "listen_clients": 0,
+    "dsp_worker": {
+      "error": null,
+      "dropped": 0,
+      "completed": 12,
+      "queue_depth": 0,
+      "queue_capacity": 4,
+      "processing_ms": {
+        "count": 12,
+        "window_samples": 12,
+        "p50_ms": 1.329,
+        "p95_ms": 3.516,
+        "p99_ms": 3.516,
+        "max_ms": 3.516
+      }
+    },
+    "receiver": "if",
+    "overflows": 0,
+    "evictions": 0,
+    "expired": 0,
+    "published": 12
+  },
+  "radio": {
+    "connected": false,
+    "hz": null,
+    "mode": null,
+    "error": null
+  },
+  "filters": {
+    "bandpass": false,
+    "low": 250,
+    "high": 2950,
+    "notch": false,
+    "frequency": 1000,
+    "width": 8
+  },
+  "legacy_dsp": {
+    "engine": "dpdfnet",
+    "nominal_delay_ms": 35,
+    "tracker": null,
+    "monitor": null,
+    "output": null,
+    "vad": null,
+    "model": {
+      "profile": "dpdfnet8",
+      "native_sr": 16000,
+      "startup_padding": 480,
+      "packet_ms": 10,
+      "buffer_ms": 35
+    },
+    "scheduler": {
+      "neural": {
+        "generation": 0,
+        "submitted": 12,
+        "completed": 11,
+        "discarded": 0,
+        "overflows": 0,
+        "pending": 1,
+        "ready": 0,
+        "capacity": 8,
+        "error": null,
+        "processing_ms": {
+          "count": 11,
+          "window_samples": 11,
+          "p50_ms": 2.431,
+          "p95_ms": 5.232,
+          "p99_ms": 5.232,
+          "max_ms": 5.232
+        }
+      },
+      "vad": {
+        "generation": 0,
+        "submitted": 1,
+        "completed": 1,
+        "discarded": 0,
+        "overflows": 0,
+        "pending": 0,
+        "ready": 0,
+        "capacity": 2,
+        "error": null,
+        "processing_ms": {
+          "count": 1,
+          "window_samples": 1,
+          "p50_ms": 15.995,
+          "p95_ms": 15.995,
+          "p99_ms": 15.995,
+          "max_ms": 15.995
+        }
+      },
+      "vad_applied": 1,
+      "vad_missed": 0,
+      "vad_late": 0,
+      "neural_rejected": 0,
+      "control_ms": 40.0,
+      "cursor": 6144,
+      "monitor": {
+        "latePackets": 0,
+        "lateSamples": 0,
+        "missingSamples": 0,
+        "playedSamples": 0,
+        "dropoutRuns": 0,
+        "receivedPackets": 11,
+        "checked": 10,
+        "missing": 0
+      }
+    },
+    "active_notches": 0,
+    "signal_mode": "ssb",
+    "applied_signal_mode": "ssb",
+    "analysis": null
+  },
+  "server_monotonic_ns": 502131636344083
+}

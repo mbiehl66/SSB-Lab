@@ -1,0 +1,9 @@
+{
+  "buffer_ms": 18.666666666666668,
+  "underruns": 1,
+  "overruns": 1,
+  "gaps": 0,
+  "ratio": 1.0001852320470137,
+  "output_underflows": 0,
+  "reported_output_latency_ms": 19.291666666666664
+}

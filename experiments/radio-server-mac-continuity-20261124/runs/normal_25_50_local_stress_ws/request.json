@@ -1,0 +1,17 @@
+{
+  "name": "normal_25_50_local_stress",
+  "requested_seconds": 60,
+  "input_mode": "12kHz IF",
+  "input_device": 5,
+  "output_device": 8,
+  "transport_age_ms": 50,
+  "dsp_backlog_ms": 120,
+  "config": "/Users/mbiehl/Documents/ChatGPT/IP Processing/SSB-Lab/experiments/radio-server-mac-continuity-20261124/configs/normal_25_50.json",
+  "serial": "/dev/cu.usbserial-113110",
+  "tune_enabled": false,
+  "ptt_enabled": false,
+  "synthetic_client_pause_ms": 150,
+  "synthetic_cpu_duty_cycle": 0.25,
+  "network": "localhost simulation; no LAN client measured",
+  "started_local": "2026-11-24T14:16:23.407033-05:00"
+}

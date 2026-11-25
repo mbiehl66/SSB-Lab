@@ -1,0 +1,122 @@
+{
+  "elapsed_s": 12.008,
+  "packets": 1125,
+  "missing_packets": 0,
+  "overflow_packets": 0,
+  "received_audio_s": 12.0,
+  "unknown_adc_packets": 0,
+  "interarrival_ms": {
+    "median": 10.661,
+    "p95": 10.857,
+    "p99": 10.947,
+    "max": 11.579
+  },
+  "sender_interval_ms": {
+    "median": 10.665,
+    "p95": 10.722,
+    "p99": 10.744,
+    "max": 10.766
+  },
+  "estimated_adc_to_callback_ms": {
+    "median": 13.823,
+    "p95": 13.853,
+    "p99": 13.864,
+    "max": 13.882
+  },
+  "same_host": true,
+  "callback_to_client_ms": {
+    "median": 0.391,
+    "p95": 0.543,
+    "p99": 0.629,
+    "max": 1.322
+  },
+  "estimated_adc_to_client_ms": {
+    "median": 14.213,
+    "p95": 14.389,
+    "p99": 14.477,
+    "max": 15.179
+  },
+  "state_http_rtt_ms": {
+    "median": 0.15,
+    "p95": 0.267,
+    "p99": 0.267,
+    "max": 0.405
+  },
+  "server_before": {
+    "audio": {
+      "profile": {
+        "limit_ms": 50,
+        "block": 512,
+        "queue_blocks": 1,
+        "max_queue_ms": 15
+      },
+      "sample_rate": 48000,
+      "format": "float32-le-mono",
+      "running": true,
+      "reported_input_latency_ms": 13.75,
+      "clients": 0,
+      "listen_clients": 0,
+      "dsp_worker": null,
+      "receiver": "af",
+      "overflows": 0,
+      "evictions": 0,
+      "expired": 0,
+      "published": 21
+    },
+    "radio": {
+      "connected": false,
+      "hz": null,
+      "mode": null,
+      "error": null
+    },
+    "filters": {
+      "bandpass": false,
+      "low": 250,
+      "high": 2950,
+      "notch": false,
+      "frequency": 1000,
+      "width": 8
+    },
+    "legacy_dsp": null,
+    "server_monotonic_ns": 492124075714000
+  },
+  "server_after": {
+    "audio": {
+      "profile": {
+        "limit_ms": 50,
+        "block": 512,
+        "queue_blocks": 1,
+        "max_queue_ms": 15
+      },
+      "sample_rate": 48000,
+      "format": "float32-le-mono",
+      "running": true,
+      "reported_input_latency_ms": 13.75,
+      "clients": 1,
+      "listen_clients": 1,
+      "dsp_worker": null,
+      "receiver": "af",
+      "overflows": 0,
+      "evictions": 0,
+      "expired": 0,
+      "published": 1146
+    },
+    "radio": {
+      "connected": false,
+      "hz": null,
+      "mode": null,
+      "error": null
+    },
+    "filters": {
+      "bandpass": false,
+      "low": 250,
+      "high": 2950,
+      "notch": false,
+      "frequency": 1000,
+      "width": 8
+    },
+    "legacy_dsp": null,
+    "server_monotonic_ns": 492136082426833
+  },
+  "note": "Same-host delivery ages require shared monotonic clock; remote RTT is not one-way latency. No playback or RF-to-ADC delay measured."
+}

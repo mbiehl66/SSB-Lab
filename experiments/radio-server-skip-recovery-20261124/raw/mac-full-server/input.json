@@ -1,0 +1,226 @@
+{
+  "speech_path": "/Users/mbiehl/Downloads/LibriSpeech/test-clean/test-clean/1089/134686/1089-134686-0004.flac",
+  "speech_sha256": "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe",
+  "speech_reference": "NUMBER TEN FRESH NELLY IS WAITING ON YOU GOOD NIGHT HUSBAND",
+  "speech_samples_48k": 250323,
+  "if_input_sha256": "64ed82c236f012b07024e2a90eb2c38d79a84d4f6df917f0f2b9b9b6ea0adaa3",
+  "if_input_samples": 384000,
+  "sample_rate_hz": 48000,
+  "if_carrier_hz": 12000,
+  "sideband": "lsb",
+  "target_snr_db": 0,
+  "speech_start_sample": 96000,
+  "input_duration_s": 8.0,
+  "dpdf_sha256": "cf95fcd809f406b90c1d3895099e7bc7c7bdb02a136edc39b2ac69863a180b37",
+  "vad_sha256": "e5b5b7eb56dc6278c689cb2f6811fad000580ec4ea82bacd617ec194b7eb63f0",
+  "configuration": {
+    "dpdf_path": "app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/dpdfnet8_ssb_step1000.onnx",
+    "dpdf_profile": "dpdfnet8",
+    "dpdf_packet_ms": 10,
+    "dpdf_buffer_ms": 30,
+    "dpdf_lag_samples": 2654,
+    "scheduled_neural": true,
+    "async_tracking": false,
+    "furnace": false,
+    "solar": false,
+    "auto_notch": false,
+    "params": {},
+    "output": {},
+    "vad": {
+      "mode": "cnn_gru",
+      "model_path": "/private/tmp/ssb-radio-vad-models/vad_v7_cnn_gru.pt",
+      "attack_ms": 40,
+      "hold_ms": 120,
+      "release_ms": 300,
+      "threshold": 0.5
+    },
+    "vad_control_ms": 40,
+    "reference_buffer_ms": 30,
+    "recover_inference": true
+  },
+  "queue_capacity_baseline": 8,
+  "fault_call_index": 200,
+  "replicates_per_condition": 3,
+  "policies": [
+    [
+      "reset",
+      8,
+      80,
+      1
+    ],
+    [
+      "reset",
+      8,
+      80,
+      2
+    ],
+    [
+      "reset",
+      8,
+      80,
+      3
+    ],
+    [
+      "contiguous",
+      8,
+      80,
+      1
+    ],
+    [
+      "contiguous",
+      8,
+      80,
+      2
+    ],
+    [
+      "contiguous",
+      8,
+      80,
+      3
+    ],
+    [
+      "stride3",
+      8,
+      80,
+      1
+    ],
+    [
+      "stride3",
+      8,
+      80,
+      2
+    ],
+    [
+      "stride3",
+      8,
+      80,
+      3
+    ],
+    [
+      "stride4",
+      8,
+      80,
+      1
+    ],
+    [
+      "stride4",
+      8,
+      80,
+      2
+    ],
+    [
+      "stride4",
+      8,
+      80,
+      3
+    ],
+    [
+      "reset",
+      8,
+      120,
+      1
+    ],
+    [
+      "reset",
+      8,
+      120,
+      2
+    ],
+    [
+      "reset",
+      8,
+      120,
+      3
+    ],
+    [
+      "contiguous",
+      8,
+      120,
+      1
+    ],
+    [
+      "contiguous",
+      8,
+      120,
+      2
+    ],
+    [
+      "contiguous",
+      8,
+      120,
+      3
+    ],
+    [
+      "stride3",
+      8,
+      120,
+      1
+    ],
+    [
+      "stride3",
+      8,
+      120,
+      2
+    ],
+    [
+      "stride3",
+      8,
+      120,
+      3
+    ],
+    [
+      "stride4",
+      8,
+      120,
+      1
+    ],
+    [
+      "stride4",
+      8,
+      120,
+      2
+    ],
+    [
+      "stride4",
+      8,
+      120,
+      3
+    ],
+    [
+      "stride3",
+      24,
+      80,
+      1
+    ],
+    [
+      "stride3",
+      24,
+      80,
+      2
+    ],
+    [
+      "stride3",
+      24,
+      80,
+      3
+    ],
+    [
+      "stride3",
+      24,
+      120,
+      1
+    ],
+    [
+      "stride3",
+      24,
+      120,
+      2
+    ],
+    [
+      "stride3",
+      24,
+      120,
+      3
+    ]
+  ]
+}

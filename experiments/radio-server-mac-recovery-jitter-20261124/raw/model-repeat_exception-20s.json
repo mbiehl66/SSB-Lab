@@ -1,0 +1,1794 @@
+{
+  "fault": "repeat_exception",
+  "config": "experiments/radio-server-mac-recovery-jitter-20261124/configs/contest_recovery_30.json",
+  "mode": "contest",
+  "block_samples": 256,
+  "seconds_requested": 20.0,
+  "seconds_processed": 20.0,
+  "source_sample": "/Users/mbiehl/SSB-Lab-Modular-Test/radio samples/HAM 40m British radio 2021-11-28 7157.0kHz.wav by klankbeeld.mp3",
+  "source_sha256": "6feb22acad114d30b2ffa901d91ac7e4e826cc088e53698681c9d80e133c2dad",
+  "source_rate_hz": 8000,
+  "sample_rate_hz": 48000,
+  "fault_targets_call_index": [
+    100,
+    190,
+    280
+  ],
+  "injection_events": [
+    {
+      "call": 100,
+      "start_monotonic_ns": 515491189689875,
+      "fault": "repeat_exception",
+      "exception": "Injected one-shot RuntimeError"
+    },
+    {
+      "call": 190,
+      "start_monotonic_ns": 515492592410208,
+      "fault": "repeat_exception",
+      "exception": "Injected one-shot RuntimeError"
+    },
+    {
+      "call": 280,
+      "start_monotonic_ns": 515494490965750,
+      "fault": "repeat_exception",
+      "exception": "Injected one-shot RuntimeError"
+    }
+  ],
+  "injection_fired": true,
+  "audio_processing_error": null,
+  "audio_samples_returned": 960000,
+  "output_nonzero_blocks": 3738,
+  "output_blocks": 3750,
+  "output_rms_dbfs": {
+    "min": -140.0,
+    "max": -4.54
+  },
+  "output_peak_dbfs_max": -0.14,
+  "call_duration_ms": {
+    "p50": 0.275,
+    "p95": 0.685,
+    "p99": 1.138,
+    "max": 4.485
+  },
+  "snapshots": [
+    {
+      "elapsed_s": 1.0536,
+      "input_samples": 256,
+      "audio_nonzero": false,
+      "worker": {
+        "neural": {
+          "generation": 0,
+          "submitted": 0,
+          "completed": 0,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 0,
+            "window_samples": 0,
+            "p50_ms": null,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 0,
+          "completed": 0,
+          "discarded": 0,
+          "overflows": 0,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 0,
+            "window_samples": 0,
+            "p50_ms": null,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "recovery": {
+            "faults": 0,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 0,
+            "withheld": 0,
+            "last_fault": null,
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 0,
+        "vad_missed": 0,
+        "vad_late": 0,
+        "neural_rejected": 0,
+        "control_ms": 40.0,
+        "cursor": 256,
+        "monitor": {
+          "latePackets": 0,
+          "lateSamples": 0,
+          "missingSamples": 0,
+          "playedSamples": 0,
+          "dropoutRuns": 0,
+          "receivedPackets": 0,
+          "checked": 0,
+          "missing": 0
+        }
+      }
+    },
+    {
+      "elapsed_s": 1.1226,
+      "input_samples": 48384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 0,
+          "submitted": 15,
+          "completed": 8,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": "Inference queue capacity exceeded",
+          "processing_ms": {
+            "count": 9,
+            "window_samples": 9,
+            "p50_ms": 2.532,
+            "p95_ms": 6.168,
+            "p99_ms": 6.168,
+            "max_ms": 6.168
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 85,
+            "withheld": 0,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": true,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 0,
+          "submitted": 2,
+          "completed": 0,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": "Inference queue capacity exceeded",
+          "processing_ms": {
+            "count": 1,
+            "window_samples": 1,
+            "p50_ms": 17.933,
+            "p95_ms": 17.933,
+            "p99_ms": 17.933,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 0,
+            "recovered": 0,
+            "skipped": 8,
+            "withheld": 0,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": true,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 0,
+        "vad_missed": 9,
+        "vad_late": 0,
+        "neural_rejected": 85,
+        "control_ms": 40.0,
+        "cursor": 48384,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 0,
+          "playedSamples": 0,
+          "dropoutRuns": 0,
+          "receivedPackets": 7,
+          "checked": 98,
+          "missing": 96
+        }
+      }
+    },
+    {
+      "elapsed_s": 2.0013,
+      "input_samples": 96256,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 1,
+          "submitted": 82,
+          "completed": 75,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 76,
+            "window_samples": 76,
+            "p50_ms": 2.808,
+            "p95_ms": 3.116,
+            "p99_ms": 6.168,
+            "max_ms": 6.168
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 0,
+            "skipped": 118,
+            "withheld": 67,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": true,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 9,
+          "completed": 7,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 8,
+            "window_samples": 8,
+            "p50_ms": 2.427,
+            "p95_ms": 17.933,
+            "p99_ms": 17.933,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 5,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 118,
+        "control_ms": 40.0,
+        "cursor": 96256,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 46816,
+          "playedSamples": 46816,
+          "dropoutRuns": 1,
+          "receivedPackets": 7,
+          "checked": 198,
+          "missing": 196
+        }
+      }
+    },
+    {
+      "elapsed_s": 3.0039,
+      "input_samples": 144384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 2,
+          "submitted": 132,
+          "completed": 124,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 125,
+            "window_samples": 125,
+            "p50_ms": 2.818,
+            "p95_ms": 3.134,
+            "p99_ms": 6.168,
+            "max_ms": 6.341
+          },
+          "recovery": {
+            "faults": 2,
+            "attempts": 2,
+            "recovered": 0,
+            "skipped": 168,
+            "withheld": 116,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": true,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 19,
+          "completed": 17,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 18,
+            "window_samples": 18,
+            "p50_ms": 3.265,
+            "p95_ms": 17.933,
+            "p99_ms": 17.933,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 15,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 168,
+        "control_ms": 40.0,
+        "cursor": 144384,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 94944,
+          "playedSamples": 94944,
+          "dropoutRuns": 1,
+          "receivedPackets": 7,
+          "checked": 298,
+          "missing": 296
+        }
+      }
+    },
+    {
+      "elapsed_s": 4.0014,
+      "input_samples": 192256,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 2,
+          "submitted": 197,
+          "completed": 188,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+          "processing_ms": {
+            "count": 189,
+            "window_samples": 189,
+            "p50_ms": 2.831,
+            "p95_ms": 3.243,
+            "p99_ms": 6.168,
+            "max_ms": 6.341
+          },
+          "recovery": {
+            "faults": 3,
+            "attempts": 2,
+            "recovered": 0,
+            "skipped": 203,
+            "withheld": 180,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": true,
+            "waiting": true,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 29,
+          "completed": 26,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 27,
+            "window_samples": 27,
+            "p50_ms": 4.446,
+            "p95_ms": 14.243,
+            "p99_ms": 17.933,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 25,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 203,
+        "control_ms": 40.0,
+        "cursor": 192256,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 142816,
+          "playedSamples": 142816,
+          "dropoutRuns": 1,
+          "receivedPackets": 7,
+          "checked": 398,
+          "missing": 396
+        }
+      }
+    },
+    {
+      "elapsed_s": 5.0038,
+      "input_samples": 240384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 3,
+          "submitted": 232,
+          "completed": 223,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 224,
+            "window_samples": 224,
+            "p50_ms": 2.834,
+            "p95_ms": 3.294,
+            "p99_ms": 6.168,
+            "max_ms": 7.501
+          },
+          "recovery": {
+            "faults": 3,
+            "attempts": 3,
+            "recovered": 0,
+            "skipped": 268,
+            "withheld": 215,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": true,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 39,
+          "completed": 36,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 37,
+            "window_samples": 37,
+            "p50_ms": 5.164,
+            "p95_ms": 15.802,
+            "p99_ms": 17.933,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 35,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 268,
+        "control_ms": 40.0,
+        "cursor": 240384,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 190944,
+          "playedSamples": 190944,
+          "dropoutRuns": 1,
+          "receivedPackets": 7,
+          "checked": 498,
+          "missing": 496
+        }
+      }
+    },
+    {
+      "elapsed_s": 6.002,
+      "input_samples": 288256,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 3,
+          "submitted": 287,
+          "completed": 277,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+          "processing_ms": {
+            "count": 278,
+            "window_samples": 278,
+            "p50_ms": 2.833,
+            "p95_ms": 3.265,
+            "p99_ms": 6.168,
+            "max_ms": 7.501
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 3,
+            "recovered": 0,
+            "skipped": 313,
+            "withheld": 269,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": true,
+            "waiting": true,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 49,
+          "completed": 46,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 47,
+            "window_samples": 47,
+            "p50_ms": 5.949,
+            "p95_ms": 14.243,
+            "p99_ms": 17.933,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 45,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 313,
+        "control_ms": 40.0,
+        "cursor": 288256,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 238816,
+          "playedSamples": 238816,
+          "dropoutRuns": 1,
+          "receivedPackets": 7,
+          "checked": 598,
+          "missing": 596
+        }
+      }
+    },
+    {
+      "elapsed_s": 7.004,
+      "input_samples": 336384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 3,
+          "submitted": 287,
+          "completed": 277,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+          "processing_ms": {
+            "count": 278,
+            "window_samples": 278,
+            "p50_ms": 2.833,
+            "p95_ms": 3.265,
+            "p99_ms": 6.168,
+            "max_ms": 7.501
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 3,
+            "recovered": 0,
+            "skipped": 413,
+            "withheld": 269,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": true,
+            "waiting": true,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 59,
+          "completed": 56,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 57,
+            "window_samples": 57,
+            "p50_ms": 6.28,
+            "p95_ms": 14.243,
+            "p99_ms": 17.933,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 55,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 413,
+        "control_ms": 40.0,
+        "cursor": 336384,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 286944,
+          "playedSamples": 286944,
+          "dropoutRuns": 1,
+          "receivedPackets": 7,
+          "checked": 698,
+          "missing": 696
+        }
+      }
+    },
+    {
+      "elapsed_s": 8.0012,
+      "input_samples": 384256,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 4,
+          "submitted": 332,
+          "completed": 322,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 323,
+            "window_samples": 323,
+            "p50_ms": 2.799,
+            "p95_ms": 3.243,
+            "p99_ms": 5.671,
+            "max_ms": 7.501
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 4,
+            "recovered": 0,
+            "skipped": 468,
+            "withheld": 314,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": true,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 69,
+          "completed": 66,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 67,
+            "window_samples": 67,
+            "p50_ms": 6.017,
+            "p95_ms": 14.239,
+            "p99_ms": 17.933,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 65,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 468,
+        "control_ms": 40.0,
+        "cursor": 384256,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 334816,
+          "playedSamples": 334816,
+          "dropoutRuns": 1,
+          "receivedPackets": 7,
+          "checked": 798,
+          "missing": 796
+        }
+      }
+    },
+    {
+      "elapsed_s": 9.004,
+      "input_samples": 432384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 4,
+          "submitted": 432,
+          "completed": 422,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 423,
+            "window_samples": 423,
+            "p50_ms": 2.771,
+            "p95_ms": 3.209,
+            "p99_ms": 4.715,
+            "max_ms": 7.501
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 4,
+            "recovered": 1,
+            "skipped": 468,
+            "withheld": 389,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 79,
+          "completed": 76,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 77,
+            "window_samples": 77,
+            "p50_ms": 5.994,
+            "p95_ms": 14.239,
+            "p99_ms": 17.933,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 75,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 468,
+        "control_ms": 40.0,
+        "cursor": 432384,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 372000,
+          "playedSamples": 382944,
+          "dropoutRuns": 1,
+          "receivedPackets": 32,
+          "checked": 898,
+          "missing": 873
+        }
+      }
+    },
+    {
+      "elapsed_s": 10.0012,
+      "input_samples": 480256,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 4,
+          "submitted": 532,
+          "completed": 522,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 523,
+            "window_samples": 523,
+            "p50_ms": 2.761,
+            "p95_ms": 3.166,
+            "p99_ms": 3.981,
+            "max_ms": 7.501
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 4,
+            "recovered": 1,
+            "skipped": 468,
+            "withheld": 389,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 89,
+          "completed": 86,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 87,
+            "window_samples": 87,
+            "p50_ms": 5.952,
+            "p95_ms": 13.639,
+            "p99_ms": 17.933,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 85,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 468,
+        "control_ms": 40.0,
+        "cursor": 480256,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 372000,
+          "playedSamples": 430816,
+          "dropoutRuns": 1,
+          "receivedPackets": 132,
+          "checked": 998,
+          "missing": 873
+        }
+      }
+    },
+    {
+      "elapsed_s": 11.0039,
+      "input_samples": 528384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 4,
+          "submitted": 632,
+          "completed": 622,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 623,
+            "window_samples": 623,
+            "p50_ms": 2.771,
+            "p95_ms": 3.162,
+            "p99_ms": 3.696,
+            "max_ms": 7.501
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 4,
+            "recovered": 1,
+            "skipped": 468,
+            "withheld": 389,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 99,
+          "completed": 96,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 97,
+            "window_samples": 97,
+            "p50_ms": 5.981,
+            "p95_ms": 13.639,
+            "p99_ms": 17.933,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 95,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 468,
+        "control_ms": 40.0,
+        "cursor": 528384,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 372000,
+          "playedSamples": 478944,
+          "dropoutRuns": 1,
+          "receivedPackets": 232,
+          "checked": 1098,
+          "missing": 873
+        }
+      }
+    },
+    {
+      "elapsed_s": 12.0012,
+      "input_samples": 576256,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 4,
+          "submitted": 732,
+          "completed": 722,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 723,
+            "window_samples": 723,
+            "p50_ms": 2.788,
+            "p95_ms": 3.159,
+            "p99_ms": 3.664,
+            "max_ms": 7.501
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 4,
+            "recovered": 1,
+            "skipped": 468,
+            "withheld": 389,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 109,
+          "completed": 106,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 107,
+            "window_samples": 107,
+            "p50_ms": 6.002,
+            "p95_ms": 13.223,
+            "p99_ms": 15.802,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 105,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 468,
+        "control_ms": 40.0,
+        "cursor": 576256,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 372000,
+          "playedSamples": 526816,
+          "dropoutRuns": 1,
+          "receivedPackets": 332,
+          "checked": 1198,
+          "missing": 873
+        }
+      }
+    },
+    {
+      "elapsed_s": 13.0038,
+      "input_samples": 624384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 4,
+          "submitted": 832,
+          "completed": 822,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 823,
+            "window_samples": 823,
+            "p50_ms": 2.79,
+            "p95_ms": 3.146,
+            "p99_ms": 3.573,
+            "max_ms": 7.501
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 4,
+            "recovered": 1,
+            "skipped": 468,
+            "withheld": 389,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 119,
+          "completed": 116,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 117,
+            "window_samples": 117,
+            "p50_ms": 6.015,
+            "p95_ms": 13.223,
+            "p99_ms": 15.802,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 115,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 468,
+        "control_ms": 40.0,
+        "cursor": 624384,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 372000,
+          "playedSamples": 574944,
+          "dropoutRuns": 1,
+          "receivedPackets": 432,
+          "checked": 1298,
+          "missing": 873
+        }
+      }
+    },
+    {
+      "elapsed_s": 14.0012,
+      "input_samples": 672256,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 4,
+          "submitted": 932,
+          "completed": 922,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 923,
+            "window_samples": 923,
+            "p50_ms": 2.783,
+            "p95_ms": 3.146,
+            "p99_ms": 3.546,
+            "max_ms": 7.501
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 4,
+            "recovered": 1,
+            "skipped": 468,
+            "withheld": 389,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 129,
+          "completed": 126,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 127,
+            "window_samples": 127,
+            "p50_ms": 6.023,
+            "p95_ms": 13.173,
+            "p99_ms": 15.802,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 125,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 468,
+        "control_ms": 40.0,
+        "cursor": 672256,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 372000,
+          "playedSamples": 622816,
+          "dropoutRuns": 1,
+          "receivedPackets": 532,
+          "checked": 1398,
+          "missing": 873
+        }
+      }
+    },
+    {
+      "elapsed_s": 15.0039,
+      "input_samples": 720384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 4,
+          "submitted": 1032,
+          "completed": 1022,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 1023,
+            "window_samples": 1023,
+            "p50_ms": 2.773,
+            "p95_ms": 3.165,
+            "p99_ms": 4.166,
+            "max_ms": 8.896
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 4,
+            "recovered": 1,
+            "skipped": 468,
+            "withheld": 389,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 139,
+          "completed": 136,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 137,
+            "window_samples": 137,
+            "p50_ms": 6.009,
+            "p95_ms": 13.173,
+            "p99_ms": 15.802,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 135,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 468,
+        "control_ms": 40.0,
+        "cursor": 720384,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 372000,
+          "playedSamples": 670944,
+          "dropoutRuns": 1,
+          "receivedPackets": 632,
+          "checked": 1498,
+          "missing": 873
+        }
+      }
+    },
+    {
+      "elapsed_s": 16.0013,
+      "input_samples": 768256,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 4,
+          "submitted": 1132,
+          "completed": 1122,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 1123,
+            "window_samples": 1123,
+            "p50_ms": 2.763,
+            "p95_ms": 3.159,
+            "p99_ms": 3.981,
+            "max_ms": 8.896
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 4,
+            "recovered": 1,
+            "skipped": 468,
+            "withheld": 389,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 149,
+          "completed": 146,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 147,
+            "window_samples": 147,
+            "p50_ms": 6.009,
+            "p95_ms": 11.93,
+            "p99_ms": 15.802,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 145,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 468,
+        "control_ms": 40.0,
+        "cursor": 768256,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 372000,
+          "playedSamples": 718816,
+          "dropoutRuns": 1,
+          "receivedPackets": 732,
+          "checked": 1598,
+          "missing": 873
+        }
+      }
+    },
+    {
+      "elapsed_s": 17.0038,
+      "input_samples": 816384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 4,
+          "submitted": 1232,
+          "completed": 1222,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 1223,
+            "window_samples": 1223,
+            "p50_ms": 2.76,
+            "p95_ms": 3.146,
+            "p99_ms": 3.9,
+            "max_ms": 8.896
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 4,
+            "recovered": 1,
+            "skipped": 468,
+            "withheld": 389,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 159,
+          "completed": 156,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 157,
+            "window_samples": 157,
+            "p50_ms": 6.002,
+            "p95_ms": 11.93,
+            "p99_ms": 15.802,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 155,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 468,
+        "control_ms": 40.0,
+        "cursor": 816384,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 372000,
+          "playedSamples": 766944,
+          "dropoutRuns": 1,
+          "receivedPackets": 832,
+          "checked": 1698,
+          "missing": 873
+        }
+      }
+    },
+    {
+      "elapsed_s": 18.0011,
+      "input_samples": 864256,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 4,
+          "submitted": 1332,
+          "completed": 1322,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 1323,
+            "window_samples": 1323,
+            "p50_ms": 2.761,
+            "p95_ms": 3.146,
+            "p99_ms": 3.731,
+            "max_ms": 8.896
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 4,
+            "recovered": 1,
+            "skipped": 468,
+            "withheld": 389,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 169,
+          "completed": 166,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 167,
+            "window_samples": 167,
+            "p50_ms": 6.002,
+            "p95_ms": 11.474,
+            "p99_ms": 15.802,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 165,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 468,
+        "control_ms": 40.0,
+        "cursor": 864256,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 372000,
+          "playedSamples": 814816,
+          "dropoutRuns": 1,
+          "receivedPackets": 932,
+          "checked": 1798,
+          "missing": 873
+        }
+      }
+    },
+    {
+      "elapsed_s": 19.0038,
+      "input_samples": 912384,
+      "audio_nonzero": true,
+      "worker": {
+        "neural": {
+          "generation": 4,
+          "submitted": 1432,
+          "completed": 1422,
+          "discarded": 8,
+          "overflows": 1,
+          "pending": 0,
+          "ready": 0,
+          "capacity": 8,
+          "error": null,
+          "processing_ms": {
+            "count": 1423,
+            "window_samples": 1423,
+            "p50_ms": 2.767,
+            "p95_ms": 3.155,
+            "p99_ms": 3.696,
+            "max_ms": 8.896
+          },
+          "recovery": {
+            "faults": 4,
+            "attempts": 4,
+            "recovered": 1,
+            "skipped": 468,
+            "withheld": 389,
+            "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 57600
+          }
+        },
+        "vad": {
+          "generation": 1,
+          "submitted": 179,
+          "completed": 176,
+          "discarded": 2,
+          "overflows": 1,
+          "pending": 1,
+          "ready": 0,
+          "capacity": 2,
+          "error": null,
+          "processing_ms": {
+            "count": 177,
+            "window_samples": 177,
+            "p50_ms": 6.012,
+            "p95_ms": 11.474,
+            "p99_ms": 15.802,
+            "max_ms": 17.933
+          },
+          "recovery": {
+            "faults": 1,
+            "attempts": 1,
+            "recovered": 1,
+            "skipped": 11,
+            "withheld": 1,
+            "last_fault": "Inference queue capacity exceeded",
+            "warming_up": false,
+            "waiting": false,
+            "warmup_samples": 4800
+          }
+        },
+        "vad_applied": 175,
+        "vad_missed": 14,
+        "vad_late": 0,
+        "neural_rejected": 468,
+        "control_ms": 40.0,
+        "cursor": 912384,
+        "monitor": {
+          "latePackets": 5,
+          "lateSamples": 1792,
+          "missingSamples": 372000,
+          "playedSamples": 862944,
+          "dropoutRuns": 1,
+          "receivedPackets": 1032,
+          "checked": 1898,
+          "missing": 873
+        }
+      }
+    }
+  ],
+  "final_scheduler": {
+    "neural": {
+      "generation": 4,
+      "submitted": 1532,
+      "completed": 1522,
+      "discarded": 8,
+      "overflows": 1,
+      "pending": 0,
+      "ready": 1,
+      "capacity": 8,
+      "error": null,
+      "processing_ms": {
+        "count": 1523,
+        "window_samples": 1523,
+        "p50_ms": 2.775,
+        "p95_ms": 3.16,
+        "p99_ms": 3.664,
+        "max_ms": 8.896
+      },
+      "recovery": {
+        "faults": 4,
+        "attempts": 4,
+        "recovered": 1,
+        "skipped": 468,
+        "withheld": 389,
+        "last_fault": "INJECTED_ONE_SHOT_MODEL_FAILURE",
+        "warming_up": false,
+        "waiting": false,
+        "warmup_samples": 57600
+      }
+    },
+    "vad": {
+      "generation": 1,
+      "submitted": 189,
+      "completed": 186,
+      "discarded": 2,
+      "overflows": 1,
+      "pending": 1,
+      "ready": 0,
+      "capacity": 2,
+      "error": null,
+      "processing_ms": {
+        "count": 187,
+        "window_samples": 187,
+        "p50_ms": 6.023,
+        "p95_ms": 10.671,
+        "p99_ms": 15.802,
+        "max_ms": 17.933
+      },
+      "recovery": {
+        "faults": 1,
+        "attempts": 1,
+        "recovered": 1,
+        "skipped": 11,
+        "withheld": 1,
+        "last_fault": "Inference queue capacity exceeded",
+        "warming_up": false,
+        "waiting": false,
+        "warmup_samples": 4800
+      }
+    },
+    "vad_applied": 185,
+    "vad_missed": 14,
+    "vad_late": 0,
+    "neural_rejected": 468,
+    "control_ms": 40.0,
+    "cursor": 960000,
+    "monitor": {
+      "latePackets": 5,
+      "lateSamples": 1792,
+      "missingSamples": 372000,
+      "playedSamples": 910560,
+      "dropoutRuns": 1,
+      "receivedPackets": 1131,
+      "checked": 1997,
+      "missing": 873
+    }
+  },
+  "limitations": "recorded AF replay; fault delays/exceptions injected into DpdfPackets.process; not live RF or CoreAudio; no model weights or DSP coefficients changed"
+}

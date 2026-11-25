@@ -1,0 +1,177 @@
+{
+  "device": "USB Audio CODEC",
+  "device_index": 5,
+  "sample_rate_hz": 48000,
+  "runs": [
+    {
+      "block_samples": 64,
+      "block_ms": 1.3333333333333333,
+      "requested_seconds": 10.0,
+      "callback_count": 7567,
+      "expected_callback_count": 7500.0,
+      "reported_input_latency_ms": 4.416666666666667,
+      "callback_interval_ms": {
+        "min": 0.756,
+        "p50": 1.3332,
+        "p95": 1.3759,
+        "p99": 1.3793,
+        "max": 1.8737
+      },
+      "estimated_adc_to_callback_ms": {
+        "min": 4.4042,
+        "p50": 4.4173,
+        "p95": 4.4433,
+        "p99": 4.4485,
+        "max": 4.4785
+      },
+      "input_rms_dbfs": {
+        "min": -41.5773,
+        "p50": -28.6257,
+        "p95": -24.4011,
+        "p99": -22.9113,
+        "max": -21.1807
+      },
+      "input_overflows": 0,
+      "frame_counts": [
+        64
+      ],
+      "limitations": "CoreAudio ADC-to-callback estimate from PortAudio timing; no RF transmitted; input level depends on current receiver band and activity"
+    },
+    {
+      "block_samples": 128,
+      "block_ms": 2.6666666666666665,
+      "requested_seconds": 10.0,
+      "callback_count": 3787,
+      "expected_callback_count": 3750.0,
+      "reported_input_latency_ms": 5.75,
+      "callback_interval_ms": {
+        "min": 2.543,
+        "p50": 2.6666,
+        "p95": 2.7088,
+        "p99": 2.7129,
+        "max": 2.7313
+      },
+      "estimated_adc_to_callback_ms": {
+        "min": 5.7382,
+        "p50": 5.7707,
+        "p95": 5.7769,
+        "p99": 5.7881,
+        "max": 5.8355
+      },
+      "input_rms_dbfs": {
+        "min": -36.3579,
+        "p50": -28.0352,
+        "p95": -25.0157,
+        "p99": -24.1956,
+        "max": -22.6805
+      },
+      "input_overflows": 0,
+      "frame_counts": [
+        128
+      ],
+      "limitations": "CoreAudio ADC-to-callback estimate from PortAudio timing; no RF transmitted; input level depends on current receiver band and activity"
+    },
+    {
+      "block_samples": 256,
+      "block_ms": 5.333333333333333,
+      "requested_seconds": 10.0,
+      "callback_count": 1879,
+      "expected_callback_count": 1875.0,
+      "reported_input_latency_ms": 8.416666666666666,
+      "callback_interval_ms": {
+        "min": 5.2615,
+        "p50": 5.3333,
+        "p95": 5.374,
+        "p99": 5.378,
+        "max": 5.4068
+      },
+      "estimated_adc_to_callback_ms": {
+        "min": 8.404,
+        "p50": 8.4368,
+        "p95": 8.443,
+        "p99": 8.4517,
+        "max": 8.5024
+      },
+      "input_rms_dbfs": {
+        "min": -33.954,
+        "p50": -28.1269,
+        "p95": -25.6911,
+        "p99": -24.8024,
+        "max": -23.6585
+      },
+      "input_overflows": 0,
+      "frame_counts": [
+        256
+      ],
+      "limitations": "CoreAudio ADC-to-callback estimate from PortAudio timing; no RF transmitted; input level depends on current receiver band and activity"
+    },
+    {
+      "block_samples": 512,
+      "block_ms": 10.666666666666666,
+      "requested_seconds": 10.0,
+      "callback_count": 943,
+      "expected_callback_count": 937.5,
+      "reported_input_latency_ms": 13.75,
+      "callback_interval_ms": {
+        "min": 10.5731,
+        "p50": 10.6653,
+        "p95": 10.7183,
+        "p99": 10.7458,
+        "max": 10.7681
+      },
+      "estimated_adc_to_callback_ms": {
+        "min": 13.7649,
+        "p50": 13.7991,
+        "p95": 13.8293,
+        "p99": 13.8448,
+        "max": 13.8783
+      },
+      "input_rms_dbfs": {
+        "min": -32.9356,
+        "p50": -28.1305,
+        "p95": -26.375,
+        "p99": -25.7965,
+        "max": -25.1484
+      },
+      "input_overflows": 0,
+      "frame_counts": [
+        512
+      ],
+      "limitations": "CoreAudio ADC-to-callback estimate from PortAudio timing; no RF transmitted; input level depends on current receiver band and activity"
+    },
+    {
+      "block_samples": 1024,
+      "block_ms": 21.333333333333332,
+      "requested_seconds": 10.0,
+      "callback_count": 471,
+      "expected_callback_count": 468.75,
+      "reported_input_latency_ms": 24.416666666666668,
+      "callback_interval_ms": {
+        "min": 21.219,
+        "p50": 21.3311,
+        "p95": 21.3928,
+        "p99": 21.4236,
+        "max": 21.459
+      },
+      "estimated_adc_to_callback_ms": {
+        "min": 24.4487,
+        "p50": 24.484,
+        "p95": 24.5246,
+        "p99": 24.5339,
+        "max": 24.5698
+      },
+      "input_rms_dbfs": {
+        "min": -31.0135,
+        "p50": -28.0049,
+        "p95": -26.4309,
+        "p99": -25.9885,
+        "max": -25.6685
+      },
+      "input_overflows": 0,
+      "frame_counts": [
+        1024
+      ],
+      "limitations": "CoreAudio ADC-to-callback estimate from PortAudio timing; no RF transmitted; input level depends on current receiver band and activity"
+    }
+  ]
+}

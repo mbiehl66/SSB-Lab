@@ -1,0 +1,99 @@
+{
+  "tested_commit": "259887f86b97c0de5cb3ea1a628b52faf6c8606e",
+  "source_files": {
+    "furnace1.f32": "Furnace Noise 1.mp4",
+    "furnace2.f32": "Furnace noise 2a.mp4"
+  },
+  "conversion": "ffmpeg -ac 1 -ar 48000 -f f32le",
+  "conditions": "Linux, front engine only, blanker and bandpass off, notch strength 0.7, RMS after first second",
+  "results": [
+    {
+      "file": "furnace1.f32",
+      "block": 256,
+      "seconds": 18.154666666666667,
+      "off": {
+        "blocks": 3404,
+        "median_ms": 0.071393,
+        "p99_ms": 0.3983251099999996,
+        "max_ms": 7.120794,
+        "over_block": 1,
+        "median_lines": 0
+      },
+      "on": {
+        "blocks": 3404,
+        "median_ms": 0.508312,
+        "p99_ms": 1.5934369499999979,
+        "max_ms": 4.529014,
+        "over_block": 0,
+        "median_lines": 16
+      },
+      "rms_reduction_db": 1.7565746307373047
+    },
+    {
+      "file": "furnace1.f32",
+      "block": 512,
+      "seconds": 18.154666666666667,
+      "off": {
+        "blocks": 1702,
+        "median_ms": 0.108549,
+        "p99_ms": 2.0939799700000004,
+        "max_ms": 3.457497,
+        "over_block": 0,
+        "median_lines": 0
+      },
+      "on": {
+        "blocks": 1702,
+        "median_ms": 0.7495055,
+        "p99_ms": 2.6989186200000006,
+        "max_ms": 4.920284,
+        "over_block": 0,
+        "median_lines": 16
+      },
+      "rms_reduction_db": 1.7565746307373047
+    },
+    {
+      "file": "furnace2.f32",
+      "block": 256,
+      "seconds": 14.805333333333333,
+      "off": {
+        "blocks": 2776,
+        "median_ms": 0.06707650000000001,
+        "p99_ms": 0.40741775,
+        "max_ms": 4.140142,
+        "over_block": 0,
+        "median_lines": 0
+      },
+      "on": {
+        "blocks": 2776,
+        "median_ms": 0.54345,
+        "p99_ms": 2.09048425,
+        "max_ms": 5.862201,
+        "over_block": 1,
+        "median_lines": 16
+      },
+      "rms_reduction_db": 0.9410753846168518
+    },
+    {
+      "file": "furnace2.f32",
+      "block": 512,
+      "seconds": 14.805333333333333,
+      "off": {
+        "blocks": 1388,
+        "median_ms": 0.0999005,
+        "p99_ms": 0.987667639999997,
+        "max_ms": 3.613213,
+        "over_block": 0,
+        "median_lines": 0
+      },
+      "on": {
+        "blocks": 1388,
+        "median_ms": 0.7863215,
+        "p99_ms": 3.577177689999978,
+        "max_ms": 21.560403,
+        "over_block": 1,
+        "median_lines": 16
+      },
+      "rms_reduction_db": 0.9410753846168518
+    }
+  ]
+}
