@@ -14,3 +14,7 @@ When the project owner accepts a new method, algorithm, filter sequence, paramet
 ## Project constraints
 
 Prioritize speech intelligibility (WER/WRR and listening tests), not noise suppression alone. Preserve low latency in Contest mode. Keep receiver, suppression, VAD, output control and digital-mode modules separate. Document the distinction between offline experiments, synthetic regression tests and live application validation.
+
+## Application distribution
+
+The working application is v4.6.00. Every application-source update on main must trigger an application-only release; keep generated worklets current, update the application CHANGELOG.md with the rationale, settings, tests and limitations, and verify the resulting GitHub Actions build/release when accessible. The version in VERSION is the intentional user-facing feature version; unique automatic build tags identify subsequent iterations. Do not package research datasets, untracked models or local environments. Do not report a release as available until its asset is verified.

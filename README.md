@@ -2,11 +2,13 @@
 
 Code repository for the SSB Speech Lab project: a browser-based SSB audio processing application and project-local ASR evaluation tools.
 
-## Download the app only
+## Install or update the application (macOS)
 
-The application is published as its own release asset. Open **Releases** and download the latest `v*` ZIP: it contains only `app/SSB_Speech_Lab_v4_2_0/` — the browser app, its `ssb/` packages, generated worklets, launcher, and requirements — with no experiments, data, tools, or research site. Extract it and run `Update_or_Run_v4_2.command` as described in the app's own `README.md`.
+[Download the latest application-only ZIP](https://github.com/mbiehl66/SSB-Lab/releases/latest/download/SSB_Speech_Lab.zip) (sign in to GitHub; this repository is private). Automatic releases are built from application changes on main and numbered with a unique build tag. Previous builds remain under Releases.
 
-The bundle is built by `.github/workflows/release-app.yml` on every `v*` tag, or manually from the Actions tab. Cloning the repository or using **Code → Download ZIP** still fetches the whole project.
+Extract into a new writable directory, then open `Run.command`. The first launch installs the app-local Python environment. After the first managed installation, quit the app, double-click `Update.command` to download, verify, replace managed application files and launch. `Rollback.command` restores the previous managed application source and launches. For private-repository updates, install GitHub CLI with `brew install gh` and run `gh auth login` once. No token is stored in the app.
+
+The updater does not relocate or replace the app's .venv, untracked external models, or user settings under ~/Music/SSB Speech Lab. To migrate an older unmanaged installation, install the new ZIP separately and copy locally supplied model files once; do not copy a virtual environment to a new path. See [distribution documentation](docs/DISTRIBUTION.md).
 
 ## Download and open the research website on macOS
 
@@ -18,7 +20,7 @@ Requires Python 3 and the macOS `unzip` utility. If macOS refuses to execute the
 
 ## Repository contents
 
-- `app/SSB_Speech_Lab_v4_2_0/` — complete v4.5.12 application snapshot (the directory keeps its v4.2.0 name to preserve links), including the `ssb/` packages, generated worklets, launch scripts, requirements, and the vendored DeepCW CW models. The trained VAD checkpoint is not stored in this repository; provide it separately in `app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/` when needed.
+- `app/SSB_Speech_Lab_v4_2_0/` — current v4.6.00 application source (the directory keeps its v4.2.0 name to preserve links), including the `ssb/` packages, generated worklets, launch scripts, requirements, and the vendored DeepCW CW models. The trained VAD checkpoint is not stored in this repository; provide it separately in `app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/` when needed.
 - `tools/asr-evaluation/` — project-level offline ASR installation, verification, and batch WER evaluation tools.
 - `tools/asr-downloader/` — ASR model download and offline bundle preparation scripts.
 

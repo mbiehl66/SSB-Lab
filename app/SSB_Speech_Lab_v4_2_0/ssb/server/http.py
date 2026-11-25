@@ -60,7 +60,7 @@ class Handler(BaseHTTPRequestHandler):
     # Reuse a single TCP connection for successive 20/30/40 ms packets instead
     # of creating 33-50 Python request threads/connections every second.
     protocol_version = 'HTTP/1.1'
-    server_version = 'SSBSpeechLab/4.5.13'
+    server_version = 'SSBSpeechLab/' + config.APP_VERSION
 
     def setup(self):
         super().setup()

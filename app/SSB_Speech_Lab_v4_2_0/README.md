@@ -1,6 +1,6 @@
-# SSB Speech Lab 4.5.13 — distribution
+# SSB Speech Lab 4.6.00 — distribution
 
-**Start with `Update_or_Run_v4_2.command`** (the only `.command` file in this release).
+**Start with `Run.command`.** Managed release ZIPs also include `Update.command` and `Rollback.command`. Quit the running server before using either. For private GitHub authentication, install `gh` and run `gh auth login` once. `RELEASE.json` identifies the exact build and commit. The existing `Update_or_Run_v4_2.command` remains the dependency bootstrap and launcher.
 
 ## Install and run (macOS)
 
@@ -37,6 +37,13 @@ Network access starts automatically with the app: the desktop window keeps using
 - JS8Call is detected and reported in the panel, but its integration is not implemented; the panel lists missing tools instead of pretending to decode.
 - **Transmit** uses flrig (hamlib) over XML-RPC: Enter sends, Esc stops. PTT is keyed around the audio; TX stops after 120 s hard or 5 s without audio being written. The TX indicator is red and pulsing while keyed.
 - **Logging**: one click sends a WSJT-X/N1MM-style QSO datagram to RumLogNG's UDP logging port.
+
+## Changes in 4.6.00
+
+- Selectable buffered QSO output regulator in Casual SSB mode, with independent CF/DPDF analysis, speech-only loudness control and short/long pause suppression. Contest and digital paths are preserved.
+- Automatic application-only releases with a permanent latest-download link, source manifest, build identity and per-file checksums.
+- Run, Update and Rollback launchers; existing local model files, user data and the Python environment stay at their installed paths across managed updates.
+- See `CHANGELOG.md` and the repository's `docs/DISTRIBUTION.md` for the details and known limitations.
 
 ## Changes in 4.5.13
 

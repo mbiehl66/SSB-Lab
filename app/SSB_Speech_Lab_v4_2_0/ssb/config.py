@@ -11,6 +11,17 @@ import threading
 from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parent.parent
+APP_VERSION = (APP_DIR / 'VERSION').read_text().strip()
+
+
+def release_info():
+    """Read managed release identity; source checkouts need no manifest."""
+    try:
+        m = json.loads((APP_DIR / 'RELEASE.json').read_text())
+        return {'release_build': m.get('build'), 'release_commit': m.get('commit')}
+    except (OSError, ValueError, AttributeError):
+        return {'release_build': None, 'release_commit': None}
+
 INTERFACE_DIR = Path(__file__).resolve().parent / 'interface'
 WORKLET_DIR = APP_DIR / 'worklets'
 
