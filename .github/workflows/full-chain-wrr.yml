@@ -1,0 +1,70 @@
+name: Full-chain WRR validation
+on:
+  push:
+    branches: ['experiment/full-chain-wrr-20261125']
+    paths: ['.github/workflows/full-chain-wrr.yml','experiments/full-chain-wrr-20261125/run.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        noise: [gaussian, furnace, solar]
+        speaker: [0, 1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTHONPATH: app/SSB_Speech_Lab_v4_2_0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            app
+            experiments/full-chain-wrr-fixtures
+            experiments/full-chain-wrr-20261125
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install actual inference runtimes
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+          python -m pip install 'dpdfnet==0.6.0' faster-whisper numpy scipy soundfile
+      - name: Resolve and verify reference models
+        run: |
+          mkdir -p /tmp/models
+          curl -fL --retry 3 https://huggingface.co/Ceva-IP/DPDFNet/resolve/main/onnx/dpdfnet2_8khz.onnx -o /tmp/models/dpdfnet2_8khz.onnx
+          echo "QSO_DF=/tmp/models/dpdfnet2_8khz.onnx" >> "$GITHUB_ENV"
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-base.en',local_dir='/tmp/models/asr',allow_patterns=['model.bin','config.json','tokenizer.json','vocabulary.txt','preprocessor_config.json'])"
+          echo "ASR_PATH=/tmp/models/asr" >> "$GITHUB_ENV"
+      - name: Matched full-chain replay
+        run: python experiments/full-chain-wrr-20261125/run.py --noise ${{ matrix.noise }} --speaker ${{ matrix.speaker }} --out results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wrr-${{ matrix.noise }}-${{ matrix.speaker }}
+          path: results/
+  collect:
+    needs: replay
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wrr-*
+          path: experiments/full-chain-wrr-20261125/results
+      - name: Save all case results to experiment branch
+        run: |
+          git config user.name 'SSB Lab CI'
+          git config user.email 'actions@users.noreply.github.com'
+          git add experiments/full-chain-wrr-20261125/results
+          git diff --cached --quiet || git commit -m 'Archive full-chain WRR case results'
+          git push origin HEAD:experiment/full-chain-wrr-20261125
