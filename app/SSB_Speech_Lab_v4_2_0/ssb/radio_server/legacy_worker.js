@@ -62,6 +62,7 @@ function handle(m){
   if(output)output.decision(r);
   if(kind==='conventional')send(dsp,{type:'vad_guidance',enabled:r?.agreement_fraction!==undefined,agreement:r?.agreement_fraction||0});
  }
+ if(output&&signalMode==='ssb')output.evidence(m.qso_evidence,m.qso_failed);
  const scans=signalMode==='ssb'?(m.scans||[]):[];let offset=0;
  function render(end){while(offset<end){
   const n=Math.min(offset+128,end),a=x.subarray(offset,n),b=y.subarray(offset,n),r=ref.subarray(offset,n),z=out.subarray(offset,n);
@@ -76,7 +77,7 @@ function handle(m){
  }}
  for(const [at,k,db] of scans){if(!Number.isInteger(at)||at<offset||at<=0||at>x.length)throw Error('Invalid spectrum offset');render(at);scan(k,db);}
  render(x.length);
- return {ok:true,pcm:encode(out),tracker:trackerResult,active_notches:bank().notches.length,chunks,monitor,output_meter:output?.meter||null,vad_frames:output?.takeFrames()||[],scheduler_monitor:config.clocked_vad&&neural?{latePackets:dsp.latePackets,lateSamples:dsp.lateSamples,missingSamples:dsp.missingSamples,playedSamples:dsp.playedSamples,dropoutRuns:dsp.dropoutRuns,receivedPackets:dsp.receivedPackets,checked:dsp.checked,missing:dsp.misses}:null};
+ return {ok:true,pcm:encode(out),tracker:trackerResult,active_notches:bank().notches.length,chunks,monitor,output_meter:output?.meter||null,vad_frames:output?.takeFrames()||[],qso_packets:output?.takeQsoPackets()||[],scheduler_monitor:config.clocked_vad&&neural?{latePackets:dsp.latePackets,lateSamples:dsp.lateSamples,missingSamples:dsp.missingSamples,playedSamples:dsp.playedSamples,dropoutRuns:dsp.dropoutRuns,receivedPackets:dsp.receivedPackets,checked:dsp.checked,missing:dsp.misses}:null};
 }
 readline.createInterface({input:process.stdin,crlfDelay:Infinity}).on('line',line=>{
  try{process.stdout.write(JSON.stringify(handle(JSON.parse(line)))+'\n');}

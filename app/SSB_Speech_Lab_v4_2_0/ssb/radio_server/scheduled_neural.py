@@ -26,6 +26,8 @@ class ScheduledNeural(LegacyDSP):
         self.vad_due=deque();self.vad_ready={};self.cursor=0;self.scheduler_monitor=None
         self.vad_applied=self.vad_missed=self.vad_late=self.neural_rejected=0
         cfg=dict(config);vad=cfg.pop('vad',None)
+        if cfg.get('qso') is not None and vad is not None:
+            raise ValueError('QSO replaces legacy VAD')
         if engine!='dpdfnet' or cfg.get('dpdf_lag_samples') is None:
             raise ValueError('Scheduled neural requires DPDF and fixed lag')
         tracking=any(cfg.get(k) for k in ('furnace','solar','auto_notch'))
@@ -146,6 +148,11 @@ class ScheduledNeural(LegacyDSP):
         return np.concatenate(out) if out else np.empty(0,dtype='<f4')
 
     def close(self):
+        try:
+            if getattr(self,'qso_bridge',None):self.qso_bridge.close()
+        finally:self._close_scheduled()
+
+    def _close_scheduled(self):
         try:
             if getattr(self,'analysis',None) is not None:self.analysis.close()
         finally:

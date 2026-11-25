@@ -1,0 +1,5 @@
+# Thin-client integration: 4.6.00
+
+The branch is a two-parent merge of main a119ab7 and server 14e67c4. All server branch changes are retained. The released browser-based application on main is not replaced.
+
+Server QSO integration: reuses the exact generated output worklet from 4.6.00 in the persistent Node host. A bounded ordered worker runs the independent QsoAnalysis model in Python; packets carry consecutive sequence numbers, and model results feed QsoBufferedOutput. Reset, input discontinuity and mode change invalidate prior evidence. Inference queue failure latches the QSO worklet into delayed unity output. QSO is optional, Normal SSB only; contest rejects it and digital bypasses the speech output stage. Existing scheduled DPDF and conventional DSP paths are retained. The server config uses a qso object (empty object selects default paths), an output settings object with lufsTarget true, no legacy vad or virtual reference buffer. Model files and dependencies are the same as 4.6.00. Additional latency is 1300 ms; the stream header is still the transport/capture clock, not a timestamp of the delayed waveform. No claim of acoustic alignment/WRR parity.

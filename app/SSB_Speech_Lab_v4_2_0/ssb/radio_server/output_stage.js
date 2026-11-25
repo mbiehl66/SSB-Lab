@@ -9,7 +9,8 @@ class OutputStage {
   send(this.p,{type:'settings',restoreTaperDb:engine==='dpdfnet'?24:12,restoreFloor:engine==='dpdfnet'?.6:0,
    finalBandLimit:p.enable_bandpass??true,finalBandLow:p.band_low??250,finalBandHigh:p.band_high??2950,finalBandOrder:p.band_order??4,
    ...config.output,type:'settings',vadEnabled:this.vad,vadGainGuard:this.guard});
-  this.enabled=this.vad;this.meter=null;this.frames=[];
+  this.enabled=this.vad;this.meter=null;this.frames=[];this.qsoPackets=[];
+  if(config.qso!=null)send(this.p,{type:'settings',qsoSession:'server-qso',vadEnabled:false,vadGainGuard:false});
  }
  decision(r){
   // The tap remains enabled even when the decision expires, allowing recovery.
@@ -22,8 +23,11 @@ class OutputStage {
   for(const m of drain(this.p)){
    if(m.type==='meter')this.meter=m;
    if(m.type==='vad_audio')this.frames.push(encode(new Float32Array(m.audio)));
+   if(m.type==='qso_audio')this.qsoPackets.push({sequence:m.sequence,pcm:encode(new Float32Array(m.audio))});
   }
  }
+ evidence(frames,failed){if(failed)send(this.p,{type:'qso_failed',session:'server-qso'});else if(frames)send(this.p,{type:'qso_evidence',session:'server-qso',frames});}
+ takeQsoPackets(){return this.qsoPackets.splice(0);}
  takeFrames(){return this.frames.splice(0);}
 }
 module.exports=OutputStage;

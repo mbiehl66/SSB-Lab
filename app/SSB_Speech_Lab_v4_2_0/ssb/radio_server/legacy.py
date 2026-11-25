@@ -11,6 +11,10 @@ class LegacyDSP:
         if engine not in ('front','conventional','dpdfnet'):
             raise ValueError('Unknown DSP engine')
         config = config or {}
+        self.qso_bridge = None
+        qso = config.get('qso')
+        if qso is not None and (contest or not isinstance(qso,dict) or config.get('vad') is not None or config.get('reference_buffer_ms') is not None):
+            raise ValueError('QSO requires Normal mode, independent evidence and no virtual startup clock')
         params = dict(config.get('params', {}))
         if contest:
             params.update(blanker_mode='classic', low_latency=True)
@@ -41,12 +45,14 @@ class LegacyDSP:
             raise ValueError('signal_mode must be ssb or digital')
         self.applied_signal_mode = self.signal_mode
         self.active_notches = 0
-        output = config.get('output', {} if engine=='dpdfnet' or config.get('vad') is not None else None)
+        output = config.get('output', {} if engine=='dpdfnet' or config.get('vad') is not None or qso is not None else None)
         if output is not None and not isinstance(output, dict):
             raise ValueError('output must be a settings object or null')
         vad_config = config.get('vad')
         if vad_config is not None and (not isinstance(vad_config, dict) or output is None):
             raise ValueError('VAD requires an output settings object')
+        if qso is not None and output is None:
+            raise ValueError('QSO requires an output stage')
         if engine=='dpdfnet' and output is None:
             raise ValueError('DPDF requires output peak protection')
         from .dpdf import packet_size, validate_schedule
@@ -87,6 +93,10 @@ class LegacyDSP:
         self.monitor = self.output_meter = None
         self.ipc = NodeIPC('legacy_worker.js', engine)
         try:
+            if qso is not None:
+                from .qso_bridge import QsoBridge
+                self.qso_bridge = QsoBridge(qso)
+                self.delay_ms += 1300
             if engine=='dpdfnet':
                 from .dpdf import DpdfPackets
                 self.dpdf = DpdfPackets(config)
@@ -101,7 +111,10 @@ class LegacyDSP:
             raise
 
     def request(self, message):
-        return self.ipc.request(message)
+        qso = getattr(self, 'qso_bridge', None)
+        data = self.ipc.request(qso.prepare(message) if qso else message)
+        if qso: qso.receive(data)
+        return data
 
     def set_signal_mode(self, mode):
         if mode not in ('ssb', 'digital'):
@@ -171,6 +184,12 @@ class LegacyDSP:
         self.monitor = self.output_meter = None
 
     def close(self):
+        try:
+            if self.qso_bridge is not None: self.qso_bridge.close()
+        finally:
+            self._close_legacy()
+
+    def _close_legacy(self):
         try:
             if self.analysis is not None:self.analysis.close()
         finally:
