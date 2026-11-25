@@ -38,6 +38,7 @@ def register_console(app,capture,radio,receiver,decoder,device,allow_tune):
             text='\n'.join(f"{a['hz']} Hz: {a['text']}" for a in decoder.channels())[-15000:]
         notches=(l.tracker_status or {}).get('notches',[])
         if p['notch_manual']:notches=[dict(freq=p['notch_frequency'],width=p['notch_width'])]
+        if p['adjacent_enable'] and p['enable_notch']:notches=notches+[dict(freq=p['adjacent_frequency'],width=p['adjacent_width'])]
         delay=l.delay_ms if c['signal_mode']=='ssb' else (0 if l.engine=='front' else l.delay_ms)
         return dict(ts=int(time.time()*1000),playing=capture.running,source='usb',engine=c['engine'],
                     params=p,appMode=c['signal_mode'],rigHz=r['hz'],status=status,

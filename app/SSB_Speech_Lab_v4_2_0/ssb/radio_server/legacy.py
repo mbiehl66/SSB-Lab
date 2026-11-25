@@ -80,7 +80,7 @@ class LegacyDSP:
         self.tracker_status = None
         self.delay_ms = (1024 if contest else 2048)/48 if engine == 'conventional' and not params['fast_path'] else 0
         if engine=='dpdfnet': self.delay_ms = buffer_ms
-        if params.get('blanker_mode') == 'v3' and params.get('enable_blanker', True) and not params.get('fast_path', False):
+        if params.get('blanker_mode') == 'v3' and params.get('enable_blanker', True) and (config.get('separate_front') or not params.get('fast_path', False)):
             self.delay_ms += 12
         async_tracking = config.get('async_tracking', False)
         if type(async_tracking) is not bool:
@@ -115,6 +115,11 @@ class LegacyDSP:
         data = self.ipc.request(qso.prepare(message) if qso else message)
         if qso: qso.receive(data)
         return data
+
+    def update_levels(self, cfg):
+        self.request(dict(op='levels',nr=cfg['params']['nr'],chain_strength=cfg['params']['chain_strength'],gain=cfg['output']['gain']))
+        self.config['params'].update(nr=cfg['params']['nr'],chain_strength=cfg['params']['chain_strength'])
+        self.config['output']['gain']=cfg['output']['gain']
 
     def set_signal_mode(self, mode):
         if mode not in ('ssb', 'digital'):

@@ -1549,7 +1549,7 @@ function setBandPreset(widthKhz){
  syncBandCentre();syncBandButtons();
  drawSpectrum();
 }
-function solarMarginChanged(){const m=Number($('solar-margin').value);$('solar-margin-out').textContent=m+' Hz';live.solarTracker.marginHz=m;}
+function solarMarginChanged(){const m=Number($('solar-margin').value);$('solar-margin-out').textContent=m+' Hz';live.solarTracker.marginHz=m;if(window.SSB_THIN_CLIENT)sendLiveSettings();}
 // Solar notches are applied through the interference-suppression stage, so the
 // tracker follows it: off with suppression off, on whenever suppression is on.
 function combEnabled(){return !!($('solar_comb')?.checked||$('furnace_comb')?.checked);}

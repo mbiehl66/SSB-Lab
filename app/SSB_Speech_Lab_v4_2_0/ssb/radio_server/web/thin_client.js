@@ -3,7 +3,7 @@
 window.SSB_THIN_CLIENT=(()=>{
  let ready=false,pending=null,timer=null,tail=Promise.resolve(),busy=0,reading=false,mirroring=false,ws=null,node=null,epoch=0,mode='normal',playMode=null,stats={};
  function disable(){
-  for(const id of ['tabfile','source','live-record','startrec','stoprec','rig-owner','usb-monitor-device','if-mode-btn','auto-off-min','quit-app','voice-ptt','voice-vox','voice-input','voice-power','digital-tx-button','digital-tx-text','digital-ptt','digital-tx-volume','neural-buffer','neural-block','adjacent_enable','adjacent_frequency','adjacent_width']){
+  for(const id of ['tabfile','source','live-record','startrec','stoprec','rig-owner','usb-monitor-device','if-mode-btn','auto-off-min','quit-app','voice-ptt','voice-vox','voice-input','voice-power','digital-tx-button','digital-tx-text','digital-ptt','digital-tx-volume','neural-buffer','neural-block','adjacent_unused_placeholder']){
    const e=document.getElementById(id);if(e){e.disabled=true;e.title='Not available in the thin receive console';}
   }
   for(const e of document.querySelectorAll('[data-setting="neural-buffer"],[data-setting="neural-block"]'))e.disabled=true;
@@ -21,7 +21,7 @@ window.SSB_THIN_CLIENT=(()=>{
   if(!remoteStateTimer)remoteStateTimer=setInterval(state,250);
  }
  function enrich(c){
-  if(c.type==='settings')return {...c,solar:$('solar_comb').checked,furnace:$('furnace_comb').checked,
+  if(c.type==='settings')return {...c,params:{...c.params,adjacent_enable:$('adjacent_enable').checked,adjacent_frequency:Number($('adjacent_frequency').value),adjacent_width:Number($('adjacent_width').value),furnace_filter_low:$('furnace_filter_low').checked,solar_margin:Number($('solar-margin').value)},solar:$('solar_comb').checked,furnace:$('furnace_comb').checked,
    wet:Number($('neural-wet').value)/100,artifact:$('neural-artifact').value,input_guard:$('dpdf-input-guard').checked};
   if(c.type==='app_mode'&&c.value==='digital')return {...c,mode:$('digital-mode').value||'cw_deepcw_multi',wpm:Number($('digital-wpm').value),lo:Number($('band_low').value),hi:Number($('band_high').value)};
   return c;
@@ -43,6 +43,9 @@ window.SSB_THIN_CLIENT=(()=>{
    const r=await api('/api/remote/state');if(busy||pending)return;
    const s=r.state,t=s.thin;mode=t.mode;
    mirroring=true;applyRemoteState(s);setIfMode(t.input,false);
+   for(const k of ['adjacent_enable','furnace_filter_low'])$(k).checked=!!s.params[k];
+   for(const k of ['adjacent_frequency','adjacent_width']){if(document.activeElement!==$(k)){$(k).value=s.params[k];updateControl($(k));}}
+   if(document.activeElement!==$('solar-margin')){$('solar-margin').value=s.params.solar_margin;$('solar-margin-out').textContent=s.params.solar_margin+' Hz';}
    if(t.sideband)$('if-sideband').value=t.sideband.policy;
    $('neural-wet').value=String(Math.round(t.wet*100));$('neural-artifact').value=t.artifact;
    $('dpdf-input-guard').checked=t.input_guard;

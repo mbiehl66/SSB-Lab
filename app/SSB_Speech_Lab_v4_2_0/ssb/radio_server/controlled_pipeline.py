@@ -12,11 +12,11 @@ from .legacy import LegacyDSP, LockedFilters
 
 LADDER = [(0.02,.18,.28),(.04,.2,.34),(.06,.22,.39),(.1,.25,.5),
           (.1,.3,.54),(.1,.34,.58),(.1,.42,.67),(.13,.51,.77),(.16,.6,.87),(.28,.6,.95)]
-BOOL = set('enable_blanker enable_notch enable_nr enable_bandpass notch_manual adaptive_wide_noise enable_gate level_match lufs_target audible_target_enabled'.split())
+BOOL = set('enable_blanker enable_notch enable_nr enable_bandpass notch_manual adaptive_wide_noise enable_gate level_match lufs_target audible_target_enabled adjacent_enable furnace_filter_low'.split())
 NUM = dict(band_low=(40,3000),band_high=(80,3900),notch_frequency=(50,3900),
            blank_threshold=(0,50),blank_max_ms=(.1,20),notch=(0,1),notch_width=(2,800),
            notch_threshold=(0,60),nr=(0,1),gate_threshold=(-100,0),gate_depth=(0,80),
-           gate_hold=(0,2000),gate_release=(1,3000),gain=(.2,4),audible_target_db=(-36,-18))
+           gate_hold=(0,2000),gate_release=(1,3000),gain=(.2,4),audible_target_db=(-36,-18),adjacent_frequency=(50,3900),adjacent_width=(2,800),solar_margin=(0,16))
 ENUM = dict(blanker_mode=('classic','v3'),band_order=(4,8),conventional_rms_mode=('classic','speech'),
             vad_mode=('off','cnn_gru','webrtc','dual','qso'),nr_method=('spectral',))
 STAGES = {'mask','spectral','multi'}
@@ -28,7 +28,9 @@ DEFAULTS = dict(enable_blanker=True,enable_notch=True,enable_nr=True,enable_band
                 chain_strength=dict(mask=.25,spectral=.5,multi=.1),adaptive_wide_noise=False,
                 enable_gate=False,gate_threshold=-34,gate_depth=16,gate_hold=80,gate_release=140,
                 gain=1.,level_match=True,conventional_rms_mode='speech',lufs_target=False,
-                audible_target_enabled=False,audible_target_db=-28,vad_mode='off')
+                audible_target_enabled=False,audible_target_db=-28,vad_mode='off',
+                adjacent_enable=False,adjacent_frequency=2500,adjacent_width=100,
+                furnace_filter_low=False,solar_margin=0)
 
 def validate_params(patch):
     if not isinstance(patch,dict): raise ValueError('settings must be an object')
@@ -61,7 +63,9 @@ class ControlledPipeline(Pipeline):
         self.factory=factory or self.make_engine
         self.settings=deepcopy(DEFAULTS)
         self.settings.update(validate_params(self.base.get('params',{})))
-        self.settings['vad_mode']='qso' if self.base.get('qso') is not None else (self.base.get('vad') or {}).get('mode','off')
+        self.settings['vad_mode']='qso' if self.base.get('qso') is not None else (self.base.get('vad') or {}).get('mode',self.settings['vad_mode'])
+        if 'solar_margin' in self.base:self.settings['solar_margin']=self.base['solar_margin']
+        if 'furnace_floor' in self.base:self.settings['furnace_filter_low']=self.base['furnace_floor']<800
         self.current=dict(mode=mode,engine='off' if engine=='front' else engine,signal_mode=self.base.get('signal_mode','ssb'),
                           solar=bool(self.base.get('solar')),furnace=bool(self.base.get('furnace')),
                           level=4,wet=float((self.base.get('dpdf_settings') or {}).get('wet',.95)),
@@ -87,27 +91,36 @@ class ControlledPipeline(Pipeline):
         if engine=='front':engine='conventional'
         p['enable_nr']=p['enable_nr'] and enabled;p['enable_gate']=p['enable_gate'] and enabled
         if digital:
-            p.update(enable_blanker=False,enable_notch=False,enable_nr=False,enable_gate=False)
-        p['fast_path']=contest and not (p['enable_nr'] and (any(p['chain_enabled'].values()) or p['enable_gate']))
+            p.update(enable_nr=False,enable_gate=False,blanker_mode='classic')
+        # The digital entry command saves SSB switches and defaults them off;
+        # explicit digital-mode overrides remain possible, as in the original UI.
+        p['fast_path']=(contest or digital) and not (p['enable_nr'] and (any(p['chain_enabled'].values()) or p['enable_gate']))
         p['low_latency']=contest
         p['gain']=1. # only the shared output owns user gain
-        solar=state['solar'] and p['enable_notch'] and not digital and not p['notch_manual']
-        furnace=state['furnace'] and p['enable_notch'] and not digital and not p['notch_manual']
+        solar=state['solar'] and p['enable_notch'] and not p['notch_manual']
+        furnace=state['furnace'] and p['enable_notch'] and not p['notch_manual']
         cfg.update(params=p,solar=solar,furnace=furnace,
-                   auto_notch=p['enable_notch'] and not digital and not p['notch_manual'] and not(solar or furnace),
-                   signal_mode=state['signal_mode'],async_tracking=True)
+                   auto_notch=p['enable_notch'] and not p['notch_manual'] and not(solar or furnace),
+                   signal_mode=state['signal_mode'],async_tracking=True,
+                   separate_front=True, solar_profile=self.base.get('solar_profile','fast60'),
+                   solar_margin=p['solar_margin'],furnace_floor=(200 if digital else 120) if p['furnace_filter_low'] else 800)
         cfg.pop('notches',None)
         if p['enable_notch'] and p['notch_manual']:
             cfg['notches']=[dict(freq=p['notch_frequency'],width=p['notch_width'],depth=1.,kind='manual')]
+        cfg['adjacent_notches']=[dict(freq=p['adjacent_frequency'],width=p['adjacent_width'],depth=1.,kind='adjacent')] if p['enable_notch'] and p['adjacent_enable'] else []
         cfg['output']=dict(self.base.get('output') or {},match=params['level_match'],mode=params['conventional_rms_mode'],
                            gain=params['gain'],bypass=not enabled,lufsTarget=params['lufs_target'],
-                           audibleTargetEnabled=params['audible_target_enabled'],audibleTargetDb=params['audible_target_db'])
+                           audibleTargetEnabled=params['audible_target_enabled'],audibleTargetDb=params['audible_target_db'],
+                           finalBandLimit=p['enable_bandpass'],finalBandLow=p['band_low'],finalBandHigh=p['band_high'],finalBandOrder=p['band_order'])
         if not contest and not digital and enabled:
             if params['vad_mode']=='qso':cfg['qso']=deepcopy(self.base.get('qso') or {})
             elif params['vad_mode']!='off':cfg['vad']=dict(self.base.get('vad') or {},mode=params['vad_mode'])
         if engine=='dpdfnet':
             # Retain explicit calibrated server configuration, if supplied.
-            cfg['dpdf_buffer_ms']=self.base.get('dpdf_buffer_ms',30 if contest else 50)
+            # Browser baseline: 20 ms packets and 60 ms Contest buffer. The
+            # measured 10 ms scheduled profiles remain explicit opt-ins.
+            cfg['dpdf_buffer_ms']=self.base.get('dpdf_buffer_ms',60 if contest else 80)
+            cfg['dpdf_packet_ms']=self.base.get('dpdf_packet_ms',20)
             cfg['dpdf_settings']=dict(self.base.get('dpdf_settings') or {},wet=state['wet'],
                                      artifactMode=state['artifact'],dpdfInputGuard=state['input_guard'])
             if cfg.get('scheduled_neural') and (cfg.get('vad') or {}).get('mode') not in (None,'cnn_gru'):
@@ -143,7 +156,15 @@ class ControlledPipeline(Pipeline):
             state['mode']='contest' if value=='contest' else 'normal'
         elif typ=='app_mode':
             if value not in ('ssb','digital'):raise ValueError('Invalid app mode')
-            state['signal_mode']=value
+            if value!=state['signal_mode']:
+                if value=='digital':
+                    state['ssb_switches']={k:p[k] for k in ('enable_blanker','enable_notch')}
+                    state['ssb_combs']={k:state[k] for k in ('solar','furnace')}
+                    p.update(enable_blanker=False,enable_notch=False)
+                    state.update(solar=False,furnace=False)
+                else:
+                    p.update(state.pop('ssb_switches',{}));state.update(state.pop('ssb_combs',{}))
+                state['signal_mode']=value
         elif typ=='band':
             p.update(validate_params(dict(band_low=cmd.get('low'),band_high=cmd.get('high'))))
         elif typ=='band_order':p.update(validate_params(dict(band_order=value)))
@@ -168,8 +189,20 @@ class ControlledPipeline(Pipeline):
             level=max(1,min(10,state['level']+delta));state['level']=level
             m,k,s=LADDER[level-1];p.update(nr=s,chain_order=['mask','spectral','multi'],chain_strength=dict(mask=k,spectral=s,multi=m),chain_enabled=dict(mask=k>0,spectral=s>0,multi=m>0),enable_nr=True,level_match=True)
         else:raise ValueError('Unsupported command '+str(typ))
+        if not p['enable_notch']:state.update(solar=False,furnace=False)
         if state==self.current and p==self.settings:return self.snapshot()
         cfg=self.engine_config(state,p)
+        # Gain and CF strength-only edits do not require fresh model/FFT state.
+        old_cfg=self.engine_config(self.current,self.settings)
+        if hasattr(self.legacy,'update_levels') and cfg[:2]==old_cfg[:2]:
+            before,after=deepcopy(old_cfg[2]),deepcopy(cfg[2])
+            for d in (before,after):
+                for key in ('nr','chain_strength'):d['params'].pop(key,None)
+                d['output'].pop('gain',None)
+            if before==after:
+                with self.lock:
+                    self.legacy.update_levels(cfg[2]);self.current=state;self.settings=p
+                return self.snapshot()
         # Preparation occurs on the HTTP control worker, not the capture thread.
         replacement=self.factory(*cfg)
         with self.lock:

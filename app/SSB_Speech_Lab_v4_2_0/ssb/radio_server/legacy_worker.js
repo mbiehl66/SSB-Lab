@@ -7,17 +7,19 @@ const OutputStage=require('./output_stage.js');
 const kind=process.argv[2];
 if(!['front','conventional','dpdfnet'].includes(kind))throw Error('Invalid engine');
 const neural=kind==='dpdfnet';
-let dsp,config,tracker,trackerResult,signalMode,output,monitor;
-function bank(){return neural?dsp.front:dsp;}
+let dsp,front,config,tracker,trackerResult,signalMode,output,monitor;
+function bank(){return neural?dsp.front:front?front.front:dsp.front||dsp;}
 function notches(list){
- send(dsp,{type:neural?'frontNotches':'notches',notches:list,solarComb:!!(config.solar||config.furnace||config.solarComb)});
- if(config.auto_notch)bank().notches=bank().notches.slice(0,1);
+ const chosen=(config.auto_notch?list.slice(0,1):list).concat(config.adjacent_notches||[]);
+ send(front||dsp,{type:neural?'frontNotches':'notches',notches:chosen,solarComb:!!(config.solar||config.furnace||config.solarComb)});
 }
 function reset(mode=config.signal_mode||'ssb'){
  signalMode=mode;
  dsp=neural?create('neural_worklet.js','ssb-neural-monitor',{engine:'dpdfnet',packetMs:config.dpdf_packet_ms,bufferMs:config.dpdf_buffer_ms}):
   create(kind==='front'?'front_end_worklet.js':'live_worklet.js',kind==='front'?'ssb-front-end':'ssb-live-dsp');
- send(dsp,{type:neural?'frontParameters':'parameters',params:config.params});
+ front=kind==='conventional'&&config.separate_front?create('front_end_worklet.js','ssb-front-end'):null;
+ if(front)send(front,{type:'parameters',params:config.params});
+ send(dsp,{type:neural?'frontParameters':'parameters',params:front?{...config.params,enable_blanker:false,enable_notch:false,enable_bandpass:false}:config.params});
  notches(config.notches||[]);
  if(neural){
   send(dsp,{wet:.95,artifactMode:'mild',dpdfInputGuard:false,...config.dpdf_settings,type:'settings'});
@@ -45,6 +47,12 @@ function handle(m){
  if(m.op==='init'){config=m.config;reset();return {ok:true};}
  if(!dsp)throw Error('Engine not initialized');
  if(m.op==='reset'){reset(m.signal_mode);return {ok:true};}
+ if(m.op==='levels'){
+  config.params={...config.params,nr:m.nr,chain_strength:m.chain_strength};
+  if(kind==='conventional')send(dsp,{type:'parameters',params:{nr:m.nr,chain_strength:m.chain_strength}});
+  if(output)send(output.p,{type:'settings',gain:m.gain});
+  config.output={...config.output,gain:m.gain};return {ok:true};
+ }
  if(m.op!=='audio')throw Error('Invalid operation');
  const x=decode(m.pcm);if(x.length>1024)throw Error('Invalid PCM block');
  const y=new Float32Array(x.length),ref=new Float32Array(x.length),out=new Float32Array(x.length),chunks=[];
@@ -67,7 +75,11 @@ function handle(m){
  function render(end){while(offset<end){
   const n=Math.min(offset+128,end),a=x.subarray(offset,n),b=y.subarray(offset,n),r=ref.subarray(offset,n),z=out.subarray(offset,n);
   if(neural&&signalMode==='digital'){for(let i=0;i<a.length;i++)b[i]=dsp.front.tick(a[i]);r.set(b);}
-  else{dsp.process([[a]],[[b,r]]);if(kind==='front')r.set(b);}
+  else{
+   let input=a;
+   if(front){input=new Float32Array(a.length);front.process([[a]],[[input]]);drain(front);}
+   dsp.process([[input]],[[b,r]]);if(kind==='front')r.set(b);
+  }
   for(const e of drain(dsp)){
    if(e.type==='chunk')chunks.push({start:e.start,pcm:encode(new Float32Array(e.audio))});
    if(e.type==='monitor'||e.type==='meter'){monitor=e;if(neural&&config.dpdf_lag_samples!=null)monitor.alignment_source='configured checkpoint lag';}

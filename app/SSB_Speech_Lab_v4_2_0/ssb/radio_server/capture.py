@@ -119,7 +119,10 @@ class Capture:
         decoder = self.digital_decoder
         if decoder is not None and decoder.status == "running":
             try:
-                decoder.feed(demodulated)
+                # Thin digital mode applies the user-selected receiver bandpass
+                # and optional front-end notches, never speech suppression.
+                digital_path=getattr(self.receiver,'current',{}).get('signal_mode')=='digital'
+                decoder.feed(af if digital_path else demodulated)
             except RuntimeError:
                 # Decoder start/stop is independent of the audio deadline.
                 pass
