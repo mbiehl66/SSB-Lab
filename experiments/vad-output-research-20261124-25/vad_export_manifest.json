@@ -1,0 +1,229 @@
+{
+  "records": [
+    {
+      "path": "experiments/vad-output-research-20261124-25/input_gain_experiment/README.md",
+      "source": "input_gain_experiment/README.md",
+      "source_file_id": "file_00000000f20481f594d01b79fd2f2c2c",
+      "parsed_csv": false,
+      "reader_warnings": [
+        "Full-text fetch was unavailable; parsed the backing file directly instead."
+      ]
+    },
+    {
+      "path": "experiments/vad-output-research-20261124-25/output_qso_followup/README.md",
+      "source": "output_qso_followup/README.md",
+      "source_file_id": "file_00000000983481f5beae309d724795bd",
+      "parsed_csv": false,
+      "reader_warnings": [
+        "Full-text fetch was unavailable; parsed the backing file directly instead."
+      ]
+    },
+    {
+      "path": "experiments/vad-output-research-20261124-25/qso_gap_experiment/README.md",
+      "source": "qso_gap_experiment/README.md",
+      "source_file_id": "file_00000000f7f881f5828be5c9db4ee2b1",
+      "parsed_csv": false,
+      "reader_warnings": [
+        "Full-text fetch was unavailable; parsed the backing file directly instead."
+      ]
+    },
+    {
+      "path": "experiments/vad-output-research-20261124-25/rfi_cf_65/README.md",
+      "source": "rfi_cf_65/README.md",
+      "source_file_id": "file_00000000fe2c81f59d39d9e06bca44e4",
+      "parsed_csv": false,
+      "reader_warnings": [
+        "Full-text fetch was unavailable; parsed the backing file directly instead."
+      ]
+    },
+    {
+      "path": "experiments/vad-output-research-20261124-25/rfi_cf_refine/README.md",
+      "source": "rfi_cf_refine/README.md",
+      "source_file_id": "file_000000009b8481f583035fbe77b69e2e",
+      "parsed_csv": false,
+      "reader_warnings": [
+        "Full-text fetch was unavailable; parsed the backing file directly instead."
+      ]
+    },
+    {
+      "path": "experiments/vad-output-research-20261124-25/rfi_vad_screen/README.md",
+      "source": "rfi_vad_screen/README.md",
+      "source_file_id": "file_00000000c77081f5811d1082384644f9",
+      "parsed_csv": false,
+      "reader_warnings": []
+    },
+    {
+      "path": "experiments/vad-output-research-20261124-25/rfi_vad_screen/df_detection_summary.export.csv",
+      "source": "rfi_vad_screen/df_detection_summary.csv",
+      "source_file_id": "file_00000000504c81f5a5e505a748c4d804",
+      "parsed_csv": true,
+      "reader_warnings": []
+    },
+    {
+      "path": "experiments/vad-output-research-20261124-25/rfi_vad_screen/df_output_summary.export.csv",
+      "source": "rfi_vad_screen/df_output_summary.csv",
+      "source_file_id": "file_00000000531481f5b02adfdae51c4568",
+      "parsed_csv": true,
+      "reader_warnings": []
+    },
+    {
+      "path": "experiments/vad-output-research-20261124-25/rfi_vad_screen/inventory.export.csv",
+      "source": "rfi_vad_screen/inventory.csv",
+      "source_file_id": "file_00000000c4e081f5afefbd4815fbca71",
+      "parsed_csv": true,
+      "reader_warnings": []
+    },
+    {
+      "path": "experiments/vad-output-research-20261124-25/vad_high_cf/README.md",
+      "source": "vad_high_cf/README.md",
+      "source_file_id": "file_00000000626481f5b1ba6b44f8207abb",
+      "parsed_csv": false,
+      "reader_warnings": [
+        "Full-text fetch was unavailable; parsed the backing file directly instead."
+      ]
+    },
+    {
+      "path": "experiments/vad-output-research-20261124-25/vad_buffer_pilot/README.md",
+      "source": "vad_buffer_pilot/README.md",
+      "source_file_id": "file_00000000cbb881f595b2c1406bbc212c",
+      "parsed_csv": false,
+      "reader_warnings": [
+        "Full-text fetch was unavailable; parsed the backing file directly instead."
+      ]
+    },
+    {
+      "path": "experiments/vad-output-research-20261124-25/vad_low_snr_experiment/README.md",
+      "source": "vad_low_snr_experiment/README.md",
+      "source_file_id": "file_00000000347081f58a6dd7d4ac7651e4",
+      "parsed_csv": false,
+      "reader_warnings": [
+        "Full-text fetch was unavailable; parsed the backing file directly instead."
+      ]
+    },
+    {
+      "path": "experiments/vad-output-research-20261124-25/vad_low_snr_experiment/calibrated_summary.export.csv",
+      "source": "vad_low_snr_experiment/calibrated_summary.csv",
+      "source_file_id": "file_00000000107081f5a78c7321e9f04593",
+      "parsed_csv": true,
+      "reader_warnings": []
+    }
+  ],
+  "skipped": [
+    {
+      "path": "input_gain_experiment/asr_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "input_gain_experiment/mix_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "input_gain_experiment/asr_observations.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "output_qso_followup/selected_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "output_qso_followup/selected_observations.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "qso_gap_experiment/hybrid_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "qso_gap_experiment/validation_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "qso_gap_experiment/hybrid_observations.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "qso_gap_experiment/validation_observations.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "rfi_cf_65/detection_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "rfi_cf_65/output_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "rfi_cf_refine/detection_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "rfi_cf_refine/output_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "rfi_vad_screen/detection_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "rfi_vad_screen/output_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "rfi_vad_screen/asr_partial_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "rfi_vad_screen/speech_contamination_screen.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "vad_high_cf/detection_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "vad_high_cf/output_summary.csv",
+      "why": "paged"
+    },
+    {
+      "path": "vad_furnace3/detection_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "vad_furnace3/output_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "vad_furnace3/tracker_observations.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "vad_buffer_pilot/detect_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "vad_buffer_pilot/asr_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "vad_low_snr_experiment/summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "vad_low_snr_experiment/output_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "vad_cf_sweep/summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "vad_cf_sweep/empirical_roc_summary.csv",
+      "why": "not recognized CSV export"
+    },
+    {
+      "path": "vad_cf_sweep/output_summary.csv",
+      "why": "not recognized CSV export"
+    }
+  ]
+}
