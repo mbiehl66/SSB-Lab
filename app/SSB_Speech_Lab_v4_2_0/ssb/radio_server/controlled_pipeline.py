@@ -14,7 +14,7 @@ LADDER = [(0.02,.18,.28),(.04,.2,.34),(.06,.22,.39),(.1,.25,.5),
           (.1,.3,.54),(.1,.34,.58),(.1,.42,.67),(.13,.51,.77),(.16,.6,.87),(.28,.6,.95)]
 BOOL = set('enable_blanker enable_notch enable_nr enable_bandpass notch_manual adaptive_wide_noise enable_gate level_match lufs_target audible_target_enabled'.split())
 NUM = dict(band_low=(40,3000),band_high=(80,3900),notch_frequency=(50,3900),
-           blank_threshold=(1,50),blank_max_ms=(.1,20),notch=(0,1),notch_width=(2,800),
+           blank_threshold=(0,50),blank_max_ms=(.1,20),notch=(0,1),notch_width=(2,800),
            notch_threshold=(0,60),nr=(0,1),gate_threshold=(-100,0),gate_depth=(0,80),
            gate_hold=(0,2000),gate_release=(1,3000),gain=(.2,4),audible_target_db=(-36,-18))
 ENUM = dict(blanker_mode=('classic','v3'),band_order=(4,8),conventional_rms_mode=('classic','speech'),
@@ -62,7 +62,7 @@ class ControlledPipeline(Pipeline):
         self.settings=deepcopy(DEFAULTS)
         self.settings.update(validate_params(self.base.get('params',{})))
         self.settings['vad_mode']='qso' if self.base.get('qso') is not None else (self.base.get('vad') or {}).get('mode','off')
-        self.current=dict(mode=mode,engine=engine,signal_mode=self.base.get('signal_mode','ssb'),
+        self.current=dict(mode=mode,engine='off' if engine=='front' else engine,signal_mode=self.base.get('signal_mode','ssb'),
                           solar=bool(self.base.get('solar')),furnace=bool(self.base.get('furnace')),
                           level=4,wet=float((self.base.get('dpdf_settings') or {}).get('wet',.95)),
                           artifact=(self.base.get('dpdf_settings') or {}).get('artifactMode','mild'),
@@ -97,7 +97,9 @@ class ControlledPipeline(Pipeline):
                    auto_notch=p['enable_notch'] and not digital and not p['notch_manual'] and not(solar or furnace),
                    signal_mode=state['signal_mode'],async_tracking=True)
         cfg.pop('notches',None)
-        cfg['output']=dict(match=params['level_match'],mode=params['conventional_rms_mode'],
+        if p['enable_notch'] and p['notch_manual']:
+            cfg['notches']=[dict(freq=p['notch_frequency'],width=p['notch_width'],depth=1.,kind='manual')]
+        cfg['output']=dict(self.base.get('output') or {},match=params['level_match'],mode=params['conventional_rms_mode'],
                            gain=params['gain'],bypass=not enabled,lufsTarget=params['lufs_target'],
                            audibleTargetEnabled=params['audible_target_enabled'],audibleTargetDb=params['audible_target_db'])
         if not contest and not digital and enabled:
@@ -177,7 +179,9 @@ class ControlledPipeline(Pipeline):
         return self.snapshot()
 
     def process_demodulated(self,samples):
-        with self.lock:return self.filters.process(self.legacy.process(samples))
+        with self.lock:
+            y=self.filters.process(self.legacy.process(samples));self.render_generation=self.generation
+            return y
 
     def reset(self):
         with self.lock:

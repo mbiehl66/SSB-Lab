@@ -1,5 +1,6 @@
 """Asynchronous sample-indexed QSO evidence; no model work on the DSP owner."""
 import base64
+import os
 import numpy as np
 from .ordered_worker import OrderedWorker
 
@@ -9,7 +10,7 @@ class QsoBridge:
     def __init__(self, config, factory=None):
         if factory is None:
             from ssb.suppression.neural.qso_analysis import QsoAnalysis
-            factory = lambda: QsoAnalysis(config.get('vad_path'), config.get('dpdf_path'))
+            factory = lambda: QsoAnalysis(config.get('vad_path') or os.environ.get('SSB_LAB_QSO_VAD_MODEL'), config.get('dpdf_path'))
         self.factory = factory
         self.model = factory()
         self.mode = None

@@ -113,7 +113,7 @@ class Capture:
         self.input_rms_dbfs.observe(20.0 * np.log10(max(rms, 1e-7)))
         self.input_peak_dbfs.observe(20.0 * np.log10(max(peak, 1e-7)))
         if self.display is not None:self.display.submit(demodulated, af)
-        generation=getattr(self.receiver,'generation',None)
+        generation=getattr(self.receiver,'render_generation',None)
         changed=self.display_generation is not None and generation!=self.display_generation
         self.display_generation=generation
         decoder = self.digital_decoder

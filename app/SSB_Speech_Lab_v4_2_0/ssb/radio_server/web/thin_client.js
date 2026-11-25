@@ -1,7 +1,7 @@
 /* Reuse the existing UI as a receive-only thin console. No receiver DSP. */
 'use strict';
 window.SSB_THIN_CLIENT=(()=>{
- let ready=false,pending=null,timer=null,tail=Promise.resolve(),busy=0,ws=null,node=null,epoch=0,mode='normal',playMode=null,stats={};
+ let ready=false,pending=null,timer=null,tail=Promise.resolve(),busy=0,reading=false,mirroring=false,ws=null,node=null,epoch=0,mode='normal',playMode=null,stats={};
  function disable(){
   for(const id of ['tabfile','source','live-record','startrec','stoprec','rig-owner','usb-monitor-device','if-mode-btn','auto-off-min','quit-app','voice-ptt','voice-vox','voice-input','voice-power','digital-tx-button','digital-tx-text','digital-ptt','digital-tx-volume','neural-buffer','neural-block','adjacent_enable','adjacent_frequency','adjacent_width']){
    const e=document.getElementById(id);if(e){e.disabled=true;e.title='Not available in the thin receive console';}
@@ -32,16 +32,17 @@ window.SSB_THIN_CLIENT=(()=>{
  }
  function flush(){clearTimeout(timer);timer=null;if(pending){const p=pending;pending=null;send(p);}}
  function command(c){
-  if(!ready)return;
+  if(!ready||mirroring)return;
   if(c.type==='settings'){pending=enrich(c);clearTimeout(timer);timer=setTimeout(flush,180);return;}
   flush();send(enrich(c));
  }
  async function state(){
-  if(!ready||busy||pending)return;
+  if(!ready||busy||pending||reading)return;
+  reading=true;
   try{
    const r=await api('/api/remote/state');if(busy||pending)return;
    const s=r.state,t=s.thin;mode=t.mode;
-   applyRemoteState(s);setIfMode(t.input,false);
+   mirroring=true;applyRemoteState(s);setIfMode(t.input,false);
    if(t.sideband)$('if-sideband').value=t.sideband.policy;
    $('neural-wet').value=String(Math.round(t.wet*100));$('neural-artifact').value=t.artifact;
    $('dpdf-input-guard').checked=t.input_guard;
@@ -50,12 +51,12 @@ window.SSB_THIN_CLIENT=(()=>{
    if(t.model_packet!=null)$('neural-block').value=String(t.model_packet);
    syncNeuralButtons();
    const o=t.output||{};
-   if($('live-activity'))$('live-activity').textContent='Server DSP'+(o.qso_active?' · QSO gain '+Number(o.qso_gain_db||0).toFixed(1)+' dB · missing evidence '+o.qso_missing_frames:'');
+   if($('rms-activity'))$('rms-activity').textContent='Server DSP'+(o.qso_active?' · QSO gain '+Number(o.qso_gain_db||0).toFixed(1)+' dB · missing evidence '+o.qso_missing_frames:'');
    if($('vad-status'))$('vad-status').textContent=o.qso_active?'VAD: server QSO · +1300 ms':mode==='contest'?'VAD: Contest low-latency path':'VAD: server '+s.params.vad_mode;
    if($('input-delay'))$('input-delay').title='Server DSP only; launch capture/transport profile '+t.capture_profile+' · client buffer '+(stats.buffer_ms??'—')+' ms';
    disable();
    if(remoteOn&&playMode!==mode){stop();$('remote-listen').textContent='Reconnect audio';}
-  }catch(e){remoteNotice('Radio server: '+e.message);}
+  }catch(e){remoteNotice('Radio server: '+e.message);}finally{mirroring=false;reading=false;}
  }
  async function start(){
   if(remoteOn){if(remoteCtx?.state!=='running')await remoteCtx.resume();return;}

@@ -81,6 +81,7 @@ def register_console(app,capture,radio,receiver,decoder,device,allow_tune):
     async def scope(request):
         s=radio.scope()
         return json(dict(s or {},available=bool(s and s.get('ok') and s.get('points'))))
+    async def meter(request):return json({})
     async def no_tx(request):return json(dict(available=False,ptt=False,vox=False,error='Transmit disabled in thin receive console'))
     async def unsupported(request):return error('This function is not migrated; use the 4.6.00 legacy application.',409)
     async def ok(request):return json(dict(ok=True))
@@ -142,7 +143,7 @@ def register_console(app,capture,radio,receiver,decoder,device,allow_tune):
                     web.get('/api/version',version),web.get('/api/remote/state',state),web.post('/api/remote/command',command),
                     web.get('/api/status',status),web.get('/api/neural/status',neural),web.get('/api/audio/devices',devices),
                     web.get('/api/radio/owner',owner),web.get('/api/rig',rig),web.post('/api/rig/set',tune),
-                    web.get('/api/scope',scope),web.get('/api/rig/meter',lambda r:json({})),
+                    web.get('/api/scope',scope),web.get('/api/rig/meter',meter),
                     web.get('/api/digital/status',digital_status),web.get('/api/digital/text',digital_text),
                     web.get('/api/voice/status',no_tx),web.post('/api/voice/stop',ok),
                     web.post('/api/app/heartbeat',ok),web.post('/api/client-error',ok),

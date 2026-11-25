@@ -4197,6 +4197,7 @@ function applyIfSideband(){
 }
 function ifSidebandChanged(){
  const v=$('if-sideband').value;
+ if(window.SSB_THIN_CLIENT){remoteCommand({type:'sideband',value:v});return;}
  if(v==='usb'||v==='lsb')live.ifPreferredSide=v;
  updateIfSideband();
  const side=effectiveIfSide();
