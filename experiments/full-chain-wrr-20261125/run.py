@@ -63,7 +63,7 @@ def execute(arm,noise,x,onset,offset,vad,df):
         elif not contest:cfg['vad']=dict(mode='cnn_gru',model_path=str(vad))
         p=ControlledPipeline(Receiver('if',12000,'lsb'),mode,'dpdfnet' if 'dpdf' in arm else 'conventional',cfg)
         cap=Capture(PROFILES[mode],p)
-    buf=[];locks=[];meter=None;lag=[]
+    buf=[];locks=[];meter={};lag=[]
     try:
         # Drive actual Capture packet handler, IF receiver, Node front/CF or
         # production DPDF, independent worker analysis and output worklet.
