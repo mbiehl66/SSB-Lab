@@ -37,9 +37,12 @@ def neural_status(self, u):
 def vad_open(self, u):
     obj = self._read_json()
     mode = str(obj.get('mode', 'webrtc'))
-    if mode not in ('webrtc', 'dual', 'cnn_gru'):
+    if mode not in ('webrtc', 'dual', 'cnn_gru', 'qso'):
         raise ValueError('Unknown VAD mode')
-    if mode == 'cnn_gru':
+    if mode == 'qso':
+        from ssb.suppression.neural.qso_analysis import QsoAnalysis
+        model = QsoAnalysis()
+    elif mode == 'cnn_gru':
         model = VADStream()
         model.state.attack_ms = float(np.clip(obj.get('attack_ms', 40), 10, 300))
         model.state.hold_ms = float(np.clip(obj.get('hold_ms', 120), 0, 500))
@@ -55,7 +58,7 @@ def vad_open(self, u):
             raise RuntimeError('Too many VAD sessions')
         VAD_SESSIONS[sid] = {'model': model, 'lock': Lock(), 'seq': 0,
                              'updated': time.monotonic(), 'mode': mode}
-    backend = ('CNN-GRU v7' if mode == 'cnn_gru'
+    backend = ('QSO CF70/70 + DPDFNet-2 8 kHz' if mode == 'qso' else 'CNN-GRU v7' if mode == 'cnn_gru'
                else ('Dual WebRTC VAD 8-kHz, mode 2' if mode == 'dual' else 'WebRTC VAD 8-kHz, mode 2'))
     return self._respond_json({'id': sid, 'backend': backend,
                                'packet_samples': INPUT_SAMPLES, 'frame_ms': 20})
@@ -78,7 +81,8 @@ def vad_frame(self, u):
         session = VAD_SESSIONS.get(sid)
     if session is None:
         raise ValueError('VAD stream is not open')
-    if length != INPUT_SAMPLES * 4:
+    expected = INPUT_SAMPLES * (8 if session['mode'] == 'qso' else 4)
+    if length != expected:
         raise ValueError('Unexpected VAD packet length')
     data = self.rfile.read(length)
     if len(data) != length:

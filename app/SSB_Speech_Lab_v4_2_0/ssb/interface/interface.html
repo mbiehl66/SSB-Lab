@@ -599,7 +599,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <label class="check sub-check"><input type="checkbox" id="audible-target-enable" onchange="sendLiveSettings()"> Speech-only loudness floor (part of the same loudness stage)</label>
 <div class="sub-control"><div class="control-top"><label for="audible-target-db"><strong>Target speech RMS</strong></label><output id="audible-target-label">−24 dBFS</output></div><input id="audible-target-db" type="range" min="-36" max="-18" value="-24" step="2" oninput="document.getElementById('audible-target-label').textContent=this.value+' dBFS';sendLiveSettings()"></div></div>
 <div class="control"><label for="output-rms-mode"><strong>Shared RMS algorithm</strong></label><select id="output-rms-mode" onchange="sendLiveSettings()"><option value="speech" selected>Speech-aware</option><option value="classic">Classic</option></select></div>
-<div class="control"><label for="vad-mode"><strong>Experimental voice activity detector</strong></label><select id="vad-mode" onchange="stopVad();live.vadError=false;sendLiveSettings()"><option value="off">Baseline modulation detector (unchanged)</option><option value="cnn_gru" selected>CNN-GRU v7 + guarded RMS/LUFS gain (recommended)</option><option value="webrtc">Hybrid single WebRTC VAD (v4.0.4)</option><option value="dual">Dual WebRTC VAD + mild Wiener probe + guided noise PSD (v4aw.10)</option></select><div class="fine" id="vad-cnn-controls" style="margin-top:6px">CNN-GRU controls: Attack <input id="vad-attack" type="number" min="10" max="300" value="40" style="width:55px"> ms · Hold <input id="vad-hold" type="number" min="0" max="500" value="120" style="width:55px"> ms · Release <input id="vad-release" type="number" min="20" max="1500" value="300" style="width:60px"> ms · Threshold <input id="vad-threshold" type="number" min="0.01" max="0.99" step="0.01" value="0.50" style="width:55px"> <button onclick="stopVad();live.vadError=false;sendLiveSettings()">Apply VAD settings</button></div><div class="fine" id="vad-status">VAD: CNN-GRU v7 selected (guards RMS and LUFS gain).</div></div>
+<div class="control"><label for="vad-mode"><strong>Experimental voice activity detector</strong></label><select id="vad-mode" onchange="stopVad();live.vadError=false;sendLiveSettings()"><option value="off">Baseline modulation detector (unchanged)</option><option value="cnn_gru" selected>CNN-GRU v7 + guarded RMS/LUFS gain (recommended)</option><option value="qso">QSO output regulation · CF/DPDF analysis (experimental, +1.3 s)</option><option value="webrtc">Hybrid single WebRTC VAD (v4.0.4)</option><option value="dual">Dual WebRTC VAD + mild Wiener probe + guided noise PSD (v4aw.10)</option></select><div class="fine" id="vad-cnn-controls" style="margin-top:6px">CNN-GRU controls: Attack <input id="vad-attack" type="number" min="10" max="300" value="40" style="width:55px"> ms · Hold <input id="vad-hold" type="number" min="0" max="500" value="120" style="width:55px"> ms · Release <input id="vad-release" type="number" min="20" max="1500" value="300" style="width:60px"> ms · Threshold <input id="vad-threshold" type="number" min="0.01" max="0.99" step="0.01" value="0.50" style="width:55px"> <button onclick="stopVad();live.vadError=false;sendLiveSettings()">Apply VAD settings</button></div><div class="fine" id="vad-status">VAD: CNN-GRU v7 selected (guards RMS and LUFS gain).</div></div>
 <div class="control"><div class="control-top"><label for="gain"><strong>Final output gain</strong></label><output id="gain_out"></output></div><input type="range" id="gain" min="0.2" max="4" step="0.2" value="1" oninput="updateControl(this)"></div>
 </section></section>
 
@@ -2070,6 +2070,7 @@ async function switchLiveEnhancement(){
    input.connect(newNode);newNode.port.postMessage({type:'activate'});
   }
   live.activeEngine=target;
+  if(live.qsoActive){stopVad();live.vadError=false;}
   live.outputNode.port.postMessage({type:'reset_matching'});
   sendLiveSettings();
   liveSay('Monitoring '+$('live-engine').selectedOptions[0].text+' without reopening the audio input.');
@@ -2083,7 +2084,7 @@ async function switchLiveEnhancement(){
   // branch was disconnected. Unlink it first to avoid a doubled signal.
   unlinkProcessingBranch(input,null);
   try{linkConventionalBranch(input);}catch(recoveryError){liveSay('Audio recovery failed: '+recoveryError.message,true);}
-  live.activeEngine='conventional';live.outputNode?.port.postMessage({type:'reset_matching'});$('live-engine').value='conventional';refreshProcessingPanels();
+  live.activeEngine='conventional';if(live.qsoActive){stopVad();live.vadError=false;}live.outputNode?.port.postMessage({type:'reset_matching'});$('live-engine').value='conventional';refreshProcessingPanels();
   liveSay('Neural engine failed; conventional audio restored. '+e.message,true);
  }finally{
   fadeLiveOutput(1,85);
@@ -3293,13 +3294,14 @@ function postOutputSettings(){
  // setting has to travel as a command instead of being posted locally.
  if(remotePage()){sendLiveSettings();return;}
  if(live.outputNode)live.outputNode.port.postMessage({type:'settings',match:$('level_match').checked,mode:$('output-rms-mode').value,gain:Number($('gain').value),bypass:!suppressionOn(),lufsTarget:$('lufs_target').checked,audibleTargetEnabled:$('audible-target-enable').checked,audibleTargetDb:Number($('audible-target-db').value),restoreTaperDb:$('live-engine').value==='conventional'?12:24,restoreFloor:$('live-engine').value==='conventional'?0:.6,finalBandLimit:$('enable_bandpass').checked,finalBandHigh:Number($('band_high').value),finalBandLow:Number($('band_low').value),finalBandOrder:Number($('band_order').value)});
- if(listeningMode!=='contest' && $('vad-mode').value!=='off')startVad();else stopVad();
+ if(listeningMode!=='contest' && appMode!=='digital' && $('vad-mode').value!=='off')startVad();else stopVad();
 }
 function vadStatus(message){$('vad-status').textContent='VAD: '+message;}
 function stopVad(){
  const old=live.vadSession;
  live.node?.port.postMessage({type:'vad_guidance',enabled:false,agreement:0});
- live.outputNode?.port.postMessage({type:'settings',vadEnabled:false,vadGainGuard:false});
+ live.qsoActive=false;
+ live.outputNode?.port.postMessage({type:'settings',vadEnabled:false,vadGainGuard:false,qsoSession:null});
  if(!old&&!live.vadStarting)return;
  live.vadGeneration++;live.vadSession=null;live.vadStarting=false;
  if(old)fetch('/api/vad/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:old.id})}).catch(()=>{});
@@ -3308,28 +3310,61 @@ function stopVad(){
 async function startVad(){
  if(!live.outputNode||live.vadSession||live.vadStarting||live.vadError)return;
  const generation=++live.vadGeneration;
- live.vadStarting=true;vadStatus('starting WebRTC detector…');
+ const mode=$('vad-mode').value;
+ live.vadStarting=true;vadStatus(mode==='qso'?'starting independent CF/DPDF analysis…':'starting detector…');
  try{
-  const resp=await fetch('/api/vad/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('vad-mode').value,attack_ms:Number($('vad-attack').value),hold_ms:Number($('vad-hold').value),release_ms:Number($('vad-release').value),threshold:Number($('vad-threshold').value)})});
+  const resp=await fetch('/api/vad/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,attack_ms:Number($('vad-attack').value),hold_ms:Number($('vad-hold').value),release_ms:Number($('vad-release').value),threshold:Number($('vad-threshold').value)})});
   const info=await resp.json();if(!resp.ok)throw Error(info.error||'Detector unavailable');
-  if(generation!==live.vadGeneration||!live.outputNode||$('vad-mode').value==='off'){
+  if(generation!==live.vadGeneration||!live.outputNode||$('vad-mode').value!==mode||listeningMode==='contest'||appMode==='digital'){
     fetch('/api/vad/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:info.id})}).catch(()=>{});return;
   }
-  live.vadSession={id:info.id,seq:0,busy:false};
-  live.outputNode.port.postMessage({type:'settings',vadEnabled:true,vadGainGuard:$('vad-mode').value==='cnn_gru'});
+  live.vadSession={id:info.id,mode,seq:0,busy:false,queue:[],enqueued:0,failed:false};
+  if(mode==='qso'){
+   live.qsoActive=true;live.outputNode.port.postMessage({type:'settings',vadEnabled:false,vadGainGuard:false,qsoSession:info.id});
+   vadStatus('QSO active · independent CF/DPDF · +1300 ms buffer · replaces RMS/LUFS when Normalize enabled.');return;
+  }
+  live.outputNode.port.postMessage({type:'settings',vadEnabled:true,vadGainGuard:mode==='cnn_gru',qsoSession:null});
   vadStatus($('vad-mode').value==='cnn_gru'?'CNN-GRU v7 active · conservative no-speech gain guard; no PSD guidance.':'WebRTC active ('+($('vad-mode').value==='dual'?'dual with mild Wiener probe + PSD guidance':'single receiver reference')+'; mode 2).');
  }catch(err){
   if(generation===live.vadGeneration){
    live.vadError=true;
-   vadStatus('unavailable: '+err.message+'. Install webrtcvad-wheels in app venv, restart server. Baseline remains active.');
+   vadStatus('unavailable: '+err.message+(mode==='qso'?'. Install local v7 VAD and DPDFNet-2 8 kHz weights; baseline remains active.':'. Check optional detector dependencies; baseline remains active.'));
    live.outputNode?.port.postMessage({type:'settings',vadEnabled:false,vadGainGuard:false});
   live.node?.port.postMessage({type:'vad_guidance',enabled:false,agreement:0});
   }
  }finally{if(generation===live.vadGeneration)live.vadStarting=false;}
 }
+function failQso(ss,error){
+ if(live.vadSession!==ss||ss.failed)return;
+ ss.failed=true;ss.queue.length=0;
+ live.outputNode?.port.postMessage({type:'qso_failed',session:ss.id});
+ fetch('/api/vad/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:ss.id})}).catch(()=>{});
+ vadStatus('QSO analysis interrupted: '+error+' · delayed audio continues at unity; reapply VAD settings to restart.');
+}
+async function processQsoAudio(packet){
+ const ss=live.vadSession;
+ if(!ss||ss.mode!=='qso'||ss.id!==packet.session||ss.failed)return;
+ if(packet.sequence!==ss.enqueued||ss.queue.length>=3){failQso(ss,'packet gap or inference backlog');return;}
+ ss.enqueued++;ss.queue.push(packet);
+ if(ss.busy)return;
+ ss.busy=true;
+ try{
+  while(ss.queue.length&&live.vadSession===ss&&!ss.failed){
+   const p=ss.queue.shift();
+   const r=await fetch('/api/vad/frame?id='+encodeURIComponent(ss.id)+'&seq='+ss.seq,
+     {method:'POST',headers:{'Content-Type':'application/octet-stream'},body:p.audio});
+   const m=await r.json();if(!r.ok)throw Error(m.error||'analysis request failed');
+   if(live.vadSession!==ss||ss.failed)return;
+   if(m.seq!==ss.seq||!Array.isArray(m.frames))throw Error('invalid evidence packet');
+   ss.seq++;
+   live.outputNode?.port.postMessage({type:'qso_evidence',session:ss.id,frames:m.frames});
+  }
+ }catch(e){failQso(ss,e.message);}finally{ss.busy=false;}
+}
+
 async function processVadAudio(audio){
  const ss=live.vadSession;
- if(!ss||ss.busy)return; // Drop tardy control packets; never queue or delay sound.
+ if(!ss||ss.mode==='qso'||ss.busy)return; // Drop tardy control packets; never queue or delay sound.
  ss.busy=true;
  try{
   const r=await fetch('/api/vad/frame?id='+encodeURIComponent(ss.id)+'&seq='+ss.seq,{
@@ -3420,7 +3455,7 @@ async function livePrepareAudio(){
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
  await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.13-v3');
  await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.5.13-v4');
- await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.13-v6');
+ await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.13-v7');
  // A page loaded without a gesture starts the context suspended. Keep the
  // stream running and resume playback on the first interaction.
  if(!live.gestureArmed){
@@ -3437,7 +3472,7 @@ async function livePrepareAudio(){
  }
  live.node=new AudioWorkletNode(live.ctx,'ssb-live-dsp',{outputChannelCount:[2]});
  live.outputNode=new AudioWorkletNode(live.ctx,'ssb-output-rms',{channelCountMode:'explicit',channelCount:2,outputChannelCount:[1]});
- live.outputNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.outputMeter=e.data;showLiveMeters(live.neuralNode?.lastMeter || live.node?.lastMeter || {},!!live.neuralNode);}else if(e.data?.type==='vad_audio'){processVadAudio(e.data.audio);}};
+ live.outputNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.outputMeter=e.data;showLiveMeters(live.neuralNode?.lastMeter || live.node?.lastMeter || {},!!live.neuralNode);}else if(e.data?.type==='vad_audio'){processVadAudio(e.data.audio);}else if(e.data?.type==='qso_audio'){processQsoAudio(e.data);}};
  live.muteGain=live.ctx.createGain();live.muteGain.gain.value=1;live.muted=false;
  live.outputNode.connect(live.matchGain=live.ctx.createGain());live.matchGain.gain.value=1;live.matchLimiter=live.ctx.createDynamicsCompressor();live.matchLimiter.threshold.value=-3;live.matchLimiter.knee.value=0;live.matchLimiter.ratio.value=20;live.matchLimiter.attack.value=0.003;live.matchLimiter.release.value=0.15;
  // The default 2x boost belongs after all matching and before the final
@@ -3807,7 +3842,8 @@ function usbStop(){
 function liveElapsed(){if(live.sourceMode==='usb')return live.ctx?live.ctx.currentTime-live.started:0;return live.playing&&live.ctx&&live.buffer?Math.min(live.buffer.duration,live.position+live.ctx.currentTime-live.started):live.position;}
 function audioDelayBreakdown(){
  if(!live.playing||!live.ctx)return null;
- const dsp=live.activeEngine==='conventional'?live.dspDelayMs:live.neuralDelayMs;
+ const engineDsp=live.activeEngine==='conventional'?live.dspDelayMs:live.neuralDelayMs;
+ const dsp=Number.isFinite(engineDsp)?engineDsp+(live.qsoActive?1300:0):engineDsp;
  if(dsp==null||!Number.isFinite(dsp))return null;
  const c=live.ctx;
  const output=1000*((Number(c.baseLatency)||0)+(Number(c.outputLatency)||0));
@@ -3873,7 +3909,7 @@ async function livePlay(){
   let source=live.source;
   source.onended=()=>{if(live.source!==source)return;
    const manual=live.requestedStop;
-   if(!manual){const wait=live.neuralNode?Number($('neural-buffer').value)+150:0;setTimeout(()=>{if(live.source===source){live.position=live.buffer.duration;liveStop();liveUpdateClock();$('live-play').textContent='▶ Play';}},wait);}
+   if(!manual){const wait=(live.neuralNode?Number($('neural-buffer').value)+150:50)+(live.qsoActive?1400:0);setTimeout(()=>{if(live.source===source){live.position=live.buffer.duration;liveStop();liveUpdateClock();$('live-play').textContent='▶ Play';}},wait);}
   };
   sendLiveSettings();
   if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,combEnabled());
