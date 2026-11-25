@@ -254,3 +254,5 @@ ROUTER.asset('/raw_snr_vad_worklet.js', config.WORKLET_DIR / 'raw_snr_vad_workle
 
 ROUTER.asset('/output_contrast_meter.js', config.INTERFACE_DIR / 'output_contrast_meter.js')
 ROUTER.asset('/output_contrast_bridge.js', config.INTERFACE_DIR / 'output_contrast_bridge.js')
+
+ROUTER.asset('/cf_output_snr_bridge.js', config.INTERFACE_DIR / 'cf_output_snr_bridge.js')

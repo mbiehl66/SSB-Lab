@@ -23,7 +23,8 @@ FRONT_END = [
 ]
 BUNDLES = {
     'front_end_worklet.js': FRONT_END + ['interference/front_controller.js'],
-    'live_worklet.js': FRONT_END + ['suppression/cf/conventional_suppression.js',
+    'live_worklet.js': FRONT_END + ['suppression/cf/cf_gain_snr.js',
+                                     'suppression/cf/conventional_suppression.js',
                                      'suppression/cf/live_controller.js'],
     'neural_worklet.js': FRONT_END + ['suppression/neural/neural_suppression.js',
                                        'suppression/neural/neural_controller.js'],

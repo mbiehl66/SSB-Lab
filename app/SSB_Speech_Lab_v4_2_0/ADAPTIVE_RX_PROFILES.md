@@ -117,3 +117,7 @@ to assert true SNR improvement. Offline pilot uses representative band/notch
 filters, not full tracker or speaker-level restoration validation. The
 output tap and lifecycle need live browser verification. Run:
 node tests/test_output_contrast_meter.js.
+
+## CF gain-aware Output SNR (advisory)
+
+Standard 2048-point 48 kHz ungated CF now estimates residual noise from an independent four-second pre-CF PSD (CV .09, block ratio <=1.35, 30 s expiry), exact scalar/complex delayed Wiener coefficients and covariance, averaged two seconds. Predicted residual noise is multiplied by 1.15; separate pre-CF temporal estimate must be >= -12 dB. No VAD dependency. Final speaker-feed temporal estimate remains fallback, including bypass, DPDFNet, contest and time-gated CF. The gain-aware estimate is before gain restoration/limiter; tooltip identifies method. Background dBFS remains speaker-feed based. No input-controller feedback. Epoch and freshness guard stale estimates. Modular source and regenerated worklet. Synthetic scalar equation and 1260 exact overlap-add frame comparisons passed; no live CPU/load, exact benchmark replay or end-to-end browser validation. See experiments/output-snr-cf-gain-aware-20261125/REPORT.md. Run node tests/test_cf_gain_snr.js.

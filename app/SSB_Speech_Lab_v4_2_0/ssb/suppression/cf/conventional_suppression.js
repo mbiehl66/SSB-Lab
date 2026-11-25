@@ -66,6 +66,8 @@ function conventionalProcessFrame(){
     const order=this.params.chain_order||['mask','spectral','multi'];
     const enabled=this.params.chain_enabled||{spectral:true,mask:false,multi:false};
     const strengths=this.params.chain_strength||{spectral:.3,mask:.3,multi:.3};
+    const snr=this.cfSnrMeter;
+    if(snr)snr.begin(re,im);
     let spectralDb=0,multiDb=0;
     if(this.params.enable_nr){
       for(const stage of order){
@@ -130,7 +132,7 @@ function conventionalProcessFrame(){
             const floor=Math.pow(10,-30*strength/20);
             let gain=Math.max(floor,Math.sqrt(Math.max(0,1-over*noise/Math.max(state.smooth[k],1e-12))));
             gain=state.gain[k]=.75*state.gain[k]+.25*gain;
-            rr=yr*gain;ii=yi*gain;
+            rr=yr*gain;ii=yi*gain;if(snr)snr.scalar(k,gain);
             if(k*this.fs/N>=300&&k*this.fs/N<=3000){attSum+=gain;attCount++;}
           }else if(stage==='mask'){
             // Observed-signal soft speech-presence proxy. Not an oracle mask.
@@ -141,7 +143,7 @@ function conventionalProcessFrame(){
             const floor=Math.pow(10,-25*strength/20);
             let g=1-strength*(1-Math.max(floor,presence));
             g=state.gain[k]=.55*state.gain[k]+.45*g;
-            rr=yr*g;ii=yi*g;
+            rr=yr*g;ii=yi*g;if(snr)snr.scalar(k,g);
           }else {
             const oldr=state.oldRe[pastSlot][k],oldi=state.oldIm[pastSlot][k];
             const a=.025;
@@ -165,9 +167,10 @@ function conventionalProcessFrame(){
               const cap=Math.min(1,.75/(Math.hypot(br,bi)+1e-12));br*=cap;bi*=cap;
               const fr=a0*yr+br*oldr-bi*oldi;
               const fi=a0*yi+br*oldi+bi*oldr;
+              if(snr)snr.wiener(k,(1-strength)+strength*a0,strength*br,strength*bi);
               rr=(1-strength)*yr+strength*fr;
               ii=(1-strength)*yi+strength*fi;
-            }
+            }else if(snr)snr.wiener(k,1,0,0);
             if(k*this.fs/N>=300&&k*this.fs/N<=3000){attSum+=Math.sqrt((rr*rr+ii*ii)/(p));attCount++;}
           }
           re[k]=rr;im[k]=ii;
@@ -177,6 +180,7 @@ function conventionalProcessFrame(){
         if(stage==='multi'&&attCount)multiDb=-20*Math.log10(Math.max(1e-5,attSum/attCount));
       }
     }
+    if(snr)snr.finish(re,im);
     this.nrAttenuationDb=spectralDb;
     this.multiAttenuationDb=multiDb;
     // Reconstitute conjugate-symmetric spectrum for real-signal IFFT.

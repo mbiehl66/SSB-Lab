@@ -29,7 +29,7 @@ function renderOutputContrast(result){
  if(bg)bg.textContent=Number.isFinite(result?.backgroundDb)?'Background reference: '+result.backgroundDb.toFixed(1)+' dBFS'+(valid?'':' · '+txt.title):txt.title;
 }
 function clearSnrMeter(){
- outputContrastSession=null;live.outputContrast={snr:null,backgroundDb:null,state:'no output'};
+ resetCFOutputSnr();outputContrastSession=null;live.outputContrast={snr:null,backgroundDb:null,state:'no output'};
  renderOutputContrast(live.outputContrast);
 }
 function sampleOutputSnr(){
@@ -41,6 +41,9 @@ function sampleOutputSnr(){
  // allow for the selected neural buffer and measured end-to-end delay.
  const lag=Number(live.delaySmoothedMs)||0,buffer=suppressionOn()&&$('live-engine').value!=='conventional'?Number($('neural-buffer').value)||0:0;
  const settle=Math.max(500,Math.max(lag,buffer)+350);
- live.outputContrast=outputContrastSession.observe(db,live.ctx.sampleRate/a.fftSize,Math.max(120,Number($('band_low').value)),processingHighHz(),performance.now(),outputContrastKey(),settle);
+ const now=performance.now(),key=outputContrastKey();
+ const temporal=outputContrastSession.observe(db,live.ctx.sampleRate/a.fftSize,Math.max(120,Number($('band_low').value)),processingHighHz(),now,key,settle);
+ const cf=sampleCFOutputSnr(key,now);
+ live.outputContrast=Number.isFinite(cf)?{...temporal,snr:cf,state:'CF gain-aware SNR estimate before output gain/limiter'}:temporal;
  renderOutputContrast(live.outputContrast);
 }

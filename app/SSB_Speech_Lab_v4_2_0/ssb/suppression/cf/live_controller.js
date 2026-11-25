@@ -20,10 +20,15 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
     // Gain reacts slowly and is limited to avoid amplifying silence/feedback.
     this.gatePower=0;this.gateGain=1;this.gateOpened=true;
     this.gateHoldCount=0;this.gateAttenuationDb=0;
+    this.cfSnrMeter=null;
     this.port.onmessage=e=>this.onMessage(e.data);
   }
   onMessage(m){
-    if(m.type==='resetBlanker'){if(this.v3Blanker)this.v3Blanker=new AdaptiveRingBlankerV3(48000,{lookaheadMs:12});return;}
+    if(m.type==='cf_snr_config'){
+      this.cfSnrMeter=m.enabled&&!this.params.fast_path&&!this.params.enable_gate&&this.N===2048&&this.fs===48000&&Number.isFinite(m.low)&&Number.isFinite(m.high)?new CFGainSnr(this.fs,this.N,this.H,m.low,m.high,m.epoch):null;
+      return;
+    }
+    if(m.type==='resetBlanker'){this.cfSnrMeter=null;if(this.v3Blanker)this.v3Blanker=new AdaptiveRingBlankerV3(48000,{lookaheadMs:12});return;}
     if(m.type==='vad_guidance'){
       this.vadGuide=!!m.enabled;
       this.vadAgree=this.vadGuide&&Number.isFinite(m.agreement)?Math.max(0,Math.min(1,m.agreement)):0;
@@ -38,6 +43,7 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
       const oldKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled]);
       const oldBlanker=this.params.blanker_mode,oldBlankEnabled=this.params.enable_blanker;
       Object.assign(this.params,m.params);
+      if(oldLow!==newLow||oldFast!==newFast)this.cfSnrMeter=null;
       if(oldLow!==newLow){
         // Contest uses a 1024-sample STFT (21 ms) so conventional suppression
         // still runs while the total remains inside the 50 ms latency budget.
@@ -140,7 +146,7 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
       out0[0][i]=mixed;
       if(out0[1])out0[1][i]=post12;
     }
-    if((this.samples%(this.H*20))<L)this.port.postMessage({type:'meter',impulses:this.impulses,notches:this.notches.length,nr_attenuation_db:Math.round(this.nrAttenuationDb*10)/10,gate_attenuation_db:Math.round(this.gateAttenuationDb*10)/10,multi_attenuation_db:Math.round(this.multiAttenuationDb*10)/10,latency_ms:this.params.fast_path?0:Math.round(1000*this.N/this.fs),vad_guided_bins:this.vadGuidedBins,vad_agreement:this.vadAgree,vad_guidance_active:this.vadGuide && (this.samples-this.vadLastSample)<this.fs*.35});
+    if((this.samples%(this.H*20))<L)this.port.postMessage({type:'meter',cf_snr:this.cfSnrMeter?{epoch:this.cfSnrMeter.epoch,snr:this.cfSnrMeter.result}:null,impulses:this.impulses,notches:this.notches.length,nr_attenuation_db:Math.round(this.nrAttenuationDb*10)/10,gate_attenuation_db:Math.round(this.gateAttenuationDb*10)/10,multi_attenuation_db:Math.round(this.multiAttenuationDb*10)/10,latency_ms:this.params.fast_path?0:Math.round(1000*this.N/this.fs),vad_guided_bins:this.vadGuidedBins,vad_agreement:this.vadAgree,vad_guidance_active:this.vadGuide && (this.samples-this.vadLastSample)<this.fs*.35});
     return true;
   }
 }

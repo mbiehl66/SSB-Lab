@@ -526,7 +526,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
   <div class="snr-track" role="progressbar" id="input-snr-track" aria-label="Estimated input S/N" aria-valuemin="-30" aria-valuemax="30"><div id="input-snr-bar" data-level="idle"></div></div>
  </div>
  <div class="meter-cell snr-cell">
-  <div class="rowjust"><span id="snr-label" title="Estimated speech-to-background power contrast at the speaker feed, after all processing. Not true speech SNR after nonlinear filtering; never used by automatic control.">Output SNR</span><strong id="snr-text" aria-live="off">— dB</strong></div>
+  <div class="rowjust"><span id="snr-label" title="Advisory Output SNR: gain-aware CF estimate before gain restoration/limiting when available; otherwise speaker-feed speech/background contrast. Never used for automatic control.">Output SNR</span><strong id="snr-text" aria-live="off">— dB</strong></div>
   <div class="snr-track" role="progressbar" id="snr-track" aria-label="Estimated speaker-feed speech-to-background contrast" aria-valuemin="-30" aria-valuemax="30"><div id="snr-bar"></div></div>
   <div class="fine" id="output-background-text">No output</div>
  </div>
@@ -664,7 +664,8 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <script src="/raw_snr_vad_bridge.js?v=1"></script>
 <script src="/snr_meter_bridge.js?v=2"></script>
 <script src="/output_contrast_meter.js?v=1"></script>
-<script src="/output_contrast_bridge.js?v=1"></script>
+<script src="/cf_output_snr_bridge.js?v=1"></script>
+<script src="/output_contrast_bridge.js?v=2"></script>
 <script src="/furnace_comb.js?v=4"></script>
 <script src="/digital_ui.js?v=4.5.13-v4"></script>
 <script>
@@ -2042,12 +2043,14 @@ function unlinkProcessingBranch(input,node){
  else{
   try{input.disconnect(live.frontNode);}catch(e){}
   try{live.frontNode?.disconnect(live.node);}catch(e){}
+  if(live.preCFSnrAnalyser)try{live.frontNode?.disconnect(live.preCFSnrAnalyser);}catch(e){}
   try{live.node?.disconnect(live.outputNode);}catch(e){}
  }
 }
 function linkConventionalBranch(input){
  if(!input||!live.frontNode||!live.node||!live.outputNode)throw Error('Conventional audio graph unavailable');
  input.connect(live.frontNode);live.frontNode.connect(live.node);live.node.connect(live.outputNode);
+ if(live.preCFSnrAnalyser)live.frontNode.connect(live.preCFSnrAnalyser);
 }
 // Live capture and file playback must enter the receiver through exactly the
 // same graph.  Keeping this here means the furnace/solar analysers always tap
@@ -3426,7 +3429,7 @@ function liveStop(){
  if(live.timer){clearInterval(live.timer);live.timer=null;}
  if(live.scanTimer){clearInterval(live.scanTimer);live.scanTimer=null;}
 }
-function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e){};if(live.outputNode)try{live.outputNode.disconnect();live.outputNode.port.close();}catch(e){};if(live.frontNode)try{live.frontNode.disconnect();live.frontNode.port.close();}catch(e){};if(live.analyser)try{live.analyser.disconnect();}catch(e){};if(live.inputSnrAnalyser)try{live.inputSnrAnalyser.disconnect();}catch(e){};live.inputSnrAnalyser=null;if(live.outputSnrAnalyser)try{live.outputSnrAnalyser.disconnect();}catch(e){};live.outputSnrAnalyser=null;if(live.combAnalyser)try{live.combAnalyser.disconnect();}catch(e){};if(live.furnaceAnalyser)try{live.furnaceAnalyser.disconnect();}catch(e){};if(live.adaptiveSolarAnalyser)try{live.adaptiveSolarAnalyser.disconnect();}catch(e){};live.adaptiveSolarAnalyser=null;if(live.procAnalyser)try{live.procAnalyser.disconnect();}catch(e){};
+function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e){};if(live.outputNode)try{live.outputNode.disconnect();live.outputNode.port.close();}catch(e){};if(live.frontNode)try{live.frontNode.disconnect();live.frontNode.port.close();}catch(e){};if(live.analyser)try{live.analyser.disconnect();}catch(e){};if(live.inputSnrAnalyser)try{live.inputSnrAnalyser.disconnect();}catch(e){};live.inputSnrAnalyser=null;if(live.outputSnrAnalyser)try{live.outputSnrAnalyser.disconnect();}catch(e){};live.outputSnrAnalyser=null;if(live.preCFSnrAnalyser)try{live.preCFSnrAnalyser.disconnect();}catch(e){};live.preCFSnrAnalyser=null;if(live.combAnalyser)try{live.combAnalyser.disconnect();}catch(e){};if(live.furnaceAnalyser)try{live.furnaceAnalyser.disconnect();}catch(e){};if(live.adaptiveSolarAnalyser)try{live.adaptiveSolarAnalyser.disconnect();}catch(e){};live.adaptiveSolarAnalyser=null;if(live.procAnalyser)try{live.procAnalyser.disconnect();}catch(e){};
  if(live.silent)try{live.silent.disconnect();}catch(e){};
  if(live.ctx){let c=live.ctx;live.ctx=null;c.close().catch(()=>{});}live.buffer=null;live.loaded=false;live.node=null;live.frontNode=null;live.frontMeter=null;live.outputNode=null;live.outputMeter=null;live.ifCarrierLocked=false;live.ifEstimate=null;live.neuralModuleLoaded=false;live.tracks=[];live.solarTracker.reset();live.furnaceTracker?.reset();live.preserveSolarRestart=false;live.restartIfMode=null;live.position=0;live.fileDuration=0;live.pendingSeekRatio=null;
  $('live-play').disabled=false;$('live-seek').value=0;$('live-seek').disabled=true;$('live-clock').textContent='00:00 / 00:00';liveSpectrum=null;liveProcessedSpectrum=null;autoNotches=[];drawSpectrum();
@@ -3441,7 +3444,7 @@ async function livePrepareAudio(){
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
  if(live.ctx.sampleRate!==48000)throw Error('Neural preview requires a browser AudioContext at 48 kHz');
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
- await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.13-v3');
+ await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.13-v4');
  await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.5.13-v4');
  await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.13-v5');
  // A page loaded without a gesture starts the context suspended. Keep the
@@ -3478,6 +3481,7 @@ async function livePrepareAudio(){
  if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,combEnabled());
  // The conventional processor is connected only when it is the selected engine.
  live.node.port.onmessage=e=>{let m=e.data;if(m.type==='meter'){
+ noteCFOutputSnr(m);
  if($('live-engine').value!=='conventional')return;
  live.node.lastMeter=m;showLiveMeters(m,false);
  live.dspDelayMs=Number.isFinite(m.latency_ms)?m.latency_ms:null;
@@ -3488,6 +3492,7 @@ async function livePrepareAudio(){
  live.analyser.connect(live.silent).connect(live.ctx.destination);
  live.outputSnrAnalyser=live.ctx.createAnalyser();live.outputSnrAnalyser.fftSize=16384;live.outputSnrAnalyser.smoothingTimeConstant=0;
  live.finalAnalyser.connect(live.outputSnrAnalyser);live.outputSnrAnalyser.connect(live.silent);
+ live.preCFSnrAnalyser=live.ctx.createAnalyser();live.preCFSnrAnalyser.fftSize=16384;live.preCFSnrAnalyser.smoothingTimeConstant=0;live.preCFSnrAnalyser.connect(live.silent);
  live.inputSnrAnalyser=live.ctx.createAnalyser();live.inputSnrAnalyser.fftSize=16384;live.inputSnrAnalyser.smoothingTimeConstant=0;live.inputSnrAnalyser.connect(live.silent);
  live.combAnalyser=live.ctx.createAnalyser();live.combAnalyser.fftSize=32768;live.combAnalyser.smoothingTimeConstant=.55;live.combAnalyser.connect(live.silent);
  live.furnaceAnalyser=live.ctx.createAnalyser();live.furnaceAnalyser.fftSize=4096;live.furnaceAnalyser.smoothingTimeConstant=.2;live.furnaceAnalyser.connect(live.silent);
