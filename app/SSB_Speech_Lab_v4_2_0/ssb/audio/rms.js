@@ -223,7 +223,7 @@ class LufsTarget {
   this.s2a=[1,-1.99004745483398,0.99007225036621];
   this.z11=0;this.z12=0;this.z21=0;this.z22=0;
   this.blockLen=Math.round(fs*.4);
-  this.fill=0;this.sum=0;
+  this.fill=0;this.sum=0;this.speechSum=0;this.speechCount=0;this.speechLast=-1e12;this.strictLast=null;
   this.blocks=new Float64Array(8);   // 400 ms each -> 3.2 s short-term window
   this.blockAt=0;this.blockCount=0;
   this.lufs=null;this.fastLufs=null;this.validAt=-1e12;this.samples=0;
@@ -245,11 +245,17 @@ class LufsTarget {
  /* Measure the sample that actually reaches the listener. Metering a stage
     earlier measured energy the final band limit removes, which biased the
     target low; the correction is therefore applied one block behind. */
- measure(x,vadFraction){
+ measure(x,vadFraction,trustedSpeech=null){
   if(!this.enabled)return;
   this.samples++;
   const k=this.kWeight(x);
+  const strict=trustedSpeech!==null;
+  if(strict!==this.strictLast){this.blocks.fill(0);this.blockAt=0;this.blockCount=0;this.fill=0;this.sum=0;this.speechSum=0;this.speechCount=0;this.strictLast=strict;}
   this.sum+=k*k;
+  if(trustedSpeech){
+   if(this.samples-this.speechLast>this.fs*.5){this.blocks.fill(0);this.blockAt=0;this.blockCount=0;this.speechSum=0;this.speechCount=0;}
+   this.speechLast=this.samples;this.speechSum+=k*k;this.speechCount++;
+  }
   if(++this.fill<this.blockLen)return;
   const ms=this.sum/this.blockLen;
   this.fill=0;this.sum=0;
@@ -259,9 +265,12 @@ class LufsTarget {
   if(blockLufs>-70)this.fastLufs=blockLufs;
   // Only speech-like blocks may move the target: VAD evidence or a block
   // clearly above the noise floor. Room noise must never set the loudness.
-  const speech=(vadFraction>.2)||Math.sqrt(ms)>Math.pow(10,-50/20);
-  // Blocks below the absolute BS.1770 gate carry no loudness information.
-  this.blocks[this.blockAt]=blockLufs>-70?ms:0;
+  const speech=strict?this.speechCount>=this.fs*.10:(vadFraction>.2)||Math.sqrt(ms)>Math.pow(10,-50/20);
+  const speechMs=strict?this.speechSum/Math.max(1,this.speechCount):ms;
+  this.speechSum=0;this.speechCount=0;
+  // In CNN-GRU guard mode, noise-only samples never enter the gain estimator.
+  if(strict&&!speech)return;
+  this.blocks[this.blockAt]=(-.691+10*Math.log10(Math.max(speechMs,1e-20)))>-70?speechMs:0;
   this.blockAt=(this.blockAt+1)%this.blocks.length;
   if(this.blockCount<this.blocks.length)this.blockCount++;
   let total=0,count=0;
@@ -284,11 +293,12 @@ class LufsTarget {
   const wanted=20*Math.log10(Math.max(this.gain,1e-8))+this.targetDb-this.lufs;
   this.target=Math.pow(10,Math.max(-12,Math.min(18,wanted))/20);
  }
- gainNow(speaking){
+ gainNow(speaking,strict=false){
   if(!this.enabled)return 1;
+  if(strict&&!speaking)return this.gain;
   // After 3 s without a usable measurement, go back to unity instead of
   // holding a boost that would only amplify hiss.
-  if(this.samples-this.validAt>this.fs*3)this.target=1;
+  if(!strict&&this.samples-this.validAt>this.fs*3)this.target=1;
   const up=this.target>this.gain;
   // Never lift the gain between words: that is what raised the noise floor.
   // Pulling down is always allowed, so peaks are still caught quickly.
@@ -424,7 +434,10 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    // Loudness normalisation sits between the RMS match and the peak guard; the
    // gain follows the previous 3 s of final output, measured below, and only
    // rises while the detector says there is speech.
-   y*=this.lufs.gainNow(vadFraction>.2||this.alc.active);
+   // In CNN-GRU mode, stale/negative evidence freezes loudness adaptation.
+   // Legacy modes retain their original behaviour until the aligned QSO path is ready.
+   const trustedSpeech=this.vadGainGuard ? (vadFresh && this.vadScore>=.35 && !this.vadInhibitGain) : null;
+   y*=this.lufs.gainNow(trustedSpeech===null?(vadFraction>.2||this.alc.active):trustedSpeech,this.vadGainGuard);
    // Slow peak-envelope release, rapid attack. The soft knee handles any
    // peaks arriving faster than the 3 ms envelope (no look-ahead latency).
    const demand=Math.abs(y);
@@ -441,7 +454,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    const ap=Math.abs(filtered);
    out[i]=ap>.90?Math.sign(filtered)*(.90+.084*(1-Math.exp(-(ap-.90)/.084))):filtered;
    // Loudness is measured on the sample the listener actually receives.
-   this.lufs.measure(out[i],vadFraction);
+   this.lufs.measure(out[i],vadFraction,trustedSpeech);
    // Meter the *actual* samples sent to the browser output after all guards.
    this.alc.levels[2]+=((out[i]*out[i])-this.alc.levels[2])*this.alc.aOutput;
    this.samples++;
