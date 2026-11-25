@@ -1,0 +1,73 @@
+{
+  "expected": 420,
+  "received": 420,
+  "valid": 420,
+  "matched": 420,
+  "missing": [],
+  "duplicate": [],
+  "unexpected": [],
+  "errors": [],
+  "qso_fault_cases": [],
+  "acquisition": {
+    "furnace/cf": {
+      "n": 20,
+      "ever": 20,
+      "onset": 20
+    },
+    "furnace/dpdf": {
+      "n": 20,
+      "ever": 20,
+      "onset": 20
+    },
+    "furnace/cf_qso": {
+      "n": 20,
+      "ever": 20,
+      "onset": 20
+    },
+    "furnace/dpdf_qso": {
+      "n": 20,
+      "ever": 20,
+      "onset": 20
+    },
+    "furnace/contest_cf": {
+      "n": 20,
+      "ever": 20,
+      "onset": 20
+    },
+    "furnace/contest_dpdf": {
+      "n": 20,
+      "ever": 20,
+      "onset": 20
+    },
+    "solar/cf": {
+      "n": 20,
+      "ever": 0,
+      "onset": 0
+    },
+    "solar/dpdf": {
+      "n": 20,
+      "ever": 0,
+      "onset": 0
+    },
+    "solar/cf_qso": {
+      "n": 20,
+      "ever": 0,
+      "onset": 0
+    },
+    "solar/dpdf_qso": {
+      "n": 20,
+      "ever": 0,
+      "onset": 0
+    },
+    "solar/contest_cf": {
+      "n": 20,
+      "ever": 0,
+      "onset": 0
+    },
+    "solar/contest_dpdf": {
+      "n": 20,
+      "ever": 0,
+      "onset": 0
+    }
+  }
+}

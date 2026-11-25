@@ -1,0 +1,98 @@
+[
+  {
+    "speaker": 1188,
+    "noise": "gaussian",
+    "speech_seconds": 4.39,
+    "noise_warmup_rms_ratio_db": 0.011773166834333925,
+    "demod_snr_offset_db": -0.37889953911576896,
+    "max_if_peak": 0.9157221992898509
+  },
+  {
+    "speaker": 1188,
+    "noise": "furnace",
+    "speech_seconds": 4.39,
+    "noise_warmup_rms_ratio_db": -0.12118437107852258,
+    "demod_snr_offset_db": -0.2693489040962139,
+    "max_if_peak": 1.0322090145404827
+  },
+  {
+    "speaker": 1188,
+    "noise": "solar",
+    "speech_seconds": 4.39,
+    "noise_warmup_rms_ratio_db": -1.3532063279878572,
+    "demod_snr_offset_db": -0.2282449162495876,
+    "max_if_peak": 1.1023318634822086
+  },
+  {
+    "speaker": 1221,
+    "noise": "gaussian",
+    "speech_seconds": 4.825,
+    "noise_warmup_rms_ratio_db": -0.013009409326587226,
+    "demod_snr_offset_db": -0.00296616805038473,
+    "max_if_peak": 0.8226499957667162
+  },
+  {
+    "speaker": 1221,
+    "noise": "furnace",
+    "speech_seconds": 4.825,
+    "noise_warmup_rms_ratio_db": -0.12346292598011199,
+    "demod_snr_offset_db": 0.10590107813479464,
+    "max_if_peak": 0.8473094300623731
+  },
+  {
+    "speaker": 1221,
+    "noise": "solar",
+    "speech_seconds": 4.825,
+    "noise_warmup_rms_ratio_db": -1.2963610707749316,
+    "demod_snr_offset_db": 0.14502700429905285,
+    "max_if_peak": 0.8137392455394669
+  },
+  {
+    "speaker": 1284,
+    "noise": "gaussian",
+    "speech_seconds": 4.285,
+    "noise_warmup_rms_ratio_db": -0.02952197360757082,
+    "demod_snr_offset_db": -0.23846872080961423,
+    "max_if_peak": 0.8333811261241761
+  },
+  {
+    "speaker": 1284,
+    "noise": "furnace",
+    "speech_seconds": 4.285,
+    "noise_warmup_rms_ratio_db": -0.1160456286329921,
+    "demod_snr_offset_db": -0.131214817168269,
+    "max_if_peak": 0.7315303718552072
+  },
+  {
+    "speaker": 1284,
+    "noise": "solar",
+    "speech_seconds": 4.285,
+    "noise_warmup_rms_ratio_db": -1.3860503239672919,
+    "demod_snr_offset_db": -0.09158831190711567,
+    "max_if_peak": 0.7537967584308652
+  },
+  {
+    "speaker": 1580,
+    "noise": "gaussian",
+    "speech_seconds": 4.515,
+    "noise_warmup_rms_ratio_db": 0.009531342861321537,
+    "demod_snr_offset_db": 0.13445509848748904,
+    "max_if_peak": 1.0934066236649769
+  },
+  {
+    "speaker": 1580,
+    "noise": "furnace",
+    "speech_seconds": 4.515,
+    "noise_warmup_rms_ratio_db": -0.16063896586764628,
+    "demod_snr_offset_db": 0.2449606929694255,
+    "max_if_peak": 0.9217697700211748
+  },
+  {
+    "speaker": 1580,
+    "noise": "solar",
+    "speech_seconds": 4.515,
+    "noise_warmup_rms_ratio_db": -1.3560255499730909,
+    "demod_snr_offset_db": 0.28002393945997467,
+    "max_if_peak": 1.0012512759684753
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "RESULTS.md": "042333c0cc0f39bfcbec1b33f7d21befa5e73d87ec2eb76ba95abf54b855f271",
+  "prepare.py": "894b3da422a2d3f4e78726f665bdc32643b1b0284d0c909a55f06ae90fa44a04",
+  "check_fixtures.py": "20ef9f86ba82dd4712e3daa9ba32516d40558e27c2ffeb31e173d94dd579efcb",
+  "fixture_checks.json": "16795587bcc20807140c943473aabe180f9f064c9ecdf4105ff469d0e1d0662f",
+  "aggregate.py": "038e8834530231c609c6585a65f934c7e4208265f5519632c755954683191d52",
+  "repeatability.py": "522583b849ab285cd84e06d617d7fc58964184443cd8857a5d49c2ab20ef9cff",
+  "initial_raw_rows.zip": "0aa1ceac886bf50188507a3bb9d5229d775453703009650f9c3e4060d51cc4dc",
+  "corrected_raw_rows.zip": "1a51a0bc22b02afe871b40a0de1ba944ae3c6687c0c6ea74545b7019653652a3",
+  "summary/by_snr.csv": "f244343894da6eabb43e2a1e3dd634eb6f67ed1822a129061e70f644e76d8c1d",
+  "summary/paired_speaker_bootstrap.csv": "78bbb2dc68ae5684ba0a78e25d29c5cda15624fc52efc47eca9228ed5d0fa588",
+  "summary/qc.json": "b3e8e38ed83c2369841fd867a98ef50023129b57bc3b28c0e1de4651cf91b0d3",
+  "summary/repeatability.csv": "d4624bfac91742b4828da08137caa3db7f29bcf2c5188c5cc622992054d02741",
+  "summary/weighted.csv": "6c40b816c0759dea1ccead6f44b215f6e0f34a1cdeb681806fc211ecf5cbbc66"
+}
