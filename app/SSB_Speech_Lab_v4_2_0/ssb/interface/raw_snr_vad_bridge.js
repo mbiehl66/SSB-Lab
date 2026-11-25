@@ -16,7 +16,7 @@ function ensureRawSnrVad(key){
  if(rawSnrVad||performance.now()<rawSnrRetryAt)return;
  const source=live.sourceMode==='usb'?live.ifNode:live.source,ctx=live.ctx;
  if(!source||!ctx||!live.silent)return;
- const s={key,source,ctx,abort:new AbortController(),id:null,node:null,seq:0,busy:false,lastEnd:null,lastReceived:null,meter:new StableSnrMeter(),spectrum:new SSBRawSnr.RawSnrSpectrum(),result:null,low:Math.max(120,Number($('band_low').value)),high:processingHighHz()};
+ const s={key,source,ctx,abort:new AbortController(),id:null,node:null,seq:0,busy:false,lastEnd:null,lastReceived:null,meter:new StableSnrMeter(500),spectrum:new SSBRawSnr.RawSnrSpectrum(),result:null,low:Math.max(120,Number($('band_low').value)),high:processingHighHz()};
  rawSnrVad=s;
  (async()=>{
   try{

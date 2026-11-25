@@ -18,6 +18,6 @@ function sampleCFOutputSnr(key,now){
  const a=live.preCFSnrAnalyser,db=new Float32Array(a.frequencyBinCount);a.getFloatFrequencyData(db);
  const pre=s.meter.observe(db,live.ctx.sampleRate/a.fftSize,Math.max(120,Number($('band_low').value)),processingHighHz(),now);
  const m=cfOutputTelemetry;
- if(!m||m.epoch!==s.epoch||now-m.at<0||now-m.at>500||!Number.isFinite(pre.snr)||pre.snr< -12||!Number.isFinite(m.snr))return null;
+ if(!m||m.epoch!==s.epoch||now-m.at<0||now-m.at>250||!Number.isFinite(pre.snr)||pre.snr< -12||!Number.isFinite(m.snr))return null;
  return Math.max(-20,Math.min(30,m.snr));
 }

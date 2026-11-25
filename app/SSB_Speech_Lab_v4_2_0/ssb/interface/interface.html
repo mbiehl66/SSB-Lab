@@ -659,13 +659,13 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <script src="/solar_comb.js?v=adaptive1"></script>
 <script src="/adaptive_rx.js?v=1"></script>
 <script src="/adaptive_rx_bridge.js?v=2"></script>
-<script src="/snr_meter.js?v=2"></script>
+<script src="/snr_meter.js?v=3"></script>
 <script src="/raw_snr_spectrum.js?v=1"></script>
-<script src="/raw_snr_vad_bridge.js?v=1"></script>
-<script src="/snr_meter_bridge.js?v=2"></script>
-<script src="/output_contrast_meter.js?v=1"></script>
-<script src="/cf_output_snr_bridge.js?v=1"></script>
-<script src="/output_contrast_bridge.js?v=2"></script>
+<script src="/raw_snr_vad_bridge.js?v=2"></script>
+<script src="/snr_meter_bridge.js?v=3"></script>
+<script src="/output_contrast_meter.js?v=2"></script>
+<script src="/cf_output_snr_bridge.js?v=2"></script>
+<script src="/output_contrast_bridge.js?v=3"></script>
 <script src="/furnace_comb.js?v=4"></script>
 <script src="/digital_ui.js?v=4.5.13-v4"></script>
 <script>
@@ -3192,7 +3192,7 @@ setInterval(poll,800);poll();checkNeural();checkVersion();syncAutoOff();drawSpec
 const live = {
   ctx:null, buffer:null, loaded:false,fileDuration:0,pendingSeekRatio:null,dspDelayMs:null,neuralDelayMs:null,delaySmoothedMs:null,delayTick:null,inputTrack:null,node:null, frontNode:null, frontMeter:null, source:null, analyser:null,combAnalyser:null,furnaceAnalyser:null,procAnalyser:null,
   silent:null, playing:false, position:0, started:0, requestedStop:false,
-  timer:null, scanTimer:null, tracks:[], solarTracker:new SolarCombTracker(),furnaceTracker:new FurnaceCombTracker(),solarLog:[],solarLastLog:-1,preserveSolarRestart:false,restartIfMode:null,tick:0, info:'', sourceId:0,
+  timer:null, scanTimer:null, outputSnrTimer:null, tracks:[], solarTracker:new SolarCombTracker(),furnaceTracker:new FurnaceCombTracker(),solarLog:[],solarLastLog:-1,preserveSolarRestart:false,restartIfMode:null,tick:0, info:'', sourceId:0,
   outputNode:null,outputMeter:null,outputBoostGain:null,finalAnalyser:null,outputBoostCurrent:1.5,outputBoostNotice:'',outputBoostNoticeTimer:null,boostCutAt:0,vadSession:null,vadStarting:false,vadGeneration:0,vadError:false,neuralNode:null, neuralStream:null, neuralDiagnostics:[], neuralModuleLoaded:false, fileRec:null, furnaceTimer:null, furnaceNotches:[], solarNotches:[], furnaceStatus:'Furnace comb off', solarStatus:'Solar off', furnaceUiTick:0, usbSource:null, usbStream:null, pcmQueued:null, ifNode:null, ifMode:null, sourceMode:null,
   // Band slider, remote bridge and remote-microphone state.
   rigBand:null,rigBandView:null,rigBandName:'',rigHz:null,rigDragging:false,
@@ -3428,6 +3428,7 @@ function liveStop(){
  $('live-play').textContent='▶ Play';
  if(live.timer){clearInterval(live.timer);live.timer=null;}
  if(live.scanTimer){clearInterval(live.scanTimer);live.scanTimer=null;}
+ if(live.outputSnrTimer){clearInterval(live.outputSnrTimer);live.outputSnrTimer=null;}
 }
 function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e){};if(live.outputNode)try{live.outputNode.disconnect();live.outputNode.port.close();}catch(e){};if(live.frontNode)try{live.frontNode.disconnect();live.frontNode.port.close();}catch(e){};if(live.analyser)try{live.analyser.disconnect();}catch(e){};if(live.inputSnrAnalyser)try{live.inputSnrAnalyser.disconnect();}catch(e){};live.inputSnrAnalyser=null;if(live.outputSnrAnalyser)try{live.outputSnrAnalyser.disconnect();}catch(e){};live.outputSnrAnalyser=null;if(live.preCFSnrAnalyser)try{live.preCFSnrAnalyser.disconnect();}catch(e){};live.preCFSnrAnalyser=null;if(live.combAnalyser)try{live.combAnalyser.disconnect();}catch(e){};if(live.furnaceAnalyser)try{live.furnaceAnalyser.disconnect();}catch(e){};if(live.adaptiveSolarAnalyser)try{live.adaptiveSolarAnalyser.disconnect();}catch(e){};live.adaptiveSolarAnalyser=null;if(live.procAnalyser)try{live.procAnalyser.disconnect();}catch(e){};
  if(live.silent)try{live.silent.disconnect();}catch(e){};
@@ -3444,7 +3445,7 @@ async function livePrepareAudio(){
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
  if(live.ctx.sampleRate!==48000)throw Error('Neural preview requires a browser AudioContext at 48 kHz');
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
- await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.13-v4');
+ await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.5.13-v5');
  await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.5.13-v4');
  await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.5.13-v5');
  // A page loaded without a gesture starts the context suspended. Keep the
@@ -3480,8 +3481,7 @@ async function livePrepareAudio(){
  // Restore verified solar notches when a worklet is recreated by changing enhancement engine.
  if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,combEnabled());
  // The conventional processor is connected only when it is the selected engine.
- live.node.port.onmessage=e=>{let m=e.data;if(m.type==='meter'){
- noteCFOutputSnr(m);
+ live.node.port.onmessage=e=>{let m=e.data;if(m.type==='cf_snr'){noteCFOutputSnr(m);return;}if(m.type==='meter'){
  if($('live-engine').value!=='conventional')return;
  live.node.lastMeter=m;showLiveMeters(m,false);
  live.dspDelayMs=Number.isFinite(m.latency_ms)?m.latency_ms:null;
@@ -3776,7 +3776,7 @@ async function usbStart(){
   attachProcessingSource(live.ifNode);
   if(live.neuralNode)live.neuralNode.port.postMessage({type:'activate'});
   live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;shareStart();syncFurnaceTimer();
-  live.timer=setInterval(liveUpdateClock,100);live.scanTimer=setInterval(liveScan,100);
+  live.timer=setInterval(liveUpdateClock,100);live.scanTimer=setInterval(liveScan,100);live.outputSnrTimer=setInterval(sampleOutputSnr,50);
   if($('usb-monitor-stop'))$('usb-monitor-stop').disabled=false;stream=null;
   sendLiveSettings();
   if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,combEnabled());
@@ -3914,7 +3914,7 @@ async function livePlay(){
   live.source.start(0,live.position);
   if(appMode==='digital')digitalFeedStart();
   live.timer=setInterval(liveUpdateClock,100);
-  live.scanTimer=setInterval(liveScan,100);
+  live.scanTimer=setInterval(liveScan,100);live.outputSnrTimer=setInterval(sampleOutputSnr,50);
   fadeLiveOutput(1,85);
   liveSay('Streaming recording via '+$('live-engine').selectedOptions[0].text+'. Switch suppression on / off for A/B.');
  }catch(e){liveSay('Live preview error: '+e.message,true);liveStop();}
@@ -4193,7 +4193,7 @@ function liveScan(){
  // S/N of the filtered signal: blanking, bandpass, notches and enhancement
  // are already applied on the path feeding procAnalyser.
  sampleInputSnr();
- sampleOutputSnr();
+
  if(adaptiveSyncLifecycle())sendLiveSettings();
  if(adaptiveActive()){adaptiveObserve(d,fftHz);drawSpectrum();return;}
  $('spectrum-kind').textContent='Live · radio AF vs speaker feed · '+$('live-engine').selectedOptions[0].text;

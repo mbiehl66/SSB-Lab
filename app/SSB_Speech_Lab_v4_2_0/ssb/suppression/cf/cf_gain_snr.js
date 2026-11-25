@@ -9,9 +9,10 @@ class CFGainSnr {
   this.C=new Float64Array(K);this.Dr=new Float64Array(K);this.Di=new Float64Array(K);
   this.refP=new Float64Array(K);this.refR=new Float64Array(K);this.refI=new Float64Array(K);
   this.lagP=new Float64Array(4*K);this.lagValid=new Uint8Array(4);
-  this.outP=new Float64Array(this.S);this.noiseP=new Float64Array(this.S);this.valid=new Uint8Array(this.S);
+  // 250 ms EWMA at STFT hop rate; S still defines the 2 s guard.
+  this.alpha=-Math.expm1(-H/(fs*.25));this.ewOut=0;this.ewNoise=0;this.ewValid=0;
   this.q=new Float64Array(K);this.blocks=new Float64Array(8);this.count=0;this.hasRef=false;this.lastRef=-Infinity;
-  this.outSum=0;this.noiseSum=0;this.validCount=0;this.result=null;
+  this.result=null;
  }
  begin(re,im){
   if(this.K<24)return;
@@ -57,9 +58,9 @@ class CFGainSnr {
    this.lagP[d0+j]=p;
   }
   this.lagValid[t%4]=this.hasRef?1:0;
-  const i=t%this.S;this.outSum+=out-this.outP[i];this.outP[i]=out;this.noiseSum+=(ok?noise:0)-this.noiseP[i];this.noiseP[i]=ok?noise:0;
-  this.validCount+=(ok?1:0)-this.valid[i];this.valid[i]=ok?1:0;
-  const excess=this.outSum/Math.max(1e-30,1.15*this.noiseSum)-1;
-  this.result=this.hasRef&&this.validCount===this.S&&Number.isFinite(excess)&&excess>.025&&this.noiseSum>1e-16?Math.max(-20,Math.min(30,10*Math.log10(excess))):null;
+  const a=this.alpha;
+  this.ewOut+=a*(out-this.ewOut);this.ewNoise+=a*((ok?noise:0)-this.ewNoise);this.ewValid+=a*((ok?1:0)-this.ewValid);
+  const excess=this.ewOut/Math.max(1e-30,1.15*this.ewNoise)-1;
+  this.result=this.hasRef&&this.ewValid>.95&&Number.isFinite(excess)&&excess>.025&&this.ewNoise>1e-16?Math.max(-20,Math.min(30,10*Math.log10(excess))):null;
  }
 }

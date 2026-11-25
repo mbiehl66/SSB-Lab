@@ -146,7 +146,8 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
       out0[0][i]=mixed;
       if(out0[1])out0[1][i]=post12;
     }
-    if((this.samples%(this.H*20))<L)this.port.postMessage({type:'meter',cf_snr:this.cfSnrMeter?{epoch:this.cfSnrMeter.epoch,snr:this.cfSnrMeter.result}:null,impulses:this.impulses,notches:this.notches.length,nr_attenuation_db:Math.round(this.nrAttenuationDb*10)/10,gate_attenuation_db:Math.round(this.gateAttenuationDb*10)/10,multi_attenuation_db:Math.round(this.multiAttenuationDb*10)/10,latency_ms:this.params.fast_path?0:Math.round(1000*this.N/this.fs),vad_guided_bins:this.vadGuidedBins,vad_agreement:this.vadAgree,vad_guidance_active:this.vadGuide && (this.samples-this.vadLastSample)<this.fs*.35});
+    if(this.cfSnrMeter&&(this.samples%(this.H*5))<L)this.port.postMessage({type:'cf_snr',cf_snr:{epoch:this.cfSnrMeter.epoch,snr:this.cfSnrMeter.result}});
+    if((this.samples%(this.H*20))<L)this.port.postMessage({type:'meter',impulses:this.impulses,notches:this.notches.length,nr_attenuation_db:Math.round(this.nrAttenuationDb*10)/10,gate_attenuation_db:Math.round(this.gateAttenuationDb*10)/10,multi_attenuation_db:Math.round(this.multiAttenuationDb*10)/10,latency_ms:this.params.fast_path?0:Math.round(1000*this.N/this.fs),vad_guided_bins:this.vadGuidedBins,vad_agreement:this.vadAgree,vad_guidance_active:this.vadGuide && (this.samples-this.vadLastSample)<this.fs*.35});
     return true;
   }
 }

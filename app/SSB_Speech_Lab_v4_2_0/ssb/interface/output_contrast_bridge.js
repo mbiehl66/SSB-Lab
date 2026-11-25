@@ -44,6 +44,6 @@ function sampleOutputSnr(){
  const now=performance.now(),key=outputContrastKey();
  const temporal=outputContrastSession.observe(db,live.ctx.sampleRate/a.fftSize,Math.max(120,Number($('band_low').value)),processingHighHz(),now,key,settle);
  const cf=sampleCFOutputSnr(key,now);
- live.outputContrast=Number.isFinite(cf)?{...temporal,snr:cf,state:'CF gain-aware SNR estimate before output gain/limiter'}:temporal;
+ live.outputContrast=Number.isFinite(cf)?{...temporal,snr:cf,state:'CF gain-aware SNR estimate (250 ms EWMA, before output gain/limiter)'}:temporal;
  renderOutputContrast(live.outputContrast);
 }

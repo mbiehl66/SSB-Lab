@@ -2,7 +2,7 @@
 // Output speech/background contrast: no input meter, enhancement or VAD dependency.
 class OutputContrastMeter{
  constructor(Meter){this.Meter=Meter;this.reset();}
- reset(){this.key=null;this.meter=new this.Meter();this.settleUntil=-Infinity;}
+ reset(){this.key=null;this.meter=new this.Meter(250);this.settleUntil=-Infinity;}
  observe(db,hz,low,high,now,key,settleMs=500){
   if(!Number.isFinite(now)||!db){this.reset();return {snr:null,backgroundDb:null,state:'no output'};}
   if(key!==this.key){this.reset();this.key=key;this.settleUntil=now+Math.max(0,Math.min(5000,settleMs));}
@@ -13,7 +13,8 @@ class OutputContrastMeter{
   // noise measurement during speech. No raw-input or VAD dependency.
   const ref=this.meter.ref;
   const backgroundDb=ref&&Number.isFinite(ref.power)&&ref.power>0?10*Math.log10(2*ref.power/.3046):null;
-  return {snr:Number.isFinite(r.snr)?r.snr:null,backgroundDb,state:r.state==='estimate'?'speech/background contrast':r.state};
+  const shown='displaySnr' in r?r.displaySnr:r.snr;
+  return {snr:Number.isFinite(shown)?shown:null,backgroundDb,state:Number.isFinite(shown)?'speech/background contrast (250 ms EWMA)':r.state};
  }
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=OutputContrastMeter;
