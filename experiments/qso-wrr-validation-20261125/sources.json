@@ -1,0 +1,32 @@
+[
+  {
+    "speaker": "2094",
+    "file": "LibriSpeech/test-clean/2094/142345/2094-142345-0051.flac",
+    "reference": "NO THANK YOU I'LL JUST LOOK AT THE WHELPS AND LEAVE A MESSAGE ABOUT THEM WITH YOUR SHEPHERD"
+  },
+  {
+    "speaker": "2961",
+    "file": "LibriSpeech/test-clean/2961/960/2961-960-0012.flac",
+    "reference": "MANY IF NOT ALL THE ELEMENTS OF THE PRE SOCRATIC PHILOSOPHY ARE INCLUDED IN THE TIMAEUS"
+  },
+  {
+    "speaker": "3575",
+    "file": "LibriSpeech/test-clean/3575/170457/3575-170457-0020.flac",
+    "reference": "I KNOW THE FIRST LETTER I WROTE TO YOU WAS ALL SENSELESS TRASH FROM BEGINNING TO END BUT I AM NOT ALTOGETHER THE IDLE DREAMING BEING IT WOULD SEEM TO DENOTE"
+  },
+  {
+    "speaker": "7127",
+    "file": "LibriSpeech/test-clean/7127/75947/7127-75947-0010.flac",
+    "reference": "WHEN SHE PERCEIVED THE YOUNG MAN SHE ROSE LIKE A WOMAN SURPRISED IN THE MIDST OF IDEAS SHE WAS DESIROUS OF CONCEALING FROM HERSELF"
+  },
+  {
+    "speaker": "8230",
+    "file": "LibriSpeech/test-clean/8230/279154/8230-279154-0015.flac",
+    "reference": "THEY MUST HAVE SOME CHARACTERISTIC WHICH MAKES US REGARD THEM AS REFERRING TO MORE OR LESS REMOTE PORTIONS OF THE PAST"
+  },
+  {
+    "speaker": "8463",
+    "file": "LibriSpeech/test-clean/8463/287645/8463-287645-0003.flac",
+    "reference": "OF THIS PARTY EDWARD A BOY OF SEVENTEEN CALLED FORTH MUCH SYMPATHY HE TOO WAS CLAIMED BY HOLLAN"
+  }
+]
