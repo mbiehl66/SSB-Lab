@@ -426,7 +426,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </div>
 <div class="status hidden" id="message"></div><div class="fine" id="live-status" aria-live="polite" hidden></div></section>
 <section class="panel" id="live-section">
-<div class="rowjust"><h2>Noise filters</h2><span class="tag">Immediate slider response</span></div>
+<div class="rowjust"><h2>Noise filters</h2><label id="rx-volume-control" title="Relative to calibrated +6 dB; double-click to reset" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px"><span aria-hidden="true">🔊</span><input id="rx-volume" aria-label="Receive volume relative to calibrated default" type="range" min="-12" max="12" step="1" value="0" style="width:105px;margin:0" oninput="rxVolumeChanged(this.value)" ondblclick="rxVolumeChanged(0)"><output id="rx-volume-out" style="min-width:43px;text-align:right">0 dB</output></label></div>
 
 <div class="live-stack">
 <div class="live-row">
@@ -455,7 +455,16 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
   </div>
  </div>
  <div class="fine live-values" id="suppression-values">Mask 25% · Spectral 50% · Wiener 10%</div>
- <div class="live-row">
+
+</div>
+<div id="neural-quick" class="live-group" aria-label="Enhancement mix">
+ <div class="live-row neural">
+  <label for="neural-wet" class="live-label">Wet/dry mix</label>
+  <input id="neural-wet" type="range" min="80" max="100" value="95" step="5" oninput="neuralWetChanged()">
+  <output id="neural-wet-readout">95% wet / 5% dry</output>
+ </div>
+</div>
+ <div class="live-row" id="shared-gate-row">
   <label for="gate-profile" class="live-label">Time gate</label>
   <select id="gate-profile" onchange="applyGateProfile(this.value)" aria-label="Time-gate operating profile">
    <option value="off">Off — recommended for weak continuous speech</option>
@@ -465,14 +474,6 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
    <option value="custom">Custom manual settings</option>
   </select>
  </div>
-</div>
-<div id="neural-quick" class="live-group" aria-label="Enhancement mix">
- <div class="live-row neural">
-  <label for="neural-wet" class="live-label">Wet/dry mix</label>
-  <input id="neural-wet" type="range" min="80" max="100" value="95" step="5" oninput="neuralWetChanged()">
-  <output id="neural-wet-readout">95% wet / 5% dry</output>
- </div>
-</div>
 </div>
 <div class="rms-meters" role="status" aria-label="Live level measurements">
 <div class="rms-row"><span>Input · AF/IF</span><strong id="rms-demod">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-demod-bar"></div></div></div>
@@ -556,17 +557,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </div>
 <div class="control"><label class="check"><input id="adaptive_wide_noise" type="checkbox" onchange="sendLiveSettings()"> <strong>Fast fluctuating broadband-noise tracking (experimental)</strong></label><small>For wide, time-varying noise rather than the 60/120 Hz solar comb. Applies only to Conventional enhancement. Faster noise-floor updates can also weaken unvoiced consonants; A/B test on a real signal. Does not add lookahead.</small></div>
 <div class="selected" id="chain-summary">Spectral → Multi → Mask · enabled: Spectral</div>
-<div class="control"><label class="check"><input id="enable_gate" type="checkbox" onchange="chainChanged()"> Additional time gate AFTER the ordered chain</label><small>Time gate is a separate time-domain stage and does not participate in FFT-stage ordering.</small></div>
-<div id="gate-controls">
-<div class="control"><div class="control-top"><label for="gate_threshold"><strong>Gate threshold</strong></label><output id="gate_threshold_out"></output></div>
-<input type="range" id="gate_threshold" min="-65" max="-10" step="1" value="-34" oninput="updateControl(this)"><small>Absolute audio RMS level (dBFS) below which quiet intervals may be attenuated. Raise cautiously; weak words can be cut off.</small></div>
-<div class="control"><div class="control-top"><label for="gate_depth"><strong>Quiet-interval attenuation</strong></label><output id="gate_depth_out"></output></div>
-<input type="range" id="gate_depth" min="0" max="40" step="2" value="16" oninput="updateControl(this)"><small>Attenuation when closed (dB), not complete silence; 0 dB disables the gate.</small></div>
-<div class="control"><div class="control-top"><label for="gate_hold"><strong>Hold open</strong></label><output id="gate_hold_out"></output></div>
-<input type="range" id="gate_hold" min="0" max="240" step="10" value="80" oninput="updateControl(this)"><small>Time after the level falls before closing; preserves short speech pauses.</small></div>
-<div class="control"><div class="control-top"><label for="gate_release"><strong>Gate release</strong></label><output id="gate_release_out"></output></div>
-<input type="range" id="gate_release" min="20" max="400" step="10" value="140" oninput="updateControl(this)"><small>Fade-out time for quiet intervals. Fast release may pump or clip syllable endings.</small></div>
-</div></section></div></section>
+</section></div></section>
 <div class="panel" id="neural-control"><h2><span class="sectionnum">4</span>Neural enhancement</h2>
 <div id="neural-perf" hidden></div><div id="neural-continuity" hidden></div>
 <p class="fine" id="neural-health">Checking installed models…</p>
@@ -593,6 +584,19 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </div>
 <section class="panel" id="final-output-control"><h2><span class="sectionnum">5</span>Shared final output</h2>
 <section class="controlgroup" id="output-group" aria-labelledby="group-05">
+<p class="fine" id="fixed-output-note">SSB: fixed +6 dB reference, manual volume, shared time gate and peak protection. Legacy normalization below is used only in digital mode.</p>
+<div class="control"><label class="check"><input id="enable_gate" type="checkbox" onchange="chainChanged()"> Enable time gate after wet/dry mix</label><small>Time gate is a separate time-domain stage and does not participate in FFT-stage ordering.</small></div>
+<div id="gate-controls">
+<div class="control"><div class="control-top"><label for="gate_threshold"><strong>Gate threshold</strong></label><output id="gate_threshold_out"></output></div>
+<input type="range" id="gate_threshold" min="-65" max="-10" step="1" value="-34" oninput="updateControl(this)"><small>Absolute audio RMS level (dBFS) below which quiet intervals may be attenuated. Raise cautiously; weak words can be cut off.</small></div>
+<div class="control"><div class="control-top"><label for="gate_depth"><strong>Quiet-interval attenuation</strong></label><output id="gate_depth_out"></output></div>
+<input type="range" id="gate_depth" min="0" max="40" step="2" value="16" oninput="updateControl(this)"><small>Attenuation when closed (dB), not complete silence; 0 dB disables the gate.</small></div>
+<div class="control"><div class="control-top"><label for="gate_hold"><strong>Hold open</strong></label><output id="gate_hold_out"></output></div>
+<input type="range" id="gate_hold" min="0" max="240" step="10" value="80" oninput="updateControl(this)"><small>Time after the level falls before closing; preserves short speech pauses.</small></div>
+<div class="control"><div class="control-top"><label for="gate_release"><strong>Gate release</strong></label><output id="gate_release_out"></output></div>
+<input type="range" id="gate_release" min="20" max="1000" step="10" value="140" oninput="updateControl(this)"><small>Fade-out time for quiet intervals. Fast release may pump or clip syllable endings.</small></div>
+</div>
+<div id="legacy-output-settings">
 
 <div class="control"><label class="check"><input type="checkbox" id="level_match" checked onchange="sendLiveSettings()"> RMS restoration · on/off (both engines)</label></div>
 <div class="control"><label class="check"><input type="checkbox" id="lufs_target" checked onchange="sendLiveSettings()"> Normalize to -14 LUFS</label><small>K-weighted loudness gain before the peak guard, gated so it does not lift noise between words. Applies to the speakers and to the remote monitor stream, which share this output stage.</small>
@@ -600,7 +604,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="sub-control"><div class="control-top"><label for="audible-target-db"><strong>Target speech RMS</strong></label><output id="audible-target-label">−24 dBFS</output></div><input id="audible-target-db" type="range" min="-36" max="-18" value="-24" step="2" oninput="document.getElementById('audible-target-label').textContent=this.value+' dBFS';sendLiveSettings()"></div></div>
 <div class="control"><label for="output-rms-mode"><strong>Shared RMS algorithm</strong></label><select id="output-rms-mode" onchange="sendLiveSettings()"><option value="speech" selected>Speech-aware</option><option value="classic">Classic</option></select></div>
 <div class="control"><label for="vad-mode"><strong>Experimental voice activity detector</strong></label><select id="vad-mode" onchange="stopVad();live.vadError=false;sendLiveSettings()"><option value="off">Baseline modulation detector (unchanged)</option><option value="cnn_gru" selected>CNN-GRU v7 + guarded RMS/LUFS gain (recommended)</option><option value="qso">QSO output regulation · CF/DPDF analysis (experimental, +1.3 s)</option><option value="webrtc">Hybrid single WebRTC VAD (v4.0.4)</option><option value="dual">Dual WebRTC VAD + mild Wiener probe + guided noise PSD (v4aw.10)</option></select><div class="fine" id="vad-cnn-controls" style="margin-top:6px">CNN-GRU controls: Attack <input id="vad-attack" type="number" min="10" max="300" value="40" style="width:55px"> ms · Hold <input id="vad-hold" type="number" min="0" max="500" value="120" style="width:55px"> ms · Release <input id="vad-release" type="number" min="20" max="1500" value="300" style="width:60px"> ms · Threshold <input id="vad-threshold" type="number" min="0.01" max="0.99" step="0.01" value="0.50" style="width:55px"> <button onclick="stopVad();live.vadError=false;sendLiveSettings()">Apply VAD settings</button></div><div class="fine" id="vad-status">VAD: CNN-GRU v7 selected (guards RMS and LUFS gain).</div></div>
-<div class="control"><div class="control-top"><label for="gain"><strong>Final output gain</strong></label><output id="gain_out"></output></div><input type="range" id="gain" min="0.2" max="4" step="0.2" value="1" oninput="updateControl(this)"></div>
+</div><div hidden><output id="gain_out"></output><input type="range" id="gain" min="0.2" max="8" step="any" value="1.9952623149688795"></div>
 </section></section>
 
 </div></div>
@@ -681,22 +685,31 @@ let applyingSuppression=false;
 // speaker-disjoint development and confirmation sets (experiments/cf3-tuning-20261108):
 // no SNR-specific strength table or noise floor beat this setting, so none is offered.
 const suppressionLadder=[[0.02,0.18,0.28],[0.04,0.2,0.34],[0.06,0.22,0.39],[0.1,0.25,0.5],[0.1,0.3,0.54],[0.1,0.34,0.58],[0.1,0.42,0.67],[0.13,0.51,0.77],[0.16,0.6,0.87],[0.28,0.6,0.95]];
-const defs={band_low:80,band_high:3000,adjacent_frequency:3100,adjacent_width:300,notch_frequency:1200,blank_threshold:11,blank_max_ms:2,notch:.95,notch_width:8,notch_threshold:14,nr:.3,mask_strength:.3,multi_strength:.3,gate_threshold:-34,gate_depth:16,gate_hold:80,gate_release:140,gain:1};
+const defs={band_low:80,band_high:3000,adjacent_frequency:3100,adjacent_width:300,notch_frequency:1200,blank_threshold:11,blank_max_ms:2,notch:.95,notch_width:8,notch_threshold:14,nr:.3,mask_strength:.3,multi_strength:.3,gate_threshold:-34,gate_depth:16,gate_hold:80,gate_release:140,gain:10**(6/20)};
+let digitalOutputGain=1;
+function fixedSsbOutput(){return !document.body.classList.contains("digital-mode");}
+function syncRxVolume(){const el=$('rx-volume');if(!el)return;const db=Math.max(-12,Math.min(12,Math.round(20*Math.log10(Math.max(.001,Number($('gain').value)))-6)));el.value=String(db);$('rx-volume-out').textContent=(db>0?"+":"")+db+" dB";}
+function rxVolumeChanged(value){const db=Math.max(-12,Math.min(12,Number(value)||0));$('gain').value=String(10**((6+db)/20));syncRxVolume();sendLiveSettings();}
 const formats={band_low:v=>v+' Hz',band_high:v=>v+' Hz',adjacent_frequency:v=>v+' Hz',adjacent_width:v=>v+' Hz',notch_frequency:v=>(v/1000).toFixed(2)+' kHz',blank_threshold:v=>v==0?'Off':v+'×',blank_max_ms:v=>v+' ms',notch:v=>Math.round(v*100)+'%',notch_width:v=>v+' Hz',notch_threshold:v=>v+' dB',nr:v=>Math.round(v*100)+'%',mask_strength:v=>Math.round(v*100)+'%',multi_strength:v=>Math.round(v*100)+'%',gate_threshold:v=>v+' dBFS',gate_depth:v=>v+' dB',gate_hold:v=>v+' ms',gate_release:v=>v+' ms',gain:v=>v+'×'};
 function chainOrder(){return Array.from(document.querySelectorAll('#chain-list .chain-item')).map(x=>x.dataset.chain);}
 function chainEnabled(){return Object.fromEntries(['spectral','mask','multi'].map(x=>[x,$('chain_'+x).checked]));}
 function chainStrength(){return {spectral:Number($('nr').value),mask:Number($('mask_strength').value),multi:Number($('multi_strength').value)};}
-const gatePresets={
+const cfGatePresets={
  off:null,
  gentle:{threshold:-35,depth:6,hold:150,release:230},
  moderate:{threshold:-32,depth:10,hold:150,release:230},
  strong:{threshold:-30,depth:12,hold:90,release:170}
 };
+const dpdfGatePresets={off:null,gentle:{threshold:-45,depth:6,hold:150,release:450},moderate:{threshold:-45,depth:10,hold:150,release:450},strong:{threshold:-45,depth:12,hold:150,release:450}};
+function gatePresets(){return fixedSsbOutput()&&$('live-engine').value==='dpdfnet'?dpdfGatePresets:cfGatePresets;}
+let lastGateProfileSet=cfGatePresets;
+function applyGateValues(v){for(const [id,val] of Object.entries({gate_threshold:v.threshold,gate_depth:v.depth,gate_hold:v.hold,gate_release:v.release})){$(id).value=val;$(id+'_out').textContent=formats[id](val);}}
+function syncGateEngine(){const sel=$('gate-profile'),profiles=gatePresets();if(profiles!==lastGateProfileSet){const old=sel.value;lastGateProfileSet=profiles;if($('enable_gate').checked&&profiles[old])applyGateValues(profiles[old]);}for(const name of ['gentle','moderate','strong']){const p=profiles[name];sel.querySelector('option[value='+name+']').textContent=name[0].toUpperCase()+name.slice(1)+': '+p.threshold+' dBFS / '+p.depth+' dB';}syncGateProfile();}
 function syncGateProfile(){
  const selector=$('gate-profile');if(!selector)return;
  if(!$('enable_gate').checked){selector.value='off';return;}
  let found='custom';
- for(const [name,p] of Object.entries(gatePresets)){
+ for(const [name,p] of Object.entries(gatePresets())){
   if(!p)continue;
   if(Number($('gate_threshold').value)===p.threshold&&Number($('gate_depth').value)===p.depth&&Number($('gate_hold').value)===p.hold&&Number($('gate_release').value)===p.release){found=name;break;}
  }
@@ -704,10 +717,9 @@ function syncGateProfile(){
 }
 function applyGateProfile(name){
  if(name==='custom'){msg('Use the individual gate controls in Configure processing.');return;}
- const v=gatePresets[name];if(name!=='off'&&!v)return;
+ const v=gatePresets()[name];if(name!=='off'&&!v)return;
  if(v){
-  const set={gate_threshold:v.threshold,gate_depth:v.depth,gate_hold:v.hold,gate_release:v.release};
-  for(const [id,val] of Object.entries(set)){$(id).value=val;updateControl($(id));}
+  applyGateValues(v);
  }
  $('enable_gate').checked=!!v;chainChanged();
  msg(v?'Time gate: '+name+' — test against weak syllables; not a guaranteed speech-safe setting.':'Time gate OFF — broadband stages unchanged.');
@@ -718,7 +730,7 @@ function chainChanged(){syncGateProfile();syncChainVisuals();sendLiveSettings();
 function moveChain(name,dir){markCustomSuppression();const box=$('chain-list'),card=box.querySelector('[data-chain="'+name+'"]');if(dir<0&&card.previousElementSibling)box.insertBefore(card,card.previousElementSibling);
 else if(dir>0&&card.nextElementSibling)box.insertBefore(card.nextElementSibling,card);chainChanged();}
 
-function updateControl(el){if(['gate_threshold','gate_depth','gate_hold','gate_release'].includes(el.id))syncGateProfile();if(!applyingSuppression&&['multi_strength','mask_strength','nr'].includes(el.id))markCustomSuppression();$(el.id+'_out').textContent=formats[el.id](Number(el.value));if(typeof sendLiveSettings==='function')sendLiveSettings();if(el.id==='notch_frequency'&&$('notch_manual').checked)$('notch-status').textContent='Manual notch at '+(Number(el.value)/1000).toFixed(2)+' kHz';if(typeof drawSpectrum==='function')drawSpectrum();}
+function updateControl(el){if(el.id==='gain')syncRxVolume();if(['gate_threshold','gate_depth','gate_hold','gate_release'].includes(el.id))syncGateProfile();if(!applyingSuppression&&['multi_strength','mask_strength','nr'].includes(el.id))markCustomSuppression();$(el.id+'_out').textContent=formats[el.id](Number(el.value));if(typeof sendLiveSettings==='function')sendLiveSettings();if(el.id==='notch_frequency'&&$('notch_manual').checked)$('notch-status').textContent='Manual notch at '+(Number(el.value)/1000).toFixed(2)+' kHz';if(typeof drawSpectrum==='function')drawSpectrum();}
 // An averaged spectrum is delivered by the local Python server after loading.
 const SPECTRUM_MAX_HZ=3500;
 let spectrumData=null,liveSpectrum=null,liveProcessedSpectrum=null,autoNotches=[];
@@ -1983,6 +1995,9 @@ function refreshProcessingPanels(){
  const on=suppressionOn();
  $('conventional-quick').classList.toggle('hidden',!on||isNeural);
  $('neural-quick').classList.toggle('hidden',!on);
+ $('shared-gate-row').classList.toggle('hidden',!on||(!fixedSsbOutput()&&isNeural));
+ $('rx-volume-control').style.display=fixedSsbOutput()?'inline-flex':'none';
+ $('legacy-output-settings').hidden=fixedSsbOutput();$('fixed-output-note').hidden=!fixedSsbOutput();syncGateEngine();
  $('neural-control').classList.toggle('inactive-engine',!on||!isNeural);
  $('conventional-control').classList.toggle('inactive-engine',!on||isNeural);
 
@@ -2306,6 +2321,8 @@ function applyRemoteSettings(p,send=true){
   for(const id of REMOTE_RANGE_IDS){
    const el=$(id);if(!el||!Number.isFinite(Number(p[id])))continue;
    if(!send&&document.activeElement===el)continue;
+   if(id==='gain'&&!fixedSsbOutput()){digitalOutputGain=Math.max(.2,Math.min(4,Number(p[id])));const d=$('digital-tx-volume');if(d)d.value=String(digitalOutputGain);const o=$('digital-tx-volume-out');if(o)o.textContent=digitalOutputGain.toFixed(1)+'×';continue;}
+   if(id==='gain'&&!send&&document.activeElement===$('rx-volume'))continue;
    el.value=p[id];updateControl(el);
   }
   for(const id of ['enable_blanker','enable_notch','enable_nr','enable_bandpass','enable_gate','notch_manual','adaptive_wide_noise','level_match']){
@@ -2957,7 +2974,7 @@ async function digitalPttToggle(){
 }
 function digitalVolumeChanged(value){
  const g=$('gain');if(!g)return;
- g.value=String(value);updateControl(g);postOutputSettings();
+ digitalOutputGain=Math.max(.2,Math.min(4,Number(value)||1));sendLiveSettings();
  const out=$('digital-tx-volume-out');if(out)out.textContent=Number(value).toFixed(1)+'×';
 }
 /** A compact two-column receiver desk; reparenting preserves every existing control and handler. */
@@ -3140,7 +3157,7 @@ function setupWorkspace(){
   <span class="stage-arrow" aria-hidden="true">→</span>
   <button type="button" id="stage-button-noise" onclick="toggleControlPanel('noise')" aria-expanded="false" aria-controls="stage-panel-noise"><span>Noise filtering</span><small>Conventional / neural engines</small></button>
   <span class="stage-arrow" aria-hidden="true">→</span>
-  <button type="button" id="stage-button-output" onclick="toggleControlPanel('output')" aria-expanded="false" aria-controls="stage-panel-output"><span>Output adjustments</span><small>RMS restoration · gain</small></button>
+  <button type="button" id="stage-button-output" onclick="toggleControlPanel('output')" aria-expanded="false" aria-controls="stage-panel-output"><span>Output adjustments</span><small>Time gate · output</small></button>
  </nav>`;
  const panelHost=document.createElement('div');panelHost.id='stage-panels';
  for(const id of ['interference','noise','output']){
@@ -3270,7 +3287,7 @@ function liveParams(){return {
  notch:Number($('notch').value),
  notch_width:Number($('notch_width').value),
  notch_threshold:Number($('notch_threshold').value),
- nr:Number($('nr').value),nr_method:'spectral',chain_order:chainOrder(),chain_enabled:chainEnabled(),chain_strength:chainStrength(),adaptive_wide_noise:$('adaptive_wide_noise').checked,enable_gate:$('enable_gate').checked,gate_threshold:Number($('gate_threshold').value),gate_depth:Number($('gate_depth').value),gate_hold:Number($('gate_hold').value),gate_release:Number($('gate_release').value),gain:Number($('gain').value),level_match:$('level_match').checked,conventional_rms_mode:$('output-rms-mode').value,
+ nr:Number($('nr').value),nr_method:'spectral',chain_order:chainOrder(),chain_enabled:chainEnabled(),chain_strength:chainStrength(),adaptive_wide_noise:$('adaptive_wide_noise').checked,enable_gate:$('enable_gate').checked,gate_threshold:Number($('gate_threshold').value),gate_depth:Number($('gate_depth').value),gate_hold:Number($('gate_hold').value),gate_release:Number($('gate_release').value),gain:fixedSsbOutput()?Number($('gain').value):digitalOutputGain,level_match:$('level_match').checked,conventional_rms_mode:$('output-rms-mode').value,
 // Shared output stage: a remote page must be able to set these too.
 lufs_target:$('lufs_target').checked,audible_target_enabled:$('audible-target-enable').checked,
 audible_target_db:Number($('audible-target-db').value),vad_mode:$('vad-mode').value
@@ -3296,7 +3313,7 @@ function sendLiveSettings(){
  
  }
 
- if(live.node){const params=liveParams();params.enable_bandpass=false;params.enable_blanker=false;params.enable_notch=false;const wantNr=$('enable_nr').checked&&(Object.values(chainEnabled()).some(Boolean)||$('enable_gate').checked);params.low_latency=listeningMode==='contest';params.fast_path=listeningMode==='contest'&&!wantNr;live.node.port.postMessage({type:'parameters',params,bypass:!suppressionOn()});
+ if(live.node){const params=liveParams();params.enable_bandpass=false;params.enable_blanker=false;params.enable_notch=false;if(fixedSsbOutput())params.enable_gate=false;const wantNr=$('enable_nr').checked&&(Object.values(chainEnabled()).some(Boolean)||(!fixedSsbOutput()&&$('enable_gate').checked));params.low_latency=listeningMode==='contest';params.fast_path=listeningMode==='contest'&&!wantNr;live.node.port.postMessage({type:'parameters',params,bypass:!suppressionOn()});
 
  }
  setReceiverNotches(autoNotches,combEnabled());
@@ -3305,8 +3322,9 @@ function postOutputSettings(){
  // A remote page has no output worklet: the host owns this stage, so the
  // setting has to travel as a command instead of being posted locally.
  if(remotePage()){sendLiveSettings();return;}
- if(live.outputNode)live.outputNode.port.postMessage({type:'settings',match:$('level_match').checked,mode:$('output-rms-mode').value,gain:Number($('gain').value),bypass:!suppressionOn(),lufsTarget:$('lufs_target').checked,audibleTargetEnabled:$('audible-target-enable').checked,audibleTargetDb:Number($('audible-target-db').value),restoreTaperDb:$('live-engine').value==='conventional'?12:24,restoreFloor:$('live-engine').value==='conventional'?0:.6,finalBandLimit:$('enable_bandpass').checked,finalBandHigh:Number($('band_high').value),finalBandLow:Number($('band_low').value),finalBandOrder:Number($('band_order').value)});
+ if(live.outputNode)live.outputNode.port.postMessage({type:'settings',fixedOutput:fixedSsbOutput(),gateEnabled:fixedSsbOutput()&&suppressionOn()&&$('enable_gate').checked&&($('live-engine').value==='dpdfnet'||$('enable_nr').checked),gateThreshold:Number($('gate_threshold').value),gateDepth:Number($('gate_depth').value),gateHold:Number($('gate_hold').value),gateRelease:Number($('gate_release').value),match:!fixedSsbOutput()&&$('level_match').checked,mode:$('output-rms-mode').value,gain:fixedSsbOutput()?Number($('gain').value):digitalOutputGain,bypass:!suppressionOn(),lufsTarget:!fixedSsbOutput()&&$('lufs_target').checked,audibleTargetEnabled:$('audible-target-enable').checked,audibleTargetDb:Number($('audible-target-db').value),restoreTaperDb:$('live-engine').value==='conventional'?12:24,restoreFloor:$('live-engine').value==='conventional'?0:.6,finalBandLimit:$('enable_bandpass').checked,finalBandHigh:Number($('band_high').value),finalBandLow:Number($('band_low').value),finalBandOrder:Number($('band_order').value)});
  const mode=$('vad-mode').value;
+ if(fixedSsbOutput()){stopVad();return;}
  if(listeningMode!=='contest' && mode!=='off' && !(mode==='qso'&&appMode==='digital'))startVad();else stopVad();
 }
 function vadStatus(message){$('vad-status').textContent='VAD: '+message;}
@@ -3321,14 +3339,14 @@ function stopVad(){
  if($('vad-mode').value==='off')vadStatus('baseline detector only.');
 }
 async function startVad(){
- if(!live.outputNode||live.vadSession||live.vadStarting||live.vadError)return;
+ if(fixedSsbOutput()||!live.outputNode||live.vadSession||live.vadStarting||live.vadError)return;
  const generation=++live.vadGeneration;
  const mode=$('vad-mode').value;
  live.vadStarting=true;vadStatus(mode==='qso'?'starting independent CF/DPDF analysis…':'starting detector…');
  try{
   const resp=await fetch('/api/vad/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,attack_ms:Number($('vad-attack').value),hold_ms:Number($('vad-hold').value),release_ms:Number($('vad-release').value),threshold:Number($('vad-threshold').value)})});
   const info=await resp.json();if(!resp.ok)throw Error(info.error||'Detector unavailable');
-  if(generation!==live.vadGeneration||!live.outputNode||$('vad-mode').value!==mode||listeningMode==='contest'||(mode==='qso'&&appMode==='digital')){
+  if(fixedSsbOutput()||generation!==live.vadGeneration||!live.outputNode||$('vad-mode').value!==mode||listeningMode==='contest'||(mode==='qso'&&appMode==='digital')){
     fetch('/api/vad/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:info.id})}).catch(()=>{});return;
   }
   live.vadSession={id:info.id,mode,seq:0,busy:false,queue:[],enqueued:0,failed:false};
@@ -3506,7 +3524,7 @@ async function livePrepareAudio(){
  if($('live-engine').value!=='conventional')return;
  live.node.lastMeter=m;showLiveMeters(m,false);
  live.dspDelayMs=Number.isFinite(m.latency_ms)?m.latency_ms:null;
- $('live-impulses').textContent='Blanked transients: '+(live.frontMeter?.impulses??0)+' · Spectral attenuation: '+(m.nr_attenuation_db||0).toFixed(1)+' dB · Gate attenuation: '+(m.gate_attenuation_db||0).toFixed(1)+' dB · VAD-protected bins: '+(m.vad_guided_bins||0);
+ $('live-impulses').textContent='Blanked transients: '+(live.frontMeter?.impulses??0)+' · Spectral attenuation: '+(m.nr_attenuation_db||0).toFixed(1)+' dB · Gate attenuation: '+(live.outputMeter?.fixed_output?live.outputMeter.gate_attenuation_db||0:m.gate_attenuation_db||0).toFixed(1)+' dB · VAD-protected bins: '+(m.vad_guided_bins||0);
  }};
  live.analyser=live.ctx.createAnalyser();live.analyser.fftSize=16384;live.analyser.smoothingTimeConstant=.78;
  live.silent=live.ctx.createGain();live.silent.gain.value=0;

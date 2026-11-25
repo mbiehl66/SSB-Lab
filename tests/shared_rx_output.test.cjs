@@ -1,0 +1,21 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.join(__dirname,'../app/SSB_Speech_Lab_v4_2_0');
+const ui=fs.readFileSync(path.join(root,'ssb/interface/interface.html'),'utf8');
+new Function(ui.match(/<script>([\s\S]*?)<\/script>/)[1]);
+assert.equal((ui.match(/id="rx-volume"/g)||[]).length,1);
+assert.equal((ui.match(/id="gate-profile"/g)||[]).length,1);
+assert.ok(ui.includes('if(fixedSsbOutput())params.enable_gate=false'));
+let C;class Mock{constructor(){this.port={postMessage(){}}}}
+new Function('AudioWorkletProcessor','sampleRate','registerProcessor',fs.readFileSync(path.join(root,'worklets/output_worklet.js'),'utf8'))(Mock,48000,(_,cls)=>C=cls);
+const p=new C(),send=m=>p.port.onmessage({data:{type:'settings',...m}});
+const run=(amp,n)=>{let last=0;for(let i=0;i<n;i++){const x=new Float32Array(128).fill(amp),o=new Float32Array(128);p.process([[x,x]],[[o]]);last=o[127];}return last;};
+send({fixedOutput:true,match:true,lufsTarget:true,gain:10**(.3),gateEnabled:false,finalBandLimit:false});
+assert.ok(Math.abs(run(.01,500)-.0199526)<.0002,'fixed gain even if legacy matching requested');
+send({gateEnabled:true,gateThreshold:-45,gateDepth:10,gateHold:150,gateRelease:450});
+assert.ok(Math.abs(run(.0005,1500)/.0005-10**(-4/20))<.03,'quiet gate');
+send({bypass:true});assert.ok(Math.abs(run(.01,500)-.0199526)<.0002,'bypass');
+send({bypass:false,gateEnabled:false,gain:10**(.9)});assert.ok(Math.abs(run(.01,500)-.0794328)<.0003,'max gain');
+assert.ok(Math.abs(run(.9,100))<.985,'peak protection');
+send({fixedOutput:false,gain:8});assert.equal(p.gain,4,'legacy limit');
+console.log('Shared receive gate and fixed gain: 9 checks passed.');

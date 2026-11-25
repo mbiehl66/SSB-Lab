@@ -163,6 +163,37 @@ class QsoBufferedOutput {
  diagnostics(){return {qso_active:true,qso_delay_ms:1300,qso_failed:this.failed,qso_missing_frames:this.missing,qso_rejected_frames:this.rejected,qso_gain_db:20*Math.log10(Math.max(this.currentGain,1e-8)),qso_pause_db:this.last&&this.last.evidenceValid&&!this.failed?-20*Math.log10(Math.max(this.last.pauseGain,1e-8)):0};}
 }
 
+// Shared causal receive time gate. Input is post wet/dry blend, before manual gain.
+// No lookahead or sample delay; three dB detector hysteresis.
+class SharedTimeGate {
+ constructor(fs){
+  this.fs=fs;this.enabled=false;this.threshold=-45;this.depth=6;this.hold=150;this.release=450;
+  this.up=1-Math.exp(-1/(fs*.006));this.down=1-Math.exp(-1/(fs*.035));this.openAlpha=1-Math.exp(-1/(fs*.003));
+  this.configure({});this.reset();
+ }
+ reset(){this.power=0;this.gain=1;this.opened=true;this.count=0;}
+ configure(p){
+  const enabled=typeof p.gateEnabled==='boolean'?p.gateEnabled:this.enabled;
+  const limit=(v,old,lo,hi)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):old;
+  this.threshold=limit(p.gateThreshold,this.threshold,-65,-10);this.depth=limit(p.gateDepth,this.depth,0,40);
+  this.hold=limit(p.gateHold,this.hold,0,240);this.release=limit(p.gateRelease,this.release,20,1000);
+  if(enabled!==this.enabled)this.reset();this.enabled=enabled;
+  this.th=10**(this.threshold/20);this.close=this.th*10**(-3/20);this.floor=10**(-this.depth/20);
+  this.holdSamples=Math.round(this.hold*this.fs/1000);this.closeAlpha=1-Math.exp(-1/(this.fs*this.release/1000));
+ }
+ tick(x){
+  if(!this.enabled||this.depth===0)return x;
+  const p=x*x;this.power+=(p-this.power)*(p>this.power?this.up:this.down);
+  const env=Math.sqrt(Math.max(this.power,1e-14));
+  if(env>=this.th){this.opened=true;this.count=0;}
+  else if(this.opened){if(env<this.close){if(++this.count>this.holdSamples)this.opened=false;}else this.count=0;}
+  const target=this.opened?1:this.floor;
+  this.gain+=(target-this.gain)*(target>this.gain?this.openAlpha:this.closeAlpha);
+  return x*this.gain;
+ }
+ db(){return this.enabled?-20*Math.log10(Math.max(this.gain,1e-8)):0;}
+}
+
 // SSB Speech Lab v4aw.10 — maintained source module.
 // Rebuild executable AudioWorklets with: python3 build_worklets.py
 class SpeechAwareRMS {
@@ -485,6 +516,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
   this.classicIn=1e-6;this.classicOut=1e-6;this.classicGain=1;
   this.aClassic=1-Math.exp(-1/(this.fs*.8));this.aClassicGain=1-Math.exp(-1/(this.fs*.35));
   this.limitGain=Math.pow(10,24/20);this.outputPower=1e-7;
+  this.fixedOutput=false;this.timeGate=new SharedTimeGate(this.fs);this.manualGain=1;this.manualAlpha=1-Math.exp(-1/(this.fs*.02));
   this.match=true;this.mode='speech';this.gain=1;this.softLimitCount=0;this.samples=0;
   // Smooth graph creation/replacement; a separate fade-down happens before
   // engine restart. All ramps run per sample on the audio thread.
@@ -513,8 +545,10 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
     return;
    }
    if(m.type==='settings'){
+    if(typeof m.fixedOutput==='boolean'&&m.fixedOutput!==this.fixedOutput){this.fixedOutput=m.fixedOutput;this.timeGate.reset();this.resetMatching();}
+    this.timeGate.configure(m);
     if(Object.prototype.hasOwnProperty.call(m,'qsoSession')){
-     if(typeof m.qsoSession==='string'&&m.qsoSession){if(!this.qso||this.qso.session!==m.qsoSession)this.qso=new QsoBufferedOutput(this.fs,m.qsoSession,(msg,transfer)=>this.port.postMessage(msg,transfer));}else this.qso=null;
+     if(!this.fixedOutput&&typeof m.qsoSession==='string'&&m.qsoSession){if(!this.qso||this.qso.session!==m.qsoSession)this.qso=new QsoBufferedOutput(this.fs,m.qsoSession,(msg,transfer)=>this.port.postMessage(msg,transfer));}else this.qso=null;
     }
     if(typeof m.finalBandLimit==='boolean')this.bandLimit.enabled=m.finalBandLimit;
     if(Number.isFinite(m.finalBandHigh))this.bandLimit.target=Math.max(1200,Math.min(3900,m.finalBandHigh));
@@ -532,7 +566,8 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
       if(m.vadGainGuard!==this.vadGainGuard){this.vadQuietSamples=0;this.vadInhibitGain=false;}
       this.vadGainGuard=m.vadGainGuard;
     }
-    if(Number.isFinite(m.gain))this.gain=Math.max(.2,Math.min(4,m.gain));
+    if(Number.isFinite(m.gain))this.gain=Math.max(.2,Math.min(this.fixedOutput?8:4,m.gain));
+    if(this.fixedOutput){this.qso=null;this.vadEnabled=false;this.vadGainGuard=false;}
     if(typeof m.audibleTargetEnabled==='boolean')this.alc.audibleTargetEnabled=m.audibleTargetEnabled;
     if(Number.isFinite(m.audibleTargetDb))this.alc.audibleTargetDb=Math.max(-36,Math.min(-18,m.audibleTargetDb));
     if(Number.isFinite(m.restoreTaperDb))this.alc.restoreTaperDb=Math.max(6,Math.min(36,m.restoreTaperDb));
@@ -546,7 +581,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    this.alc.trustedSpeech=false;this.alc.highEvidenceSamples=0;
    this.alc.quiet=0;this.alc.hang=0;this.alc.active=false;
    this.classicIn=1e-6;this.classicOut=1e-6;this.classicGain=1;
-   this.peakGain=1;
+   this.peakGain=1;this.timeGate.reset();
   this.vadScore=0;this.vadAge=this.fs;this.vadFill=0;
   this.vadQuietSamples=0;this.vadInhibitGain=false;
  }
@@ -584,7 +619,10 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    else this.vadQuietSamples=0;
    this.vadInhibitGain=this.vadQuietSamples>=this.fs*.70;
    let y;
-   if(this.qso){
+   if(this.fixedOutput){
+    this.alc.step(original,original,x,false,false,0,false);
+    y=this.bypass?x:this.timeGate.tick(x);
+   }else if(this.qso){
     // QSO owns gain and pause control; never stack legacy RMS/LUFS gain.
     this.alc.step(original,original,x,false,false,0,false);
     y=this.qso.tick(x,original,this.lufs.enabled&&!this.bypass);
@@ -604,7 +642,8 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    // In bypass, deliver the shared receiver reference without neural gain,
    // so A/B comparison cannot inherit a large boost from an earlier model.
    if(this.bypass&&!this.qso)y=x;
-   y*=this.gain;
+   this.manualGain+=(this.gain-this.manualGain)*this.manualAlpha;
+   y*=this.fixedOutput?this.manualGain:this.gain;
    y*=this.advanceFade();
    // Loudness normalisation sits between the RMS match and the peak guard; the
    // gain follows the previous 3 s of final output, measured below, and only
@@ -612,7 +651,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    // In CNN-GRU mode, stale/negative evidence freezes loudness adaptation.
    // Legacy modes retain their original behaviour until the aligned QSO path is ready.
    const trustedSpeech=this.vadGainGuard ? (vadFresh && this.vadScore>=.35 && !this.vadInhibitGain) : null;
-   if(!this.qso)y*=this.lufs.gainNow(trustedSpeech===null?(vadFraction>.2||this.alc.active):trustedSpeech,this.vadGainGuard);
+   if(!this.fixedOutput&&!this.qso)y*=this.lufs.gainNow(trustedSpeech===null?(vadFraction>.2||this.alc.active):trustedSpeech,this.vadGainGuard);
    // Slow peak-envelope release, rapid attack. The soft knee handles any
    // peaks arriving faster than the 3 ms envelope (no look-ahead latency).
    const demand=Math.abs(y);
@@ -636,9 +675,10 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
   }
   if(this.samples%(this.fs/2)<out.length){
    this.port.postMessage({type:'meter',...(this.qso?this.qso.diagnostics():{qso_active:false,qso_delay_ms:0}),rms_speaker_db:this.alc.db(2),
-    rms_gain_db:this.qso?20*Math.log10(Math.max(this.qso.currentGain,1e-8)):this.mode==='classic'?20*Math.log10(Math.max(1e-8,this.classicGain)):this.alc.gainDb(),
-    rms_mode:this.mode,speech_active:this.alc.active,vad_enabled:this.vadEnabled,vad_gain_inhibit:this.mode==='speech'&&this.vadInhibitGain,vad_quiet_ms:Math.round(1000*this.vadQuietSamples/this.fs),vad_fraction:this.vadEnabled?this.vadScore:null,vad_age_ms:this.vadAge*1000/this.fs,matching_target_db:this.alc.targetDb,lufs_db:this.lufs.db(),lufs_fast_db:this.lufs.fastDb(),lufs_gain_db:this.lufs.gainDb(),lufs_target_db:this.lufs.targetDb,
-    modulation_db:Math.round(this.alc.modulationDb*10)/10,peak_guard_db:Math.round(200*Math.log10(this.peakGain))/10,pause_attenuation_db:this.mode==='speech'?this.alc.pauseAttenuationDb:0,snr_proxy_db:this.alc.snrProxy,suppression_db:Math.round(this.alc.suppressionDb*10)/10,limited_samples:this.softLimitCount,clipped_samples:0});
+    fixed_output:this.fixedOutput,manual_gain_db:20*Math.log10(Math.max(this.manualGain,1e-8)),gate_attenuation_db:this.fixedOutput&&!this.bypass?this.timeGate.db():0,
+    rms_gain_db:this.fixedOutput?0:this.qso?20*Math.log10(Math.max(this.qso.currentGain,1e-8)):this.mode==='classic'?20*Math.log10(Math.max(1e-8,this.classicGain)):this.alc.gainDb(),
+    rms_mode:this.mode,speech_active:this.alc.active,vad_enabled:this.vadEnabled,vad_gain_inhibit:this.mode==='speech'&&this.vadInhibitGain,vad_quiet_ms:Math.round(1000*this.vadQuietSamples/this.fs),vad_fraction:this.vadEnabled?this.vadScore:null,vad_age_ms:this.vadAge*1000/this.fs,matching_target_db:this.alc.targetDb,lufs_db:this.lufs.db(),lufs_fast_db:this.lufs.fastDb(),lufs_gain_db:this.fixedOutput?0:this.lufs.gainDb(),lufs_target_db:this.lufs.targetDb,
+    modulation_db:Math.round(this.alc.modulationDb*10)/10,peak_guard_db:Math.round(200*Math.log10(this.peakGain))/10,pause_attenuation_db:this.fixedOutput?(!this.bypass?this.timeGate.db():0):this.mode==='speech'?this.alc.pauseAttenuationDb:0,snr_proxy_db:this.alc.snrProxy,suppression_db:Math.round(this.alc.suppressionDb*10)/10,limited_samples:this.softLimitCount,clipped_samples:0});
   }
   return true;
  }
