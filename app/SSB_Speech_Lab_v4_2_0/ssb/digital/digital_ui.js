@@ -53,6 +53,8 @@ async function setAppMode(mode){
  if(mode===appMode)return;
  applyAppModeVisual(mode);
  const digital=mode==='digital';
+ // Never carry buffered speech gating into CW/PSK/RTTY, even if no stage toggle follows.
+ if(digital&&$('vad-mode')?.value==='qso')stopVad();
  if(typeof syncBandButtons==='function')syncBandButtons();
  if(typeof applyIfSideband==='function')applyIfSideband();
  if(digital){
@@ -79,6 +81,7 @@ async function setAppMode(mode){
   if(savedNotch&&!$('enable_notch').checked){$('enable_notch').checked=true;toggleStage($('enable_notch'));}
   if(savedSolar&&!$('solar_comb').checked){$('solar_comb').checked=true;solarCombChanged();}
   if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
+  if($('vad-mode')?.value==='qso')postOutputSettings();
  }
 }
 function setBandEdges(a,b){

@@ -652,7 +652,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </main>
 <script src="/solar_comb.js?v=3.34"></script>
 <script src="/furnace_comb.js?v=4"></script>
-<script src="/digital_ui.js?v=4.5.13-v4"></script>
+<script src="/digital_ui.js?v=4.5.13-v5"></script>
 <script>
 var usbDevicesAt=0;
 /* Network monitor/bridge state: declared before any control initialisation runs,
@@ -1973,6 +1973,7 @@ function showLiveMeters(m,neural=false){
     Number(live.outputMeter?.lufs_gain_db??0).toFixed(1)+' dB'
    :'LUFS measuring';
   activity.textContent='RMS: '+speech+' · gain '+Number(live.outputMeter?.rms_gain_db??0).toFixed(1)+' dB · target '+Number(live.outputMeter?.matching_target_db??0).toFixed(1)+' dB · peak guard '+Number(live.outputMeter?.peak_guard_db??0).toFixed(1)+' dB · pause '+Number(live.outputMeter?.pause_attenuation_db??0).toFixed(1)+' dB · '+lufsText+vadMeter+gainGuard+align+' · output boost '+live.outputBoostCurrent.toFixed(1)+'×';
+  if(live.outputMeter?.qso_active){const q=live.outputMeter;activity.textContent='QSO · '+(q.qso_failed?'analysis failed / unity gain':'gain '+Number(q.qso_gain_db??0).toFixed(1)+' dB · pause '+Number(q.qso_pause_db??0).toFixed(1)+' dB')+' · missed evidence '+(q.qso_missing_frames??0)+' · late/rejected '+(q.qso_rejected_frames??0)+' · +'+q.qso_delay_ms+' ms · output boost '+live.outputBoostCurrent.toFixed(1)+'×';}
   activity.classList.remove('distortion-warning');
  }
 }
@@ -3294,7 +3295,8 @@ function postOutputSettings(){
  // setting has to travel as a command instead of being posted locally.
  if(remotePage()){sendLiveSettings();return;}
  if(live.outputNode)live.outputNode.port.postMessage({type:'settings',match:$('level_match').checked,mode:$('output-rms-mode').value,gain:Number($('gain').value),bypass:!suppressionOn(),lufsTarget:$('lufs_target').checked,audibleTargetEnabled:$('audible-target-enable').checked,audibleTargetDb:Number($('audible-target-db').value),restoreTaperDb:$('live-engine').value==='conventional'?12:24,restoreFloor:$('live-engine').value==='conventional'?0:.6,finalBandLimit:$('enable_bandpass').checked,finalBandHigh:Number($('band_high').value),finalBandLow:Number($('band_low').value),finalBandOrder:Number($('band_order').value)});
- if(listeningMode!=='contest' && appMode!=='digital' && $('vad-mode').value!=='off')startVad();else stopVad();
+ const mode=$('vad-mode').value;
+ if(listeningMode!=='contest' && mode!=='off' && !(mode==='qso'&&appMode==='digital'))startVad();else stopVad();
 }
 function vadStatus(message){$('vad-status').textContent='VAD: '+message;}
 function stopVad(){
@@ -3315,7 +3317,7 @@ async function startVad(){
  try{
   const resp=await fetch('/api/vad/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,attack_ms:Number($('vad-attack').value),hold_ms:Number($('vad-hold').value),release_ms:Number($('vad-release').value),threshold:Number($('vad-threshold').value)})});
   const info=await resp.json();if(!resp.ok)throw Error(info.error||'Detector unavailable');
-  if(generation!==live.vadGeneration||!live.outputNode||$('vad-mode').value!==mode||listeningMode==='contest'||appMode==='digital'){
+  if(generation!==live.vadGeneration||!live.outputNode||$('vad-mode').value!==mode||listeningMode==='contest'||(mode==='qso'&&appMode==='digital')){
     fetch('/api/vad/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:info.id})}).catch(()=>{});return;
   }
   live.vadSession={id:info.id,mode,seq:0,busy:false,queue:[],enqueued:0,failed:false};
@@ -3909,7 +3911,7 @@ async function livePlay(){
   let source=live.source;
   source.onended=()=>{if(live.source!==source)return;
    const manual=live.requestedStop;
-   if(!manual){const wait=(live.neuralNode?Number($('neural-buffer').value)+150:50)+(live.qsoActive?1400:0);setTimeout(()=>{if(live.source===source){live.position=live.buffer.duration;liveStop();liveUpdateClock();$('live-play').textContent='▶ Play';}},wait);}
+   if(!manual){const wait=(live.neuralNode?Number($('neural-buffer').value)+150:0)+(live.qsoActive?1400:0);setTimeout(()=>{if(live.source===source){live.position=live.buffer.duration;liveStop();liveUpdateClock();$('live-play').textContent='▶ Play';}},wait);}
   };
   sendLiveSettings();
   if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,combEnabled());
