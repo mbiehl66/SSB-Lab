@@ -329,6 +329,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
   this.vadEnabled=false;this.vadScore=0;this.vadAge=this.fs;
   this.vadGainGuard=false;this.vadQuietSamples=0;this.vadInhibitGain=false;
   this.vadSamples=new Float32Array(4800);this.vadFill=0;
+  this.qso=null;
 
   this.aPeakAttack=1-Math.exp(-1/(this.fs*.003));
   this.aPeakRelease=1-Math.exp(-1/(this.fs*.25));
@@ -338,6 +339,8 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
     this.fadeRate=1/(this.fs*Math.max(.015,Math.min(.5,Number(m.ms||80)/1000)));
    }
    if(m.type==='reset_matching'){this.resetMatching();return;}
+   if(m.type==='qso_evidence'){this.qso?.evidence(m.session,m.frames);return;}
+   if(m.type==='qso_failed'){this.qso?.fail(m.session);return;}
    if(m.type==='vad_decision'){
     if(this.vadEnabled && Number.isFinite(m.fraction)){
      this.vadScore=Math.min(1,Math.max(0,m.fraction));this.vadAge=0;
@@ -345,6 +348,9 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
     return;
    }
    if(m.type==='settings'){
+    if(Object.prototype.hasOwnProperty.call(m,'qsoSession')){
+     if(typeof m.qsoSession==='string'&&m.qsoSession){if(!this.qso||this.qso.session!==m.qsoSession)this.qso=new QsoBufferedOutput(this.fs,m.qsoSession,(msg,transfer)=>this.port.postMessage(msg,transfer));}else this.qso=null;
+    }
     if(typeof m.finalBandLimit==='boolean')this.bandLimit.enabled=m.finalBandLimit;
     if(Number.isFinite(m.finalBandHigh))this.bandLimit.target=Math.max(1200,Math.min(3900,m.finalBandHigh));
     if(Number.isFinite(m.finalBandLow))this.bandLimit.lowTarget=Math.max(80,Math.min(1800,m.finalBandLow));
@@ -395,7 +401,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    const x=sig?sig[i]:0;const original=ref?ref[i]:x;
    // Copy reference for an asynchronous HTTP VAD call on the MAIN thread.
    // No HTTP or model inference runs on the real-time audio thread.
-   if(this.vadEnabled){
+   if(this.vadEnabled&&!this.qso){
     this.vadSamples[this.vadFill++]=original;
     if(this.vadFill===4800){
       this.port.postMessage({type:'vad_audio',audio:this.vadSamples.buffer},[this.vadSamples.buffer]);
@@ -413,7 +419,11 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    else this.vadQuietSamples=0;
    this.vadInhibitGain=this.vadQuietSamples>=this.fs*.70;
    let y;
-   if(this.mode==='classic'){
+   if(this.qso){
+    // QSO owns gain and pause control; never stack legacy RMS/LUFS gain.
+    this.alc.step(original,original,x,false,false,0,false);
+    y=this.qso.tick(x,original,this.lufs.enabled&&!this.bypass);
+   }else if(this.mode==='classic'){
     // Keep a common speech state for activity metering, but no pause hold in Classic.
     this.alc.step(original,original,x,false,false,vadFraction);
     this.classicIn+=(original*original-this.classicIn)*this.aClassic;
@@ -428,7 +438,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    }
    // In bypass, deliver the shared receiver reference without neural gain,
    // so A/B comparison cannot inherit a large boost from an earlier model.
-   if(this.bypass)y=x;
+   if(this.bypass&&!this.qso)y=x;
    y*=this.gain;
    y*=this.advanceFade();
    // Loudness normalisation sits between the RMS match and the peak guard; the
@@ -437,7 +447,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    // In CNN-GRU mode, stale/negative evidence freezes loudness adaptation.
    // Legacy modes retain their original behaviour until the aligned QSO path is ready.
    const trustedSpeech=this.vadGainGuard ? (vadFresh && this.vadScore>=.35 && !this.vadInhibitGain) : null;
-   y*=this.lufs.gainNow(trustedSpeech===null?(vadFraction>.2||this.alc.active):trustedSpeech,this.vadGainGuard);
+   if(!this.qso)y*=this.lufs.gainNow(trustedSpeech===null?(vadFraction>.2||this.alc.active):trustedSpeech,this.vadGainGuard);
    // Slow peak-envelope release, rapid attack. The soft knee handles any
    // peaks arriving faster than the 3 ms envelope (no look-ahead latency).
    const demand=Math.abs(y);
@@ -454,14 +464,14 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    const ap=Math.abs(filtered);
    out[i]=ap>.90?Math.sign(filtered)*(.90+.084*(1-Math.exp(-(ap-.90)/.084))):filtered;
    // Loudness is measured on the sample the listener actually receives.
-   this.lufs.measure(out[i],vadFraction,trustedSpeech);
+   if(!this.qso)this.lufs.measure(out[i],vadFraction,trustedSpeech);
    // Meter the *actual* samples sent to the browser output after all guards.
    this.alc.levels[2]+=((out[i]*out[i])-this.alc.levels[2])*this.alc.aOutput;
    this.samples++;
   }
   if(this.samples%(this.fs/2)<out.length){
-   this.port.postMessage({type:'meter',rms_speaker_db:this.alc.db(2),
-    rms_gain_db:this.mode==='classic'?20*Math.log10(Math.max(1e-8,this.classicGain)):this.alc.gainDb(),
+   this.port.postMessage({type:'meter',...(this.qso?this.qso.diagnostics():{qso_active:false,qso_delay_ms:0}),rms_speaker_db:this.alc.db(2),
+    rms_gain_db:this.qso?20*Math.log10(Math.max(this.qso.currentGain,1e-8)):this.mode==='classic'?20*Math.log10(Math.max(1e-8,this.classicGain)):this.alc.gainDb(),
     rms_mode:this.mode,speech_active:this.alc.active,vad_enabled:this.vadEnabled,vad_gain_inhibit:this.mode==='speech'&&this.vadInhibitGain,vad_quiet_ms:Math.round(1000*this.vadQuietSamples/this.fs),vad_fraction:this.vadEnabled?this.vadScore:null,vad_age_ms:this.vadAge*1000/this.fs,matching_target_db:this.alc.targetDb,lufs_db:this.lufs.db(),lufs_fast_db:this.lufs.fastDb(),lufs_gain_db:this.lufs.gainDb(),lufs_target_db:this.lufs.targetDb,
     modulation_db:Math.round(this.alc.modulationDb*10)/10,peak_guard_db:Math.round(200*Math.log10(this.peakGain))/10,pause_attenuation_db:this.mode==='speech'?this.alc.pauseAttenuationDb:0,snr_proxy_db:this.alc.snrProxy,suppression_db:Math.round(this.alc.suppressionDb*10)/10,limited_samples:this.softLimitCount,clipped_samples:0});
   }

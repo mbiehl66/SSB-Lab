@@ -1,4 +1,4 @@
-// Experimental QSO output regulation; not enabled in the live graph until aligned evidence transport is implemented.
+// Experimental QSO output regulation; used by the selectable sample-indexed QSO mode.
 'use strict';
 const QSO_OUTPUT_DEFAULTS=Object.freeze({
   "frameMs": 20,
@@ -36,7 +36,7 @@ class QsoOutputRegulator {
   // Missing/invalid evidence must be submitted as invalid, never as zero VAD.
   constructor(){this.c=QSO_OUTPUT_DEFAULTS;this.reset();}
   reset(){
-    this.queue=[];this.lastSeq=null;this.rawHist=[];this.ratioHist=[];this.hitHist=[];
+    this.queue=[];this.lastSeq=null;this.rawHist=[];this.audibleHist=[];this.ratioHist=[];this.hitHist=[];
     this.noiseRaw=0;this.noiseOut=0;this.floorValid=false;this.learnQuiet=0;
     this.gain=1;this.target=1;this.speechHistory=[];this.lastSpeech=-Infinity;
     this.shortAge=1e6;this.deepAge=1e6;this.longQuiet=0;
@@ -54,14 +54,15 @@ class QsoOutputRegulator {
     let z={sequence:f.sequence,valid,guard:true,longGuard:true,noise:false,floorValid:false,cfVad:0,audiblePower:0,noiseOut:0};
     if(valid){
       QsoOutputRegulator.add(this.rawHist,f.rawPower,5);
+      QsoOutputRegulator.add(this.audibleHist,f.audiblePower,5);
       QsoOutputRegulator.add(this.ratioHist,QsoOutputRegulator.db(f.dpdfPower)-QsoOutputRegulator.db(f.rawPower),3);
       const raw=QsoOutputRegulator.mean(this.rawHist),ratio=Math.max(...this.ratioHist);
       QsoOutputRegulator.add(this.hitHist,ratio>=c.residualGuardDb?1:0,10);
       // Startup is not assumed noise-only. Floor updates need sustained neural-negative evidence.
       this.learnQuiet=f.dpdfVad<c.noiseVad&&ratio<c.residualLearnDb?this.learnQuiet+1:0;
       if(this.learnQuiet>=c.confirm){
-        if(!this.floorValid){this.noiseRaw=raw;this.noiseOut=f.audiblePower;this.floorValid=true;}
-        else{this.noiseRaw=QsoOutputRegulator.smooth(this.noiseRaw,raw,c.noiseTau);this.noiseOut=QsoOutputRegulator.smooth(this.noiseOut,f.audiblePower,c.noiseTau);}
+        if(!this.floorValid){this.noiseRaw=raw;this.noiseOut=QsoOutputRegulator.mean(this.audibleHist);this.floorValid=true;}
+        else{this.noiseRaw=QsoOutputRegulator.smooth(this.noiseRaw,raw,c.noiseTau);this.noiseOut=QsoOutputRegulator.smooth(this.noiseOut,QsoOutputRegulator.mean(this.audibleHist),c.noiseTau);}
       }
       const excess=this.floorValid?QsoOutputRegulator.db(raw)-QsoOutputRegulator.db(this.noiseRaw):Infinity;
       const persistent=this.hitHist.length===10&&this.hitHist.reduce((s,x)=>s+x,0)>=8;
@@ -71,7 +72,7 @@ class QsoOutputRegulator {
         noise:f.dpdfVad<c.noiseVad&&!persistent&&excess<6};
     }else{
       // Fail open on missing evidence. Require fresh quiet evidence before learning again.
-      this.learnQuiet=0;this.floorValid=false;this.rawHist=[];this.ratioHist=[];this.hitHist=[];
+      this.learnQuiet=0;this.floorValid=false;this.rawHist=[];this.audibleHist=[];this.ratioHist=[];this.hitHist=[];
     }
     this.queue.push(z);
     if(this.queue.length<=c.bufferFrames)return null;
@@ -104,7 +105,7 @@ class QsoOutputRegulator {
     };
     const ramp=(old,target,close)=>QsoOutputRegulator.smooth(old,target,target<old?c.openTau:close);
     this.shortDb=ramp(this.shortDb,want(this.shortAge,c.shortPre,3),c.closeTau);
-    this.deepDb=ramp(this.deepDb,want(this.deepAge,c.deepPre,0),c.closeTau);
+    this.deepDb=ramp(this.deepDb,q.floorValid?want(this.deepAge,c.deepPre,0):0,c.closeTau);
     this.longQuiet=q.longGuard||!q.floorValid?0:q.noise?this.longQuiet+1:Math.max(0,this.longQuiet-2);
     const estimate=QsoOutputRegulator.db(q.noiseOut*this.gain*this.gain)-.691;
     const longWant=this.longQuiet>=c.longWait&&longFuture>c.longPre?Math.min(c.longCap,Math.max(0,estimate-c.longTarget)):0;
