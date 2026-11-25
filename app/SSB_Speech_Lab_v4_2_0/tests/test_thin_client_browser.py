@@ -1,6 +1,7 @@
 """Real Chromium smoke test with simulated hardware/decoder; no RF or model IO."""
 import unittest
 from unittest.mock import patch
+from aiohttp import web
 from aiohttp.test_utils import TestServer
 from playwright.async_api import async_playwright
 from test_thin_client_46 import Engine,DigitalStub
@@ -16,6 +17,12 @@ class BrowserTest(unittest.IsolatedAsyncioTestCase):
         decoder=DigitalStub()
         with patch.object(Capture,'start',lambda self,device:setattr(self,'running',True)):
             server=TestServer(make_app(PROFILES['normal'],0,None,receiver=receiver,digital_session=decoder,thin_ui=True))
+            served=[]
+            @web.middleware
+            async def track_assets(request, handler):
+                served.append(request.path)
+                return await handler(request)
+            server.app.middlewares.append(track_assets)
             await server.start_server()
             try:
                 async with async_playwright() as pw:
@@ -37,8 +44,8 @@ class BrowserTest(unittest.IsolatedAsyncioTestCase):
                         await page.click('#live-play')
                         await page.wait_for_function("document.getElementById('remote-listen').textContent==='Listening'")
                         self.assertTrue(await page.evaluate("!live.ctx && !live.node && !live.ifNode"))
-                        self.assertTrue(any('/adaptive_player.js' in x for x in requests))
-                        self.assertFalse(any(any('/'+f in x for f in ['live_worklet.js','front_end_worklet.js','output_worklet.js','neural_worklet.js','if_demod_worklet.js']) for x in requests))
+                        self.assertIn('/adaptive_player.js',served,served)
+                        self.assertFalse(any(any('/'+f in x for f in ['live_worklet.js','front_end_worklet.js','output_worklet.js','neural_worklet.js','if_demod_worklet.js']) for x in served),served)
                         self.assertEqual(errors,[])
                     finally:await browser.close()
             finally:await server.close()
