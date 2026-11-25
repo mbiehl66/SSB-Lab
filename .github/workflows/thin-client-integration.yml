@@ -36,3 +36,9 @@ jobs:
           python -m unittest discover -s tests -p test_radio_server_thin.py -v
           python -m unittest discover -s tests -p test_radio_server_legacy.py -v
           python -m unittest discover -s tests -p test_digital_stream.py -v
+      - name: Real browser smoke test
+        run: |
+          python -m pip install playwright
+          python -m playwright install chromium
+          cd app/SSB_Speech_Lab_v4_2_0
+          python -m unittest discover -s tests -p test_thin_client_browser.py -v
