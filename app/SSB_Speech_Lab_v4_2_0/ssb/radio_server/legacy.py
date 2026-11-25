@@ -146,13 +146,13 @@ class LegacyDSP:
             version, decision=self.vad.snapshot()
             if version!=self.vad_version:
                 message['vad_decision']=decision;self.vad_version=version
-        if mode == 'ssb' and self.analysis is not None:
+        if (mode == 'ssb' or self.config.get('separate_front')) and self.analysis is not None:
             self.analysis.submit(samples)
             version, result = self.analysis.snapshot()
             if version != self.analysis_version:
                 message['tracker_update'] = result
                 self.analysis_version = version
-        elif mode == 'ssb' and self.spectra:
+        elif (mode == 'ssb' or self.config.get('separate_front')) and self.spectra:
             message['scans'] = sorted([[at, kind, db] for kind, spec in self.spectra.items()
                                        for at, db in spec.scans(samples)], key=lambda x: x[0])
         data = self.request(message)

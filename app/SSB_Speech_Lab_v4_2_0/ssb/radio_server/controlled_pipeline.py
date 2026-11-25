@@ -16,7 +16,7 @@ BOOL = set('enable_blanker enable_notch enable_nr enable_bandpass notch_manual a
 NUM = dict(band_low=(40,3000),band_high=(80,3900),notch_frequency=(50,3900),
            blank_threshold=(0,50),blank_max_ms=(.1,20),notch=(0,1),notch_width=(2,800),
            notch_threshold=(0,60),nr=(0,1),gate_threshold=(-100,0),gate_depth=(0,80),
-           gate_hold=(0,2000),gate_release=(1,3000),gain=(.2,4),audible_target_db=(-36,-18),adjacent_frequency=(50,3900),adjacent_width=(2,800),solar_margin=(0,16))
+           gate_hold=(0,2000),gate_release=(1,3000),gain=(.2,4),audible_target_db=(-36,-18),adjacent_frequency=(150,4200),adjacent_width=(2,800),solar_margin=(0,16))
 ENUM = dict(blanker_mode=('classic','v3'),band_order=(4,8),conventional_rms_mode=('classic','speech'),
             vad_mode=('off','cnn_gru','webrtc','dual','qso'),nr_method=('spectral',))
 STAGES = {'mask','spectral','multi'}
@@ -29,7 +29,7 @@ DEFAULTS = dict(enable_blanker=True,enable_notch=True,enable_nr=True,enable_band
                 enable_gate=False,gate_threshold=-34,gate_depth=16,gate_hold=80,gate_release=140,
                 gain=1.,level_match=True,conventional_rms_mode='speech',lufs_target=False,
                 audible_target_enabled=False,audible_target_db=-28,vad_mode='off',
-                adjacent_enable=False,adjacent_frequency=2500,adjacent_width=100,
+                adjacent_enable=False,adjacent_frequency=3100,adjacent_width=300,
                 furnace_filter_low=False,solar_margin=0)
 
 def validate_params(patch):
@@ -119,7 +119,7 @@ class ControlledPipeline(Pipeline):
             # Retain explicit calibrated server configuration, if supplied.
             # Browser baseline: 20 ms packets and 60 ms Contest buffer. The
             # measured 10 ms scheduled profiles remain explicit opt-ins.
-            cfg['dpdf_buffer_ms']=self.base.get('dpdf_buffer_ms',60 if contest else 80)
+            cfg['dpdf_buffer_ms']=self.base.get('dpdf_buffer_ms',60 if contest else 120)
             cfg['dpdf_packet_ms']=self.base.get('dpdf_packet_ms',20)
             cfg['dpdf_settings']=dict(self.base.get('dpdf_settings') or {},wet=state['wet'],
                                      artifactMode=state['artifact'],dpdfInputGuard=state['input_guard'])

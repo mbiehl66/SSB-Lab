@@ -8,7 +8,7 @@ const kind=process.argv[2];
 if(!['front','conventional','dpdfnet'].includes(kind))throw Error('Invalid engine');
 const neural=kind==='dpdfnet';
 let dsp,front,config,tracker,trackerResult,signalMode,output,monitor;
-function bank(){return neural?dsp.front:front?front.front:dsp.front||dsp;}
+function bank(){return neural?dsp.front:front||dsp;}
 function notches(list){
  const chosen=(config.auto_notch?list.slice(0,1):list).concat(config.adjacent_notches||[]);
  send(front||dsp,{type:neural?'frontNotches':'notches',notches:chosen,solarComb:!!(config.solar||config.furnace||config.solarComb)});
@@ -63,7 +63,7 @@ function handle(m){
   else{signalMode=nextMode;tracker=new TrackingBank(config);trackerResult=null;}
   if(config.auto_notch||config.solar||config.furnace)bank().notches=[];
  }
- if(signalMode==='ssb'&&Object.prototype.hasOwnProperty.call(m,'tracker_update'))applyTrackedNotches(m.tracker_update);
+ if((signalMode==='ssb'||config.separate_front)&&Object.prototype.hasOwnProperty.call(m,'tracker_update'))applyTrackedNotches(m.tracker_update);
  if(neural&&signalMode==='ssb')for(const r of m.results||[])send(dsp,{type:'result',start:r.start,audio:decode(r.pcm)});
  if(signalMode==='ssb'&&Object.prototype.hasOwnProperty.call(m,'vad_decision')){
   const r=m.vad_decision;
@@ -71,7 +71,7 @@ function handle(m){
   if(kind==='conventional')send(dsp,{type:'vad_guidance',enabled:r?.agreement_fraction!==undefined,agreement:r?.agreement_fraction||0});
  }
  if(output&&signalMode==='ssb')output.evidence(m.qso_evidence,m.qso_failed);
- const scans=signalMode==='ssb'?(m.scans||[]):[];let offset=0;
+ const scans=(signalMode==='ssb'||config.separate_front)?(m.scans||[]):[];let offset=0;
  function render(end){while(offset<end){
   const n=Math.min(offset+128,end),a=x.subarray(offset,n),b=y.subarray(offset,n),r=ref.subarray(offset,n),z=out.subarray(offset,n);
   if(neural&&signalMode==='digital'){for(let i=0;i<a.length;i++)b[i]=dsp.front.tick(a[i]);r.set(b);}

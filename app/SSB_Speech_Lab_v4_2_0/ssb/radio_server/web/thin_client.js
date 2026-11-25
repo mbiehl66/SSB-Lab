@@ -3,7 +3,7 @@
 window.SSB_THIN_CLIENT=(()=>{
  let ready=false,pending=null,timer=null,tail=Promise.resolve(),busy=0,reading=false,mirroring=false,ws=null,node=null,epoch=0,mode='normal',playMode=null,stats={};
  function disable(){
-  for(const id of ['tabfile','source','live-record','startrec','stoprec','rig-owner','usb-monitor-device','if-mode-btn','auto-off-min','quit-app','voice-ptt','voice-vox','voice-input','voice-power','digital-tx-button','digital-tx-text','digital-ptt','digital-tx-volume','neural-buffer','neural-block','adjacent_unused_placeholder']){
+  for(const id of ['tabfile','source','live-record','startrec','stoprec','rig-owner','usb-monitor-device','if-mode-btn','auto-off-min','quit-app','voice-ptt','voice-vox','voice-input','voice-power','digital-tx-button','digital-tx-text','digital-ptt','digital-tx-volume','neural-buffer','neural-block']){
    const e=document.getElementById(id);if(e){e.disabled=true;e.title='Not available in the thin receive console';}
   }
   for(const e of document.querySelectorAll('[data-setting="neural-buffer"],[data-setting="neural-block"]'))e.disabled=true;
