@@ -31,9 +31,11 @@ function shiftBand(d){
    presets and the band viewport. It runs on the host AND on a remote page, so a
    remote view mirrors the host without starting a decoder or touching audio. */
 function applyAppModeVisual(mode){
+ const previous=appMode;
  const digital=mode==='digital';
  appMode=digital?'digital':'ssb';
  document.body.classList.toggle('digital-mode',digital);
+ if(typeof restoreGateMode==='function')restoreGateMode(previous,appMode);
  $('mode-ssb').classList.toggle('active',!digital);
  $('mode-digital').classList.toggle('active',digital);
  $('digital-panel').hidden=!digital;

@@ -688,7 +688,7 @@ const suppressionLadder=[[0.02,0.18,0.28],[0.04,0.2,0.34],[0.06,0.22,0.39],[0.1,
 const defs={band_low:80,band_high:3000,adjacent_frequency:3100,adjacent_width:300,notch_frequency:1200,blank_threshold:11,blank_max_ms:2,notch:.95,notch_width:8,notch_threshold:14,nr:.3,mask_strength:.3,multi_strength:.3,gate_threshold:-34,gate_depth:16,gate_hold:80,gate_release:140,gain:10**(6/20)};
 let digitalOutputGain=1;
 function fixedSsbOutput(){return !document.body.classList.contains("digital-mode");}
-function syncRxVolume(){const el=$('rx-volume');if(!el)return;const db=Math.max(-12,Math.min(12,Math.round(20*Math.log10(Math.max(.001,Number($('gain').value)))-6)));el.value=String(db);$('rx-volume-out').textContent=(db>0?"+":"")+db+" dB";}
+function syncRxVolume(){const el=$('rx-volume');if(!el)return;const db=Math.max(-12,Math.min(12,Math.round(20*Math.log10(Math.max(.001,Number($('gain').value)))-6)));$('gain').value=String(10**((6+db)/20));el.value=String(db);$('rx-volume-out').textContent=(db>0?"+":"")+db+" dB";}
 function rxVolumeChanged(value){const db=Math.max(-12,Math.min(12,Number(value)||0));$('gain').value=String(10**((6+db)/20));syncRxVolume();sendLiveSettings();}
 const formats={band_low:v=>v+' Hz',band_high:v=>v+' Hz',adjacent_frequency:v=>v+' Hz',adjacent_width:v=>v+' Hz',notch_frequency:v=>(v/1000).toFixed(2)+' kHz',blank_threshold:v=>v==0?'Off':v+'×',blank_max_ms:v=>v+' ms',notch:v=>Math.round(v*100)+'%',notch_width:v=>v+' Hz',notch_threshold:v=>v+' dB',nr:v=>Math.round(v*100)+'%',mask_strength:v=>Math.round(v*100)+'%',multi_strength:v=>Math.round(v*100)+'%',gate_threshold:v=>v+' dBFS',gate_depth:v=>v+' dB',gate_hold:v=>v+' ms',gate_release:v=>v+' ms',gain:v=>v+'×'};
 function chainOrder(){return Array.from(document.querySelectorAll('#chain-list .chain-item')).map(x=>x.dataset.chain);}
@@ -703,6 +703,9 @@ const cfGatePresets={
 const dpdfGatePresets={off:null,gentle:{threshold:-45,depth:6,hold:150,release:450},moderate:{threshold:-45,depth:10,hold:150,release:450},strong:{threshold:-45,depth:12,hold:150,release:450}};
 function gatePresets(){return fixedSsbOutput()&&$('live-engine').value==='dpdfnet'?dpdfGatePresets:cfGatePresets;}
 let lastGateProfileSet=cfGatePresets;
+const gateModeState={ssb:null,digital:{enabled:false,threshold:-34,depth:16,hold:80,release:140}};
+function captureGateState(){return {enabled:$('enable_gate').checked,threshold:Number($('gate_threshold').value),depth:Number($('gate_depth').value),hold:Number($('gate_hold').value),release:Number($('gate_release').value)};}
+function restoreGateMode(from,to){if(from===to)return;gateModeState[from]=captureGateState();const v=gateModeState[to];if(v){applyGateValues(v);$('enable_gate').checked=v.enabled;}lastGateProfileSet=gatePresets();syncGateProfile();}
 function applyGateValues(v){for(const [id,val] of Object.entries({gate_threshold:v.threshold,gate_depth:v.depth,gate_hold:v.hold,gate_release:v.release})){$(id).value=val;$(id+'_out').textContent=formats[id](val);}}
 function syncGateEngine(){const sel=$('gate-profile'),profiles=gatePresets();if(profiles!==lastGateProfileSet){const old=sel.value;lastGateProfileSet=profiles;if($('enable_gate').checked&&profiles[old])applyGateValues(profiles[old]);}for(const name of ['gentle','moderate','strong']){const p=profiles[name];sel.querySelector('option[value='+name+']').textContent=name[0].toUpperCase()+name.slice(1)+': '+p.threshold+' dBFS / '+p.depth+' dB';}syncGateProfile();}
 function syncGateProfile(){
@@ -1599,6 +1602,7 @@ function manualNotchChanged(){
 const stages=['enable_blanker','enable_notch','enable_nr'];
 function toggleStage(el,apply=true){
   if(el.id==='enable_bandpass'){const g=$('bandpass-group');if(g)g.classList.toggle('stage-off',!el.checked);drawSpectrum();}
+  else if(el.id==='enable_gate'){syncGateProfile();}
   else {let group=el.closest('.controlgroup');if(group)group.classList.toggle('stage-off',!el.checked);const sp=el.parentElement?.querySelector('span');if(sp)sp.textContent=el.checked?'On':'Off';}
   if(el.id==='enable_notch')syncSolarCombWithNotch();
   if(apply && typeof sendLiveSettings==='function')sendLiveSettings();
@@ -1717,7 +1721,7 @@ function loadWeakPreset(){applySuppressionLevel(4);}
 applySuppressionLevel(4,true);
 function saveUserPreset(){
  try{
-  const state={order:chainOrder(),options:options()};
+  const state={rxGainVersion:1,order:chainOrder(),options:options()};
   localStorage.setItem('ssb_user_preset_v39',JSON.stringify(state));
   msg('Settings saved in this browser.');
  }catch(e){msg('Could not save preset: '+e.message,true);}
@@ -1726,6 +1730,7 @@ function applyPreset(v,quiet){
  if(!v||!v.options)throw Error('No saved preset in this browser');
  for(const [key,enabled] of Object.entries(v.options.chain_enabled||{})){if($('chain_'+key))$('chain_'+key).checked=!!enabled;}
  for(const [key,val] of Object.entries(v.options)){
+  if(key==='gain'&&v.rxGainVersion!==1){$('gain').value=String(10**(.3));syncRxVolume();continue;}
   if(!$(key))continue;
   if($(key).type==='checkbox')$(key).checked=!!val;
   else if($(key).type==='range'){$(key).value=val;updateControl($(key));}
@@ -1890,6 +1895,7 @@ function setLevelBar(id,db){
  bar.dataset.level=db>=-3?'clip':(db>=-18?'hot':(db>=-45?'normal':'weak'));
 }
 function outputBoostBase(){
+ if(fixedSsbOutput())return 1;
  // DPDFNet output is quieter than the shared receiver reference on weak
  // signals. Give the neural path a little more fixed makeup, before the same
  // safety limiter; the distortion guard still reduces it if it is squashed.
@@ -1906,6 +1912,7 @@ function setOutputBoostNotice(text){
 }
 function checkOutputBoost(){
  if(!live.outputBoostGain||!live.matchLimiter||!live.ctx)return;
+ if(fixedSsbOutput()){if(live.outputBoostCurrent!==1)syncFixedOutputGraph();return;}
  const base=outputBoostBase();
  if(live.outputBoostEngine!==live.activeEngine){
   live.outputBoostEngine=live.activeEngine;
@@ -1942,11 +1949,19 @@ function checkOutputBoost(){
   ?'Distortion detected — output boost disabled automatically.'
   :'Distortion detected — output boost reduced automatically to '+next.toFixed(1)+'×.');
 }
+function syncFixedOutputGraph(){
+ if(!live.ctx)return;
+ if(fixedSsbOutput()){
+  if(live.matchGain)live.matchGain.gain.setTargetAtTime(1,live.ctx.currentTime,.015);
+  if(live.outputBoostGain)live.outputBoostGain.gain.setTargetAtTime(1,live.ctx.currentTime,.015);
+  live.outputBoostCurrent=1;live.outputBoostEngine=null;live.boostHot=0;clearOutputBoostNotice();
+ }else if(live.outputBoostEngine===null){live.outputBoostCurrent=outputBoostBase();if(live.outputBoostGain)live.outputBoostGain.gain.setTargetAtTime(live.outputBoostCurrent,live.ctx.currentTime,.04);live.outputBoostEngine=live.activeEngine;}
+}
 function showLiveMeters(m,neural=false){
  const display=v=>Number.isFinite(v)?Number(v).toFixed(1)+' dBFS':'—';
  const inputDb=neural?m.rms_demod_db:(live.frontMeter?.rms_demod_db??m.rms_demod_db);
  const speakerDb=Number.isFinite(live.passbandSpeakerDb)?live.passbandSpeakerDb:live.outputMeter?.rms_speaker_db;
- if(live.matchGain&&Number.isFinite(inputDb)&&Number.isFinite(speakerDb)){
+ if(!fixedSsbOutput()&&live.matchGain&&Number.isFinite(inputDb)&&Number.isFinite(speakerDb)){
   // Never boost the output to match the input during a noise-only interval;
   // that would undo the suppressor and the new pause gate.  The checkbox is
   // authoritative, and comb filters are excluded on purpose: restoring the
@@ -1973,7 +1988,10 @@ function showLiveMeters(m,neural=false){
  const gainGuard=live.outputMeter?.vad_gain_inhibit?' · VAD: noise-gain hold':'';
  const align=neural?' · dry-path alignment '+(m.alignment_ms??0)+' ms ('+(m.alignment_source||'measured')+(m.alignment_corr==null?'':', correlation '+m.alignment_corr)+')':'';
  const activity=$('rms-activity');
- if(live.outputBoostNotice){
+ if(fixedSsbOutput()){
+  const o=live.outputMeter||{};activity.classList.remove('distortion-warning');
+  activity.textContent='Volume '+$('rx-volume-out').textContent+' · gate '+Number(o.gate_attenuation_db||0).toFixed(1)+' dB · peak guard '+Number(o.peak_guard_db||0).toFixed(1)+' dB'+align;
+ }else if(live.outputBoostNotice){
   activity.textContent=live.outputBoostNotice;
   activity.classList.add('distortion-warning');
  }else{
@@ -3322,6 +3340,7 @@ function postOutputSettings(){
  // A remote page has no output worklet: the host owns this stage, so the
  // setting has to travel as a command instead of being posted locally.
  if(remotePage()){sendLiveSettings();return;}
+ syncFixedOutputGraph();
  if(live.outputNode)live.outputNode.port.postMessage({type:'settings',fixedOutput:fixedSsbOutput(),gateEnabled:fixedSsbOutput()&&suppressionOn()&&$('enable_gate').checked&&($('live-engine').value==='dpdfnet'||$('enable_nr').checked),gateThreshold:Number($('gate_threshold').value),gateDepth:Number($('gate_depth').value),gateHold:Number($('gate_hold').value),gateRelease:Number($('gate_release').value),match:!fixedSsbOutput()&&$('level_match').checked,mode:$('output-rms-mode').value,gain:fixedSsbOutput()?Number($('gain').value):digitalOutputGain,bypass:!suppressionOn(),lufsTarget:!fixedSsbOutput()&&$('lufs_target').checked,audibleTargetEnabled:$('audible-target-enable').checked,audibleTargetDb:Number($('audible-target-db').value),restoreTaperDb:$('live-engine').value==='conventional'?12:24,restoreFloor:$('live-engine').value==='conventional'?0:.6,finalBandLimit:$('enable_bandpass').checked,finalBandHigh:Number($('band_high').value),finalBandLow:Number($('band_low').value),finalBandOrder:Number($('band_order').value)});
  const mode=$('vad-mode').value;
  if(fixedSsbOutput()){stopVad();return;}
@@ -3508,7 +3527,7 @@ async function livePrepareAudio(){
  live.outputNode.connect(live.matchGain=live.ctx.createGain());live.matchGain.gain.value=1;live.matchLimiter=live.ctx.createDynamicsCompressor();live.matchLimiter.threshold.value=-3;live.matchLimiter.knee.value=0;live.matchLimiter.ratio.value=20;live.matchLimiter.attack.value=0.003;live.matchLimiter.release.value=0.15;
  // The default 2x boost belongs after all matching and before the final
  // safety limiter: suppressors, AGC and the level match keep their settings.
- live.outputBoostGain=live.ctx.createGain();live.outputBoostGain.gain.value=1.5;live.outputBoostCurrent=1.5;clearOutputBoostNotice();live.boostCutAt=0;live.boostHot=0;live.outputBoostEngine=null;
+ live.outputBoostGain=live.ctx.createGain();live.outputBoostGain.gain.value=outputBoostBase();live.outputBoostCurrent=outputBoostBase();clearOutputBoostNotice();live.boostCutAt=0;live.boostHot=0;live.outputBoostEngine=null;
  live.matchGain.connect(live.outputBoostGain);live.outputBoostGain.connect(live.matchLimiter);
  live.finalAnalyser=live.ctx.createAnalyser();live.finalAnalyser.fftSize=2048;
  live.matchLimiter.connect(live.finalAnalyser);
