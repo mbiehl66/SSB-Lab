@@ -1,21 +1,39 @@
 // Browser-only bridge. All policy and acquisition logic is in adaptive_rx.js.
 // State is local to the host; the engine selector is never written here.
-let adaptiveSession=null, adaptiveProfile=null;
+let adaptiveSession=null, adaptiveProfile=null, adaptiveWasActive=false;
 function adaptiveActive(){return !!$('adaptive-rx')?.checked&&appMode==='ssb'&&suppressionOn()&&!remotePage();}
 function adaptiveReset(){
  adaptiveSession=null;adaptiveProfile=null;
 }
 function adaptiveEnsure(){
- const key=[live.sourceId,live.rigHz??'',effectiveIfSide(),$('band_low').value,$('band_high').value].join('|');
+ const key=[live.sourceId,live.sourceMode,live.ifMode,live.rigHz??'',effectiveIfSide(),$('band_low').value,$('band_high').value].join('|');
  if(!adaptiveSession||adaptiveSession.key!==key){
    adaptiveSession={key,policy:new SSBAdaptiveRx.AdaptivePolicy(),furnace:new SSBAdaptiveRx.FurnaceAcquisition(new FurnaceCombTracker()),solar:new SolarCombTracker('fast60'),lastScan:null,lastSolar:-Infinity,furnaceNotches:[],solarNotches:[],input:{snr:null,diffuse:false}};
-   adaptiveProfile=SSBAdaptiveRx.selectProfile($('live-engine').value,'unknown','unknown');
+   adaptiveProfile=null;autoNotches=[];
  }
  return adaptiveSession;
 }
 function adaptiveEffective(){
  if(!adaptiveActive())return null;
- return adaptiveEnsure()&&adaptiveProfile;
+ const engine=$('live-engine').value;
+ // Reads never start a detector. An engine transition changes the effective
+ // policy immediately even before the next analysis scan arrives.
+ if(!adaptiveProfile)return SSBAdaptiveRx.selectProfile(engine,'unknown','unknown');
+ return adaptiveProfile.engine===engine?adaptiveProfile:SSBAdaptiveRx.selectProfile(engine,adaptiveProfile.noise,adaptiveProfile.band,adaptiveProfile.impulse);
+}
+function adaptiveSyncLifecycle(){
+ const active=adaptiveActive();
+ if(active===adaptiveWasActive)return false;
+ adaptiveWasActive=active;adaptiveReset();
+ autoNotches=[];live.furnaceNotches=[];live.solarNotches=[];live.tracks=[];
+ live.furnaceTracker.reset();live.solarTracker.reset();
+ stopVad();live.vadError=false;syncFurnaceTimer();adaptiveStatus();
+ return true;
+}
+function adaptiveLoadPreference(){
+ if(remotePage())return;
+ try{$('adaptive-rx').checked=localStorage.getItem('ssbAdaptiveRxExperimental')==='1';}catch(e){}
+ adaptiveSyncLifecycle();
 }
 function adaptiveVadConfig(){
  const p=adaptiveEffective();
@@ -39,9 +57,10 @@ function adaptiveNotches(){
  return mergeCombNotches([...(p.solar?s.solarNotches:[]),...(p.furnace?s.furnaceNotches:[])]);
 }
 function adaptiveStatus(){
- const p=adaptiveProfile,s=adaptiveSession,el=$('adaptive-rx-status');
+ const p=adaptiveEffective(),s=adaptiveSession,el=$('adaptive-rx-status');
  if(!el)return;
- if(!adaptiveActive()||!p||!s){el.textContent='Automatic profiles inactive';return;}
+ if(!adaptiveActive()){el.textContent='Automatic profiles inactive';return;}
+ if(!p||!s||!live.playing){el.textContent='Automatic profiles enabled · waiting for audio';return;}
  const snr=s.input.snr==null?'uncertain':s.input.snr.toFixed(1)+' dB (estimate)';
  const cf=Object.entries(p.cf).map(([k,v])=>k+' '+Math.round(v*100)+'%').join(' / ');
  el.textContent=p.noise+' · input S/N '+snr+' · '+(p.engine==='conventional'?cf:'DPDF '+Math.round(p.wet*100)+'% wet')+' · blanker '+(p.impulse?'on':'off')+' · solar '+(p.solar?'on':'off')+' · furnace '+(p.furnace?'on':'off')+' · '+(listeningMode==='contest'?'VAD baseline (contest)':'CNN-GRU guarded');
@@ -69,12 +88,14 @@ function adaptiveTrackerScan(){
    s.solarNotches=s.policy.solar?r.notches.map(n=>({...n,kind:'solar'})):[];
  }
  adaptiveRefresh(now);
- autoNotches=adaptiveNotches();setReceiverNotches(autoNotches,true);
+ const next=adaptiveNotches(),key=JSON.stringify(next);
+ autoNotches=next;
+ if(s.lastNotchKey!==key){s.lastNotchKey=key;setReceiverNotches(next,true);}
 }
 function adaptiveObserve(db,hz){
  const s=adaptiveEnsure(),now=performance.now();
  s.input=s.policy.input.observe(db,hz,Math.max(120,Number($('band_low').value)),processingHighHz(),now);
- const x=new Float32Array(live.analyser.fftSize);live.analyser.getFloatTimeDomainData(x);
+ const a=live.furnaceAnalyser||live.analyser,x=new Float32Array(a.fftSize);a.getFloatTimeDomainData(x);
  s.policy.observeImpulse(SSBAdaptiveRx.impulseEvidence(x),now);
  adaptiveRefresh(now);adaptiveStatus();syncFurnaceTimer();
 }
@@ -82,7 +103,6 @@ function adaptiveToggle(force){
  const el=$('adaptive-rx');if(!el)return;
  if(typeof force==='boolean')el.checked=force;
  if(remoteCommand({type:'adaptive_rx',enabled:el.checked}))return;
- adaptiveReset();autoNotches=[];live.furnaceNotches=[];live.solarNotches=[];live.furnaceTracker.reset();live.solarTracker.reset();
- stopVad();live.vadError=false;
- syncFurnaceTimer();sendLiveSettings();adaptiveStatus();drawSpectrum();
+ try{localStorage.setItem('ssbAdaptiveRxExperimental',el.checked?'1':'0');}catch(e){}
+ adaptiveSyncLifecycle();syncFurnaceTimer();sendLiveSettings();adaptiveStatus();drawSpectrum();
 }

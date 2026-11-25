@@ -57,7 +57,7 @@ class FurnaceAcquisition {
 
 class InputNoiseEstimator {
   constructor(){this.reset();}
-  reset(){this.frames=[];this.last=-Infinity;}
+  reset(){this.frames=[];this.last=-Infinity;this.current={snr:null,diffuse:false};}
   observe(db,hz,low,high,now){
     if(now-this.last<80)return this.current||{snr:null,diffuse:false};
     this.last=now;
@@ -115,7 +115,9 @@ class AdaptivePolicy {
   }
   update(engine,input,now){
     const s=input.snr;
-    const candidate=s==null?"unknown":s<=-5?"weak":s<5?"mid":s<12?"strong":"veryStrong";
+    let candidate=s==null?"unknown":s<=-5?"weak":s<5?"mid":s<12?"strong":"veryStrong";
+    // Two dB deadband at each boundary, in addition to the dwell.
+    if(s!=null){const bounds={weak:[-Infinity,-5],mid:[-5,5],strong:[5,12],veryStrong:[12,Infinity]};const b=bounds[this.band];if(b&&s>=b[0]-1&&s<=b[1]+1)candidate=this.band;}
     if(candidate===this.band){this.pending=null;}
     else if(candidate!==this.pending){this.pending=candidate;this.since=now;}
     else if(now-this.since>=2000){this.band=candidate;this.pending=null;}

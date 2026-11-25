@@ -52,6 +52,7 @@ async function setAppMode(mode){
  }
  if(mode===appMode)return;
  applyAppModeVisual(mode);
+ if(typeof adaptiveSyncLifecycle==='function')adaptiveSyncLifecycle();
  const digital=mode==='digital';
  if(typeof syncBandButtons==='function')syncBandButtons();
  if(typeof applyIfSideband==='function')applyIfSideband();
@@ -63,6 +64,7 @@ async function setAppMode(mode){
   savedNotch=$('enable_notch').checked;savedSolar=$('solar_comb').checked;
   if($('enable_notch').checked){$('enable_notch').checked=false;toggleStage($('enable_notch'));}
   if($('solar_comb').checked){$('solar_comb').checked=false;solarCombChanged();}
+  if(typeof sendLiveSettings==='function')sendLiveSettings();
   try{await digitalLoad();}catch(e){$('digital-status').textContent='Digital setup failed: '+e.message;}
   try{await usbDevices();}catch(e){}
   if(!digitalPoll)digitalPoll=setInterval(digitalPollText,400);
@@ -78,6 +80,7 @@ async function setAppMode(mode){
   }
   if(savedNotch&&!$('enable_notch').checked){$('enable_notch').checked=true;toggleStage($('enable_notch'));}
   if(savedSolar&&!$('solar_comb').checked){$('solar_comb').checked=true;solarCombChanged();}
+  if(typeof sendLiveSettings==='function')sendLiveSettings();
   if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
  }
 }

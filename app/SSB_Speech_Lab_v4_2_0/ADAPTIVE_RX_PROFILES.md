@@ -3,10 +3,10 @@
 The operator selects Conventional or DPDFNet (or existing Off for A/B).
 Enable **Automatic receive profiles (experimental)** to allow the host to select
 interference, suppression and VAD policy without selecting a different engine.
-Uncheck it to return to stored manual settings. Digital modes are excluded.
+The host remembers the checkbox in local storage. Uncheck it to return to stored manual settings. Digital modes are excluded.
 
 - Raw AF temporal quiet-frame estimator, not the processed S/N meter. 10-second
-  history, at least four seconds before an estimate, 2-second profile dwell.
+  history, at least four seconds before an estimate, 2-second profile dwell and a 2 dB transition deadband.
   This is an uncalibrated speech-excess proxy, not known mixture SNR.
 - Furnace: Phase 26 evidence gate, 40 confirmation scans, 250 release-hold scans,
   unrestricted original notches, protected below 800 Hz, strength 0.70.
@@ -40,3 +40,5 @@ No measured performance claim for this integrated controller. The independent
 headless radio-server branch is not changed.
 
 Run: `node tests/test_adaptive_rx.js` from the application directory.
+
+Additional host-bridge checks: `node tests/test_adaptive_rx_bridge.js`.

@@ -474,7 +474,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
  </div>
 </div>
 </div>
-<div class="live-group" id="adaptive-rx-group"><label class="check"><input type="checkbox" id="adaptive-rx" onchange="adaptiveToggle()"> <strong>Automatic receive profiles (experimental)</strong></label><small>Choose CF or DPDFNet above. Auto controls interference, suppression and guarded VAD for voice reception; turn off to restore manual settings.</small><div class="fine" id="adaptive-rx-status">Automatic profiles inactive</div></div>
+<div class="live-group" id="adaptive-rx-group"><label class="check"><input type="checkbox" id="adaptive-rx" onchange="adaptiveToggle()"> <strong>Automatic receive profiles (experimental)</strong></label><small>Choose CF or DPDFNet above. Auto controls interference, suppression and guarded VAD for voice reception. Manual filter controls retain their settings but are ignored while Auto is active.</small><div class="fine" id="adaptive-rx-status">Automatic profiles inactive</div></div>
 <div class="rms-meters" role="status" aria-label="Live level measurements">
 <div class="rms-row"><span>Input · AF/IF</span><strong id="rms-demod">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-demod-bar"></div></div></div>
 <div class="rms-row"><span>Speaker output</span><strong id="rms-speaker">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-speaker-bar"></div></div></div>
@@ -3282,9 +3282,10 @@ function sendLiveSettings(){
   remoteCommand({type:'settings',params:liveParams()});
   return;
  }
- const v3Selected=listeningMode!=='contest' && $('blanker-mode').value==='v3';
- $('blank_threshold').disabled=v3Selected;
- $('blank_max_ms').disabled=v3Selected;
+ adaptiveSyncLifecycle();
+ const v3Selected=!adaptiveActive()&&listeningMode!=='contest' && $('blanker-mode').value==='v3';
+ $('blank_threshold').disabled=v3Selected||adaptiveActive();
+ $('blank_max_ms').disabled=v3Selected||adaptiveActive();
  if(live.neuralNode)live.neuralNode.port.postMessage({type:'frontParameters',params:frontEndParams()});
  if(live.frontNode){live.frontNode.port.postMessage({type:'parameters',params:frontEndParams()});
  
@@ -4246,6 +4247,7 @@ function liveScan(){
  // S/N of the filtered signal: blanking, bandpass, notches and enhancement
  // are already applied on the path feeding procAnalyser.
  updateSnrMeter(out&&out.length===bins?out:d,bins,fftHz);
+ if(adaptiveSyncLifecycle())sendLiveSettings();
  if(adaptiveActive()){adaptiveObserve(d,fftHz);drawSpectrum();return;}
  $('spectrum-kind').textContent='Live · radio AF vs speaker feed · '+$('live-engine').selectedOptions[0].text;
  const solarOn=$('solar_comb').checked,furnaceOn=$('furnace_comb').checked;
@@ -4359,6 +4361,7 @@ function autoStartLiveInput(){
  setDefaultBand();
  tab('usb');
 }
+adaptiveLoadPreference();
 autoStartLiveInput();
 
 const CALL_RE=/\b[A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:\/[A-Z0-9]{1,3})?\b/g;
