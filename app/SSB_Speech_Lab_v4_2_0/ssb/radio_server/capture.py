@@ -14,6 +14,8 @@ class Capture:
         self.sideband = None
         self.digital_decoder = None
         self.worker = None
+        self.display = None
+        self.display_generation = None
         self.listen_clients = set()
         self.last_sequence = None
         self.clients = set()
@@ -110,6 +112,10 @@ class Capture:
         peak = float(np.max(np.abs(demodulated))) if len(demodulated) else 0.0
         self.input_rms_dbfs.observe(20.0 * np.log10(max(rms, 1e-7)))
         self.input_peak_dbfs.observe(20.0 * np.log10(max(peak, 1e-7)))
+        if self.display is not None:self.display.submit(demodulated, af)
+        generation=getattr(self.receiver,'generation',None)
+        changed=self.display_generation is not None and generation!=self.display_generation
+        self.display_generation=generation
         decoder = self.digital_decoder
         if decoder is not None and decoder.status == "running":
             try:
@@ -117,7 +123,7 @@ class Capture:
             except RuntimeError:
                 # Decoder start/stop is independent of the audio deadline.
                 pass
-        header = HEADER.pack(seq, adc, callback_ns, flags | FLAG_DISCONTINUITY) if side_changed else packet[:HEADER.size]
+        header = HEADER.pack(seq, adc, callback_ns, flags | FLAG_DISCONTINUITY) if side_changed or changed else packet[:HEADER.size]
         return header+af.tobytes()
 
     def _fanout(self, clients, packet, callback_ns):

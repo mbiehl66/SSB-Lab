@@ -884,6 +884,7 @@ function sidebandForFrequency(hz,digital){
  return (digital||hz>=10e6)?'usb':'lsb';
 }
 async function applyRadioSideband(hz){
+ if(window.SSB_THIN_CLIENT)return null;
  if(!Number.isFinite(hz))return null;
  const mode=sidebandForFrequency(hz,appMode==='digital');
  try{
@@ -2011,6 +2012,7 @@ function syncNeuralButtons(){
 let neuralWetManual=false;
 function neuralWetChanged(){neuralWetManual=true;neuralSettings();}
 function neuralSettings(){
+ if(window.SSB_THIN_CLIENT){if(window.SSB_THIN_CLIENT.ready())sendLiveSettings();return;}
  $('neural-wet-readout').textContent=$('neural-wet').value+'% neural';
  $('dpdf-guard-status').textContent='Input peak conditioner: '+($('dpdf-input-guard').checked?'enabled for DPDFNet only':'off');
  if(live.neuralNode)live.neuralNode.port.postMessage({type:'settings',bypass:!suppressionOn(),wet:Number($('neural-wet').value)/100,adaptiveWet:false,artifactMode:$('neural-artifact').value,dpdfInputGuard:$('dpdf-input-guard').checked});
@@ -2156,6 +2158,7 @@ async function toggleNetworkAccess(){
  }
 }
 async function checkVersion(){
+ if(window.SSB_THIN_CLIENT){await window.SSB_THIN_CLIENT.init().catch(e=>msg(e.message,true));return;}
  const el=$('version-status');
  try{
   const v=await api('/api/version');
@@ -2205,6 +2208,7 @@ function shareStop(){
 }
 function remotePlayLabel(){
  const b=$('live-play');if(!b)return;
+ if(window.SSB_THIN_CLIENT){b.textContent=!remoteOn?'▶ Play':remoteMuted?'Unmute':'Mute';return;}
  const usb=live.sourceMode==='usb';
  b.textContent=!hostPlaying?'▶ Play':(usb?(remoteMuted?'Unmute':'Mute'):'Ⅱ Pause');
 }
@@ -2218,6 +2222,7 @@ async function remoteListenToggle(){
  return remoteOn?remoteStop():remoteStart();
 }
 function remoteStop(){
+ if(window.SSB_THIN_CLIENT)return window.SSB_THIN_CLIENT.stop();
  remoteOn=false;
  try{remoteAbort?.abort();}catch(e){}
  remoteAbort=null;
@@ -2226,6 +2231,7 @@ function remoteStop(){
  const b=$('remote-listen');if(b){b.textContent='Hear audio';b.classList.remove('active');}
 }
 async function remoteStart(){
+ if(window.SSB_THIN_CLIENT)return window.SSB_THIN_CLIENT.start();
  const b=$('remote-listen');
  if(remoteOn&&remoteCtx){try{await remoteCtx.resume();}catch(e){}return;}
  remoteOn=true;b.textContent='Connecting…';b.classList.add('active');
@@ -2283,8 +2289,9 @@ async function remoteStart(){
 }
 /* Host/remote bridge. Audio processing lives in the host browser, so remote
    interfaces forward filter changes to it and mirror its display state. */
-function remotePage(){return lanAudio&&!isLocalHost();}
+function remotePage(){return !!window.SSB_THIN_CLIENT||(lanAudio&&!isLocalHost());}
 function remoteCommand(cmd){
+ if(window.SSB_THIN_CLIENT){window.SSB_THIN_CLIENT.command(cmd);return true;}
  if(!remotePage())return false;
  fetch('/api/remote/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cmd)}).catch(()=>{});
  return true;
@@ -2720,6 +2727,7 @@ async function remoteVoxTick(){
  if(want!==m.keyed)await remoteMicKey(want);
 }
 async function voiceDevices(){
+ if(window.SSB_THIN_CLIENT)return;
  if(remotePage()){
   const sel=$('voice-input');if(!sel)return;
   if(!remoteMicSupported()){
@@ -2886,6 +2894,7 @@ function appInactive(){
  api('/api/voice/stop','POST',{}).catch(()=>{});
 }
 async function appHeartbeat(){
+ if(window.SSB_THIN_CLIENT)return;
  const visible=document.visibilityState==='visible';
  const focused=document.hasFocus();
  const active=visible&&focused;
@@ -2894,6 +2903,7 @@ async function appHeartbeat(){
  appLastActive=active;
 }
 async function syncAutoOff(){
+ if(window.SSB_THIN_CLIENT)return;
  const el=$('auto-off-min');if(!el)return;
  const box=el.closest('.auto-off');if(box)box.hidden=!isLocalHost();
  if(!isLocalHost())return;
@@ -3451,6 +3461,7 @@ async function resumeLiveContext(){
  await Promise.race([live.ctx.resume().catch(()=>{}),new Promise(r=>setTimeout(r,300))]);
 }
 async function livePrepareAudio(){
+ if(window.SSB_THIN_CLIENT)throw Error('Receiver DSP belongs to the radio server');
  if(live.ctx)return;
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
  if(live.ctx.sampleRate!==48000)throw Error('Neural preview requires a browser AudioContext at 48 kHz');
@@ -3881,6 +3892,7 @@ function liveUpdateClock(){showAudioDelay();if(live.sourceMode==='usb')return;
  $('live-clock').textContent=fmtTime(now)+' / '+fmtTime(live.buffer.duration);
 }
 async function livePlay(){
+ if(window.SSB_THIN_CLIENT){if(!remoteOn){remoteMuted=false;return remoteStart();}remoteMuteToggle();return;}
  // On a remote page Play is a transport command for the host pipeline; playing
  // a local copy would bypass the processed radio audio entirely.
  if(remotePage()){

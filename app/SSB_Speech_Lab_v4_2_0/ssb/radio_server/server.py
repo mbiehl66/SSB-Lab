@@ -14,7 +14,7 @@ from .dsp_worker import DSPWorker
 from .sideband import SidebandControl
 
 def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
-             digital_session=None, dsp_backlog_ms=None, auto_sideband=False):
+             digital_session=None, dsp_backlog_ms=None, auto_sideband=False, thin_ui=False):
     capture, radio = Capture(profile, receiver), Radio()
     digital_decoder = None
     sockets = set()
@@ -37,6 +37,13 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
         capture.worker = DSPWorker(capture, dsp_backlog_ms)
     app = web.Application(middlewares=[auth_middleware(token)], client_max_size=4096)
     register(app, token)
+    if thin_ui:
+        from .controlled_pipeline import ControlledPipeline
+        from .display import DisplayMonitor
+        from .console import register_console
+        if not isinstance(receiver,ControlledPipeline):raise ValueError('Thin UI requires controlled receiver')
+        capture.display=DisplayMonitor()
+        register_console(app,capture,radio,receiver,digital_decoder,device,allow_tune)
 
     async def monitor_loop():
         loop = asyncio.get_running_loop()
@@ -76,6 +83,7 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
                 if capture.worker: await capture.worker.stop()
                 await radio.stop()
                 if getattr(receiver, "legacy", None): receiver.close()
+                if capture.display:capture.display.close()
                 if digital_decoder is not None:
                     await asyncio.to_thread(digital_decoder.stop)
             raise
@@ -96,6 +104,7 @@ def make_app(profile, device, serial, token="", allow_tune=False, receiver=None,
             if digital_decoder is not None:
                 await asyncio.to_thread(digital_decoder.stop)
             if getattr(receiver, "legacy", None): receiver.close()
+            if capture.display:capture.display.close()
             await radio.stop()
 
     def digital_state():
@@ -292,6 +301,7 @@ def main():
     p.add_argument("--dsp-backlog-ms", type=int, help="State-preserving DSP input age; >= transport age, <=250 ms")
     p.add_argument("--cert", help="Trusted HTTPS certificate chain (PEM)")
     p.add_argument("--key", help="HTTPS private key (PEM)")
+    p.add_argument('--thin-ui', action='store_true', help='Serve existing-layout thin receive console at /console')
     p.add_argument("--legacy-dsp", choices=("front", "conventional", "dpdfnet"))
     p.add_argument("--dsp-settings", help="Local JSON file with worklet params/notches")
     a = p.parse_args()
@@ -325,6 +335,7 @@ def main():
     if a.input:
         from .dsp import Receiver
         receiver = Receiver(a.input, a.carrier, a.sideband)
+    if a.thin_ui and not a.legacy_dsp:a.legacy_dsp='conventional'
     if a.legacy_dsp:
         if receiver is None: p.error("--legacy-dsp requires --input")
         import json
@@ -336,10 +347,13 @@ def main():
             from .dpdf import validate_schedule
             try: validate_schedule(config, a.mode=="contest", profile.block)
             except ValueError as exc: p.error(str(exc))
-        receiver = LegacyPipeline(receiver, a.legacy_dsp, a.mode == "contest", config)
+        if a.thin_ui:
+            from .controlled_pipeline import ControlledPipeline
+            receiver=ControlledPipeline(receiver,a.mode,a.legacy_dsp,config)
+        else:receiver = LegacyPipeline(receiver, a.legacy_dsp, a.mode == "contest", config)
     elif a.dsp_settings: p.error("--dsp-settings requires --legacy-dsp")
     web.run_app(make_app(profile, a.device, a.serial, token, a.allow_tune, receiver,
-                         dsp_backlog_ms=a.dsp_backlog_ms, auto_sideband=a.auto_sideband),
+                         dsp_backlog_ms=a.dsp_backlog_ms, auto_sideband=a.auto_sideband,thin_ui=a.thin_ui),
                 host=a.bind, port=a.port, ssl_context=tls, access_log=None)
 
 if __name__ == "__main__":
