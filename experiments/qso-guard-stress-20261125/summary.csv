@@ -1,0 +1,9 @@
+scenario,baseline_mean_attenuation_db,candidate_mean_attenuation_db,baseline_frames_over_3db,candidate_frames_over_3db,frames,invalid_frames
+corroborated_onset,0,0,0,0,100,0
+cf_only_below_excess_threshold,38,0,100,0,100,0
+both_detectors_miss_weak_speech,38,38,100,100,100,0
+no_initial_quiet_calibration,2.5,2.5,0,0,100,0
+quiet_noise_step_10dB,38,38,100,100,100,0
+persistent_cf_false_positive,38,0,100,0,100,0
+brief_cf_false_positive,38,38,100,100,100,0
+isolated_missing_evidence,0,0,0,0,51,51
