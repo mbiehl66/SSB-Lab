@@ -1,0 +1,338 @@
+[
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/if_gain_check/check.py",
+    "git_blob_sha": "d8159954bd972b6573e3a5ab13c318032e3bbd97"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/input_gain_experiment/README.md",
+    "git_blob_sha": "0c27fcf0aa8f4a65b249668e8e600990d4e885f6"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/input_gain_experiment/asr_gain.py",
+    "git_blob_sha": "ab4c98c60b45fcd33ab035029862c4e3cf860540"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/input_gain_experiment/resume.py",
+    "git_blob_sha": "4a91ad485f6a48da125c657c3901d483ac3167ca"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/input_gain_experiment/run.py",
+    "git_blob_sha": "5fc80a02dc9b425082cfad164247507cf11f28ee"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/long_noise_floor/README.md",
+    "git_blob_sha": "c0d4a292da9e25eb80ff968d15cc6e03a9e24b8d"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/long_noise_floor/long_protect.py",
+    "git_blob_sha": "9914857c6425447de634bdfdbc97c78bbd736625"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/long_noise_floor/replay_long.py",
+    "git_blob_sha": "562f510f1aa66c05c0e661f15f097aaf36725f3a"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/long_noise_floor/robust.py",
+    "git_blob_sha": "c6592f7bb1eb9ca98ba8e11d2e4fc54852ca7141"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/output_qso_followup/README.md",
+    "git_blob_sha": "ae04b9671de449f40e9f38a708e569c971d4df36"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/output_qso_followup/refine.py",
+    "git_blob_sha": "325e8b46170f1d9681c2e1e0d50e8984f940b388"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/output_qso_followup/run.py",
+    "git_blob_sha": "e0f544dc79bf1eeced76ae4345a5337ab98b5ba0"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/output_qso_pilot/pilot.py",
+    "git_blob_sha": "3cc5dfd3ebde89e05de07f4af7bcfdd2972a79f5"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/output_validation/asr.py",
+    "git_blob_sha": "1404f72ce01b0b746195d3e69309e358c55fb286"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/qso_gap_experiment/README.md",
+    "git_blob_sha": "cc23d4d22ba55a77f73881062354d9f8bdba329a"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/qso_gap_experiment/holdout.py",
+    "git_blob_sha": "973368f3a70543ce9fec34bd4723966b67168665"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/qso_gap_experiment/holdout_speech.json",
+    "git_blob_sha": "9b7656114466b220a9b640d90ccc5a3580b3cf45"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/qso_gap_experiment/hybrid.py",
+    "git_blob_sha": "9aa6664ccc4a3af5f2735b6a1d5f6d4a5d078881"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/qso_gap_experiment/refine_timing.py",
+    "git_blob_sha": "5aaa6c37875658d9d37810cfd1a31326d15e43e2"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/qso_gap_experiment/replay.py",
+    "git_blob_sha": "933e0ac95cb03c879f5a7dbbcc5808094f368703"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/qso_gap_experiment/validate.py",
+    "git_blob_sha": "9f08c69f85f7a6346a3cd6a79bba331997c7a2eb"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_cf_65/README.md",
+    "git_blob_sha": "d52cbe156c380c3836041df08d877feb7412c0df"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_cf_65/analyze.py",
+    "git_blob_sha": "56b8783706fc250e71e928a6f3c650de0844e267"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_cf_65/checks.json",
+    "git_blob_sha": "2d500aca99b071abd2010589062e63335265b815"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_cf_65/inventory.py",
+    "git_blob_sha": "a6041412c63b48a15c1e004f47fb9e34e2621dad"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_cf_65/speech_sources.json",
+    "git_blob_sha": "e81ba3d6b691e99b9708e1ab99f25677ddd7dc18"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_cf_65/sweep.py",
+    "git_blob_sha": "42542b6f21e83da5e4fbf456b255ebeee14fd5be"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_cf_refine/README.md",
+    "git_blob_sha": "0b8555546489a0a6ce3cd96e5606505b7bccb00a"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_cf_refine/analyze.py",
+    "git_blob_sha": "5b74c84e9afcd6e4bf39d3bbfdfae22278d0a4b4"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_cf_refine/checks.json",
+    "git_blob_sha": "7cb9ff103c0b83c47dde743f352fca7993a35286"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_cf_refine/compare.py",
+    "git_blob_sha": "8833ada60a9dfe5e829d5a9b5ffd22d3514ddf69"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_cf_refine/inventory.py",
+    "git_blob_sha": "a6041412c63b48a15c1e004f47fb9e34e2621dad"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_cf_refine/speech_sources.json",
+    "git_blob_sha": "e81ba3d6b691e99b9708e1ab99f25677ddd7dc18"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_cf_refine/sweep.py",
+    "git_blob_sha": "c8a2f7f830dbdc646b608c2b2d2672d505f752bc"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_vad_screen/README.md",
+    "git_blob_sha": "e51bf5e69d7103e4aebc205e0c968e2e666d30f5"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_vad_screen/analyze.py",
+    "git_blob_sha": "f6587f7a30a5a5a0d9b870a4fb287d66fd78326d"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_vad_screen/asr_pilot.py",
+    "git_blob_sha": "6b03aa0cb9c10c874ea40132a898120fe166aafc"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_vad_screen/audit_asr.py",
+    "git_blob_sha": "99c5f9f2f7f0d4f681dd6f32890ed879d12d6415"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_vad_screen/checks.json",
+    "git_blob_sha": "692c789d7b887e4f7582746a234cbf3c82f07eb3"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_vad_screen/compare_df.py",
+    "git_blob_sha": "8564ff983ba1a994607ad614d88c504e203224ec"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_vad_screen/inventory.py",
+    "git_blob_sha": "a6041412c63b48a15c1e004f47fb9e34e2621dad"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_vad_screen/neural.py",
+    "git_blob_sha": "67f9a0781b67e0d88bad3fbf875ac1c774ce8d48"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_vad_screen/speech_sources.json",
+    "git_blob_sha": "e81ba3d6b691e99b9708e1ab99f25677ddd7dc18"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/rfi_vad_screen/sweep.py",
+    "git_blob_sha": "42b6bdaf23a45dbdcacd12f8c29474dd8ae2e670"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/README.md",
+    "git_blob_sha": "dcf1a8a1b4e2a57d51f61753d6c20875215b265f"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/asr_long.py",
+    "git_blob_sha": "4b313dc9f22eccb7b85dd21762aa7fefcc7b33c1"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/asr_priority.py",
+    "git_blob_sha": "afc61d332e50759bf27ec57059c2090e4f30c9cb"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/broadband_chain.py",
+    "git_blob_sha": "6325aeab6c2c6ca92b84eb3fd2cc2c9daa70925a"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/cap_pilot.py",
+    "git_blob_sha": "053be9eac741c1d506d464107ea88e3c6733120d"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/clean_121.json",
+    "git_blob_sha": "f29ba767cead0e5de9d54beed9c532996dbcc8b9"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/clean_237.json",
+    "git_blob_sha": "437acc61e62cf9cd19974fccf8578b07640b8bb9"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/clean_260.json",
+    "git_blob_sha": "92c975b6dbecb2ec8fc1750d3d7dccda685f6650"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/clean_2830.json",
+    "git_blob_sha": "21807790e88129c0b3d675c8e3ae1bed898f8c28"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/clean_61.json",
+    "git_blob_sha": "c4f52f665959ed4bd4c036ea90c5ebdb2a4c463e"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/clean_6930.json",
+    "git_blob_sha": "ecb887c812b56b4e83275d817cc8fe9a567fdcb5"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/detect.py",
+    "git_blob_sha": "a29bd764ea079ca98580d16a28eac9137e994b6d"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/references.json",
+    "git_blob_sha": "1adffcc1793629e64f71be823b3489f3d48b0866"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/reproduce.py",
+    "git_blob_sha": "5f679eaaa147c0aa89561c36077360185621e1e8"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/run_asr_pilot.py",
+    "git_blob_sha": "0b1a95c2bd25ca903301ed9e7f4316119ee3a395"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/run_cf_asr.py",
+    "git_blob_sha": "4c67eae2ad1ba7defb8ab7da030c57691ca33558"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/summarize_asr.py",
+    "git_blob_sha": "400ae615f5400e3c6c52b04249d4a15385131139"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/sweep.py",
+    "git_blob_sha": "f01f262509bfb9871a396b9b62da37f2b173cdd2"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_buffer_pilot/sweep_extended.py",
+    "git_blob_sha": "5224029289226096d21198d2dce6247c9d305376"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_furnace3/furnace_comb.js",
+    "git_blob_sha": "4e15f2cdbb9fd717bf6197dfe6dcfa00eda6e337"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_furnace3/replay.js",
+    "git_blob_sha": "edaf4a77d91c24140913dbc01b0eda9085c02bbc"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_furnace3/run.py",
+    "git_blob_sha": "7c0c3700a51e77a6983fd5adf4fa0e5370cb6b63"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_furnace3/solar_comb.js",
+    "git_blob_sha": "a4cc428136b8c5d0539c81dfdc98e9c83c460773"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_furnace3/summarize.py",
+    "git_blob_sha": "ce49272303368f4775a1d98c12ff1eb04f91b258"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_high_cf/README.md",
+    "git_blob_sha": "5d8993647b01be6b02cc2ed031b4fd7a458e226f"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_high_cf/gaussian.py",
+    "git_blob_sha": "2049c2465001c4453bd659a31b17c9fbb3b0d250"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_high_cf/gaussian_results/roc.py",
+    "git_blob_sha": "a7149825ebe589cf9519700f7553e4a3ee05fda1"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_high_cf/gaussian_results/summarize.py",
+    "git_blob_sha": "596ad62edb94b9611c94fe4dc8fdb940b33c0c0e"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_high_cf/run.py",
+    "git_blob_sha": "b6fbeb0f9769ddc03ba51e708916ad94275292b1"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_high_cf/summarize.py",
+    "git_blob_sha": "07568e07c330900543df6260fdf6120303a786a1"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_low_snr_experiment/README.md",
+    "git_blob_sha": "a4c5df36aaa85cc04130bf43bcb59e356341cef9"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_low_snr_experiment/analyze.py",
+    "git_blob_sha": "22c7ca73598258d035cd4a96680cabcd57f5c94f"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_low_snr_experiment/clean_121.json",
+    "git_blob_sha": "f29ba767cead0e5de9d54beed9c532996dbcc8b9"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_low_snr_experiment/clean_237.json",
+    "git_blob_sha": "437acc61e62cf9cd19974fccf8578b07640b8bb9"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_low_snr_experiment/clean_260.json",
+    "git_blob_sha": "92c975b6dbecb2ec8fc1750d3d7dccda685f6650"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_low_snr_experiment/clean_2830.json",
+    "git_blob_sha": "21807790e88129c0b3d675c8e3ae1bed898f8c28"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_low_snr_experiment/clean_61.json",
+    "git_blob_sha": "c4f52f665959ed4bd4c036ea90c5ebdb2a4c463e"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_low_snr_experiment/clean_6930.json",
+    "git_blob_sha": "ecb887c812b56b4e83275d817cc8fe9a567fdcb5"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_low_snr_experiment/output_test.py",
+    "git_blob_sha": "8ee0a3928bcc2ff45b9e3e1c96d09d39b17f05ed"
+  },
+  {
+    "path": "experiments/vad-output-research-20261124-25/original_source/vad_low_snr_experiment/run.py",
+    "git_blob_sha": "5f679eaaa147c0aa89561c36077360185621e1e8"
+  }
+]
