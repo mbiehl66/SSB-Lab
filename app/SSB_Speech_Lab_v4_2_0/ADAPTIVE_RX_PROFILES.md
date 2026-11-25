@@ -70,3 +70,19 @@ tests. Not validated for QSB, AGC, continuous speech or noise-type changes.
 Output meter has NOT been calibrated under nonlinear suppression; do not
 subtract these estimates to claim true SNR improvement.
 Run: node tests/test_snr_meter.js.
+
+## Raw VAD short-reference candidate
+
+Automatic voice mode (not contest or digital) now starts a separate raw-AF
+100 ms tap and independent CNN-GRU session. Spectrum and probability share
+exact packet-end sample timestamps, no output/gain VAD feedback. A 1 s stable
+reference may be acquired with 1.3 s of contiguous raw probabilities <= .50,
+only if no stable reference exists. The original analyzer estimator wins
+whenever it has a numeric estimate. Only a fresh VAD-acquired estimate may
+fill its missing value. No output audio is delayed by the analysis tap.
+On gaps, backlog, late responses, unavailable model or tuning/mode changes,
+discard analysis state and fall back to the original estimate. This is an
+experimental branch integration, not live-load validated; second VAD session
+adds compute and may miss short pauses during model startup. Run
+node tests/test_raw_snr_vad.js. Frequency-dependent temporal quantile variants
+were rejected for large errors and noise-only false positives.

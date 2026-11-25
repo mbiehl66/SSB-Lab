@@ -247,3 +247,7 @@ ROUTER.asset('/adaptive_rx_bridge.js', config.INTERFACE_DIR / 'adaptive_rx_bridg
 
 ROUTER.asset('/snr_meter.js', config.INTERFACE_DIR / 'snr_meter.js')
 ROUTER.asset('/snr_meter_bridge.js', config.INTERFACE_DIR / 'snr_meter_bridge.js')
+
+ROUTER.asset('/raw_snr_spectrum.js', config.INTERFACE_DIR / 'raw_snr_spectrum.js')
+ROUTER.asset('/raw_snr_vad_bridge.js', config.INTERFACE_DIR / 'raw_snr_vad_bridge.js')
+ROUTER.asset('/raw_snr_vad_worklet.js', config.WORKLET_DIR / 'raw_snr_vad_worklet.js')
