@@ -268,7 +268,7 @@ class LufsTarget {
   if(blockLufs>-70)this.fastLufs=blockLufs;
   // Only speech-like blocks may move the target: VAD evidence or a block
   // clearly above the noise floor. Room noise must never set the loudness.
-  const speech=strict?this.speechCount>=this.fs*.10:(vadFraction>.2)||Math.sqrt(ms)>Math.pow(10,-50/20);
+  const speech=strict?(trustedSpeech&&this.speechCount>=this.fs*.10):(vadFraction>.2)||Math.sqrt(ms)>Math.pow(10,-50/20);
   const speechMs=strict?this.speechSum/Math.max(1,this.speechCount):ms;
   this.speechSum=0;this.speechCount=0;
   // In CNN-GRU guard mode, noise-only samples never enter the gain estimator.
