@@ -86,3 +86,34 @@ experimental branch integration, not live-load validated; second VAD session
 adds compute and may miss short pauses during model startup. Run
 node tests/test_raw_snr_vad.js. Frequency-dependent temporal quantile variants
 were rejected for large errors and noise-only false positives.
+
+
+## Output meter: independent speaker-feed contrast
+
+The previous lower-quartile output indicator is replaced by a temporal
+speech/background contrast estimator. It samples a separate unsmoothed
+16384-point analyser connected after the final limiter and before mute,
+so it is independent of CF/DPDFNet selection, enhancement bypass, blanker,
+bandpass, notches and output VAD enablement. It measures the signal actually
+sent to the speaker, not the earlier processed spectrum. It never drives
+the automatic controller.
+
+The output meter independently learns a four-second stable background
+reference, uses two-second mean excess power, and abstains when unreliable.
+The background reference is shown separately as approximate in-band RMS dBFS
+(Blackman-window power normalization). This can aid comparisons during pauses.
+It resets on source/tuning/IF/band/engine/effective filter or output gain
+configuration changes, and allows a short settling period for buffered audio.
+Continuous tracking of individual notch frequencies does not invalidate the
+reference at every scan. The reference expires after 30 s without refresh.
+Changing suppression during an ongoing transmission may leave the readout
+unavailable until the next pause. A dash is not zero SNR.
+
+This is a speech/background contrast estimate, not ground-truth SNR or
+intelligibility under nonlinear processing. DPDFNet may suppress background
+in pauses more strongly than interference during speech. Gain restoration and
+limiting also affect contrast. Do not subtract the input and output values
+to assert true SNR improvement. Offline pilot uses representative band/notch
+filters, not full tracker or speaker-level restoration validation. The
+output tap and lifecycle need live browser verification. Run:
+node tests/test_output_contrast_meter.js.

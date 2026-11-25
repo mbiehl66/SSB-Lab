@@ -526,8 +526,9 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
   <div class="snr-track" role="progressbar" id="input-snr-track" aria-label="Estimated input S/N" aria-valuemin="-30" aria-valuemax="30"><div id="input-snr-bar" data-level="idle"></div></div>
  </div>
  <div class="meter-cell snr-cell">
-  <div class="rowjust"><span id="snr-label" title="Legacy spectral contrast indicator; structured noise and neural filtering can bias it. For listening comparison only, never automatic control.">Output S/N (spectral estimate)</span><strong id="snr-text" aria-live="off">— dB</strong></div>
-  <div class="snr-track" role="progressbar" id="snr-track" aria-label="Estimated in-band signal-to-noise ratio" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="-30"><div id="snr-bar"></div></div>
+  <div class="rowjust"><span id="snr-label" title="Estimated speech-to-background power contrast at the speaker feed, after all processing. Not true speech SNR after nonlinear filtering; never used by automatic control.">Output S/N (contrast est.)</span><strong id="snr-text" aria-live="off">— dB</strong></div>
+  <div class="snr-track" role="progressbar" id="snr-track" aria-label="Estimated speaker-feed speech-to-background contrast" aria-valuemin="-30" aria-valuemax="30"><div id="snr-bar"></div></div>
+  <div class="fine" id="output-background-text">No output</div>
  </div>
 </div></div>
 
@@ -662,6 +663,8 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <script src="/raw_snr_spectrum.js?v=1"></script>
 <script src="/raw_snr_vad_bridge.js?v=1"></script>
 <script src="/snr_meter_bridge.js?v=2"></script>
+<script src="/output_contrast_meter.js?v=1"></script>
+<script src="/output_contrast_bridge.js?v=1"></script>
 <script src="/furnace_comb.js?v=4"></script>
 <script src="/digital_ui.js?v=4.5.13-v4"></script>
 <script>
@@ -2426,7 +2429,7 @@ function publishHostState(){
   muted:!!live.muted,
   engine:suppressionOn()?$('live-engine').value:'off',
   band:{low:Number($('band_low').value),high:Number($('band_high').value),order:Number($('band_order').value),centre:Number($('band_shift').value),bandpass:$('enable_bandpass').checked},
-  meter:{demod:$('rms-demod').textContent,speaker:$('rms-speaker').textContent,snr:$('snr-text').textContent,inputSnr:live.inputSnrEstimate||{snr:null,state:'learning'}},
+  meter:{demod:$('rms-demod').textContent,speaker:$('rms-speaker').textContent,snr:$('snr-text').textContent,inputSnr:live.inputSnrEstimate||{snr:null,state:'learning'},outputContrast:live.outputContrast||{snr:null,backgroundDb:null,state:'no output'}},
   status:$('live-status')?.textContent||'',
   // Packed curves always span 0..3500 Hz regardless of the source bin spacing.
   raw:packCurve(raw,160),rawStep:raw?SPECTRUM_MAX_HZ/159:0,
@@ -2556,6 +2559,7 @@ function applyRemoteState(s){
  if(s.meter){
   $('rms-demod').textContent=s.meter.demod;$('rms-speaker').textContent=s.meter.speaker;$('snr-text').textContent=s.meter.snr;
   renderInputSnr(s.meter.inputSnr||{snr:null,state:'unavailable'});
+  if(s.meter.outputContrast)renderOutputContrast(s.meter.outputContrast);
  }
  if(s.levels){
   const d=$('rms-demod-bar'),sp=$('rms-speaker-bar'),sn=$('snr-bar');
@@ -3377,7 +3381,7 @@ function setReceiverNotches(notches,solarComb){
  if(live.neuralNode)live.neuralNode.port.postMessage({type:'frontNotches',...msg});
 }
 function resetBlankerOnNewInput(){
- resetInputSnr();adaptiveReset();
+ resetInputSnr();clearSnrMeter();adaptiveReset();
  // Discard learned interference and buffered audio from the previous receiver
  // session before connecting a new live device or recording.
  live.frontNode?.port.postMessage({type:'resetBlanker'});
@@ -3422,7 +3426,7 @@ function liveStop(){
  if(live.timer){clearInterval(live.timer);live.timer=null;}
  if(live.scanTimer){clearInterval(live.scanTimer);live.scanTimer=null;}
 }
-function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e){};if(live.outputNode)try{live.outputNode.disconnect();live.outputNode.port.close();}catch(e){};if(live.frontNode)try{live.frontNode.disconnect();live.frontNode.port.close();}catch(e){};if(live.analyser)try{live.analyser.disconnect();}catch(e){};if(live.inputSnrAnalyser)try{live.inputSnrAnalyser.disconnect();}catch(e){};live.inputSnrAnalyser=null;if(live.combAnalyser)try{live.combAnalyser.disconnect();}catch(e){};if(live.furnaceAnalyser)try{live.furnaceAnalyser.disconnect();}catch(e){};if(live.adaptiveSolarAnalyser)try{live.adaptiveSolarAnalyser.disconnect();}catch(e){};live.adaptiveSolarAnalyser=null;if(live.procAnalyser)try{live.procAnalyser.disconnect();}catch(e){};
+function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e){};if(live.outputNode)try{live.outputNode.disconnect();live.outputNode.port.close();}catch(e){};if(live.frontNode)try{live.frontNode.disconnect();live.frontNode.port.close();}catch(e){};if(live.analyser)try{live.analyser.disconnect();}catch(e){};if(live.inputSnrAnalyser)try{live.inputSnrAnalyser.disconnect();}catch(e){};live.inputSnrAnalyser=null;if(live.outputSnrAnalyser)try{live.outputSnrAnalyser.disconnect();}catch(e){};live.outputSnrAnalyser=null;if(live.combAnalyser)try{live.combAnalyser.disconnect();}catch(e){};if(live.furnaceAnalyser)try{live.furnaceAnalyser.disconnect();}catch(e){};if(live.adaptiveSolarAnalyser)try{live.adaptiveSolarAnalyser.disconnect();}catch(e){};live.adaptiveSolarAnalyser=null;if(live.procAnalyser)try{live.procAnalyser.disconnect();}catch(e){};
  if(live.silent)try{live.silent.disconnect();}catch(e){};
  if(live.ctx){let c=live.ctx;live.ctx=null;c.close().catch(()=>{});}live.buffer=null;live.loaded=false;live.node=null;live.frontNode=null;live.frontMeter=null;live.outputNode=null;live.outputMeter=null;live.ifCarrierLocked=false;live.ifEstimate=null;live.neuralModuleLoaded=false;live.tracks=[];live.solarTracker.reset();live.furnaceTracker?.reset();live.preserveSolarRestart=false;live.restartIfMode=null;live.position=0;live.fileDuration=0;live.pendingSeekRatio=null;
  $('live-play').disabled=false;$('live-seek').value=0;$('live-seek').disabled=true;$('live-clock').textContent='00:00 / 00:00';liveSpectrum=null;liveProcessedSpectrum=null;autoNotches=[];drawSpectrum();
@@ -3482,6 +3486,8 @@ async function livePrepareAudio(){
  live.analyser=live.ctx.createAnalyser();live.analyser.fftSize=16384;live.analyser.smoothingTimeConstant=.78;
  live.silent=live.ctx.createGain();live.silent.gain.value=0;
  live.analyser.connect(live.silent).connect(live.ctx.destination);
+ live.outputSnrAnalyser=live.ctx.createAnalyser();live.outputSnrAnalyser.fftSize=16384;live.outputSnrAnalyser.smoothingTimeConstant=0;
+ live.finalAnalyser.connect(live.outputSnrAnalyser);live.outputSnrAnalyser.connect(live.silent);
  live.inputSnrAnalyser=live.ctx.createAnalyser();live.inputSnrAnalyser.fftSize=16384;live.inputSnrAnalyser.smoothingTimeConstant=0;live.inputSnrAnalyser.connect(live.silent);
  live.combAnalyser=live.ctx.createAnalyser();live.combAnalyser.fftSize=32768;live.combAnalyser.smoothingTimeConstant=.55;live.combAnalyser.connect(live.silent);
  live.furnaceAnalyser=live.ctx.createAnalyser();live.furnaceAnalyser.fftSize=4096;live.furnaceAnalyser.smoothingTimeConstant=.2;live.furnaceAnalyser.connect(live.silent);
@@ -3981,81 +3987,6 @@ function saveSolarDiagnostics(){
  const a=document.createElement('a');a.href=url;a.download='SSB_solar_diagnostics_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
-function renderSnr(value,label){
- const txt=$('snr-text'),bar=$('snr-bar'),track=$('snr-track');
- if(!txt||!bar||!track)return;
- const clamped=Math.max(-30,Math.min(30,value));
- if(live.snrShown!=null&&Math.abs(clamped-live.snrShown)<0.1)return;
- live.snrShown=clamped;
- const shown=Math.abs(clamped)<0.05?0:clamped;
- txt.textContent=(shown>0?'+':'')+shown.toFixed(1)+' dB';
- bar.style.width=(((clamped+30)/60)*100).toFixed(1)+'%';
- bar.dataset.level=shown<-6?'low':(shown<10?'mid':'high');
- track.setAttribute('aria-valuenow',clamped.toFixed(1));
- const el=$('snr-label');if(el&&el.textContent!==label)el.textContent=label;
-}
-function clearSnrMeter(){
- live.snrHist=null;live.snrValue=null;live.snrShown=null;live.snrLastAt=null;
- const txt=$('snr-text'),bar=$('snr-bar'),track=$('snr-track'),el=$('snr-label');
- if(txt)txt.textContent='— dB';
- if(bar){bar.style.width='0%';bar.dataset.level='idle';}
- if(track)track.setAttribute('aria-valuenow','-30');
- if(el)el.textContent='Output S/N (no signal)';
-}
-function updateSnrMeter(d,bins,fftHz){
- if(!d){clearSnrMeter();return;}
- const low=Math.max(120,Number($('band_low').value)),high=processingHighHz();
- const k0=Math.max(1,Math.ceil(low/fftHz)),k1=Math.min(bins-2,Math.floor(high/fftHz));
- if(k1<=k0){clearSnrMeter();return;}
- const bandKey=low+'|'+high;
- if(live.snrBandKey!==bandKey){
-  live.snrBandKey=bandKey;live.snrHist=null;live.snrValue=null;
-  live.snrShown=null;live.snrLastAt=null;
-  const txt=$('snr-text');if(txt)txt.textContent='— dB';
- }
- // In-band bin powers from the processed analyser, so the estimate follows
- // the signal after blanking, bandpass, notches and enhancement.
- const powers=[];
- let P=0;
- for(let k=k0;k<=k1;k++){
-  const v=d[k];
-  if(!Number.isFinite(v))continue;
-  const p=Math.pow(10,v/10);
-  powers.push(p);P+=p;
- }
- if(powers.length<8||!(P>0)){clearSnrMeter();return;}
- const meanDb=10*Math.log10(P/powers.length);
- if(meanDb<-100){clearSnrMeter();return;}
- // Noise density from the lower quartile. Speech and tones occupy a minority
- // of the passband, so the lower quartile stays on the noise distribution even
- // when the total in-band level is high. 4.4 is the measured mean/quartile
- // ratio of the analyser's smoothed 16384-point periodogram for broadband
- // noise. Clamping to the mean prevents a rising signal from inflating the
- // noise estimate, so noise-only audio sits at the -30 dB floor while a
- // genuine -5 dB S/N still reads about -5.
- powers.sort((a,b)=>a-b);
- const quartile=powers[Math.floor((powers.length-1)*0.25)];
- const mean=P/powers.length;
- const nf=Math.min(mean,quartile*4.4);
- if(!(nf>0)){clearSnrMeter();return;}
- const noise=nf*powers.length;
- const ratio=P/Math.max(noise,1e-30);
- const frameSnr=Math.max(-30,10*Math.log10(Math.max(ratio-1,0.001)));
- live.snrHist=live.snrHist||[];
- live.snrHist.push(frameSnr);
- if(live.snrHist.length>3)live.snrHist.shift();
- if(live.snrHist.length<2)return;
- const sorted=live.snrHist.slice().sort((a,b)=>a-b);
- const smoothSnr=sorted[Math.floor((sorted.length-1)*0.5)];
- // Fast time-based smoothing: about a 0.22 s time constant at the 100 ms scan.
- // Three-frame median rejects a single bad FFT frame without adding lag.
- const now=performance.now();
- const dt=live.snrLastAt==null?.1:Math.max(.02,Math.min(.3,(now-live.snrLastAt)/1000));
- live.snrLastAt=now;
- const alpha=1-Math.exp(-dt/0.22);
- live.snrValue=live.snrValue==null?smoothSnr:live.snrValue+(smoothSnr-live.snrValue)*alpha;
- renderSnr(live.snrValue,'Output S/N (spectral estimate)');
-}
 function estimateIfCarrier(){
  const an=live.ifAnalyser;if(!an||!live.ctx)return null;
  const buf=live.ifCarrierBuf||(live.ifCarrierBuf=new Float32Array(an.frequencyBinCount));
@@ -4221,7 +4152,7 @@ function mergeCombNotches(list){
  return out;
 }
 function liveScan(){
- if(!live.playing||!live.analyser||!live.frontNode){resetInputSnr();liveProcessedSpectrum=null;updateSnrMeter(null);return;}
+ if(!live.playing||!live.analyser||!live.frontNode){resetInputSnr();liveProcessedSpectrum=null;clearSnrMeter();return;}
  if(live.sourceMode==='usb'&&live.ifNode&&((live.ifModeTick=(live.ifModeTick||0)+1)%10===0)){
   const forced=$('if-mode-btn')?.dataset.mode==='af'?'af':'if';
   try{live.ifNode.port.postMessage({type:'mode',mode:forced});}catch(e){}
@@ -4257,7 +4188,7 @@ function liveScan(){
  // S/N of the filtered signal: blanking, bandpass, notches and enhancement
  // are already applied on the path feeding procAnalyser.
  sampleInputSnr();
- updateSnrMeter(out&&out.length===bins?out:null,bins,fftHz);
+ sampleOutputSnr();
  if(adaptiveSyncLifecycle())sendLiveSettings();
  if(adaptiveActive()){adaptiveObserve(d,fftHz);drawSpectrum();return;}
  $('spectrum-kind').textContent='Live · radio AF vs speaker feed · '+$('live-engine').selectedOptions[0].text;
