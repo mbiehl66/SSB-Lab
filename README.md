@@ -24,6 +24,10 @@ Requires Python 3 and the macOS `unzip` utility. If macOS refuses to execute the
 
 The source archives for this snapshot were supplied on 2 November 2026; the application snapshot is now v4.5.12 (17 November 2026), and v4.5.8 replaced the cw-dit CW wrapper with the DeepCW CNN+CTC engine. The application’s own `README.md` and `PIPELINE.md` document its installation and processing chain, and `TEST_RESULTS_4.5.8.md` documents the DeepCW integration. The ASR evaluation directory has its own usage guide.
 
+## Development workflow
+
+Accepted methods and settings must be captured in GitHub in the same working session. See [project development rules](AGENTS.md) for implementation, validation, commit and reporting requirements.
+
 ## Research and experimental results
 
 The `experiments/` directories contain versioned DSP/neural evaluation scripts, tests, documented ASR WER results, and small audit tables for DPDFNet-2, RNNoise, Radio RNN and WDSP. **These are exploratory studies, not changes to the live v4.2.0 processor.** Start with each experiment's `REPORT.md` and `README.md`.
