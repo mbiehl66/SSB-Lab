@@ -338,7 +338,7 @@ header{margin-bottom:9px}
 .switch{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid #375266;background:#152b37;border-radius:9px;color:var(--text)}
 .switch[aria-pressed="true"]{border-color:#94d8ea;background:#17414f}
 .switch-state{font-weight:700;font-size:12px;min-width:26px;text-align:right}
-#suppression-summary{margin-top:9px;font-size:12px;line-height:1.45}
+#suppression-summary{display:none!important}
 #output-group{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
 /* The speech-only floor belongs to the LUFS loudness stage, so it sits inside
    that control, indented, with no divider between them. */
@@ -563,7 +563,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <p class="fine" id="neural-health">Checking installed models…</p>
 <div class="neural-always">
 <div class="neural-settings-grid">
-<div class="control"><label class="check"><input type="checkbox" id="dpdf-input-guard" onchange="neuralSettings()"> DPDFNet input peak conditioner (experimental, default OFF)</label><div class="fine" id="dpdf-guard-status">Input peak conditioner: off</div></div>
+<div class="control"><label class="check"><input type="checkbox" id="dpdf-input-guard" onchange="neuralSettings()"> DPDFNet input peak conditioner (experimental, default OFF)</label><div class="fine" id="dpdf-guard-status" hidden>Input peak conditioner: off</div></div>
 <div class="control"><label id="neural-artifact-label"><strong>Neural frequency softening</strong></label>
  <select id="neural-artifact" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="off">Off</option><option value="mild" selected>Mild</option><option value="strong">Strong</option></select>
  <div class="neural-option-buttons" role="group" aria-labelledby="neural-artifact-label">
@@ -2044,7 +2044,7 @@ function neuralSettings(){
  updateEnhancementMixReadout();
  const wet=Number($('neural-wet').value)/100;
  if(live.node)live.node.port.postMessage({type:'mix',wet});
- $('dpdf-guard-status').textContent='Input peak conditioner: '+($('dpdf-input-guard').checked?'enabled for DPDFNet only':'off');
+ $('dpdf-guard-status').hidden=true;
  if(live.neuralNode)live.neuralNode.port.postMessage({type:'settings',bypass:!suppressionOn(),wet,adaptiveWet:false,artifactMode:$('neural-artifact').value,dpdfInputGuard:$('dpdf-input-guard').checked});
 }
 // Switching changes only the processing branch. Keep the source, IF decoder,
@@ -3151,7 +3151,7 @@ function setupWorkspace(){
     <button type="button" class="switch-check" id="quick-furnace" aria-pressed="false" onclick="quickToggle('furnace_comb')"><span class="check-mark">✓</span><span>Furnace comb</span></button>
    </div>
   </div>
- </div><div class="selected" id="suppression-summary">All off</div>`;
+ </div><div id="suppression-summary" hidden aria-hidden="true"></div>`;
  left.append(source,voice,digitalTx,switches,liveSection);
  upper.append(bandPanel);
  bandSpectrum.append(upper,middle,lower);
@@ -3619,6 +3619,7 @@ async function neuralStart(){
    });
    if(live.neuralDiagnostics.length>7200)live.neuralDiagnostics.shift();
    if($('dpdf-input-guard').checked && engine==='dpdfnet')
+    $('dpdf-guard-status').hidden=!$('dpdf-input-guard').checked;
     $('dpdf-guard-status').textContent='Input peak conditioner: current attenuation '+Number(msg.inputGuardDb).toFixed(1)+' dB · soft-knee samples '+msg.inputGuardSoftSamples;
    if(live.sourceMode==='usb')$('usb-monitor-status').textContent='Live input: '+msg.inputPeakDb+' dBFS peak (approx.)';
    if($('neural-continuity'))$('neural-continuity').textContent=
