@@ -126,7 +126,7 @@ input.band-bar-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity
 .rig-band-track{position:relative;height:10px;cursor:ew-resize;touch-action:none;margin:12px 1.974% 0 1.974%;border-radius:6px;background:#152b37;border:1px solid #2c4a59;overflow:hidden}
 .rig-band-zone{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#1f4a5a,#2f6b7d);border-radius:6px}
 .rig-band-tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:#ffd166;box-shadow:0 0 4px rgba(255,209,102,.8)}
-.rig-band-cursor{position:absolute;top:-4px;bottom:-4px;width:2px;background:#53c5df;box-shadow:0 0 5px #53c5df99;pointer-events:none}
+.rig-band-cursor{display:none}
 .rig-band-row{display:flex;align-items:stretch;gap:14px;margin-top:7px}
 .rig-band-row #rig-band-buttons{flex:1;min-width:0;margin-top:0}
 .rig-band-buttons{display:grid;gap:5px}
@@ -380,13 +380,17 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 .tx-indicator.active::before{background:#ff2d2d;box-shadow:0 0 10px #ff2d2d, 0 0 22px #ff2d2d}
 @keyframes txpulse{0%,100%{box-shadow:0 0 12px #ff2d2d66, inset 0 0 8px #ff2d2d44}50%{box-shadow:0 0 26px #ff2d2dcc, inset 0 0 16px #ff2d2d88}}
 .gone{display:none !important}
-body.digital-mode #signal-path,body.digital-mode #stage-panels{display:none}
+/* Advanced chain settings are available in both modes. */
 body.digital-mode #digital-panel{display:block}
 body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional-quick .control-inline{display:none}
 #if-sideband-btn.active{border-color:#7ad0e6;color:#eaf7fb;background:#1f4a5a}
 .mode-switch{display:inline-flex;border:1px solid #476476;border-radius:10px;overflow:hidden;background:#152b37}
 .mode-switch button{border:0;border-radius:0;background:transparent;padding:8px 14px;font-weight:650;font-size:12px;color:#bfe3ee}
 .mode-switch button.active{background:#205c70;color:#fff}
+#conventional-quick .suppression-nav{display:flex;flex-wrap:nowrap;gap:3px;min-width:0;width:100%}
+#conventional-quick .suppression-nav button{flex:1 1 0;min-width:0;padding:4px 3px;font-size:11px;white-space:normal}
+#conventional-quick .suppression-readout{flex:1 1 0;min-width:30px;font-size:12px;padding:4px}
+#conventional-quick .suppression-nav button.active{border-color:#94d8ea;background:#205c70;color:#fff}
 </style></head><body>
 <main>
 <header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><label class="auto-off" title="Shut the app down after this many minutes without an active window"><span>Auto-off</span><input id="auto-off-min" type="number" min="1" max="1440" step="1" value="10" inputmode="numeric" onchange="saveAutoOff()"><span>min</span></label><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.6.00<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="status-stack"><div class="tag" id="health">● Ready</div><button type="button" id="lan-enable" class="mini" hidden onclick="toggleNetworkAccess()" aria-pressed="false" title="Toggle the fixed HTTPS address for other devices on this Wi-Fi">Network</button></div></header>
@@ -452,6 +456,8 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
    <button type="button" id="suppression-less" onclick="stepSuppressionLevel(-1)" aria-label="Decrease suppression level">− Less</button>
    <output id="suppression-label" class="suppression-readout" aria-live="polite" aria-label="Current suppression level">4 / 10</output>
    <button type="button" class="primary" id="suppression-more" onclick="stepSuppressionLevel(1)" aria-label="Increase suppression level">More +</button>
+   <button type="button" id="cf-profile-spectral" onclick="applyCfProfile('spectral')">Spectral 70%</button>
+   <button type="button" id="cf-profile-mask" onclick="applyCfProfile('mask')">Mask 70%</button>
   </div>
  </div>
  <div class="fine live-values" id="suppression-values">Mask 25% · Spectral 50% · Wiener 10%</div>
@@ -459,9 +465,9 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 </div>
 <div id="neural-quick" class="live-group" aria-label="Enhancement mix">
  <div class="live-row neural">
-  <label for="neural-wet" class="live-label">Wet/dry mix</label>
+  <label for="neural-wet" class="live-label">Wet</label>
   <input id="neural-wet" type="range" min="80" max="100" value="95" step="5" oninput="neuralWetChanged()">
-  <output id="neural-wet-readout">95% wet / 5% dry</output>
+  <output id="neural-wet-readout">95%</output>
  </div>
 </div>
  <div class="live-row" id="shared-gate-row">
@@ -729,7 +735,7 @@ function applyGateProfile(name){
 }
 function syncChainVisuals(){for(const card of document.querySelectorAll('#chain-list .chain-item'))card.classList.toggle('stage-off',!$('chain_'+card.dataset.chain).checked);
 $('chain-summary').textContent='Order: '+chainOrder().map(x=>({spectral:'Spectral',mask:'Mask',multi:'Multi-frame'}[x])).join(' → ')+' · enabled: '+Object.entries(chainEnabled()).filter(([k,v])=>v).map(([k])=>k).join(', ')+' · time gate '+($('enable_gate').checked?'ON':'OFF');}
-function chainChanged(){syncGateProfile();syncChainVisuals();sendLiveSettings();}
+function chainChanged(){syncGateProfile();syncChainVisuals();syncCfButtons();if(!applyingSuppression)markCustomSuppression();sendLiveSettings();}
 function moveChain(name,dir){markCustomSuppression();const box=$('chain-list'),card=box.querySelector('[data-chain="'+name+'"]');if(dir<0&&card.previousElementSibling)box.insertBefore(card,card.previousElementSibling);
 else if(dir>0&&card.nextElementSibling)box.insertBefore(card.nextElementSibling,card);chainChanged();}
 
@@ -1647,7 +1653,31 @@ function updateSuppressionButtons(){
    mirror. If the chain still equals the last ladder level, label that level
    again instead of claiming "Custom": re-applying the same values is not a
    user edit. */
+function cfProfile(){
+ const en=chainEnabled(),st=chainStrength(),near=(a,b)=>Math.abs(a-b)<.006;
+ if(en.multi||!near(st.multi,0))return '';
+ if(en.spectral&&!en.mask&&near(st.spectral,.7)&&near(st.mask,0))return 'spectral';
+ if(en.mask&&!en.spectral&&near(st.mask,.7)&&near(st.spectral,0))return 'mask';
+ return '';
+}
+function syncCfButtons(){
+ const p=cfProfile();for(const k of ['spectral','mask']){const b=$('cf-profile-'+k);if(b){b.classList.toggle('active',p===k);b.setAttribute('aria-pressed',String(p===k));}}
+}
+function applyCfProfile(p){
+ if(!['spectral','mask'].includes(p))return;
+ if(window.__ssbLiveReady&&remoteCommand({type:'cf_profile',value:p}))return;
+ applyingSuppression=true;
+ try{
+  const list=$('chain-list');for(const k of ['mask','spectral','multi'])list.appendChild(list.querySelector('[data-chain="'+k+'"]'));
+  for(const k of ['mask','spectral','multi'])$('chain_'+k).checked=k===p;
+  for(const [id,v] of Object.entries({nr:p==='spectral'?.7:0,mask_strength:p==='mask'?.7:0,multi_strength:0})){$(id).value=v;updateControl($(id));}
+  $('enable_nr').checked=true;toggleStage($('enable_nr'));chainChanged();
+ }finally{applyingSuppression=false;}
+ markCustomSuppression();sendLiveSettings();
+}
 function markCustomSuppression(){
+ syncCfButtons();const p=cfProfile();
+ if(p){suppressionLevel=0;$('suppression-label').textContent=p==='spectral'?'S70':'M70';$('suppression-values').textContent=p==='spectral'?'Spectral 70% · Mask/Wiener off':'Mask 70% · Spectral/Wiener off';updateSuppressionButtons();return;}
  const level=lastPresetLevel||suppressionLevel||4;
  const [multi,mask,spec]=suppressionLadder[level-1];
  const near=(a,b)=>Math.abs(Number(a)-b)<.006;
@@ -1707,8 +1737,8 @@ function loadP05ListeningPreset(){
  applyingSuppression=false;updateSuppressionButtons();sendLiveSettings();
  msg('Applied the +5 dB listening preset: W5 → T30 → S65.');
 }
-function loadWeakPreset(){applySuppressionLevel(4);}
-applySuppressionLevel(4,true);
+function loadWeakPreset(){applyCfProfile('mask');}
+applyCfProfile('spectral');
 function saveUserPreset(){
  try{
   const state={rxGainVersion:1,order:chainOrder(),options:options()};
@@ -1754,7 +1784,7 @@ function loadUserPreset(){
 const SESSION_STATE_KEY='ssb_session_state_v1';
 let sessionSaveTimer=null;
 function snapshotSession(){
- try{localStorage.setItem(SESSION_STATE_KEY,JSON.stringify({order:chainOrder(),options:options()}));}catch(e){}
+ try{localStorage.setItem(SESSION_STATE_KEY,JSON.stringify({rxGainVersion:1,order:chainOrder(),options:options()}));}catch(e){}
 }
 function scheduleSessionSave(){
  if(sessionSaveTimer)return;
@@ -2038,7 +2068,7 @@ function neuralWetChanged(){
 }
 function updateEnhancementMixReadout(){
  const wet=Number($('neural-wet').value);
- $('neural-wet-readout').textContent=wet+'% wet / '+(100-wet)+'% dry';
+ $('neural-wet-readout').textContent=wet+'%';
 }
 function neuralSettings(){
  updateEnhancementMixReadout();
@@ -2409,6 +2439,7 @@ async function applyRemoteCommand(cmd){
   else if(cmd.type==='band')setBandEdges(cmd.low,cmd.high);
   else if(cmd.type==='toggle')quickToggle(cmd.id);
   else if(cmd.type==='suppress')stepSuppressionLevel(cmd.delta);
+  else if(cmd.type==='cf_profile')applyCfProfile(cmd.value);
   else if(cmd.type==='app_mode')await setAppMode(cmd.value);
   else if(cmd.type==='tune')tuneRigBy(Number(cmd.delta)||0);
   else if(cmd.type==='audio_device')await remoteApplyAudioDevice(cmd);
@@ -4417,7 +4448,7 @@ function autoStartLiveInput(){
  // Start the conventional chain at the measured 4/10 default. A saved session
  // may contain custom strengths; those still load, but the startup state is
  // predictable and the readout cannot say "Custom" before the user touches it.
- applySuppressionLevel(4,true);
+ if(fixedSsbOutput()){for(const id of ['enable_blanker','enable_notch']){$(id).checked=true;toggleStage($(id));}$('notch_manual').checked=false;manualNotchChanged();applyCfProfile('spectral');}
  setDefaultBand();
  tab('usb');
 }
