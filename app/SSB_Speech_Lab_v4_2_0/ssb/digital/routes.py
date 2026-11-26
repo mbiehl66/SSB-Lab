@@ -24,7 +24,7 @@ def digital_status(self, u):
                                'ptt': flrig.FLRIG.status(), 'tx': DIGITAL_TX.status(),
                                'session': {'status': DIGITAL.status, 'mode': DIGITAL.mode,
                                            'device': DIGITAL.device, 'error': DIGITAL.error,
-                                           'wpm': DIGITAL.wpm},
+                                           'wpm': DIGITAL.wpm, 'rx_tuning': DIGITAL.rx_tuning()},
                                'channels': DIGITAL.channels(),
                                'modes': [{'id': m, 'label': digital.MODE_LABELS[m],
                                           'decoder': digital.decoder_for(m)}
@@ -66,7 +66,10 @@ def digital_start(self, u):
     if obj.get('stream'):
         DIGITAL.start_stream(str(obj.get('mode', 'cw_deepcw')),
                              float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)),
-                             obj.get('lo'), obj.get('hi'))
+                             obj.get('lo'), obj.get('hi'),
+                           reverse=bool(obj.get('reverse', False)),
+                           qpsk_tracking=bool(obj.get('qpsk_tracking', False)),
+                           auto_tune=bool(obj.get('auto_tune', False)))
         return self._respond_json({'started': True, 'stream': True, 'mode': DIGITAL.mode,
                                    'decoder': digital.decoder_for(DIGITAL.mode)})
     fname = str(obj.get('file') or '')
@@ -80,12 +83,18 @@ def digital_start(self, u):
             raise ValueError('Load a file before decoding it')
         DIGITAL.start_file(src, str(obj.get('mode', 'cw_deepcw')),
                            float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)),
-                           obj.get('lo'), obj.get('hi'))
+                           obj.get('lo'), obj.get('hi'),
+                           reverse=bool(obj.get('reverse', False)),
+                           qpsk_tracking=bool(obj.get('qpsk_tracking', False)),
+                           auto_tune=bool(obj.get('auto_tune', False)))
         return self._respond_json({'started': True, 'mode': DIGITAL.mode, 'file': str(src),
                                    'decoder': digital.decoder_for(DIGITAL.mode)})
     DIGITAL.start(obj.get('device'), str(obj.get('mode', 'cw_deepcw')),
                   float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)),
-                  obj.get('lo'), obj.get('hi'))
+                  obj.get('lo'), obj.get('hi'),
+                           reverse=bool(obj.get('reverse', False)),
+                           qpsk_tracking=bool(obj.get('qpsk_tracking', False)),
+                           auto_tune=bool(obj.get('auto_tune', False)))
     return self._respond_json({'started': True, 'mode': DIGITAL.mode,
                                'decoder': digital.decoder_for(DIGITAL.mode)})
 
