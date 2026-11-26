@@ -472,6 +472,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
  <div class="fine live-values" id="suppression-values">Mask 25% · Spectral 50% · Wiener 10%</div>
 
 </div>
+<div class="fine" id="neural-quick-status" role="status" hidden></div>
 <div id="neural-quick" class="live-group" aria-label="Enhancement mix">
  <div class="live-row neural">
   <label for="neural-wet" class="live-label">Wet</label>
@@ -575,7 +576,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="selected" id="chain-summary">Spectral → Multi → Mask · enabled: Spectral</div>
 </section></div></section>
 <div class="panel" id="neural-control"><h2><span class="sectionnum">4</span>Neural enhancement</h2>
-<div id="neural-perf" hidden></div><div id="neural-continuity" hidden></div>
+<div id="neural-perf" class="fine"></div><div id="neural-continuity" class="fine"></div><button type="button" onclick="exportNeuralDiagnostics()">Export neural diagnostics</button>
 <p class="fine" id="neural-health">Checking installed models…</p>
 <div class="neural-always">
 <div class="neural-settings-grid">
@@ -587,14 +588,14 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
  <button type="button" data-setting="neural-artifact" data-value="mild" onclick="chooseNeuralSetting('neural-artifact','mild')" title="Blend a 2.75 kHz low-passed copy into the model output">Mild</button>
  <button type="button" data-setting="neural-artifact" data-value="strong" onclick="chooseNeuralSetting('neural-artifact','strong')" title="Blend a 2.35 kHz low-passed copy into the model output">Strong</button></div></div>
 <div class="control"><label id="neural-block-label"><strong>Neural streaming block</strong></label>
- <select id="neural-block" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="20" selected>20 ms</option><option value="30">30 ms</option><option value="40">40 ms</option></select>
+ <select id="neural-block" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="20">20 ms</option><option value="30">30 ms</option><option value="40" selected>40 ms</option></select>
  <div class="neural-option-buttons" role="group" aria-labelledby="neural-block-label">
  <button type="button" data-setting="neural-block" data-value="20" onclick="chooseNeuralSetting('neural-block','20')">20 ms</button>
  <button type="button" data-setting="neural-block" data-value="30" onclick="chooseNeuralSetting('neural-block','30')">30 ms</button>
  <button type="button" data-setting="neural-block" data-value="40" onclick="chooseNeuralSetting('neural-block','40')">40 ms</button></div></div>
 <div class="control"><label for="neural-buffer"><strong>Neural A/B stream buffer</strong></label>
- <select id="neural-buffer" onchange="chooseNeuralSetting('neural-buffer',this.value)">
- <option value="40">40 ms · lowest</option><option value="60">60 ms</option><option value="80">80 ms</option><option value="120" selected>120 ms</option><option value="240">240 ms</option><option value="500">500 ms</option><option value="1200">1200 ms</option></select></div>
+ <select id="neural-buffer" onchange="changeNeuralBuffer()">
+ <option value="40">40 ms · lowest</option><option value="60">60 ms</option><option value="80">80 ms</option><option value="120">120 ms</option><option value="240" selected>240 ms</option><option value="500">500 ms</option><option value="1200">1200 ms</option></select></div>
 </div>
 </div>
 </div>
@@ -2051,6 +2052,7 @@ function refreshProcessingPanels(){
 
 }
 async function processingEngineChanged(){
+ if(listeningMode==='contest'&&$('live-engine').value==='dpdfnet'){$('neural-block').value='40';$('neural-buffer').value='80';}
  refreshProcessingPanels();
  await neuralEngineChanged();
 }
@@ -2078,6 +2080,7 @@ function updateEnhancementMixReadout(){
  const wet=Number($('neural-wet').value);
  $('neural-wet-readout').textContent=wet+'%';
 }
+function changeNeuralBuffer(){const ms=Number($('neural-buffer').value);if(live.neuralNode&&Number.isFinite(ms)){live.neuralNode.port.postMessage({type:'buffer',ms});live.neuralDelayMs=ms;}}
 function neuralSettings(){
  updateEnhancementMixReadout();
  const wet=Number($('neural-wet').value)/100;
@@ -2140,7 +2143,7 @@ async function switchLiveEnhancement(){
    if(!newNode)throw Error('Neural audio graph unavailable');
    input.connect(newNode);newNode.port.postMessage({type:'activate'});
   }
-  live.activeEngine=target;
+  live.activeEngine=target;if(target==='conventional')neuralQuickStatus();
   if(live.qsoActive){stopVad();live.vadError=false;}
   live.outputNode.port.postMessage({type:'reset_matching'});
   sendLiveSettings();
@@ -2156,7 +2159,8 @@ async function switchLiveEnhancement(){
   unlinkProcessingBranch(input,null);
   try{linkConventionalBranch(input);}catch(recoveryError){liveSay('Audio recovery failed: '+recoveryError.message,true);}
   live.activeEngine='conventional';if(live.qsoActive){stopVad();live.vadError=false;}live.outputNode?.port.postMessage({type:'reset_matching'});$('live-engine').value='conventional';refreshProcessingPanels();
-  liveSay('Neural engine failed; conventional audio restored. '+e.message,true);
+  live.neuralFailure='DPDF failed: '+e.message+' — CF restored.';neuralQuickStatus();
+  liveSay(live.neuralFailure,true);
  }finally{
   fadeLiveOutput(1,85);
  }
@@ -3253,12 +3257,12 @@ const live = {
   remoteMic:{stream:null,ctx:null,source:null,node:null,gain:null,on:false,keyed:false,busySend:false,levelDb:-120,deviceId:'',labelled:false,vox:false,voxTimer:null,voxHoldUntil:0},
 };
 window.__ssbLiveReady=true;
-function liveSay(m,error=false){const el=$('live-status');if(!el)return;el.textContent=m;el.classList.toggle('error',error);}
+function liveSay(m,error=false){const el=$('live-status');if(!el)return;el.textContent=m;el.classList.toggle('error',error);el.hidden=!error;}
 function fmtTime(t){const n=Math.max(0,Math.floor(t));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
 // Contest path is a processing-route selection, NOT a clickless noise-reduction preset.
 // The fastest mode uses the already shared receiver front end; it does not enable
 // adaptive v3, because it adds 12 ms of lookahead.
-let listeningMode='casual',savedCasualEngine='conventional',savedCasualBuffer='120',savedCasualPacket='20',listeningModeBusy=false;
+let listeningMode='casual',savedCasualEngine='conventional',savedCasualBuffer='240',savedCasualPacket='40',listeningModeBusy=false;
 function updateListeningModeButtons(){
  for(const mode of ['contest','casual']){
   const b=$('mode-'+mode);if(!b)continue;
@@ -3283,7 +3287,7 @@ async function selectListeningMode(mode){
     // The neural path's model latency is fixed; the playback buffer is the
     // controllable part. 60 ms absorbs HTTP/Python jitter with the 16 kHz
     // model while keeping the total delay near 70 ms.
-    $('neural-buffer').value='60';$('neural-block').value='20';
+    $('neural-buffer').value='80';$('neural-block').value='40';
    }else{
     $('live-engine').value='conventional';
    }
@@ -3292,13 +3296,13 @@ async function selectListeningMode(mode){
     // A buffer change alone must not rebuild the model: restarting it leaves
     // a half-second hole in the received audio. Only a packet-size change
     // requires a new backend session.
-    if(live.activeEngine!==$('live-engine').value || (neural && savedCasualPacket!=='20')){
+    if(live.activeEngine!==$('live-engine').value || (neural && savedCasualPacket!=='40')){
      await neuralEngineChanged();
     }else{
      fadeLiveOutput(0,35);
      await new Promise(resolve=>setTimeout(resolve,47));
-     if(neural && live.neuralNode)live.neuralNode.port.postMessage({type:'buffer',ms:60});
-     live.neuralDelayMs=neural?60:live.neuralDelayMs;
+     if(neural && live.neuralNode)live.neuralNode.port.postMessage({type:'buffer',ms:80});
+     live.neuralDelayMs=neural?80:live.neuralDelayMs;
      sendLiveSettings();
      fadeLiveOutput(1,45);
     }
@@ -3321,7 +3325,7 @@ async function selectListeningMode(mode){
   }
   sendLiveSettings();
   if(live.playing)liveSay((listeningMode==='contest'?'Contest low-latency receive':'Casual full enhancement')+' selected.');
- }finally{listeningModeBusy=false;updateListeningModeButtons();}
+ }finally{live.usbSource?.port.postMessage({type:'buffer-profile',contest:listeningMode==='contest'});listeningModeBusy=false;updateListeningModeButtons();}
 }
 function liveParams(){return {
  enhancement_wet:Number($('neural-wet').value)/100,
@@ -3500,7 +3504,7 @@ function liveStop(){
  if(appMode==='digital')digitalFeedStop();
  stopVad();closeNeuralStream();
  if(live.source){live.requestedStop=true;try{live.source.stop();}catch(e){}try{live.source.disconnect();}catch(e){}live.source=null;}
- if(live.usbSource){try{live.usbSource.disconnect();}catch(e){} live.usbSource=null;}
+ if(live.usbSource){try{live.usbSource.disconnect();live.usbSource.port.close();}catch(e){} live.usbSource=null;}live.pcmQueuedSamples=null;live.pcmUnderruns=0;live.pcmDropped=0;
  if(live.ifNode){try{live.ifNode.disconnect();live.ifNode.port.close();}catch(e){}live.ifNode=null;}
  live.frontMeter=null;
  live.ifMode=null;
@@ -3510,7 +3514,7 @@ function liveStop(){
  if(!live.preserveSolarRestart){live.solarTracker.reset();live.furnaceTracker?.reset();autoNotches=[];live.tracks=[];}
  clearSnrMeter();liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],combEnabled());
  wfSource=null;
- live.playing=false;live.sourceMode=null;live.activeEngine=null;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;live.delayDisplay=null;$('input-delay').textContent='— ms';$('input-delay').title='';
+ live.neuralFailure='';neuralQuickStatus();live.playing=false;live.sourceMode=null;live.activeEngine=null;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;live.delayDisplay=null;$('input-delay').textContent='— ms';$('input-delay').title='';
  if($('usb-monitor-start')){$('usb-monitor-start').disabled=false;$('usb-monitor-stop').disabled=true;}
  if($('usb-monitor-status'))$('usb-monitor-status').textContent='Monitor stopped.';
  if($('usb-if-status'))$('usb-if-status').textContent='Automatic IF / AF detection';
@@ -3606,10 +3610,23 @@ async function liveEnsure(){
  live.loaded=true;$('live-seek').disabled=false;live.position=live.buffer.duration*(live.pendingSeekRatio||0);live.pendingSeekRatio=null;liveUpdateClock();
  liveSay('Ready. Common receiver filters feed conventional or neural enhancement.');
 }
+function neuralQuickStatus(message=''){
+ const el=$('neural-quick-status');if(!el)return;
+ const failure=live.neuralFailure||'';el.textContent=failure||message;el.hidden=!(failure||message);el.classList.toggle('error',!!failure);
+}
+function failNeural(ss,node,reason){
+ if(ss.stopped||live.neuralStream!==ss)return;
+ ss.stopped=true;ss.abort.abort();ss.queue.length=0;
+ fetch('/api/neural/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:ss.id})}).catch(()=>{});
+ live.neuralFailure='DPDF stopped: '+reason+' — CF fallback. Select DPDF to retry.';
+ $('neural-perf').textContent=live.neuralFailure;neuralQuickStatus();
+ if(live.playing&&live.neuralNode===node){$('live-engine').value='conventional';refreshProcessingPanels();neuralEngineChanged();}
+ else liveSay(live.neuralFailure,true);
+}
 async function neuralStart(){
  const engine=$('live-engine').value;
  if(engine==='conventional')return;
- live.neuralDiagnostics=[];
+ live.neuralDiagnostics=[];live.neuralFailure='';neuralQuickStatus('DPDF initializing…');
  $('neural-perf').textContent='Initializing '+engine+' (first use may download a model)…';
  if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.6.00-__UI_BUILD__');live.neuralModuleLoaded=true;}
  const packetMs=Number($('neural-block').value);
@@ -3620,9 +3637,7 @@ async function neuralStart(){
  live.neuralNode=node;live.neuralStream=ss;
  node.connect(live.outputNode);
  node.onprocessorerror=()=>{
-  $('neural-perf').textContent='NEURAL AUDIO WORKLET ERROR: restoring conventional audio.';
-  if(live.playing && live.neuralNode===node){$('live-engine').value='conventional';refreshProcessingPanels();neuralEngineChanged();}
-  else liveSay('Neural audio worklet stopped before monitoring started.',true);
+  failNeural(ss,node,'audio worklet error');
  };
  node.port.onmessage=e=>{
   const msg=e.data;
@@ -3630,12 +3645,11 @@ async function neuralStart(){
    if(ss.stopped)return;
    ss.queue.push(msg);
    if(ss.queue.length>Math.ceil(500/ss.packetMs)){
-    $('neural-perf').textContent='NEURAL BACKLOG >500 ms (not a model crash). Processing cannot keep up with live audio; original receiver audio remains audible. Try 30 or 40 ms blocks or a lighter engine.';
-    ss.stopped=true;ss.abort.abort();fetch('/api/neural/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:ss.id})}).catch(()=>{});return;
+    failNeural(ss,node,'packet backlog >500 ms');return;
    }
    neuralPump(ss,node);
   }else if(msg.type==='monitor'){
-   if(live.neuralNode!==node)return;
+   if(live.neuralNode!==node||ss.stopped)return;
    live.neuralNode.lastMeter=msg;showLiveMeters(msg,true);
    ss.misses=msg.missing;live.neuralDelayMs=Number.isFinite(msg.delayMs)?msg.delayMs:live.neuralDelayMs;
    // A slow diagnostic side-channel, independent of the real-time audio thread.
@@ -3667,6 +3681,8 @@ async function neuralStart(){
     'Neural packet delivery: '+msg.latePackets+'/'+msg.receivedPackets+' late · playback missing '+Number(msg.missingSamplePct).toFixed(2)+'% of samples after first second · '+msg.dropoutRuns+' dropout intervals'+
     ' · HTTP p95 '+(ss.roundtrips.length?ss.roundtrips.slice().sort((a,b)=>a-b)[Math.ceil(ss.roundtrips.length*.95)-1].toFixed(1):'?')+' ms / '+ss.packetMs+' ms packet duration'+
     ' · buffer '+msg.delayMs+' ms. Missing samples can create audible artifacts.';
+   const p95=ss.roundtrips.length?ss.roundtrips.slice().sort((a,b)=>a-b)[Math.ceil(ss.roundtrips.length*.95)-1]:null;
+   neuralQuickStatus('DPDF · '+ss.packetMs+' ms blocks · '+msg.delayMs+' ms buffer · '+Number(msg.missingSamplePct||0).toFixed(1)+'% missing · HTTP p95 '+(p95==null?'—':p95.toFixed(1)+' ms'));
    if(msg.missing>0)$('neural-perf').textContent='Warning: '+msg.missing+'/'+msg.checked+' neural blocks missing ('+(100*msg.missing/Math.max(1,msg.checked)).toFixed(2)+'%) · inference '+(ss.times.length?ss.times.at(-1).toFixed(1):'?')+' / '+ss.packetMs+' ms · increase A/B buffer if persistent';
   }
  };
@@ -3729,7 +3745,7 @@ async function neuralPump(ss,node){
    if(!ss.stopped && live.neuralStream===ss)node.port.postMessage({type:'result',start:chunk.start,audio:result},[result]);
   }
  }catch(e){
-  if(!ss.stopped){ss.stopped=true;fetch('/api/neural/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:ss.id})}).catch(()=>{});$('neural-perf').textContent='NEURAL STREAM FAILED (request '+(ss.nextSeq||0)+', engine '+ss.engine+'): '+e.message;liveSay('Neural stream failed; original audio continues; fallback is NOT neural processed. '+e.message,true);}
+  if(!ss.stopped)failNeural(ss,node,'request '+(ss.nextSeq||0)+': '+e.message);
  }finally{ss.active=false;}
 }
 let usbManualDevice = false;
@@ -3828,9 +3844,9 @@ async function usbStart(){
   await usbDevices(true).catch(()=>{});
   await livePrepareAudio();await resumeLiveContext();
   if($('live-engine').value!=='conventional')await neuralStart();
-  await live.ctx.audioWorklet.addModule('/pcm_source_worklet.js?v=1');
-  live.usbSource=new AudioWorkletNode(live.ctx,'pcm-source',{numberOfInputs:0,outputChannelCount:[1]});
-  live.usbSource.port.onmessage=e=>{if(e.data?.type==='state')live.pcmQueued=e.data.queued;};
+  await live.ctx.audioWorklet.addModule('/pcm_source_worklet.js?v=__UI_BUILD__');
+  live.usbSource=new AudioWorkletNode(live.ctx,'pcm-source',{numberOfInputs:0,outputChannelCount:[1],processorOptions:{contest:listeningMode==='contest'}});
+  live.usbSource.port.onmessage=e=>{if(e.data?.type==='state'){live.pcmQueuedSamples=e.data.queuedSamples;live.pcmUnderruns=e.data.underruns;live.pcmDropped=e.data.droppedSamples;}};
   live.capture={device:cap.device,name:cap.name,abort:null};
   livePcmStart(live.usbSource);
   await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=3.35');
@@ -3935,7 +3951,7 @@ function audioDelayBreakdown(){
  const rawCapture=NaN;
  const captureKnown=false;
  const capture=0;
- const pcmQueue=live.sourceMode==='usb'?Math.max(0,(live.pcmQueued??3)+1)*1024/48000*1000:0;
+ const pcmQueue=live.sourceMode==='usb'?Math.max(0,live.pcmQueuedSamples??((listeningMode==='contest'?2:4)*1024))/48:0;
  const blankerDelay=$('enable_blanker').checked&&listeningMode!=='contest'&&$('blanker-mode').value==='v3'?12:0;
  return {dsp,blankerDelay,pcmQueue,output,capture,captureKnown,
    total:Math.max(0,dsp+blankerDelay+pcmQueue+output+capture),
@@ -3951,7 +3967,7 @@ function showAudioDelay(){
  el.textContent=(b.live&&!b.captureKnown?'≥ ':'≈ ')+Math.round(live.delaySmoothedMs)+' ms';
  el.title='Total '+(b.live?'capture':'source')+' → speaker: processing/buffer '+Math.round(b.dsp)+' ms'+
    (b.blankerDelay?' + blanker '+b.blankerDelay+' ms':'')+
-   (b.pcmQueue?' + PCM buffer '+Math.round(b.pcmQueue)+' ms':'')+' + browser output '+Math.round(b.output)+' ms'+
+   (b.pcmQueue?' + PCM buffer '+Math.round(b.pcmQueue)+' ms (underruns '+(live.pcmUnderruns||0)+', discarded '+Math.round((live.pcmDropped||0)/48)+' ms)':'')+' + browser output '+Math.round(b.output)+' ms'+
    (b.live?(b.captureKnown?' + capture '+Math.round(b.capture)+' ms':' + capture latency not reported by the browser'):'')+
    '. Neural playback delay includes the model and HTTP arrival time; OS/DAC/headphone delay is not included.';
  // Only the host can measure this; a remote page mirrors these strings.

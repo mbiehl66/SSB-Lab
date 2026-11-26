@@ -131,7 +131,13 @@ class AudioFeed:
                 try:
                     q.put_nowait(payload)
                 except queue.Full:
-                    self.dropped += int(block.size)
+                    # Drop oldest audio when a subscriber stalls; never accumulate stale RX.
+                    try:
+                        stale = q.get_nowait()
+                        self.dropped += len(stale) // 4
+                        q.put_nowait(payload)
+                    except (queue.Empty, queue.Full):
+                        self.dropped += int(block.size)
 
         stream = None
         try:
@@ -207,7 +213,7 @@ class AudioFeed:
         return self.state()
 
     def subscribe(self):
-        q = queue.Queue(maxsize=48)          # ~1 s of 21 ms blocks
+        q = queue.Queue(maxsize=6)           # bounded to ~128 ms of capture
         with self.lock:
             self.next_id += 1
             self.subscribers[self.next_id] = q
