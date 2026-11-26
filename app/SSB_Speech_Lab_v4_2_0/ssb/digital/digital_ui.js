@@ -88,6 +88,7 @@ async function setAppMode(mode){
   if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
   if($('vad-mode')?.value==='qso')postOutputSettings();
  }
+ await syncRxOutput();
 }
 function setBandEdges(a,b){
  a=Math.max(80,Math.min(2900,Math.round(a)));b=Math.max(a+10,Math.min(3000,Math.round(b)));
@@ -178,8 +179,8 @@ async function launchTool(name){
 function fldigiMode(mode){return mode==='fldigi'||mode==='cw'||mode==='olivia';}
 function nativeModem(mode){return /^(psk|qpsk|rtty)/.test(mode);}
 function digitalSettings(){const mode=$('digital-mode').value;return {mode,wpm:Number($('digital-wpm').value),tone_hz:Number($('digital-tone').value)||1000,lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null,reverse:mode.startsWith('qpsk')&&$('digital-reverse').checked,qpsk_tracking:mode.startsWith('qpsk')&&$('digital-qpsk-track').checked,auto_tune:/^(psk|qpsk)/.test(mode)||mode==='rtty'?$('digital-auto-tune').checked:false};}
-function syncDigitalControls(){const mode=$('digital-mode').value;const native=nativeModem(mode),qpsk=mode.startsWith('qpsk');$('digital-native-controls').hidden=!native;$('digital-qpsk-controls').hidden=!qpsk;$('digital-auto-tune').disabled=!(mode==='rtty'||/^(psk|qpsk)/.test(mode));$('digital-wpm').disabled=native||fldigiMode(mode);$('digital-send').disabled=fldigiMode(mode);$('fldigi-mode-status').hidden=!fldigiMode(mode);}
-async function digitalModeChanged(){digitalModeTouched=true;syncDigitalControls();if(appMode==='digital')await digitalReset(true);}
+function syncDigitalControls(){const mode=$('digital-mode').value;const native=nativeModem(mode),qpsk=mode.startsWith('qpsk');$('digital-native-controls').hidden=!native;$('digital-qpsk-controls').hidden=!qpsk;$('digital-auto-tune').disabled=!(mode==='rtty'||/^(psk|qpsk)/.test(mode));$('digital-wpm').disabled=native||fldigiMode(mode);$('digital-send').disabled=fldigiMode(mode);$('fldigi-mode-status').hidden=!fldigiMode(mode);$('fldigi-audio-control').hidden=!fldigiMode(mode);}
+async function digitalModeChanged(){digitalModeTouched=true;syncDigitalControls();if(appMode==='digital')await digitalReset(true);await syncRxOutput();}
 function digitalModeLabel(){
  const option=$('digital-mode').selectedOptions[0];
  return option?option.textContent:$('digital-mode').value;

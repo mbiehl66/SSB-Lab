@@ -438,6 +438,8 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="control control-inline gone" id="if-carrier-box" style="margin:6px 0 0"><label for="if-carrier"><strong>IF carrier</strong></label><input type="number" id="if-carrier" value="12000" min="8000" max="15500" step="100"> Hz <button type="button" onclick="setIfCarrier()">Save</button></div>
 </div>
 </div>
+<div class="live-row"><label for="rx-output" class="live-label">Output</label><div class="input-line"><select id="rx-output" onchange="rxOutputChanged()"><option value="">System default (direct)</option></select><button type="button" onclick="scanRxOutputs().catch(e=>rxOutputNotice(e.message))">Rescan</button></div></div>
+<div id="rx-output-status" class="fine" role="status" hidden></div>
 <div class="status hidden" id="message"></div><div class="fine" id="live-status" aria-live="polite" hidden></div></section>
 <section class="panel" id="live-section">
 <div class="rowjust"><h2>Noise filters</h2><label id="rx-volume-control" title="Relative to calibrated +6 dB; double-click to reset" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px"><span aria-hidden="true">🔊</span><input id="rx-volume" aria-label="Receive volume relative to calibrated default" type="range" min="-12" max="12" step="1" value="0" style="width:105px;margin:0" oninput="rxVolumeChanged(this.value)" ondblclick="rxVolumeChanged(0)"><output id="rx-volume-out" style="min-width:43px;text-align:right">0 dB</output></label></div>
@@ -640,7 +642,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="digital-mode-row">
 <div class="control-inline"><label for="digital-mode"><strong>Mode</strong></label><select id="digital-mode" onchange="digitalModeChanged()"></select></div>
 <div class="control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="15" min="5" max="45" step="1" oninput="digitalWpmHint(this.value)"></div>
-<button type="button" onclick="digitalReset(false)">Reset decode</button><button type="button" onclick="digitalReset(true)">Clear &amp; reset</button><span id="fldigi-mode-status" class="fine" hidden></span>
+<button type="button" onclick="digitalReset(false)">Reset decode</button><button type="button" onclick="digitalReset(true)">Clear &amp; reset</button><span id="fldigi-mode-status" class="fine" hidden></span><label id="fldigi-audio-control" class="check" hidden><input type="checkbox" id="fldigi-audio-route" checked onchange="syncRxOutput()"> Send filtered AF to BlackHole</label>
 </div>
 <div id="digital-native-controls" class="digital-mode-row" hidden><label>Centre Hz <input type="number" id="digital-tone" min="200" max="2800" step="1" value="1000"></label><label class="check"><input type="checkbox" id="digital-auto-tune"> One-time auto tune</label><span id="digital-qpsk-controls" hidden><label class="check"><input type="checkbox" id="digital-reverse"> Reverse QPSK</label><label class="check"><input type="checkbox" id="digital-qpsk-track"> Experimental tracking</label></span><button type="button" onclick="digitalReset(false)">Apply tuning</button></div>
 <pre id="digital-text" class="digital-text" aria-live="polite"></pre>
@@ -684,6 +686,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <script src="/solar_comb.js?v=3.34"></script>
 <script src="/furnace_comb.js?v=4"></script>
 <script src="/digital_ui.js?v=4.6.00-__UI_BUILD__"></script>
+<script src="/rx_output_ui.js?v=__UI_BUILD__"></script>
 <script>
 var usbDevicesAt=0;
 /* Network monitor/bridge state: declared before any control initialisation runs,
@@ -3525,6 +3528,7 @@ function closeNeuralStream(){
  live.neuralStream=null;live.neuralNode=null;
 }
 function liveStop(){
+ stopRxOutput();
  if(live.furnaceTimer){clearInterval(live.furnaceTimer);live.furnaceTimer=null;}
  if(live.notchTimer){clearInterval(live.notchTimer);live.notchTimer=null;}live.generalNotches=[];
  live.furnaceNotches=[];live.solarNotches=[];
@@ -3596,7 +3600,7 @@ async function livePrepareAudio(){
  live.matchLimiter.connect(live.finalAnalyser);
  // Mute sits after the monitor tap so the laptop can be silent while remote
  // listeners still receive the processed audio.
- live.finalAnalyser.connect(live.muteGain);live.muteGain.connect(live.ctx.destination);
+ live.finalAnalyser.connect(live.muteGain);live.browserOutputGain=live.ctx.createGain();live.muteGain.connect(live.browserOutputGain);live.browserOutputGain.connect(live.ctx.destination);
  live.frontNode=new AudioWorkletNode(live.ctx,'ssb-front-end',{outputChannelCount:[1]});
  live.frontNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.frontMeter=e.data;}};
  // Restore verified solar notches when a worklet is recreated by changing enhancement engine.
@@ -3907,7 +3911,7 @@ async function usbStart(){
   live.usbSource.connect(live.ifNode);
   attachProcessingSource(live.ifNode);
   if(live.neuralNode)live.neuralNode.port.postMessage({type:'activate'});
-  live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;shareStart();syncFurnaceTimer();
+  live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;shareStart();syncFurnaceTimer();scanRxOutputs().then(syncRxOutput).catch(e=>rxOutputNotice(e.message));
   live.timer=setInterval(liveUpdateClock,100);live.scanTimer=setInterval(liveScan,100);live.notchTimer=setInterval(runAutoNotchScan,50);
   if($('usb-monitor-stop'))$('usb-monitor-stop').disabled=false;stream=null;
   sendLiveSettings();
@@ -3975,7 +3979,7 @@ function audioDelayBreakdown(){
  const dsp=Number.isFinite(engineDsp)?engineDsp+(live.qsoActive?1300:0):engineDsp;
  if(dsp==null||!Number.isFinite(dsp))return null;
  const c=live.ctx;
- const output=1000*((Number(c.baseLatency)||0)+(Number(c.outputLatency)||0));
+ const output=1000*((Number(c.baseLatency)||0)+(Number(c.outputLatency)||0)); // Native routed output adds transport/device delay not measured here.
  // Capture runs in the app process now; the page cannot see its latency.
  const rawCapture=NaN;
  const captureKnown=false;
@@ -3998,7 +4002,7 @@ function showAudioDelay(){
    (b.blankerDelay?' + blanker '+b.blankerDelay+' ms':'')+
    (b.pcmQueue?' + PCM buffer '+Math.round(b.pcmQueue)+' ms (underruns '+(live.pcmUnderruns||0)+', discarded '+Math.round((live.pcmDropped||0)/48)+' ms)':'')+' + browser output '+Math.round(b.output)+' ms'+
    (b.live?(b.captureKnown?' + capture '+Math.round(b.capture)+' ms':' + capture latency not reported by the browser'):'')+
-   '. Neural playback delay includes the model and HTTP arrival time; OS/DAC/headphone delay is not included.';
+   '. Neural playback delay includes model and HTTP arrival; OS/DAC/headphone delay'+(rxOutputConfig?.monitor?' and buffered native output transport':'')+' is not included.';
  // Only the host can measure this; a remote page mirrors these strings.
  live.delayDisplay={ms:Math.round(live.delaySmoothedMs),text:el.textContent,title:el.title};
 }
@@ -4034,7 +4038,7 @@ async function livePlay(){
   resetBlankerOnNewInput();
   live.source=live.ctx.createBufferSource();live.source.buffer=live.buffer;
   attachProcessingSource(live.source);
-  live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;shareStart();syncFurnaceTimer();
+  live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;shareStart();syncFurnaceTimer();scanRxOutputs().then(syncRxOutput).catch(e=>rxOutputNotice(e.message));
   let source=live.source;
   source.onended=()=>{if(live.source!==source)return;
    const manual=live.requestedStop;
@@ -4532,6 +4536,7 @@ function autoStartLiveInput(){
  setDefaultBand();
  tab('usb');
 }
+scanRxOutputs().catch(e=>rxOutputNotice(e.message));
 autoStartLiveInput();
 
 const CALL_RE=/\b[A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:\/[A-Z0-9]{1,3})?\b/g;

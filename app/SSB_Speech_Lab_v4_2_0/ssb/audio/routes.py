@@ -5,6 +5,8 @@ import queue
 
 from ssb import config
 from ssb.audio.feed import AUDIO
+from ssb.audio.rx_output import RX_OUTPUT, output_devices
+from urllib.parse import parse_qs
 from ssb.audio.voice import VOICE, _UNSET as _VOICE_UNSET
 from ssb.support.router import ROUTER
 
@@ -130,3 +132,30 @@ def voice_remote_stop(self, u):
 
 ROUTER.asset('/output_worklet.js', config.WORKLET_DIR / 'output_worklet.js')
 ROUTER.asset('/pcm_source_worklet.js', config.WORKLET_DIR / 'pcm_source_worklet.js')
+
+@ROUTER.get('/api/audio/outputs')
+def audio_outputs(self,u):
+    if not self._is_local(): raise PermissionError('RX outputs belong to the host')
+    return self._respond_json({'devices':output_devices()})
+
+@ROUTER.post('/api/audio/output/config')
+def audio_output_config(self,u):
+    if not self._is_local(): raise PermissionError('RX outputs belong to the host')
+    obj=self._read_json()
+    return self._respond_json(RX_OUTPUT.configure(str(obj.get('monitor') or ''),bool(obj.get('fldigi'))))
+
+@ROUTER.post('/api/audio/output/stop')
+def audio_output_stop(self,u):
+    if not self._is_local(): raise PermissionError('RX outputs belong to the host')
+    self._read_json()
+    return self._respond_json(RX_OUTPUT.stop())
+
+@ROUTER.post('/api/audio/output/feed')
+def audio_output_feed(self,u):
+    if not self._is_local(): raise PermissionError('RX outputs belong to the host')
+    query=parse_qs(u.query)
+    token=int(query.get('token',['-1'])[0]);muted=query.get('muted',['0'])[0]=='1'
+    if int(self.headers.get('Content-Length','0'))!=2048*4:raise ValueError('Unexpected RX output packet length')
+    return self._respond_json(RX_OUTPUT.feed(token,self._read_body(),muted))
+
+ROUTER.asset('/rx_output_ui.js', config.APP_DIR / 'ssb/audio/rx_output_ui.js')
