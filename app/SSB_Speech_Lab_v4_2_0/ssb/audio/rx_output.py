@@ -5,7 +5,7 @@ import re
 from threading import RLock
 import numpy as np
 
-RADIO = re.compile(r'usb\s+audio\s+codec|ic[- ]?\d{3,4}|icom|elecraft|kenwood|yaesu|transceiver|\bradio\b', re.I)
+RADIO = re.compile(r'usb\s+audio\s+codec|usb\s+pnp|ic[- ]?\d{3,4}|icom|elecraft|kenwood|yaesu|transceiver|\bradio\b', re.I)
 RATE = 48000
 
 def output_devices(sd=None):

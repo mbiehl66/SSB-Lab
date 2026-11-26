@@ -3649,6 +3649,10 @@ function failNeural(ss,node,reason){
  if(live.playing&&live.neuralNode===node){$('live-engine').value='conventional';refreshProcessingPanels();neuralEngineChanged();}
  else liveSay(live.neuralFailure,true);
 }
+async function startNeuralOrCF(){
+ try{await neuralStart();if(live.neuralStream?.stopped)throw Error('neural stream stopped');}
+ catch(e){closeNeuralStream();$('live-engine').value='conventional';refreshProcessingPanels();live.neuralFailure='DPDF initialization failed: '+e.message+' — CF fallback.';neuralQuickStatus();sendLiveSettings();}
+}
 async function neuralStart(){
  const engine=$('live-engine').value;
  if(engine==='conventional')return;
@@ -3869,7 +3873,7 @@ async function usbStart(){
   }
   await usbDevices(true).catch(()=>{});
   await livePrepareAudio();await resumeLiveContext();
-  if($('live-engine').value!=='conventional')await neuralStart();
+  if($('live-engine').value!=='conventional')await startNeuralOrCF();
   await live.ctx.audioWorklet.addModule('/pcm_source_worklet.js?v=__UI_BUILD__');
   live.usbSource=new AudioWorkletNode(live.ctx,'pcm-source',{numberOfInputs:0,outputChannelCount:[1],processorOptions:{contest:listeningMode==='contest'}});
   live.usbSource.port.onmessage=e=>{if(e.data?.type==='state'){live.pcmQueuedSamples=e.data.queuedSamples;live.pcmUnderruns=e.data.underruns;live.pcmDropped=e.data.droppedSamples;}};
@@ -3914,7 +3918,7 @@ async function usbStart(){
   if(cap.name)localStorage.setItem('ssbLastInputDeviceName',String(cap.name));
   const label=cap.name||$('usb-monitor-device').selectedOptions[0]?.text||'Default input';currentLiveLabel=inputDeviceLabel(label);sourceLabel(currentLiveLabel);
   $('usb-monitor-status').textContent='Monitoring '+label+' · AF/IF detection active. Use wired headphones.';
-  if(appMode==='digital')digitalFeedStart();
+  if(appMode==='digital'){if(fldigiMode($('digital-mode').value))digitalStart(true);else digitalFeedStart(true);}
   if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
   playButtonLabel();
   fadeLiveOutput(1,85);
@@ -4026,7 +4030,7 @@ async function livePlay(){
  try{
   $('live-play').disabled=true;
   await liveEnsure();await live.ctx.resume();
-  if($('live-engine').value!=='conventional')await neuralStart();
+  if($('live-engine').value!=='conventional')await startNeuralOrCF();
   if(live.position>=live.buffer.duration-.04)live.position=0;
   resetBlankerOnNewInput();
   live.source=live.ctx.createBufferSource();live.source.buffer=live.buffer;
@@ -4042,7 +4046,7 @@ async function livePlay(){
   live.preserveSolarRestart=false;live.restartIfMode=null;
   if(live.neuralNode)live.neuralNode.port.postMessage({type:'activate'});
   live.source.start(0,live.position);
-  if(appMode==='digital')digitalFeedStart();
+  if(appMode==='digital'){if(fldigiMode($('digital-mode').value))digitalStart(true);else digitalFeedStart(true);}
   live.timer=setInterval(liveUpdateClock,100);
   live.scanTimer=setInterval(liveScan,100);live.notchTimer=setInterval(runAutoNotchScan,50);
   fadeLiveOutput(1,85);
