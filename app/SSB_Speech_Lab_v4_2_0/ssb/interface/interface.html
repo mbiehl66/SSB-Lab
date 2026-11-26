@@ -400,6 +400,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 #input-snr-cell{grid-column:1;grid-row:1}#output-snr-cell{grid-column:1;grid-row:2}
 #input-af-cell{grid-column:2;grid-row:1}#output-af-cell{grid-column:2;grid-row:2}
 @media(max-width:440px){.meters-row{grid-template-columns:minmax(0,1fr)}#input-snr-cell,#output-snr-cell,#input-af-cell,#output-af-cell{grid-row:auto;grid-column:auto}}
+#digital-native-controls[hidden],#digital-qpsk-controls[hidden]{display:none!important}
 </style></head><body>
 <main>
 <header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><label class="auto-off" title="Shut the app down after this many minutes without an active window"><span>Auto-off</span><input id="auto-off-min" type="number" min="1" max="1440" step="1" value="10" inputmode="numeric" onchange="saveAutoOff()"><span>min</span></label><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.6.00<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="status-stack"><div class="tag" id="health">● Ready</div><button type="button" id="lan-enable" class="mini" hidden onclick="toggleNetworkAccess()" aria-pressed="false" title="Toggle the fixed HTTPS address for other devices on this Wi-Fi">Network</button></div></header>
@@ -629,10 +630,11 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <section class="panel" id="digital-panel" hidden>
 <div class="rowjust"><h2>Digital modes</h2><span class="tag">Receive unless PTT is available</span></div>
 <div class="digital-mode-row">
-<div class="control-inline"><label for="digital-mode"><strong>Mode</strong></label><select id="digital-mode" onchange="digitalModeTouched=true;if(appMode==='digital')digitalReset(true);"></select></div>
+<div class="control-inline"><label for="digital-mode"><strong>Mode</strong></label><select id="digital-mode" onchange="digitalModeChanged()"></select></div>
 <div class="control-inline"><label for="digital-wpm"><strong>CW speed</strong></label><input type="number" id="digital-wpm" value="15" min="5" max="45" step="1" oninput="digitalWpmHint(this.value)"></div>
-<button type="button" onclick="digitalReset()">Reset decode</button>
+<button type="button" onclick="digitalReset(false)">Reset decode</button><button type="button" onclick="digitalReset(true)">Clear &amp; reset</button><span id="fldigi-mode-status" class="fine" hidden></span>
 </div>
+<div id="digital-native-controls" class="digital-mode-row" hidden><label>Centre Hz <input type="number" id="digital-tone" min="200" max="2800" step="1" value="1000"></label><label class="check"><input type="checkbox" id="digital-auto-tune"> One-time auto tune</label><span id="digital-qpsk-controls" hidden><label class="check"><input type="checkbox" id="digital-reverse"> Reverse QPSK</label><label class="check"><input type="checkbox" id="digital-qpsk-track"> Experimental tracking</label></span><button type="button" onclick="digitalReset(false)">Apply tuning</button></div>
 <pre id="digital-text" class="digital-text" aria-live="polite"></pre>
 <div class="control"><label for="digital-tx-text"><strong>Transmit text</strong></label>
 <textarea id="digital-tx-text" rows="5" placeholder="Type a message. Enter sends, Shift+Enter adds a line, Esc stops." onkeydown="digitalKey(event)"></textarea>
@@ -2422,10 +2424,15 @@ async function remoteApplyAudioDevice(cmd){
  const details=$('usb-device-details');if(details)details.open=false;
  await applyUsbDevice();
 }
+function applyDigitalCommandSettings(cmd){
+ const sel=$('digital-mode');if(cmd.mode&&[...sel.options].some(o=>o.value===cmd.mode))sel.value=cmd.mode;
+ for(const [k,id] of [['tone_hz','digital-tone'],['wpm','digital-wpm']])if(Number.isFinite(Number(cmd[k])))$(id).value=String(Number(cmd[k]));
+ for(const [k,id] of [['reverse','digital-reverse'],['qpsk_tracking','digital-qpsk-track'],['auto_tune','digital-auto-tune']])if(typeof cmd[k]==='boolean')$(id).checked=cmd[k];
+ syncDigitalControls();
+}
 async function remoteDigitalStart(cmd){
  try{await digitalLoad();}catch(e){}
- const sel=$('digital-mode');
- if(cmd.mode&&sel&&[...sel.options].some(o=>o.value===cmd.mode))sel.value=cmd.mode;
+ applyDigitalCommandSettings(cmd);
  if(Number.isFinite(Number(cmd.wpm)))$('digital-wpm').value=String(Math.round(Number(cmd.wpm)));
  if(Number.isFinite(Number(cmd.lo)))$('band_low').value=String(Math.round(Number(cmd.lo)));
  if(Number.isFinite(Number(cmd.hi)))$('band_high').value=String(Math.round(Number(cmd.hi)));
@@ -2457,7 +2464,9 @@ async function applyRemoteCommand(cmd){
   else if(cmd.type==='audio_device')await remoteApplyAudioDevice(cmd);
   else if(cmd.type==='digital_start')await remoteDigitalStart(cmd);
   else if(cmd.type==='digital_stop')await digitalStop();
-  else if(cmd.type==='digital_reset')await digitalReset(true);
+  else if(cmd.type==='digital_reset'){
+   applyDigitalCommandSettings(cmd);await digitalReset(!!cmd.clearText);
+  }
   else if(cmd.type==='digital_send'){
    $('digital-tx-text').value=String(cmd.text||'');
    await digitalSend();
@@ -2518,7 +2527,7 @@ function publishHostState(){
   // The host owns the latency figure; a remote page can only mirror it.
   delay:{ms:Math.round(live.delaySmoothedMs||0),text:$('input-delay')?.textContent||'',title:$('input-delay')?.title||''},
   // Built-in CW and fldigi text live in the host browser; the remote mirrors it.
-  digital:{mode:$('digital-mode').value,status:$('digital-status')?.textContent||'',
+  digital:{mode:$('digital-mode').value,status:$('digital-status')?.textContent||'',fldigiModem:digitalLastFldigiRaw,
            // The multi decoder keeps its text per channel, so publish the same
            // rendered transcript the host shows, not the raw single-stream text.
            text:String((typeof digitalTranscriptText==='function'?digitalTranscriptText():digitalTextRaw)||'').slice(-8000),
@@ -2643,6 +2652,7 @@ function applyRemoteState(s){
  if(s.digital){
   const sel=$('digital-mode');
   if(sel&&s.digital.mode&&[...sel.options].some(o=>o.value===s.digital.mode))sel.value=s.digital.mode;
+  syncDigitalControls();if(fldigiMode(s.digital.mode))$('fldigi-mode-status').textContent='fldigi modem: '+(s.digital.fldigiModem||'unknown');
   if(typeof s.digital.text==='string'){const t=$('digital-text');if(t)t.textContent=s.digital.text;}
   if(s.digital.status){const st=$('digital-status');if(st)st.textContent=s.digital.status;}
   if(s.digital.tools){const tl=$('digital-tools');if(tl)tl.textContent=s.digital.tools;}
