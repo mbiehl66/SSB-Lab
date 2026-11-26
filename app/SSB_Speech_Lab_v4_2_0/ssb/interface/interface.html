@@ -352,7 +352,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 .switch-cluster.on{border-color:#94d8ea}
 .switch-cluster .switch{border:0;border-radius:0;background:transparent;min-height:100%}
 .switch-cluster .switch[aria-pressed="true"]{background:#17414f}
-.switch-checks{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:5px;border-top:1px solid #375266;background:#10232e}
+.switch-checks{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:5px;border-top:0;background:#10232e}
 .switch-check{display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 4px;font-size:11px;line-height:1.2;border:1px solid #2f4b5c;background:#152b37;color:#cfe6ef;border-radius:6px}
 .mini-check{display:inline-flex;align-items:center;gap:6px;margin:3px 0 0 22px;font-size:11px;color:var(--muted)}
 .mini-check input{width:12px;height:12px;accent-color:var(--accent)}
@@ -1617,7 +1617,7 @@ function updateSuppressionSummary(solarText,furnaceText){
   const el=$('suppression-summary');if(el)el.textContent=parts.join(' · ');
 }
 function syncQuickSwitches(){
-  for(const [btn,id] of [['quick-blanker','enable_blanker'],['quick-notch','enable_notch']]){
+  for(const [btn,id] of [['quick-blanker','enable_blanker']]){
     const b=$(btn),el=$(id);if(!b||!el)continue;
     b.setAttribute('aria-pressed',String(el.checked));
     const s=b.querySelector('.switch-state');if(s)s.textContent=el.checked?'On':'Off';
@@ -3144,9 +3144,8 @@ function setupWorkspace(){
  switches.innerHTML=`<h2>Interference suppression</h2><div class="switch-row">
   <button type="button" class="switch" id="quick-blanker" aria-pressed="true" onclick="quickToggle('enable_blanker')"><span>Impulse blanking</span><span class="switch-state">On</span></button>
   <div class="switch-cluster" id="interference-cluster">
-   <button type="button" class="switch" id="quick-notch" aria-pressed="true" onclick="quickToggle('enable_notch')"><span>Interference suppression</span><span class="switch-state">On</span></button>
-   <div class="switch-checks" role="group" aria-label="Comb filters">
-    <button type="button" class="switch-check" id="quick-general" aria-pressed="true" onclick="quickToggle('enable_notch')" title="Toggle general interference suppression"><span class="check-mark">✓</span><span>General</span></button>
+   <div class="switch-checks" role="group" aria-label="Notch and comb filters">
+    <button type="button" class="switch-check" id="quick-general" aria-pressed="true" onclick="quickToggle('enable_notch')" title="Toggle general notch filtering"><span class="check-mark">✓</span><span>General</span></button>
     <button type="button" class="switch-check" id="quick-solar" aria-pressed="false" onclick="quickToggle('solar_comb')"><span class="check-mark">✓</span><span>Solar comb</span></button>
     <button type="button" class="switch-check" id="quick-furnace" aria-pressed="false" onclick="quickToggle('furnace_comb')"><span class="check-mark">✓</span><span>Furnace comb</span></button>
    </div>
