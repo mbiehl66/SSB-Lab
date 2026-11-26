@@ -14,14 +14,14 @@ from ssb.suppression.neural.neural_stream import (PACKET_MS_CHOICES, PACKET_SIZE
 from ssb.suppression.neural.sessions import (NEURAL_SESSION_LOCK, NEURAL_SESSIONS, VAD_SESSION_LOCK,
                                              VAD_SESSIONS, neural_session_close, vad_session_close)
 from ssb.suppression.neural.speech_vad import INPUT_SAMPLES, WebRtcVoiceDetector, vad_available
-from ssb.suppression.neural.vad_stream import VADStream
+from ssb.suppression.neural.vad_stream import VADStream, GateVADStream, V12_PATH
 from ssb.support.router import ROUTER
 
 
 @ROUTER.get('/api/vad/status')
 def vad_status(self, u):
     import sys
-    return self._respond_json({'available': vad_available(), 'backend': 'WebRTC GMM / optional CNN-GRU v7',
+    return self._respond_json({'available': vad_available(), 'backend': 'WebRTC GMM / optional CNN-GRU v7 and normalized v12', 'v12_available': V12_PATH.is_file(),
                                'install_command': f'"{sys.executable}" -m pip install webrtcvad-wheels'})
 
 
@@ -37,11 +37,13 @@ def neural_status(self, u):
 def vad_open(self, u):
     obj = self._read_json()
     mode = str(obj.get('mode', 'webrtc'))
-    if mode not in ('webrtc', 'dual', 'cnn_gru', 'qso'):
+    if mode not in ('webrtc', 'dual', 'cnn_gru', 'qso', 'v12_gate'):
         raise ValueError('Unknown VAD mode')
     if mode == 'qso':
         from ssb.suppression.neural.qso_analysis import QsoAnalysis
         model = QsoAnalysis()
+    elif mode == 'v12_gate':
+        model = GateVADStream(obj.get('threshold', .83), obj.get('hold_ms', 1000))
     elif mode == 'cnn_gru':
         model = VADStream()
         model.state.attack_ms = float(np.clip(obj.get('attack_ms', 40), 10, 300))
@@ -58,7 +60,7 @@ def vad_open(self, u):
             raise RuntimeError('Too many VAD sessions')
         VAD_SESSIONS[sid] = {'model': model, 'lock': Lock(), 'seq': 0,
                              'updated': time.monotonic(), 'mode': mode}
-    backend = ('QSO CF70/70 + DPDFNet-2 8 kHz' if mode == 'qso' else 'CNN-GRU v7' if mode == 'cnn_gru'
+    backend = ('CNN-GRU v12 normalized (experimental CF gate protection)' if mode == 'v12_gate' else 'QSO CF70/70 + DPDFNet-2 8 kHz' if mode == 'qso' else 'CNN-GRU v7' if mode == 'cnn_gru'
                else ('Dual WebRTC VAD 8-kHz, mode 2' if mode == 'dual' else 'WebRTC VAD 8-kHz, mode 2'))
     return self._respond_json({'id': sid, 'backend': backend,
                                'packet_samples': INPUT_SAMPLES, 'frame_ms': 20})

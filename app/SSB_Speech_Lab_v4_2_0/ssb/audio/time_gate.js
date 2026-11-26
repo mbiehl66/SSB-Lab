@@ -16,13 +16,13 @@ class SharedTimeGate {
   this.th=10**(this.threshold/20);this.close=this.th*10**(-3/20);this.floor=10**(-this.depth/20);
   this.holdSamples=Math.round(this.hold*this.fs/1000);this.closeAlpha=1-Math.exp(-1/(this.fs*this.release/1000));
  }
- tick(x){
+ tick(x,protect=false){
   if(!this.enabled||this.depth===0)return x;
   const p=x*x;this.power+=(p-this.power)*(p>this.power?this.up:this.down);
   const env=Math.sqrt(Math.max(this.power,1e-14));
   if(env>=this.th){this.opened=true;this.count=0;}
   else if(this.opened){if(env<this.close){if(++this.count>this.holdSamples)this.opened=false;}else this.count=0;}
-  const target=this.opened?1:this.floor;
+  const target=(protect||this.opened)?1:this.floor;
   this.gain+=(target-this.gain)*(target>this.gain?this.openAlpha:this.closeAlpha);
   return x*this.gain;
  }

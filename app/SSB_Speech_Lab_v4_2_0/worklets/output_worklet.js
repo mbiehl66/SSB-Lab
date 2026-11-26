@@ -181,13 +181,13 @@ class SharedTimeGate {
   this.th=10**(this.threshold/20);this.close=this.th*10**(-3/20);this.floor=10**(-this.depth/20);
   this.holdSamples=Math.round(this.hold*this.fs/1000);this.closeAlpha=1-Math.exp(-1/(this.fs*this.release/1000));
  }
- tick(x){
+ tick(x,protect=false){
   if(!this.enabled||this.depth===0)return x;
   const p=x*x;this.power+=(p-this.power)*(p>this.power?this.up:this.down);
   const env=Math.sqrt(Math.max(this.power,1e-14));
   if(env>=this.th){this.opened=true;this.count=0;}
   else if(this.opened){if(env<this.close){if(++this.count>this.holdSamples)this.opened=false;}else this.count=0;}
-  const target=this.opened?1:this.floor;
+  const target=(protect||this.opened)?1:this.floor;
   this.gain+=(target-this.gain)*(target>this.gain?this.openAlpha:this.closeAlpha);
   return x*this.gain;
  }
@@ -523,7 +523,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
   this.fade=0;this.fadeTarget=1;this.fadeRate=1/(this.fs*.085);
   this.bypass=false;this.peakGain=1;
   // VAD is a non-blocking diagnostic/control tap, independent of DSP output.
-  this.vadEnabled=false;this.vadScore=0;this.vadAge=this.fs;
+  this.vadEnabled=false;this.vadScore=0;this.vadAge=this.fs;this.gateVadEnabled=false;this.gateVadProtected=false;this.gateVadAge=this.fs;
   this.vadGainGuard=false;this.vadQuietSamples=0;this.vadInhibitGain=false;
   this.vadSamples=new Float32Array(4800);this.vadFill=0;
   this.qso=null;
@@ -538,6 +538,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    if(m.type==='reset_matching'){this.resetMatching();return;}
    if(m.type==='qso_evidence'){this.qso?.evidence(m.session,m.frames);return;}
    if(m.type==='qso_failed'){this.qso?.fail(m.session);return;}
+   if(m.type==='vad_gate_decision'){if(this.gateVadEnabled){this.gateVadProtected=!!m.protected;this.gateVadAge=0;}return;}
    if(m.type==='vad_decision'){
     if(this.vadEnabled && Number.isFinite(m.fraction)){
      this.vadScore=Math.min(1,Math.max(0,m.fraction));this.vadAge=0;
@@ -547,6 +548,8 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    if(m.type==='settings'){
     if(typeof m.fixedOutput==='boolean'&&m.fixedOutput!==this.fixedOutput){this.fixedOutput=m.fixedOutput;this.timeGate.reset();this.resetMatching();}
     this.timeGate.configure(m);
+    if(typeof m.gateVadEnabled==='boolean'&&m.gateVadEnabled!==this.gateVadEnabled){this.gateVadEnabled=m.gateVadEnabled;this.gateVadProtected=false;this.gateVadAge=this.fs;this.vadFill=0;}
+    if(!this.fixedOutput){this.gateVadEnabled=false;this.gateVadProtected=false;}
     if(Object.prototype.hasOwnProperty.call(m,'qsoSession')){
      if(!this.fixedOutput&&typeof m.qsoSession==='string'&&m.qsoSession){if(!this.qso||this.qso.session!==m.qsoSession)this.qso=new QsoBufferedOutput(this.fs,m.qsoSession,(msg,transfer)=>this.port.postMessage(msg,transfer));}else this.qso=null;
     }
@@ -581,7 +584,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    this.alc.trustedSpeech=false;this.alc.highEvidenceSamples=0;
    this.alc.quiet=0;this.alc.hang=0;this.alc.active=false;
    this.classicIn=1e-6;this.classicOut=1e-6;this.classicGain=1;
-   this.peakGain=1;this.timeGate.reset();
+   this.peakGain=1;this.timeGate.reset();this.gateVadProtected=false;this.gateVadAge=this.fs;
   this.vadScore=0;this.vadAge=this.fs;this.vadFill=0;
   this.vadQuietSamples=0;this.vadInhibitGain=false;
  }
@@ -601,14 +604,14 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    const x=sig?sig[i]:0;const original=ref?ref[i]:x;
    // Copy reference for an asynchronous HTTP VAD call on the MAIN thread.
    // No HTTP or model inference runs on the real-time audio thread.
-   if(this.vadEnabled&&!this.qso){
-    this.vadSamples[this.vadFill++]=original;
+   if((this.vadEnabled||this.gateVadEnabled)&&!this.qso){
+    this.vadSamples[this.vadFill++]=this.gateVadEnabled?x:original;
     if(this.vadFill===4800){
       this.port.postMessage({type:'vad_audio',audio:this.vadSamples.buffer},[this.vadSamples.buffer]);
       this.vadSamples=new Float32Array(4800);this.vadFill=0;
     }
    }
-   this.vadAge++;
+   this.vadAge++;this.gateVadAge++;
    const vadFresh=this.vadEnabled && this.vadAge<this.fs*.45;
    const vadFraction=vadFresh?this.vadScore:0;
    // v7's speech persistence decays slowly; wait for sustained, very low
@@ -621,7 +624,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    let y;
    if(this.fixedOutput){
     this.alc.step(original,original,x,false,false,0,false);
-    y=this.bypass?x:this.timeGate.tick(x);
+    y=this.bypass?x:this.timeGate.tick(x,this.gateVadEnabled&&this.gateVadProtected&&this.gateVadAge<this.fs*.45);
    }else if(this.qso){
     // QSO owns gain and pause control; never stack legacy RMS/LUFS gain.
     this.alc.step(original,original,x,false,false,0,false);
