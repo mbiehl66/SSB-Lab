@@ -9,6 +9,7 @@ from threading import Thread
 from urllib.parse import parse_qs
 
 from ssb import config
+from ssb.support.credits import credits
 from ssb.audio.sources import RECORDER
 from ssb.interface import monitor  # registers /api/monitor/*
 from ssb.interface.bridge import BRIDGE, host_claim, host_free, host_touch
@@ -239,3 +240,7 @@ def quit_app(self, u):
     self._respond_json({'stopped': True})
     for srv in SERVERS:
         Thread(target=srv.shutdown, daemon=True).start()
+
+@ROUTER.get('/api/credits')
+def app_credits(self,u):
+    return self._respond_json({'credits':credits()})

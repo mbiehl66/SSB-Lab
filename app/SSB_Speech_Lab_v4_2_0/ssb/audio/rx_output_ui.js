@@ -27,7 +27,7 @@ function syncRxOutput(){
  detachRxOutput();rxOutputConfig=null;if(live.browserOutputGain)live.browserOutputGain.gain.value=1;
  rxOutputPromise=rxOutputPromise.catch(()=>{}).then(async()=>{
   if(epoch!==rxOutputGeneration)return;
-  if(!live.playing||(!monitor&&!fldigi)){await api('/api/audio/output/stop','POST',{});rxOutputNotice('');return;}
+  if(!live.playing||(!monitor&&!fldigi)){if(live.ctx?.setSinkId)await live.ctx.setSinkId('').catch(()=>{});await api('/api/audio/output/stop','POST',{});rxOutputNotice('');return;}
   let nativeMonitor=monitor;
   // Prefer direct browser device routing where the host browser supports it.
   if(live.ctx?.setSinkId){
@@ -36,7 +36,7 @@ function syncRxOutput(){
     const found=devs.filter(d=>d.kind==='audiooutput'&&d.label===monitor);
     if(monitor&&found.length===1){await live.ctx.setSinkId(found[0].deviceId);nativeMonitor='';}
     else await live.ctx.setSinkId('');
-   }catch(e){nativeMonitor=monitor;}
+   }catch(e){nativeMonitor=monitor;await live.ctx.setSinkId('').catch(()=>{});}
   }
   if(epoch!==rxOutputGeneration)return;
   const c=await api('/api/audio/output/config','POST',{monitor:nativeMonitor,fldigi});

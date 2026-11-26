@@ -668,20 +668,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div id="version-status" class="selected" style="margin:22px 0 4px">Checking running app version…</div>
 <div id="lan-address" class="fine" style="margin:0 0 4px"></div>
 <div class="fine" style="margin:0 0 4px">(C) 2026 Markus Biehl, VA3MQS</div>
-<div class="fine" style="margin:0 0 2px"><strong>Built with third-party software:</strong></div>
-<div class="fine">NumPy — numeric arrays and DSP kernels</div>
-<div class="fine">SciPy — STFT, resampling, Welch spectra and filtering</div>
-<div class="fine">soundfile — audio file decoding and recording</div>
-<div class="fine">python-sounddevice / PortAudio — audio device capture and playback</div>
-<div class="fine">PyTorch — runs our CNN-GRU voice activity model</div>
-<div class="fine">ONNX Runtime — ONNX inference for the built-in CW decoder</div>
-<div class="fine">DPDFNet — denoising model, streamed here without its per-chunk resampling</div>
-<div class="fine">WebRTC VAD (webrtcvad-wheels) — voice activity detection</div>
-<div class="fine">DeepCW (e04/deepcw-engine, MIT) — models and stitching logic, ported here for 48 kHz real-time and multi-channel decoding</div>
-<div class="fine">fldigi — RTTY, PSK and Olivia decoding, driven over XML-RPC</div>
-<div class="fine">flrig — rig control and PTT over XML-RPC</div>
-<div class="fine">Hamlib — rig control through rigctl/rigctld with app-local radio profiles</div>
-<div class="fine" style="margin:0 0 10px">RumLogNG — QSO logging, using the WSJT-X/N1MM datagram format</div>
+<details id="credits" class="advanced"><summary>Credits and software versions</summary><div id="credits-list" class="fine">Loading installed versions…</div><p class="fine">Vendored license and provenance notices are retained in the distribution.</p></details>
 </main>
 <script src="/solar_comb.js?v=3.34"></script>
 <script src="/furnace_comb.js?v=4"></script>
@@ -2242,6 +2229,12 @@ async function toggleNetworkAccess(){
   b.disabled=false;b.textContent='Network';
  }
 }
+async function loadCredits(){
+ const dest=$('credits-list');try{
+  const data=await api('/api/credits');dest.replaceChildren();
+  for(const item of data.credits||[]){const row=document.createElement('div'),link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener';link.textContent=item.name;row.style.margin='5px 0';row.append(link,document.createTextNode(' · '+item.version+' — '+item.role));dest.append(row);}
+ }catch(e){dest.textContent='Could not retrieve installed versions: '+e.message;}
+}
 async function checkVersion(){
  const el=$('version-status');
  try{
@@ -3265,7 +3258,7 @@ setupWorkspace();
 fitDisplayCanvases();
 if(window.ResizeObserver)new ResizeObserver(()=>fitDisplayCanvases()).observe($('display-middle'));
 window.addEventListener('resize',()=>fitDisplayCanvases());
-setInterval(poll,800);poll();checkNeural();checkVersion();syncAutoOff();drawSpectrum();usbDevices();voiceDevices();voicePoll();setInterval(voicePoll,500);
+setInterval(poll,800);poll();checkNeural();checkVersion();loadCredits();syncAutoOff();drawSpectrum();usbDevices();voiceDevices();voicePoll();setInterval(voicePoll,500);
 
 // Live Preview uses browser AudioWorklet DSP: settings are changed in-place.
 // State-preserving neural backend streams run alongside conventional live DSP.
