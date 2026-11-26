@@ -595,7 +595,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
  process(inputs,outputs){
   const input=inputs[0]||[];const out=outputs[0]?.[0];
   if(!out)return true;
-  const sig=input[0],ref=input[1];
+  const sig=input[0],ref=input[1],pre=outputs[1]?.[0];
   this.bandLimit.prepareBlock();
   for(let i=0;i<out.length;i++){
    const x=sig?sig[i]:0;const original=ref?ref[i]:x;
@@ -642,6 +642,8 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
    // In bypass, deliver the shared receiver reference without neural gain,
    // so A/B comparison cannot inherit a large boost from an earlier model.
    if(this.bypass&&!this.qso)y=x;
+   // Measurement-only output, before any output amplification or limiting.
+   if(pre)pre[i]=this.fixedOutput?y:x;
    this.manualGain+=(this.gain-this.manualGain)*this.manualAlpha;
    y*=this.fixedOutput?this.manualGain:this.gain;
    y*=this.advanceFade();

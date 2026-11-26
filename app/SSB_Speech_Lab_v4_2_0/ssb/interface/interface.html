@@ -391,6 +391,15 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 #conventional-quick .suppression-nav button{flex:1 1 0;min-width:0;padding:4px 3px;font-size:11px;white-space:normal}
 #conventional-quick .suppression-readout{flex:1 1 0;min-width:30px;font-size:12px;padding:4px}
 #conventional-quick .suppression-nav button.active{border-color:#94d8ea;background:#205c70;color:#fff}
+#input-snr-bar{height:100%;width:0;background:#69c6b0;transition:width .14s linear}
+#input-snr-bar[data-level=idle]{background:#3d5a6d}
+#input-snr-bar[data-level=low]{background:#ed7580}
+#input-snr-bar[data-level=mid]{background:#f1ba68}
+.meters-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px}
+.meters-row .meter-cell:first-child{grid-column:auto}
+#input-snr-cell{grid-column:1;grid-row:1}#output-snr-cell{grid-column:1;grid-row:2}
+#input-af-cell{grid-column:2;grid-row:1}#output-af-cell{grid-column:2;grid-row:2}
+@media(max-width:440px){.meters-row{grid-template-columns:minmax(0,1fr)}#input-snr-cell,#output-snr-cell,#input-af-cell,#output-af-cell{grid-row:auto;grid-column:auto}}
 </style></head><body>
 <main>
 <header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><label class="auto-off" title="Shut the app down after this many minutes without an active window"><span>Auto-off</span><input id="auto-off-min" type="number" min="1" max="1440" step="1" value="10" inputmode="numeric" onchange="saveAutoOff()"><span>min</span></label><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.6.00<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="status-stack"><div class="tag" id="health">● Ready</div><button type="button" id="lan-enable" class="mini" hidden onclick="toggleNetworkAccess()" aria-pressed="false" title="Toggle the fixed HTTPS address for other devices on this Wi-Fi">Network</button></div></header>
@@ -482,8 +491,8 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
  </div>
 </div>
 <div class="rms-meters" role="status" aria-label="Live level measurements">
-<div class="rms-row"><span>Input · AF/IF</span><strong id="rms-demod">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-demod-bar"></div></div></div>
-<div class="rms-row"><span>Speaker output</span><strong id="rms-speaker">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-speaker-bar"></div></div></div>
+<div class="rms-row" id="input-af-cell"><span title="Demodulated AF in selected passband, excluding raw IF">Input AF (demod.)</span><strong id="rms-demod">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-demod-bar"></div></div></div>
+<div class="rms-row" id="output-af-cell"><span>Output AF (pre-gain)</span><strong id="rms-speaker">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-speaker-bar"></div></div></div>
 </div><div class="selected" id="rms-activity">RMS: waiting · active speech: — · compensation: —</div>
 <div class="fine live-foot" id="live-impulses">Blanked transients: — · Spectral attenuation: — · Multi-frame: — · Gate attenuation: —</div>
 
@@ -505,7 +514,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <select id="band_order" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="4" selected>Standard</option><option value="8">Sharp</option></select>
 <div class="spectrum-wrap"><div class="rowjust"><strong>Receiver input vs actual audible output</strong><small id="spectrum-kind">Waiting for audio</small><button type="button" id="remote-listen" class="mini" hidden onclick="remoteListenToggle()" title="Play the audio processed on the host machine here">Hear audio</button></div>
 <canvas id="spectrum" width="760" height="235" role="img" aria-label="Audio frequency spectrum with bandpass edges and automatic or manual notch markers. Drag the highlighted passband to shift it."></canvas>
-<div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Sent to speakers (after final filter)</span><span class="legend-notch">Notch</span></div>
+<div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Filtered AF (pre-gain)</span><span class="legend-notch">Notch</span></div>
 <div class="scope-bar">
 <div class="wf-switch" role="group" aria-label="Waterfall source">
 <button type="button" id="wf-band" onclick="setWaterfallView('scope')">Band scope</button>
@@ -526,9 +535,10 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="rig-band-buttons" id="rig-band-buttons" role="group" aria-label="Switch band"></div>
 </div>
 </div>
-<div class="meters-row" role="group" aria-label="Receiver signal-to-noise meter">
- <div class="meter-cell">
-  <div class="rowjust"><span id="snr-label">In-band S/N after filtering (est., 0.3 s, 0 dB centre)</span><strong id="snr-text" aria-live="off">— dB</strong></div>
+<div class="meters-row" role="group" aria-label="Demodulated AF and SNR">
+ <div class="meter-cell" id="input-snr-cell"><div class="rowjust"><span>Input S/N (est.)</span><strong id="input-snr-text">— dB</strong></div><div class="snr-track" role="progressbar" id="input-snr-track" aria-label="Estimated input SNR" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="-30"><div id="input-snr-bar"></div></div></div>
+ <div class="meter-cell" id="output-snr-cell">
+  <div class="rowjust"><span id="snr-label">Output S/N (est.)</span><strong id="snr-text" aria-live="off">— dB</strong></div>
   <div class="snr-track" role="progressbar" id="snr-track" aria-label="Estimated in-band signal-to-noise ratio" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="-30"><div id="snr-bar"></div></div>
  </div>
 </div></div>
@@ -2000,9 +2010,7 @@ function showLiveMeters(m,neural=false){
   const target=matchOn&&speech?1+(wanted-1)*taper:1;
   live.matchGain.gain.value+=(target-live.matchGain.gain.value)*0.03;
  }
- $('rms-demod').textContent=display(inputDb);
- $('rms-speaker').textContent=display(speakerDb);
- setLevelBar('rms-demod-bar',inputDb);setLevelBar('rms-speaker-bar',speakerDb);
+ // Comparable AF levels come from the independent, pre-gain meter taps.
  const speech=live.outputMeter?.rms_mode==='classic'?'classic matching':(live.outputMeter?.speech_active?'probable speech':'no confident speech / gain held');
  const vadMeter=live.outputMeter?.vad_enabled && live.outputMeter.vad_fraction!=null && live.outputMeter.vad_age_ms<500?' · VAD speech state '+Math.round(live.outputMeter.vad_fraction*100)+'%':'';
  const gainGuard=live.outputMeter?.vad_gain_inhibit?' · VAD: noise-gain hold':'';
@@ -2484,13 +2492,13 @@ function publishHostState(){
   muted:!!live.muted,
   engine:suppressionOn()?$('live-engine').value:'off',
   band:{low:Number($('band_low').value),high:Number($('band_high').value),order:Number($('band_order').value),centre:Number($('band_shift').value),bandpass:$('enable_bandpass').checked},
-  meter:{demod:$('rms-demod').textContent,speaker:$('rms-speaker').textContent,snr:$('snr-text').textContent},
+  meter:{demod:$('rms-demod').textContent,speaker:$('rms-speaker').textContent,snr:$('snr-text').textContent,inputSnr:$('input-snr-text').textContent},
   status:$('live-status')?.textContent||'',
   // Packed curves always span 0..3500 Hz regardless of the source bin spacing.
   raw:packCurve(raw,160),rawStep:raw?SPECTRUM_MAX_HZ/159:0,
   proc:packCurve(proc,160),procStep:proc?SPECTRUM_MAX_HZ/159:0,
   levels:{demod:$('rms-demod-bar')?.style.width||'',speaker:$('rms-speaker-bar')?.style.width||'',
-          snr:$('snr-bar')?.style.width||'',snrLevel:$('snr-bar')?.dataset.level||''},
+          snr:$('snr-bar')?.style.width||'',snrLevel:$('snr-bar')?.dataset.level||'',inputSnr:$('input-snr-bar')?.style.width||'',inputSnrLevel:$('input-snr-bar')?.dataset.level||''},
   notches:autoNotches.map(n=>({freq:Math.round(n.freq),width:Math.round(n.width||8)})),
   notch:$('enable_notch').checked,
   params:liveParams(),
@@ -2610,13 +2618,14 @@ function applyRemoteState(s){
  }
  if(s.params)applyRemoteSettings(s.params,false);
  if(s.meter){
-  $('rms-demod').textContent=s.meter.demod;$('rms-speaker').textContent=s.meter.speaker;$('snr-text').textContent=s.meter.snr;
+  $('rms-demod').textContent=s.meter.demod;$('rms-speaker').textContent=s.meter.speaker;$('snr-text').textContent=s.meter.snr;$('input-snr-text').textContent=s.meter.inputSnr||'— dB';
  }
  if(s.levels){
   const d=$('rms-demod-bar'),sp=$('rms-speaker-bar'),sn=$('snr-bar');
   if(d)d.style.width=s.levels.demod||'0%';
   if(sp)sp.style.width=s.levels.speaker||'0%';
   if(sn){sn.style.width=s.levels.snr||'0%';if(s.levels.snrLevel)sn.dataset.level=s.levels.snrLevel;}
+  const ins=$('input-snr-bar');if(ins){ins.style.width=s.levels.inputSnr||'0%';ins.dataset.level=s.levels.inputSnrLevel||'idle';}
  }
  if(typeof s.status==='string'){const ls=$('live-status');if(ls)ls.textContent=s.status;}
  // Mode and dial frequency are host decisions: mirror them, never drive them.
@@ -3499,7 +3508,7 @@ function liveStop(){
  if(live.frontNode)try{live.frontNode.disconnect();}catch(e){}
  if(live.node)try{live.node.disconnect();}catch(e){}
  if(!live.preserveSolarRestart){live.solarTracker.reset();live.furnaceTracker?.reset();autoNotches=[];live.tracks=[];}
- liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],combEnabled());
+ clearSnrMeter();liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],combEnabled());
  wfSource=null;
  live.playing=false;live.sourceMode=null;live.activeEngine=null;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;live.delayDisplay=null;$('input-delay').textContent='— ms';$('input-delay').title='';
  if($('usb-monitor-start')){$('usb-monitor-start').disabled=false;$('usb-monitor-stop').disabled=true;}
@@ -3542,7 +3551,7 @@ async function livePrepareAudio(){
   document.addEventListener('keydown',resume);
  }
  live.node=new AudioWorkletNode(live.ctx,'ssb-live-dsp',{outputChannelCount:[2]});
- live.outputNode=new AudioWorkletNode(live.ctx,'ssb-output-rms',{channelCountMode:'explicit',channelCount:2,outputChannelCount:[1]});
+ live.outputNode=new AudioWorkletNode(live.ctx,'ssb-output-rms',{channelCountMode:'explicit',channelCount:2,numberOfOutputs:2,outputChannelCount:[1,1]});
  live.outputNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.outputMeter=e.data;showLiveMeters(live.neuralNode?.lastMeter || live.node?.lastMeter || {},!!live.neuralNode);}else if(e.data?.type==='vad_audio'){processVadAudio(e.data.audio);}else if(e.data?.type==='qso_audio'){processQsoAudio(e.data);}};
  live.muteGain=live.ctx.createGain();live.muteGain.gain.value=1;live.muted=false;
  live.outputNode.connect(live.matchGain=live.ctx.createGain());live.matchGain.gain.value=1;live.matchLimiter=live.ctx.createDynamicsCompressor();live.matchLimiter.threshold.value=-3;live.matchLimiter.knee.value=0;live.matchLimiter.ratio.value=20;live.matchLimiter.attack.value=0.003;live.matchLimiter.release.value=0.15;
@@ -3577,6 +3586,8 @@ async function livePrepareAudio(){
  live.outputNode.connect(live.procAnalyser);
  // Tap the worklet output without playing it twice. This does not buffer audio.
  live.procAnalyser.connect(live.silent);
+ live.preGainAnalyser=live.ctx.createAnalyser();live.preGainAnalyser.fftSize=16384;live.preGainAnalyser.smoothingTimeConstant=.78;live.outputNode.connect(live.preGainAnalyser,1,0);live.preGainAnalyser.connect(live.silent);
+ live.afInputMeter=createAfMeterTap(live.analyser);live.afOutputMeter=createAfMeterTap(live.preGainAnalyser);
  live.bandHP=live.ctx.createBiquadFilter();live.bandHP.type='highpass';live.bandHP.Q.value=0.7071;
  live.bandLP=live.ctx.createBiquadFilter();live.bandLP.type='lowpass';live.bandLP.Q.value=0.7071;
  live.bandAnalyser=live.ctx.createAnalyser();live.bandAnalyser.fftSize=2048;
@@ -3838,7 +3849,7 @@ async function usbStart(){
     if(changed && ['if','af'].includes(d.mode) && ['if','af'].includes(priorMode)){
       // An actual AF/IF mode change invalidates audio-frequency notch positions.
       live.solarTracker.reset();live.furnaceTracker?.reset();live.tracks=[];live.generalNotches=[];live.solarNotches=[];live.furnaceNotches=[];autoNotches=[];
-      live.snrValue=null;live.snrShown=null;live.snrHist=null;live.snrLastAt=null;
+      clearSnrMeter();
       setReceiverNotches([],combEnabled());
     }
   };
@@ -4069,37 +4080,43 @@ function saveSolarDiagnostics(){
  const a=document.createElement('a');a.href=url;a.download='SSB_solar_diagnostics_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
-function renderSnr(value,label){
- const txt=$('snr-text'),bar=$('snr-bar'),track=$('snr-track');
+function snrState(path){live.snrMeters=live.snrMeters||{};return live.snrMeters[path]||(live.snrMeters[path]={});}
+function snrId(path){return path==='input'?'input-snr':'snr';}
+function renderSnr(value,path){
+ const state=snrState(path),id=snrId(path);
+ const txt=$(id+'-text'),bar=$(id+'-bar'),track=$(id+'-track');
  if(!txt||!bar||!track)return;
  const clamped=Math.max(-30,Math.min(30,value));
- if(live.snrShown!=null&&Math.abs(clamped-live.snrShown)<0.1)return;
- live.snrShown=clamped;
+ if(state.snrShown!=null&&Math.abs(clamped-state.snrShown)<0.1)return;
+ state.snrShown=clamped;
  const shown=Math.abs(clamped)<0.05?0:clamped;
  txt.textContent=(shown>0?'+':'')+shown.toFixed(1)+' dB';
  bar.style.width=(((clamped+30)/60)*100).toFixed(1)+'%';
  bar.dataset.level=shown<-6?'low':(shown<10?'mid':'high');
  track.setAttribute('aria-valuenow',clamped.toFixed(1));
- const el=$('snr-label');if(el&&el.textContent!==label)el.textContent=label;
+
 }
-function clearSnrMeter(){
- live.snrHist=null;live.snrValue=null;live.snrShown=null;live.snrLastAt=null;
- const txt=$('snr-text'),bar=$('snr-bar'),track=$('snr-track'),el=$('snr-label');
+function clearSnrMeter(path){
+ if(!path){clearSnrMeter('input');clearSnrMeter('output');return;}
+ const state=snrState(path),id=snrId(path);
+ state.snrHist=null;state.snrValue=null;state.snrShown=null;state.snrLastAt=null;
+ const txt=$(id+'-text'),bar=$(id+'-bar'),track=$(id+'-track');
  if(txt)txt.textContent='— dB';
  if(bar){bar.style.width='0%';bar.dataset.level='idle';}
  if(track)track.setAttribute('aria-valuenow','-30');
- if(el)el.textContent='In-band S/N (no signal)';
+
 }
-function updateSnrMeter(d,bins,fftHz){
- if(!d){clearSnrMeter();return;}
+function updateSnrMeter(d,bins,fftHz,path='output'){
+ const state=snrState(path),id=snrId(path);
+ if(!d){clearSnrMeter(path);return;}
  const low=Math.max(120,Number($('band_low').value)),high=processingHighHz();
  const k0=Math.max(1,Math.ceil(low/fftHz)),k1=Math.min(bins-2,Math.floor(high/fftHz));
- if(k1<=k0){clearSnrMeter();return;}
+ if(k1<=k0){clearSnrMeter(path);return;}
  const bandKey=low+'|'+high;
- if(live.snrBandKey!==bandKey){
-  live.snrBandKey=bandKey;live.snrHist=null;live.snrValue=null;
-  live.snrShown=null;live.snrLastAt=null;
-  const txt=$('snr-text');if(txt)txt.textContent='— dB';
+ if(state.snrBandKey!==bandKey){
+  state.snrBandKey=bandKey;state.snrHist=null;state.snrValue=null;
+  state.snrShown=null;state.snrLastAt=null;
+  const txt=$(id+'-text');if(txt)txt.textContent='— dB';
  }
  // In-band bin powers from the processed analyser, so the estimate follows
  // the signal after blanking, bandpass, notches and enhancement.
@@ -4111,9 +4128,9 @@ function updateSnrMeter(d,bins,fftHz){
   const p=Math.pow(10,v/10);
   powers.push(p);P+=p;
  }
- if(powers.length<8||!(P>0)){clearSnrMeter();return;}
+ if(powers.length<8||!(P>0)){clearSnrMeter(path);return;}
  const meanDb=10*Math.log10(P/powers.length);
- if(meanDb<-100){clearSnrMeter();return;}
+ if(meanDb<-100){clearSnrMeter(path);return;}
  // Noise density from the lower quartile. Speech and tones occupy a minority
  // of the passband, so the lower quartile stays on the noise distribution even
  // when the total in-band level is high. 4.4 is the measured mean/quartile
@@ -4125,24 +4142,24 @@ function updateSnrMeter(d,bins,fftHz){
  const quartile=powers[Math.floor((powers.length-1)*0.25)];
  const mean=P/powers.length;
  const nf=Math.min(mean,quartile*4.4);
- if(!(nf>0)){clearSnrMeter();return;}
+ if(!(nf>0)){clearSnrMeter(path);return;}
  const noise=nf*powers.length;
  const ratio=P/Math.max(noise,1e-30);
  const frameSnr=Math.max(-30,10*Math.log10(Math.max(ratio-1,0.001)));
- live.snrHist=live.snrHist||[];
- live.snrHist.push(frameSnr);
- if(live.snrHist.length>3)live.snrHist.shift();
- if(live.snrHist.length<2)return;
- const sorted=live.snrHist.slice().sort((a,b)=>a-b);
+ state.snrHist=state.snrHist||[];
+ state.snrHist.push(frameSnr);
+ if(state.snrHist.length>3)state.snrHist.shift();
+ if(state.snrHist.length<2)return;
+ const sorted=state.snrHist.slice().sort((a,b)=>a-b);
  const smoothSnr=sorted[Math.floor((sorted.length-1)*0.5)];
  // Fast time-based smoothing: about a 0.22 s time constant at the 100 ms scan.
  // Three-frame median rejects a single bad FFT frame without adding lag.
  const now=performance.now();
- const dt=live.snrLastAt==null?.1:Math.max(.02,Math.min(.3,(now-live.snrLastAt)/1000));
- live.snrLastAt=now;
+ const dt=state.snrLastAt==null?.1:Math.max(.02,Math.min(.3,(now-state.snrLastAt)/1000));
+ state.snrLastAt=now;
  const alpha=1-Math.exp(-dt/0.22);
- live.snrValue=live.snrValue==null?smoothSnr:live.snrValue+(smoothSnr-live.snrValue)*alpha;
- renderSnr(live.snrValue,'In-band S/N after filtering (est., 0.3 s, 0 dB centre)');
+ state.snrValue=state.snrValue==null?smoothSnr:state.snrValue+(smoothSnr-state.snrValue)*alpha;
+ renderSnr(state.snrValue,path);
 }
 function estimateIfCarrier(){
  const an=live.ifAnalyser;if(!an||!live.ctx)return null;
@@ -4302,6 +4319,23 @@ function mergeCombNotches(list){
  }
  return out;
 }
+function createAfMeterTap(source){
+ const hp=live.ctx.createBiquadFilter(),lp=live.ctx.createBiquadFilter(),an=live.ctx.createAnalyser();
+ hp.type='highpass';lp.type='lowpass';hp.Q.value=lp.Q.value=.7071;an.fftSize=4096;
+ source.connect(hp);hp.connect(lp);lp.connect(an);an.connect(live.silent);
+ return {hp,lp,an,data:new Float32Array(an.fftSize)};
+}
+function afMeterDb(tap,low,high){
+ if(!tap)return null;tap.hp.frequency.value=low;tap.lp.frequency.value=high;
+ tap.an.getFloatTimeDomainData(tap.data);let power=0;for(const x of tap.data)power+=x*x;
+ return 10*Math.log10(power/tap.data.length+1e-20);
+}
+function showAfMeterPair(){
+ const lo=Number($('band_low').value),hi=processingHighHz();
+ for(const [tap,id] of [[live.afInputMeter,'rms-demod'],[live.afOutputMeter,'rms-speaker']]){
+  const db=afMeterDb(tap,lo,hi);$(id).textContent=Number.isFinite(db)?db.toFixed(1)+' dBFS':'— dBFS';setLevelBar(id+'-bar',db);
+ }
+}
 function liveScan(){
  if(!live.playing||!live.analyser||!live.frontNode){liveProcessedSpectrum=null;updateSnrMeter(null);return;}
  if(live.sourceMode==='usb'&&live.ifNode&&((live.ifModeTick=(live.ifModeTick||0)+1)%10===0)){
@@ -4320,9 +4354,9 @@ function liveScan(){
  if(est&&$('usb-if-status'))$('usb-if-status').title='IF '+(live.ifCarrier/1000).toFixed(1)+' kHz · '+est.side.toUpperCase();
  }
  let out=null;
- if(live.procAnalyser){
-  out=new Float32Array(live.procAnalyser.frequencyBinCount);
-  live.procAnalyser.getFloatFrequencyData(out);
+ if(live.preGainAnalyser){
+  out=new Float32Array(live.preGainAnalyser.frequencyBinCount);
+  live.preGainAnalyser.getFloatFrequencyData(out);
   liveProcessedSpectrum=Array.from({length:SPECTRUM_MAX_HZ/10+1},(_,i)=>out[Math.min(out.length-1,Math.round((i*10)/fftHz))]);
   // The temporal monitor follows what reaches the speaker; the static graph
   // above still shows the input curve for tuning and diagnostics.
@@ -4338,8 +4372,9 @@ function liveScan(){
  }
  // S/N of the filtered signal: blanking, bandpass, notches and enhancement
  // are already applied on the path feeding procAnalyser.
- updateSnrMeter(out&&out.length===bins?out:d,bins,fftHz);
- $('spectrum-kind').textContent='Live · radio AF vs speaker feed · '+$('live-engine').selectedOptions[0].text;
+ showAfMeterPair();updateSnrMeter(d,bins,fftHz,'input');
+ if(out&&out.length===bins)updateSnrMeter(out,bins,fftHz,'output');else clearSnrMeter('output');
+ $('spectrum-kind').textContent='Live · demodulated AF vs filtered AF (pre-gain) · '+$('live-engine').selectedOptions[0].text;
  const solarOn=$('solar_comb').checked,furnaceOn=$('furnace_comb').checked;
  if(solarOn||furnaceOn){
   if(solarOn){
