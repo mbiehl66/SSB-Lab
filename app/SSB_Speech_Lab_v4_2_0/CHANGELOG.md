@@ -1,5 +1,8 @@
 ## Pending live-radio validation — 2026-11-27
 
+- Reorganize Inputs and Voice transmit: move SQL and PreAmp/ATT to Inputs, keep PTT/SWR/Tune together, RF power in transmit header, microphone selector alongside VOX controls, other TX controls in collapsed-by-default Transmit settings with status visible. Existing IDs, handlers, values and radio commands retained.
+- Operator-reported latency reference (displayed estimates, not independent measurements): casual baseline 150 ms; blankers add ~10 ms; CF little additional delay; DPDF ~370 ms before failure, ~400 ms tolerable. Contest baseline 100–110 ms, little change with blanking/CF; DPDF ~170–180 ms. Preserve present buffer and filtering settings pending diagnosis.
+
 - Restore RF tuning marker width proportional to the displayed scope span (nominal 3 kHz, minimum 0.5% for visibility), retaining exact centre alignment with blue VFO cursor; clip marker at scope edges. Audio waterfall visibility unchanged.
 
 - Built-in CW RX: serialize decoder stop/start and drain in-flight audio before restart; reject feeds to stopped workers and visibly report overruns. Independent lightweight CW health endpoint shows input dBFS, processed audio time, queue depth and worker errors. Auto-retry at most twice on stopped/stale feed (not on lack of decoded text), preserving transcript. Prevent reuse of a still-stopping worker. No change to CW model or fldigi route.

@@ -427,6 +427,22 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 #tx-level-controls #rig-mic-gain-out{min-width:30px}
 #tx-level-controls .tx-meter{white-space:nowrap;flex:none;font-size:10px}
 #tx-level-controls button{min-width:0;padding:4px 6px;font-size:11px}
+/* Keep primary transmit actions visible even with advanced settings collapsed. */
+#voice-power-control{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px;margin:0}
+#voice-power-control input{width:105px;min-width:0;margin:0}
+#voice-power-out{min-width:38px}
+#voice-primary-controls{gap:5px}
+#voice-primary-controls .swr-label{min-width:0;font-size:11px;font-weight:600}
+#voice-primary-controls button{min-width:0;flex:none;padding:6px 8px}
+#voice-primary-controls #swr-text{min-width:32px;flex:none}
+#voice-advanced{margin-top:7px}
+#voice-advanced summary{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;padding:5px 7px}
+#voice-advanced summary::before{content:'▸';color:var(--muted)}
+#voice-advanced[open] summary::before{content:'▾'}
+#voice-advanced #voice-status{margin-left:auto;max-width:65%;overflow-wrap:anywhere}
+#voice-advanced .voice-mic-select{flex:1;min-width:0;display:flex}
+#voice-advanced .voice-mic-select select{width:100%}
+#rig-rx-controls{margin-top:7px}
 
 </style></head><body>
 <main>
@@ -466,6 +482,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 </div>
 </div>
 <div class="live-row"><label for="rx-output" class="live-label">Output</label><div class="input-line"><select id="rx-output" onchange="rxOutputChanged()"><option value="">System default (direct)</option></select><button type="button" onclick="scanRxOutputs().catch(e=>rxOutputNotice(e.message))">Rescan</button></div></div>
+<div class="voice-line voice-dual" id="rig-rx-controls"><span class="voice-slider" title="Radio squelch level, not the software gate"><label for="rig-sql" class="fine">SQL</label><input id="rig-sql" type="range" min="0" max="255" step="1" value="0" disabled oninput="showRigSql(this.value)" onchange="setRigRxControl('squelch',Number(this.value))" aria-label="Radio squelch"><output id="rig-sql-out">—</output></span><button type="button" id="rig-rx-gain" class="mini" disabled onclick="cycleRigRxGain()" title="Cycle receiver gain: OFF, P.AMP 1, P.AMP 2, ATT −20 dB" aria-label="Receiver preamp or attenuator" style="min-width:108px;white-space:nowrap">Gain —</button></div>
 <div id="rx-output-status" class="fine" role="status" hidden></div>
 <div class="status hidden" id="message"></div><div class="fine" id="live-status" aria-live="polite" hidden></div></section>
 <section class="panel" id="live-section">
@@ -3360,12 +3377,12 @@ function setupWorkspace(){
  const cols=old.querySelectorAll(':scope > .stack');
  const source=cols[0].querySelector('.source-compact'), liveSection=$('live-section');
  const voice=document.createElement('section');voice.className='panel voice-panel';voice.id='voice-panel';
- voice.innerHTML=`<div class="rowjust"><h2>Voice transmit</h2><small id="voice-status">Ready</small></div>
- <div class="voice-line"><button type="button" id="voice-ptt" class="voice-ptt" onpointerdown="voicePttDown(event)" onpointerup="voicePttUp(event)" onpointercancel="voicePttUp(event)" onlostpointercapture="voicePttUp(event)" title="Click to latch or release; hold for momentary PTT (400 ms)">PTT</button><select id="voice-input" onchange="voiceInputChanged()" title="Microphone input"></select></div>
- <div class="voice-line"><span class="swr-label">SWR</span><div class="swr-meter"><div class="swr-track" id="swr-track"><div id="swr-bar"></div><div class="swr-scale" aria-label="Logarithmic SWR scale, 1 to 10 or higher">${swrScaleMarkup()}</div></div></div><output id="swr-text" title="Maximum sampled SWR over the preceding 2 seconds" aria-label="Two-second peak SWR">—</output><button type="button" id="tuner-btn" onclick="toggleTuner()" aria-pressed="false" title="Start the ATU tune cycle or turn the tuner off">Tune</button></div>
+ voice.innerHTML=`<div class="rowjust voice-title-row"><h2>Voice transmit</h2><label id="voice-power-control" title="Transmit RF power"><span>Power</span><input id="voice-power" type="range" min="0" max="100" step="1" value="100" oninput="powerChanged(this.value)" aria-label="Transmit RF power"><output id="voice-power-out">100%</output></label></div>
+ <div class="voice-line" id="voice-primary-controls"><button type="button" id="voice-ptt" class="voice-ptt" onpointerdown="voicePttDown(event)" onpointerup="voicePttUp(event)" onpointercancel="voicePttUp(event)" onlostpointercapture="voicePttUp(event)" title="Click to latch or release; hold for momentary PTT (400 ms)">PTT</button><span class="swr-label">SWR</span><div class="swr-meter"><div class="swr-track" id="swr-track"><div id="swr-bar"></div><div class="swr-scale" aria-label="Logarithmic SWR scale, 1 to 10 or higher">${swrScaleMarkup()}</div></div></div><output id="swr-text" title="Maximum sampled SWR over the preceding 2 seconds" aria-label="Two-second peak SWR">—</output><button type="button" id="tuner-btn" onclick="toggleTuner()" aria-pressed="false" title="Start the ATU tune cycle or turn the tuner off">Tune</button></div>
+ <details class="advanced" id="voice-advanced"><summary><span>Transmit settings</span><small id="voice-status" role="status">Ready</small></summary>
  <div class="voice-line voice-dual" id="tx-level-controls"><span class="voice-slider" title="Radio microphone gain (not USB MOD input level)"><label for="rig-mic-gain" class="fine">Mic Gain</label><input id="rig-mic-gain" type="range" min="0" max="100" step="1" disabled onpointerdown="this.dataset.editing='1'" onpointerup="delete this.dataset.editing" onpointercancel="delete this.dataset.editing" oninput="$('rig-mic-gain-out').textContent=this.value+'%'" onchange="delete this.dataset.editing;setTxControl('mic_gain',Number(this.value))"><output id="rig-mic-gain-out">—</output></span><span class="fine tx-meter" title="Radio ALC indication, percent of CI-V reference">ALC <output id="voice-alc">—</output></span><button type="button" id="rig-comp-on" class="mini" disabled onclick="setTxControl('comp_on',this.getAttribute('aria-pressed')!=='true')" aria-pressed="false">COMP</button><span class="voice-slider" title="Radio compressor level, 0–10"><label for="rig-comp-level" class="fine">Level</label><input id="rig-comp-level" aria-label="Compression level" type="range" min="0" max="10" step="1" disabled onpointerdown="this.dataset.editing='1'" onpointerup="delete this.dataset.editing" onpointercancel="delete this.dataset.editing" oninput="$('rig-comp-level-out').textContent=this.value" onchange="delete this.dataset.editing;setTxControl('comp_level',Number(this.value))"><output id="rig-comp-level-out">—</output></span><span class="fine tx-meter" title="Measured speech compression during TX">Comp. <output id="voice-comp">—</output></span></div>
- <div class="voice-line voice-dual" id="rig-rx-controls"><span class="voice-slider" title="Radio squelch level, not the software gate"><label for="rig-sql" class="fine">SQL</label><input id="rig-sql" type="range" min="0" max="255" step="1" value="0" disabled oninput="showRigSql(this.value)" onchange="setRigRxControl('squelch',Number(this.value))" aria-label="Radio squelch"><output id="rig-sql-out">—</output></span><button type="button" id="rig-rx-gain" class="mini" disabled onclick="cycleRigRxGain()" title="Cycle receiver gain: OFF, P.AMP 1, P.AMP 2, ATT −20 dB" aria-label="Receiver preamp or attenuator" style="min-width:108px;white-space:nowrap">Gain —</button></div>
- <div class="voice-line voice-dual"><button type="button" id="voice-vox" onclick="voiceVoxToggle()" title="Voice-operated transmit">VOX</button><span class="voice-slider"><input id="voice-vox-sensitivity" type="range" min="-60" max="-10" step="1" value="-38" oninput="voiceSensitivity(this.value)" aria-label="VOX sensitivity"><output id="voice-vox-sensitivity-out">−38 dBFS</output></span><span class="voice-slider"><label for="voice-power" class="fine">Power</label><input id="voice-power" type="range" min="0" max="100" step="1" value="100" oninput="powerChanged(this.value)" aria-label="Transmit RF power"><output id="voice-power-out">100%</output></span></div>`;
+ <div class="voice-line voice-dual"><button type="button" id="voice-vox" onclick="voiceVoxToggle()" title="Voice-operated transmit">VOX</button><span class="voice-slider"><input id="voice-vox-sensitivity" type="range" min="-60" max="-10" step="1" value="-38" oninput="voiceSensitivity(this.value)" aria-label="VOX sensitivity"><output id="voice-vox-sensitivity-out">−38 dBFS</output></span><span class="voice-mic-select"><label for="voice-input" class="sr-only">Microphone input</label><select id="voice-input" onchange="voiceInputChanged()" title="Microphone input"></select></span></div>
+ </details>`;
  const digitalTx=document.createElement('section');digitalTx.className='panel voice-panel';digitalTx.id='digital-tx-panel';
  digitalTx.innerHTML=`<div class="rowjust"><h2>Data transmit</h2><small id="digital-tx-status">Ready</small></div>
  <div class="voice-line"><button type="button" id="digital-tx-button" class="digital-tx-btn" onclick="digitalPttToggle()" title="Key PTT for data transmit">TX</button><span class="fine" id="digital-tx-note">PTT via CI-V / flrig / Hamlib</span></div>
