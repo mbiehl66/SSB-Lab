@@ -756,6 +756,8 @@ function updateControl(el){if(el.id==='gain')syncRxVolume();if(['gate_threshold'
 // An averaged spectrum is delivered by the local Python server after loading.
 const SPECTRUM_MAX_HZ=3500;
 let spectrumData=null,liveSpectrum=null,liveProcessedSpectrum=null,liveFinalSpectrum=null,txAudioSpectrum=null,autoNotches=[];
+let radioDisplayTx=false,radioDisplayTxAt=0,displayWasTx=false;
+function txDisplayActive(){return !!txAudioSpectrum||(radioDisplayTx&&performance.now()-radioDisplayTxAt<3000);}
 const RIG_BANDS=[
  {name:'160 m',lo:1.800e6,hi:2.000e6},{name:'80 m',lo:3.500e6,hi:4.000e6},
  {name:'60 m',lo:5.330e6,hi:5.405e6},{name:'40 m',lo:7.000e6,hi:7.300e6},
@@ -1014,8 +1016,10 @@ function paintSpectrum(src={}){
  for(let db=ymax;db>=ymin;db-=20){c.strokeStyle='#294054';c.beginPath();c.moveTo(left,y(db));c.lineTo(right,y(db));c.stroke();c.fillStyle='#b2c5d0';c.font='12px sans-serif';c.textAlign='right';c.fillText(db+'',left-7,y(db)+4);}
  for(let f=0;f<=SPECTRUM_MAX_HZ;f+=500){c.strokeStyle='#293d4f';c.beginPath();c.moveTo(x(f),top);c.lineTo(x(f),bottom);c.stroke();c.fillStyle='#a9c0cd';c.font='14px sans-serif';c.textAlign='center';c.fillText((f/1000).toFixed(1),x(f),h-8);}
  const low=src.low??Number($('band_low').value),high=src.high??Number($('band_high').value);
+ if(!src.txOnly){
  c.fillStyle='rgba(33,48,61,.55)';c.fillRect(left,top,x(low)-left,bottom-top);c.fillRect(x(high),top,right-x(high),bottom-top);
  c.fillStyle='rgba(67,165,203,.12)';c.fillRect(x(low),top,x(high)-x(low),bottom-top);
+ }
  const raw=src.raw??(liveSpectrum||spectrumData);
  const rawStep=src.rawStep??(liveSpectrum?SPECTRUM_MAX_HZ/Math.max(1,raw.length-1):10);
  if(raw&&raw.length){
@@ -1086,9 +1090,9 @@ function setWaterfallView(view){
  if(wfView==='audio')drawSpectrum();
 }
 let wfAudioSource=(()=>{try{return ['input','filtered','output'].includes(localStorage.getItem('ssbWaterfallAudioSource'))?localStorage.getItem('ssbWaterfallAudioSource'):'output';}catch(e){return 'output';}})();
-function waterfallTitle(){return 'Audio waterfall · '+(txAudioSpectrum?'TX / preview':wfAudioSource);}
+function waterfallTitle(){return 'Audio waterfall · '+(txDisplayActive()?(txAudioSource||'TX · no app audio tap'):wfAudioSource);}
 function syncWaterfallSource(){
- for(const src of ['input','filtered','output']){const b=$('wf-'+src);if(b)b.classList.toggle('active',wfAudioSource===src);}
+ for(const src of ['input','filtered','output']){const b=$('wf-'+src);if(b){b.classList.toggle('active',!txDisplayActive()&&wfAudioSource===src);b.disabled=txDisplayActive();}}
  const t=$('waterfall-title');if(t)t.textContent=waterfallTitle();
 }
 function setWaterfallSource(src){
@@ -1101,7 +1105,7 @@ function selectedAudioCurve(raw,filtered,final){
  return wfAudioSource==='input'?raw:wfAudioSource==='filtered'?filtered:final;
 }
 function syncWaterfallView(){
- const scope=wfView!=='audio';
+ const scope=wfView!=='audio'&&!txDisplayActive();
  $('panadapter').hidden=!scope;
  $('scope-axis').hidden=!scope;
  $('wf-audio-block').hidden=scope;
@@ -1319,6 +1323,10 @@ function setTxControl(name,value){
 const RADIO_METER_POLL_MS=250;
 let meterPollBusy=false;
 function paintRadioMeters(m){
+ if(typeof m?.tx==='boolean'){
+  const before=txDisplayActive();radioDisplayTx=m.tx;radioDisplayTxAt=performance.now();
+  if(before!==txDisplayActive()||displayWasTx!==txDisplayActive())drawSpectrum();
+ }
  // Retain the last genuine TX sample until the two-second peak expires.
  if(m?.source==='ci-v'&&m.tx===true&&Number.isFinite(m.swr))syncSwr(m.swr);
  const el=$('rig-meter'),alc=$('voice-alc'),comp=$('voice-comp');
@@ -1429,14 +1437,26 @@ function fitDisplayCanvases(){
  if(scopeLast)scopePaint(scopeLast);
 }
 function drawSpectrum(){
+ const tx=txDisplayActive();
+ if(tx!==displayWasTx){
+  displayWasTx=tx;syncWaterfallSource();syncWaterfallView();
+  const c=$('waterfall');if(c)c.getContext('2d').clearRect(0,0,c.width,c.height);wfLast=null;
+  fitDisplayCanvases();
+ }
+ if(tx){
+  paintSpectrum({txOnly:true,raw:[],proc:[],final:[],tx:txAudioSpectrum||[],bandpass:false,notch:false});
+  const el=$('spectrum-kind');if(el)el.textContent=txAudioSource?txAudioSource+' · app output PCM (recent peak)':'TX · no app audio tap / waiting for PCM';
+  if(txAudioSpectrum)paintWaterfall(txAudioSpectrum,3000,10);
+  return;
+ }
  let raw=liveSpectrum,filtered=liveProcessedSpectrum,final=liveFinalSpectrum,step=10;
  if(remotePage()&&remoteLastState){
   const s=remoteLastState;raw=s.raw;filtered=s.proc;final=s.final;step=Number(s.rawStep)||SPECTRUM_MAX_HZ/159;
   paintSpectrum({raw:s.raw||[],rawStep:s.rawStep,proc:s.proc||[],procStep:s.procStep,final:s.final||[],finalStep:s.finalStep,tx:txAudioSpectrum||[],notches:s.notches||[],notch:!!s.notch,bandpass:!!(s.band&&s.band.bandpass)});
  } else paintSpectrum();
  bandBarSync();
- const points=txAudioSpectrum||selectedAudioCurve(raw,filtered,final);
- if(points)paintWaterfall(points,3000,txAudioSpectrum?10:step);
+ const points=selectedAudioCurve(raw,filtered,final);
+ if(points)paintWaterfall(points,3000,step);
 }
 let txSpectrumBusy=false,txAudioSource=null;
 async function pollTxSpectrum(){
@@ -1446,15 +1466,14 @@ async function pollTxSpectrum(){
   const r=await api('/api/audio/tx-spectrum');
   const was=!!txAudioSpectrum;
   txAudioSpectrum=Array.isArray(r.points)?r.points:null;txAudioSource=r.source||null;
-  if(txAudioSpectrum){
-   const el=$('spectrum-kind');if(el)el.textContent=txAudioSource+' · app output PCM (recent peak)';
+  if(txDisplayActive()){
    syncWaterfallSource();drawSpectrum();
-  }else if(was){
+  }else if(was||displayWasTx!==txDisplayActive()){
    syncWaterfallSource();
    const el=$('spectrum-kind');if(el)el.textContent=live.playing?'Live · input / filtered / final RX audio':'Waiting for audio';
    drawSpectrum();
   }
- }catch(e){if(txAudioSpectrum){txAudioSpectrum=null;txAudioSource=null;syncWaterfallSource();drawSpectrum();}}
+ }catch(e){if(txAudioSpectrum||displayWasTx!==txDisplayActive()){txAudioSpectrum=null;txAudioSource=null;syncWaterfallSource();drawSpectrum();}}
  finally{txSpectrumBusy=false;}
 }
 function bandCentreChanged(v){
@@ -4564,7 +4583,7 @@ function liveScan(){
  // are already applied on the path feeding procAnalyser.
  showAfMeterPair();updateSnrMeter(d,bins,fftHz,'input');
  if(out&&out.length===bins)updateSnrMeter(out,bins,fftHz,'output');else clearSnrMeter('output');
- if(!txAudioSpectrum)$('spectrum-kind').textContent='Live · input / filtered / final RX audio · '+$('live-engine').selectedOptions[0].text;
+ if(!txDisplayActive())$('spectrum-kind').textContent='Live · input / filtered / final RX audio · '+$('live-engine').selectedOptions[0].text;
  drawSpectrum();
  const solarOn=$('solar_comb').checked,furnaceOn=$('furnace_comb').checked;
  if(solarOn||furnaceOn){

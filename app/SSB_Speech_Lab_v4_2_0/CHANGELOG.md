@@ -1,5 +1,7 @@
 ## Pending live-radio validation — 2026-11-27
 
+- TX display exclusively shows outgoing AF in both audio graphs, hides RX markers/curves, temporarily switches Band scope to audio waterfall, restores prior RX view on return, and clears the audio waterfall at direction changes. Confirmed CI-V TX holds TX display across silent gaps; absent app PCM is explicitly labelled (e.g. external fldigi or radio microphone), not displayed as receive audio. Preview also switches the display. TX-state expiry 3 s if CI-V status stops arriving. No RF or PTT behavior changed.
+
 - Add final RX spectrum after gain/limiter but before monitor mute (same signal offered to native RX sinks); Input/Filtered/Output waterfall selector, Output default. App-owned voice, remote voice and native digital TX/preview PCM tapped without routing changes; recent 220 ms peak spectrum auto-selects TX waterfall, including if RX stopped. External fldigi/direct hardware mic audio is not observable. JS syntax and numerical diagnostic tests pending live hardware checks.
 
 - CF quick controls: two rows (− / unboxed status / +; Mask 70 / Spectral 70), unchanged DSP profiles. Shorten receiver gain labels; show ALC over 50% in red/bold.
