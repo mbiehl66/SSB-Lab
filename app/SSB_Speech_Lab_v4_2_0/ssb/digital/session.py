@@ -37,6 +37,10 @@ class DigitalSession:
         self._multi_text = {}
         self._multi_started = set()
         self._multi_any = False
+        self._feed_received = 0
+        self._feed_processed = 0
+        self._feed_last_at = None
+        self._feed_rms_dbfs = None
 
     def _append_text(self, text):
         if not text:
@@ -80,6 +84,10 @@ class DigitalSession:
         self._multi_text = {}
         self._multi_started = set()
         self._multi_any = False
+        self._feed_received = 0
+        self._feed_processed = 0
+        self._feed_last_at = time.monotonic()
+        self._feed_rms_dbfs = None
 
     def _deepcw_queue_worker(self, decoder):
         # Track time on the AUDIO clock, not packet arrival or inference time.
@@ -94,6 +102,7 @@ class DigitalSession:
                     continue
                 sample_index += len(block)
                 decoder.feed(block, sample_index * 1000.0 / self.sample_rate)
+                self._feed_processed = sample_index
             decoder.finish()
         except Exception as error:
             self.error = str(error)
@@ -387,18 +396,30 @@ class DigitalSession:
         raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} stream decode is not implemented yet')
 
     def feed(self, block):
+        x = np.asarray(block, dtype=np.float32)
         with self.lock:
             q = self._feed_q
-        if q is None:
-            raise RuntimeError('Digital stream feed is not running')
-        x = np.asarray(block, dtype=np.float32)
-        try:
-            q.put_nowait(x)
-        except queue.Full:
-            # A dropped block invalidates both CW mark/gap timing and
-            # PSK/RTTY symbol continuity. Fail visibly instead of silently.
-            self.error = (f'{self.mode.upper()} RX audio overrun: '
-                          'a block was dropped; restart the decoder')
+            if q is None or self.status != 'running' or self.stop_evt.is_set():
+                raise RuntimeError(self.error or 'Digital stream feed is not running')
+            try:
+                q.put_nowait(x)
+            except queue.Full:
+                self.error = f'{self.mode.upper()} RX audio overrun: restart the decoder'
+                self.status = 'stopped'
+                raise RuntimeError(self.error)
+            self._feed_received += x.size
+            self._feed_last_at = time.monotonic()
+            self._feed_rms_dbfs = float(10 * np.log10(max(1e-14, float(np.mean(x.astype(np.float64)**2))))) if x.size else None
+
+    def audio_status(self):
+        with self.lock:
+            last = self._feed_last_at
+            q = self._feed_q
+            return {'samples_received': self._feed_received,
+                    'samples_processed': self._feed_processed,
+                    'rms_dbfs': self._feed_rms_dbfs,
+                    'queued_blocks': q.qsize() if q is not None else 0,
+                    'stale': self.device == 'stream' and last is not None and time.monotonic()-last > 3.0}
 
     def stop(self):
         self.stop_evt.set()
@@ -411,9 +432,17 @@ class DigitalSession:
             self.stream = None
         if self._poll_thread is not None:
             self._poll_thread.join(timeout=3.0)
+            if self._poll_thread.is_alive():
+                self.status = 'stopped'
+                self.error = 'Previous decoder worker is still stopping; retry shortly'
+                raise RuntimeError(self.error)
             self._poll_thread = None
         if self._feed_thread is not None:
             self._feed_thread.join(timeout=3.0)
+            if self._feed_thread.is_alive():
+                self.status = 'stopped'
+                self.error = 'Previous decoder worker is still stopping; retry shortly'
+                raise RuntimeError(self.error)
             self._feed_thread = None
         self._feed_q = None
         self._adapter = None

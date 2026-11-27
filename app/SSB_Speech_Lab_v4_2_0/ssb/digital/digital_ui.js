@@ -140,7 +140,7 @@ async function digitalStart(preserveText=false){
  }
  if(viaFldigi){
   $('digital-status').textContent='Starting fldigi…';
-  try{await api('/api/digital/stop','POST');}catch(e){}
+  try{await queueDigitalStop();}catch(e){}
  }
  if(!viaFldigi&&digitalFeedStreamWanted()){await digitalFeedStart(preserveText);return;}
  if(!viaFldigi&&!live.playing&&!currentFileName){await usbStart();return;}
@@ -165,7 +165,7 @@ async function digitalStop(){
   return;
  }
  digitalFeedStop(false);if(digitalFeedStarting)await digitalFeedStarting;
- try{await api('/api/digital/stop','POST');}catch(e){}
+ try{await queueDigitalStop();}catch(e){}
  $('digital-status').textContent='Decode stopped.';
 }
 async function installTool(name){
@@ -201,7 +201,8 @@ async function pumpDigitalFeed(epoch){
  if(digitalFeedPumping)return;digitalFeedPumping=true;
  try{
   while(digitalFeedStarted&&epoch===digitalFeedGeneration&&digitalFeedQueue.length){
-   const block=digitalFeedQueue.shift();await api('/api/digital/feed','POST',new Blob([block]));
+   const block=digitalFeedQueue.shift();const request=api('/api/digital/feed','POST',new Blob([block]));digitalFeedInFlight=request;
+   try{await request;}finally{if(digitalFeedInFlight===request)digitalFeedInFlight=null;}
   }
  }catch(e){if(epoch===digitalFeedGeneration){digitalFeedStarted=false;digitalFeedQueue=[];digitalFeedDetach();$('digital-status').textContent='Decoder feed failed: '+e.message+' — Reset decode to retry.';}}
  finally{digitalFeedPumping=false;if(digitalFeedStarted&&digitalFeedQueue.length)pumpDigitalFeed(digitalFeedGeneration);}
@@ -222,16 +223,22 @@ function digitalFeedDetach(){
  try{live.feedNode.disconnect();}catch(e){}
  live.feedNode.onaudioprocess=null;live.feedNode=null;
 }
-let digitalFeedStarting=null;
+let digitalFeedStarting=null,digitalStopPending=Promise.resolve(),digitalFeedInFlight=null;
+let digitalRxRecoveryAt=0,digitalRxRecoveries=0,digitalRxHealthyAt=0,digitalRxRecovering=false;
+function queueDigitalStop(){
+ const inFlight=digitalFeedInFlight;
+ digitalStopPending=digitalStopPending.catch(()=>{}).then(async()=>{if(inFlight)await inFlight.catch(()=>{});await api('/api/digital/stop','POST');});
+ return digitalStopPending;
+}
 async function digitalFeedStart(preserveText=false){
  if(digitalFeedStarted||!digitalFeedStreamWanted())return;
  if(digitalFeedStarting)return digitalFeedStarting;
  const epoch=++digitalFeedGeneration;
  digitalFeedStarting=(async()=>{try{
-  await api('/api/digital/stop','POST').catch(()=>{});
+  await queueDigitalStop();
   if(epoch!==digitalFeedGeneration)return;
   const rs=await api('/api/digital/start','POST',{...digitalSettings(),stream:true});
-  if(epoch!==digitalFeedGeneration)return;
+  if(epoch!==digitalFeedGeneration){await queueDigitalStop();return;}
   digitalCursor=0;
   if(!preserveText){digitalTextRaw='';digitalChannels={};digitalPreviousChannels={};renderDigitalText();}
   digitalFeedStarted=true;digitalFeedAttach();
@@ -242,15 +249,16 @@ async function digitalFeedStart(preserveText=false){
 }
 function digitalFeedStop(stopServer=true){
  ++digitalFeedGeneration;digitalFeedStarted=false;digitalFeedQueue=[];digitalFeedAgc=0;digitalFeedDetach();
- if(stopServer)return api('/api/digital/stop','POST').catch(()=>{});
+ if(stopServer)return queueDigitalStop().catch(()=>{});
 }
 async function digitalReset(clearText=false){
  if(remotePage()){remoteCommand({type:'digital_reset',...digitalSettings(),clearText:!!clearText});$('digital-status').textContent='Decoder reset on host.';return;}
  if(digitalResetBusy)return;digitalResetBusy=true;++digitalDecodeEpoch;
+ if(!digitalRxRecovering){digitalRxRecoveries=0;digitalRxHealthyAt=0;}
  try{
   digitalFeedStop(false);
   if(digitalFeedStarting)await digitalFeedStarting;
-  await api('/api/digital/stop','POST').catch(()=>{});
+  await queueDigitalStop().catch(()=>{});
   if(clearText){digitalTextRaw='';digitalChannels={};digitalPreviousChannels={};renderDigitalText();}
   else if(digitalIsMulti())digitalPreviousChannels={...digitalChannels};
   digitalCursor=0;
@@ -263,12 +271,31 @@ function updateFldigiMode(s){
  el.hidden=!selected;
  if(selected){digitalLastFldigiRaw=f.available?String(f.mode||''):'';el.textContent=f.available?'fldigi modem: '+(digitalLastFldigiRaw||'unknown'):'fldigi: XML-RPC not connected';}
 }
+function builtInCwSelected(){return /^cw_deepcw(?:_multi)?$/.test($('digital-mode').value);}
+async function checkCwReceive(session){
+ if(!builtInCwSelected()||!digitalFeedStreamWanted()||digitalResetBusy||digitalFeedStarting||digitalRxRecovering)return;
+ const diag=$('digital-rx-health');
+ const now=Date.now(),active=session?.status==='running'&&session.mode===$('digital-mode').value&&session.device==='stream';
+ const audio=session?.audio||{};
+ if(diag){const db=Number.isFinite(audio.rms_dbfs)?audio.rms_dbfs.toFixed(1)+' dBFS':'—';diag.textContent='CW RX: '+(active?'running':'stopped')+' · AF '+db+' · '+(Number(audio.samples_processed||0)/48000).toFixed(1)+' s processed · queue '+(audio.queued_blocks||0)+(session?.error?' · '+session.error:'');}
+ const problem=!active||!digitalFeedStarted||audio.stale===true;
+ if(!problem){if(!digitalRxHealthyAt)digitalRxHealthyAt=now;if(now-digitalRxHealthyAt>15000)digitalRxRecoveries=0;return;}
+ digitalRxHealthyAt=0;
+ const reason=session?.error||(!active?'decoder worker stopped':!digitalFeedStarted?'audio feed stopped':'no audio received');
+ $('digital-status').textContent='CW RX: '+reason;
+ if(digitalRxRecoveries>=2){$('digital-status').textContent+=' — Reset decode to retry.';return;}
+ if(now-digitalRxRecoveryAt<5000)return;
+ digitalRxRecovering=true;digitalRxRecoveryAt=now;digitalRxRecoveries++;
+ try{await digitalReset(false);}
+ finally{digitalRxRecovering=false;}
+}
 async function digitalPollText(){
  if(digitalResetBusy||digitalPollBusy)return;
  digitalPollBusy=true;const epoch=digitalDecodeEpoch;
  try{
   const r=await api('/api/digital/text?since='+digitalCursor);
-  const s=await api('/api/digital/status');
+  const cw=builtInCwSelected();
+  const s=await api(cw?'/api/digital/rx-status':'/api/digital/status');
   if(digitalResetBusy||epoch!==digitalDecodeEpoch)return;
   if(digitalIsMulti()){
    digitalChannels={...digitalPreviousChannels};
@@ -277,9 +304,9 @@ async function digitalPollText(){
    renderDigitalText();
   }else if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
   digitalTxState(s.tx);
-  updateFldigiMode(s);
+  if(cw){await checkCwReceive(s.session);if(!digitalFreqManual&&Number.isFinite(live.rigHz))$('digital-freq').value=(live.rigHz/1e6).toFixed(3);}else{const diag=$('digital-rx-health');if(diag)diag.textContent='';updateFldigiMode(s);}
   if(s.ptt&&s.ptt.vfo_hz&&!digitalFreqManual)$('digital-freq').value=(s.ptt.vfo_hz/1e6).toFixed(3);
- }catch(e){}finally{digitalPollBusy=false;}
+ }catch(e){if(builtInCwSelected()&&$('digital-rx-health'))$('digital-rx-health').textContent='CW RX status unavailable: '+e.message;}finally{digitalPollBusy=false;}
 }
 function digitalTxState(tx){
  $('digital-tx').classList.toggle('active',!!tx.active);

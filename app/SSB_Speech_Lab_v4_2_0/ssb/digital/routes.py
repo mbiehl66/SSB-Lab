@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from threading import Lock
 from urllib.parse import parse_qs
 
 import numpy as np
@@ -15,6 +16,16 @@ from ssb.support.router import ROUTER
 
 DIGITAL = digital.DigitalSession()
 DIGITAL_TX = digital.Transmitter(flrig.FLRIG)
+_RX_LIFECYCLE_LOCK = Lock()
+
+
+@ROUTER.get('/api/digital/rx-status')
+def digital_rx_status(self, u):
+    # Fast independent RX health path: no rig/FLDIGI I/O on the decoder poll.
+    return self._respond_json({'session': {'status': DIGITAL.status, 'mode': DIGITAL.mode,
+                                           'device': DIGITAL.device, 'error': DIGITAL.error,
+                                           'audio': DIGITAL.audio_status()},
+                               'channels': DIGITAL.channels(), 'tx': DIGITAL_TX.status()})
 
 
 @ROUTER.get('/api/digital/status')
@@ -63,6 +74,11 @@ def digital_wpm(self, u):
 @ROUTER.post('/api/digital/start')
 def digital_start(self, u):
     obj = self._read_json()
+    with _RX_LIFECYCLE_LOCK:
+        return _start_decoder(self, obj)
+
+
+def _start_decoder(self, obj):
     if obj.get('stream'):
         DIGITAL.start_stream(str(obj.get('mode', 'cw_deepcw')),
                              float(obj.get('tone_hz', 700)), float(obj.get('wpm', 15)),
@@ -102,7 +118,8 @@ def digital_start(self, u):
 @ROUTER.post('/api/digital/stop')
 def digital_stop(self, u):
     self._read_json()
-    DIGITAL.stop()
+    with _RX_LIFECYCLE_LOCK:
+        DIGITAL.stop()
     return self._respond_json({'stopped': True})
 
 

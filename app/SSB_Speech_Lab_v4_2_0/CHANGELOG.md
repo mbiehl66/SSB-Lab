@@ -1,5 +1,7 @@
 ## Pending live-radio validation — 2026-11-27
 
+- Built-in CW RX: serialize decoder stop/start and drain in-flight audio before restart; reject feeds to stopped workers and visibly report overruns. Independent lightweight CW health endpoint shows input dBFS, processed audio time, queue depth and worker errors. Auto-retry at most twice on stopped/stale feed (not on lack of decoded text), preserving transcript. Prevent reuse of a still-stopping worker. No change to CW model or fldigi route.
+
 - Move Signal chain · advanced settings and its expandable panels below the Digital receive/transmit text panel when Digital mode is active; restore existing placement in SSB. Preserve live controls and their state.
 
 - Restore two RX curves (unfiltered and filtered pre-gain) and matching two waterfall sources, with an exclusive outgoing TX trace/legend. Remove redundant final-spectrum FFT and reduce idle TX-spectrum polling. Preserve the final analyser used for native audio routing. Neural transport can combine up to four already-queued frames in a single request (no extra batching wait); recurrent processing remains sequential and frame size unchanged. Retry identical payload on connection or truncated-body failures; invalidate partially failed model sessions; preserve the latest exact DPDF failure including queue timing. No changes to model, wet/dry or suppression settings. Live DPDF failure cause still unconfirmed.
