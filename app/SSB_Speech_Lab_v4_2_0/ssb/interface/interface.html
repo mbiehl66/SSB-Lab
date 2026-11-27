@@ -1181,7 +1181,9 @@ function scopePaint(s){
    part of the scroll history (a smear) and repainting between sweeps blitted a
    stale frame over newer rows. The canvas now only ever holds sweep rows. */
 function plotFraction(value,lo,hi){return Math.max(0,Math.min(1,(value-lo)/(hi-lo)));}
+let rigTrackReady=false;
 function syncRigTrackGeometry(){
+ if(!rigTrackReady)return;
  const track=$('rig-band-track'),canvas=$('panadapter'),tick=$('rig-band-tick');
  if(!track||!canvas||!tick||!Number.isFinite(live.rigHz)||!live.rigBand)return;
  const s=scopeLast,valid=s&&Number.isFinite(s.lo)&&Number.isFinite(s.hi)&&s.hi>s.lo&&live.rigHz>=s.lo&&live.rigHz<=s.hi;
@@ -4692,7 +4694,7 @@ refreshProcessingPanels();
 setDefaultBand();
 
 loadIfCarrier();
-pollRig();setInterval(pollRig,1500);setInterval(refreshSwrPeak,100);$('rig-band-track').addEventListener('pointerdown',rigDragStart);
+rigTrackReady=true;pollRig();setInterval(pollRig,1500);setInterval(refreshSwrPeak,100);$('rig-band-track').addEventListener('pointerdown',rigDragStart);
 $('panadapter').addEventListener('pointerdown',scopeDragStart);
 $('panadapter').addEventListener('pointermove',e=>{if(scopeDragId!=null&&e.pointerId===scopeDragId)scopeDragMove(e);});
 $('panadapter').addEventListener('pointerup',scopeDragEnd);
