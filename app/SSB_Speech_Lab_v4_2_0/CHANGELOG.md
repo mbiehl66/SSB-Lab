@@ -1,5 +1,7 @@
 ## Pending live-radio validation — 2026-11-27
 
+- Restore RF tuning marker width proportional to the displayed scope span (nominal 3 kHz, minimum 0.5% for visibility), retaining exact centre alignment with blue VFO cursor; clip marker at scope edges. Audio waterfall visibility unchanged.
+
 - Built-in CW RX: serialize decoder stop/start and drain in-flight audio before restart; reject feeds to stopped workers and visibly report overruns. Independent lightweight CW health endpoint shows input dBFS, processed audio time, queue depth and worker errors. Auto-retry at most twice on stopped/stale feed (not on lack of decoded text), preserving transcript. Prevent reuse of a still-stopping worker. No change to CW model or fldigi route.
 
 - Move Signal chain · advanced settings and its expandable panels below the Digital receive/transmit text panel when Digital mode is active; restore existing placement in SSB. Preserve live controls and their state.

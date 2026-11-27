@@ -415,8 +415,8 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 #bandpass-panel .band-bar{height:10px;border:0;background:#152b37;overflow:visible}
 #bandpass-panel .band-bar-tick{width:4px;top:-1px;bottom:-1px;transform:translateX(-50%);border-radius:2px}
 #bandpass-panel .band-bar-zone{border-radius:6px}
-#rig-band-track{border:0;overflow:visible}
-#rig-band-tick{width:4px;top:-1px;bottom:-1px;transform:translateX(-50%);border-radius:2px}
+#rig-band-track{border:0;overflow:hidden}
+#rig-band-tick{top:0;bottom:0;transform:translateX(-50%);border-radius:2px}
 #scope-cursor{transform:translateX(-50%)}
 #rig-comp-on.active,#rig-rx-gain.active{background:#205c70;border-color:#94d8ea;color:#fff;box-shadow:none}
 #rig-rx-gain:not(.active):not(:disabled),#rig-comp-on:not(.active):not(:disabled){color:var(--muted);background:var(--panel2)}
@@ -1181,6 +1181,7 @@ function scopePaint(s){
    part of the scroll history (a smear) and repainting between sweeps blitted a
    stale frame over newer rows. The canvas now only ever holds sweep rows. */
 function plotFraction(value,lo,hi){return Math.max(0,Math.min(1,(value-lo)/(hi-lo)));}
+function rigMarkerWidthPct(lo,hi){return Math.max(.5,Math.min(100,3000/(hi-lo)*100));}
 let rigTrackReady=false;
 function syncRigTrackGeometry(){
  if(!rigTrackReady)return;
@@ -1192,7 +1193,7 @@ function syncRigTrackGeometry(){
  live.rigBandView=view;
  const inset=(1+15/Math.max(1,canvas.width)*Math.max(0,canvas.getBoundingClientRect().width-2));
  track.style.marginLeft=inset+'px';track.style.marginRight=inset+'px';
- $('rig-band-zone').style.width='100%';tick.style.width='4px';tick.style.left=(100*plotFraction(live.rigHz,view.lo,view.hi))+'%';
+ $('rig-band-zone').style.width='100%';tick.style.width=rigMarkerWidthPct(view.lo,view.hi)+'%';tick.style.left=(100*plotFraction(live.rigHz,view.lo,view.hi))+'%';
  setText('rig-band-range',(view.lo/1e6).toFixed(3)+'–'+(view.hi/1e6).toFixed(3)+' MHz');
 }
 function scopeCursorDraw(){
