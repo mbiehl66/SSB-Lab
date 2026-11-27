@@ -524,7 +524,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <button type="button" id="wf-band" onclick="setWaterfallView('scope')">Band scope</button>
 <button type="button" id="wf-audio" onclick="setWaterfallView('audio')">Audio</button></div>
 <div class="scope-head"><button type="button" class="tune-arrow" id="tune-down-fast" onpointerdown="tuneFastStart(-1,event)" onpointerup="tuneFastStop()" onpointercancel="tuneFastStop()" onlostpointercapture="tuneFastStop()" aria-label="Tune down fast" title="Hold: 1 kHz per step, repeating while held" disabled>◀◀</button><button type="button" class="tune-arrow" id="tune-down" onclick="tuneRigBy(-100)" aria-label="Tune down 0.1 kHz" title="Tune down 0.1 kHz" disabled>◀</button><span class="scope-freq" id="scope-freq">—</span><button type="button" class="tune-arrow" id="tune-up" onclick="tuneRigBy(100)" aria-label="Tune up 0.1 kHz" title="Tune up 0.1 kHz" disabled>▶</button><button type="button" class="tune-arrow" id="tune-up-fast" onpointerdown="tuneFastStart(1,event)" onpointerup="tuneFastStop()" onpointercancel="tuneFastStop()" onlostpointercapture="tuneFastStop()" aria-label="Tune up fast" title="Hold: 1 kHz per step, repeating while held" disabled>▶▶</button></div>
-<div class="scope-meta"><span id="rig-meter" class="rig-meter">S-units: —</span></div>
+<div class="scope-meta"><span id="rig-meter" class="rig-meter">S: —</span></div>
 </div>
 <div class="scope-wrap" id="scope-wrap"><canvas id="panadapter" width="760" height="128" role="img" aria-label="Radio band scope waterfall from the transceiver, newest row at the top" hidden></canvas><div class="scope-cursor" id="scope-cursor" hidden></div></div>
 <div class="rig-band-track" id="rig-band-track" hidden><div class="rig-band-zone" id="rig-band-zone"></div><div class="rig-band-tick" id="rig-band-tick"></div><div class="rig-band-cursor" id="rig-band-cursor"></div></div>
@@ -1230,17 +1230,28 @@ async function setRadioOwner(owner){
   loadRadioOwner();
  }
 }
+let meterPollBusy=false;
+function paintRadioMeters(m){
+ const el=$('rig-meter'),alc=$('voice-alc'),comp=$('voice-comp');
+ if(el){
+  if(m?.tx===true)el.textContent='S: —';
+  else if(Number.isFinite(m?.s)){
+   const s=Math.max(0,Math.min(9,Math.round(m.s*2)/2));
+   el.textContent='S'+s.toFixed(1)+(m.over_s9>0?' +'+Math.round(m.over_s9)+' dB':'');
+  }else if(m?.sunits!=null&&String(m.sunits).trim()!==''){
+   const value=String(m.sunits).trim();
+   el.textContent=/^S/i.test(value)?value:'S: '+value;
+  }else el.textContent='S: —';
+ }
+ if(alc)alc.textContent=m?.tx===true&&Number.isFinite(m.alc_pct)?m.alc_pct+'%':'—';
+ if(comp)comp.textContent=m?.tx===true&&Number.isFinite(m.comp_db)?m.comp_db.toFixed(1)+' dB':'—';
+}
 async function pollMeter(){
- try{
-  const m=await api('/api/rig/meter'),el=$('rig-meter');
-  if(!el)return;
-  if(m&&m.s!=null){
-   const s=Math.round(Number(m.s)*2)/2;
-   el.textContent='S-units: '+s.toFixed(1)+(m.over_s9?' +'+m.over_s9:'');
-  }
-  else if(m&&m.sunits)el.textContent='S-units: '+String(m.sunits).replace(/^S/,'');
-  else el.textContent='S-units: —';
- }catch(e){}
+ if(meterPollBusy)return;
+ meterPollBusy=true;
+ try{paintRadioMeters(await api('/api/rig/meter'));}
+ catch(e){paintRadioMeters(null);}
+ finally{meterPollBusy=false;}
 }
 async function loadRadioOwner(){
  try{const r=await api('/api/radio/owner');live.radioOwner=r.owner;updateRigOwner();}catch(e){}
@@ -3162,6 +3173,7 @@ function setupWorkspace(){
  voice.innerHTML=`<div class="rowjust"><h2>Voice transmit</h2><small id="voice-status">Ready</small></div>
  <div class="voice-line"><button type="button" id="voice-ptt" class="voice-ptt" onpointerdown="voicePttDown(event)" onpointerup="voicePttUp(event)" onpointercancel="voicePttUp(event)" onlostpointercapture="voicePttUp(event)" title="Push to talk through the radio">PTT</button><select id="voice-input" onchange="voiceInputChanged()" title="Microphone input"></select></div>
  <div class="voice-line"><span class="swr-label">SWR</span><div class="swr-meter"><div class="swr-track" id="swr-track"><div id="swr-bar"></div></div><div class="swr-scale"><span style="left:0">1</span><span style="left:40%">2</span><span style="left:60%">3</span><span style="left:80%">5</span><span style="left:100%">∞</span></div></div><output id="swr-text">1.0</output><button type="button" id="tuner-btn" onclick="toggleTuner()" aria-pressed="false" title="Start the ATU tune cycle or turn the tuner off">Tune</button></div>
+ <div class="voice-line" style="justify-content:space-between;min-height:20px;margin-top:4px"><span class="fine" title="Radio ALC indication, percent of the documented CI-V reference (120 counts)">ALC <output id="voice-alc" style="min-width:0">—</output></span><span class="fine" title="Radio speech compression meter, interpolated in dB from CI-V calibration points">COMP <output id="voice-comp" style="min-width:0">—</output></span></div>
  <div class="voice-line voice-dual"><button type="button" id="voice-vox" onclick="voiceVoxToggle()" title="Voice-operated transmit">VOX</button><span class="voice-slider"><input id="voice-vox-sensitivity" type="range" min="-60" max="-10" step="1" value="-38" oninput="voiceSensitivity(this.value)" aria-label="VOX sensitivity"><output id="voice-vox-sensitivity-out">−38 dBFS</output></span><span class="voice-slider"><label for="voice-power" class="fine">Power</label><input id="voice-power" type="range" min="0" max="100" step="1" value="100" oninput="powerChanged(this.value)" aria-label="Transmit RF power"><output id="voice-power-out">100%</output></span></div>`;
  const digitalTx=document.createElement('section');digitalTx.className='panel voice-panel';digitalTx.id='digital-tx-panel';
  digitalTx.innerHTML=`<div class="rowjust"><h2>Data transmit</h2><small id="digital-tx-status">Ready</small></div>
@@ -4502,7 +4514,7 @@ fitDisplayCanvases();
 syncSolarCombWithNotch();
 loadRadioOwner();
 syncWaterfallSource();
-pollMeter();setInterval(pollMeter,3000);
+pollMeter();setInterval(pollMeter,750);
 // A page load also brings the radio port up, matching the app's own startup.
 api('/api/rig/ensure','POST',{}).catch(()=>{});
 // Leave the radio's scope in centre mode (and give it a usable span) so the

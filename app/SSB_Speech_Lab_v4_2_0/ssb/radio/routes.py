@@ -139,14 +139,14 @@ def rig_mode_post(self, u):
 @ROUTER.get('/api/rig/meter')
 def rig_meter(self, u):
     if CIV.available:
-        return self._respond_json(CIV.get_meter() or {'raw': None})
+        return self._respond_json(CIV.get_display_meters())
     if hamlib.HAMLIB.running():
         try:
             raw = float(hamlib.HAMLIB.meter('STRENGTH'))
         except Exception:
             return self._respond_json({'raw': None})
         # Hamlib STRENGTH is dB relative to S9; 6 dB per S unit is the usual dial.
-        return self._respond_json({'raw': raw, 's': round(9 + raw / 6.0, 2),
+        return self._respond_json({'raw': raw, 's': round(max(0, min(9, 9 + raw / 6.0)), 2),
                                    'over_s9': raw if raw > 0 else 0,
                                    'source': 'hamlib'})
     try:

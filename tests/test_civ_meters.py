@@ -1,0 +1,60 @@
+"""IC-7300 meter regression: no radio hardware required."""
+import importlib.util
+from pathlib import Path
+import unittest
+
+spec = importlib.util.spec_from_file_location(
+    "civ", Path(__file__).resolve().parents[1] /
+    "app/SSB_Speech_Lab_v4_2_0/ssb/radio/ic7300/civ.py")
+civ = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(civ)
+
+
+class MeterTests(unittest.TestCase):
+    def radio(self, replies):
+        radio = civ.CIV()
+        calls = []
+        def request(payload, *args):
+            calls.append(tuple(payload))
+            value = replies.get(tuple(payload))
+            return [] if value is None else [bytes([0xe0, 0x94] + payload + value)]
+        radio.request = request
+        return radio, calls
+
+    def test_rx(self):
+        radio, calls = self.radio({(0x1c, 0): [0], (0x15, 2): [2, 0x41]})
+        m = radio.get_display_meters()
+        self.assertEqual((m['s'], m['over_s9']), (9, 60))
+        self.assertIsNone(m['alc_pct'])
+        self.assertEqual(calls, [(0x1c, 0), (0x15, 2)])
+
+    def test_tx(self):
+        radio, calls = self.radio({(0x1c, 0): [1], (0x15, 0x13): [1, 0x20],
+                                   (0x15, 0x14): [1, 0x30]})
+        m = radio.get_display_meters()
+        self.assertEqual((m['alc_pct'], m['comp_db']), (100, 15))
+        self.assertIsNone(m['s'])
+        self.assertEqual(calls, [(0x1c, 0), (0x15, 0x13), (0x15, 0x14)])
+
+    def test_bad_and_missing(self):
+        radio, _ = self.radio({(0x1c, 0): [1], (0x15, 0x13): [0, 0xfa]})
+        m = radio.get_display_meters()
+        self.assertIsNone(m['alc_pct'])
+        self.assertIsNone(m['comp_db'])
+        radio, _ = self.radio({})
+        self.assertIsNone(radio.get_display_meters()['s'])
+
+    def test_s9(self):
+        radio, _ = self.radio({(0x15, 2): [1, 0x20]})
+        self.assertEqual(radio.get_meter()['s'], 9)
+        self.assertEqual(radio.get_meter()['over_s9'], 0)
+
+    def test_unknown_tx_preserves_receive_query(self):
+        radio, _ = self.radio({(0x15, 2): [0, 0]})
+        m = radio.get_display_meters()
+        self.assertEqual(m['s'], 0)
+        self.assertIsNone(m['tx'])
+
+
+if __name__ == '__main__':
+    unittest.main()

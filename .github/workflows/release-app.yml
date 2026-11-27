@@ -6,6 +6,7 @@ on:
       - 'app/SSB_Speech_Lab_v4_2_0/**'
       - 'tools/distribution/**'
       - 'tests/test_release_update.py'
+      - 'tests/test_civ_meters.py'
       - 'tests/digital_mode_blanker.test.cjs'
       - 'tests/qso*.test.cjs'
       - 'tests/lufs_guard.test.cjs'
@@ -35,6 +36,7 @@ jobs:
         run: |
           python app/SSB_Speech_Lab_v4_2_0/build_worklets.py --check
           python -m unittest discover -s tests -p test_release_update.py -v
+          python -m unittest discover -s tests -p test_civ_meters.py -v
           node tests/qso_output_regulator.test.cjs
           node tests/qso_buffered_output.test.cjs
           node tests/qso_transport.test.cjs

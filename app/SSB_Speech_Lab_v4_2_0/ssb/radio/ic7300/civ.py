@@ -312,16 +312,57 @@ class CIV:
                 return False
         return False
 
-    def get_meter(self):
-        """S-meter reading: 120 counts is S9 on Icom, 2 counts per S-unit."""
-        for f in self.request([0x15, 0x02], 0.6, (0x15, 0x02)):
-            if len(f) >= 6 and f[2] == 0x15 and f[3] == 0x02:
-                # The meter is two BCD bytes, e.g. 01 20 -> 0120 counts.
-                raw = bcd_byte(f[4]) * 100 + bcd_byte(f[5])
-                return {'raw': raw,
-                        's': round(raw / 13.33, 1) if raw < 120 else 9.0,
-                        'over_s9': max(0, round((raw - 120) / 2.0, 1))}
+    def _read_meter_counts(self, subcommand):
+        """Read a two-byte BCD meter; reject malformed or missing replies."""
+        for frame in self.request([0x15, subcommand], 0.5, (0x15, subcommand)):
+            if len(frame) < 6 or tuple(frame[2:4]) != (0x15, subcommand):
+                continue
+            a, b = frame[4:6]
+            if any(n > 9 for n in (a >> 4, a & 15, b >> 4, b & 15)):
+                continue
+            raw = bcd_byte(a) * 100 + bcd_byte(b)
+            if 0 <= raw <= 255:
+                return raw
         return None
+
+    def get_meter(self):
+        """IC-7300 scale: 0=S0, 120=S9, 241=S9+60 dB."""
+        raw = self._read_meter_counts(0x02)
+        if raw is None:
+            return None
+        return {'raw': raw, 's': round(min(9, raw * 9 / 120), 1),
+                'over_s9': round(max(0, raw - 120) * 60 / 121, 1)}
+
+    def get_tx_status(self):
+        """Read actual radio RX/TX status without changing PTT."""
+        for frame in self.request([0x1C, 0x00], 0.4, (0x1C, 0x00)):
+            if len(frame) >= 5 and tuple(frame[2:4]) == (0x1C, 0x00):
+                if frame[4] in (0, 1):
+                    return bool(frame[4])
+        return None
+
+    def get_display_meters(self):
+        """Poll RX S or TX ALC/COMP, never present a TX reading as RX."""
+        tx = self.get_tx_status()
+        result = {'raw': None, 's': None, 'over_s9': None, 'tx': tx,
+                  'alc_pct': None, 'comp_db': None, 'source': 'ci-v'}
+        if tx is True:
+            alc = self._read_meter_counts(0x13)
+            comp = self._read_meter_counts(0x14)
+            if alc is not None:
+                # 120 is the manual's maximum ALC reference; do not hide overrange.
+                result['alc_pct'] = round(100 * alc / 120)
+            if comp is not None:
+                # Interpolate between 0, 130 (15 dB), 241 (30 dB).
+                result['comp_db'] = round(comp * 15 / 130 if comp <= 130
+                                          else 15 + (comp - 130) * 15 / 111, 1)
+        elif tx is False:
+            result.update(self.get_meter() or {})
+        else:
+            # Some firmware/settings may not answer the status query. Preserve
+            # the existing receive-meter query, but do not guess TX readings.
+            result.update(self.get_meter() or {})
+        return result
 
     def set_ptt(self, on):
         for f in self.request([0x1C, 0x00, 0x01 if on else 0x00], 0.8, ((0xFB, 0xFA), None)):
