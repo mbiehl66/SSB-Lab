@@ -349,6 +349,7 @@ button.glyph:hover{border-color:#84d3e8;background:#204353}
 .switch-row{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 .switch-cluster{border:1px solid #375266;border-radius:9px;overflow:hidden;background:#152b37;display:grid}
 .switch-cluster.on{border-color:#94d8ea}
+.notch-group-label{padding:4px 5px 0;text-align:center}
 .switch-cluster .switch{border:0;border-radius:0;background:transparent;min-height:100%}
 .switch-cluster .switch[aria-pressed="true"]{background:#17414f}
 .switch-checks{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:5px;border-top:0;background:#10232e}
@@ -507,11 +508,16 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 </div>
 <div id="conventional-quick" class="live-group" role="group" aria-label="Ten-step broadband suppression">
  <div class="live-row">
-  <span class="live-label">Suppression</span>
-  <div class="suppression-nav" role="group" aria-label="Suppression level controls">
+  <span class="live-label" id="cf-suppression-label">Suppression</span>
+  <div class="suppression-nav" role="group" aria-labelledby="cf-suppression-label">
    <button type="button" id="suppression-less" onclick="stepSuppressionLevel(-1)" aria-label="Decrease suppression level">−</button>
    <output id="suppression-label" class="suppression-readout" aria-live="polite" aria-label="Current suppression level">4 / 10</output>
    <button type="button" id="suppression-more" onclick="stepSuppressionLevel(1)" aria-label="Increase suppression level">+</button>
+  </div>
+ </div>
+ <div class="live-row">
+  <span class="live-label" id="cf-presets-label">Presets</span>
+  <div class="suppression-nav" role="group" aria-labelledby="cf-presets-label">
    <button type="button" class="cf-profile" id="cf-profile-mask" onclick="applyCfProfile('mask')">Mask 70</button>
    <button type="button" class="cf-profile" id="cf-profile-spectral" onclick="applyCfProfile('spectral')">Spectral 70</button>
   </div>
@@ -3424,7 +3430,8 @@ function setupWorkspace(){
  switches.innerHTML=`<h2>Interference suppression</h2><div class="switch-row">
   <button type="button" class="switch" id="quick-blanker" aria-pressed="true" onclick="quickToggle('enable_blanker')"><span>Impulse blanking</span><span class="switch-state">On</span></button>
   <div class="switch-cluster" id="interference-cluster">
-   <div class="switch-checks" role="group" aria-label="Notch and comb filters">
+   <div class="notch-group-label live-label" id="notch-group-label">Notch filters</div>
+   <div class="switch-checks" role="group" aria-labelledby="notch-group-label">
     <button type="button" class="switch-check" id="quick-general" aria-pressed="true" onclick="quickToggle('enable_notch')" title="Toggle general notch filtering"><span class="check-mark">✓</span><span>General</span></button>
     <button type="button" class="switch-check" id="quick-solar" aria-pressed="false" onclick="quickToggle('solar_comb')"><span class="check-mark">✓</span><span>Solar comb</span></button>
     <button type="button" class="switch-check" id="quick-furnace" aria-pressed="false" onclick="quickToggle('furnace_comb')"><span class="check-mark">✓</span><span>Furnace comb</span></button>
