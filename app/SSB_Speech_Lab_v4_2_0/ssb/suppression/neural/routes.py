@@ -120,7 +120,8 @@ def neural_open(self, u):
             raise RuntimeError('Too many live neural sessions; close an earlier preview')
         NEURAL_SESSIONS[sid] = {'model': model, 'lock': Lock(), 'seq': 0,
                                 'updated': time.monotonic(), 'size': size,
-                                'packet_ms': packet_ms, 'last_reply': None, 'last_input': None}
+                                'packet_ms': packet_ms, 'last_reply': None, 'last_input': None,
+                                'last_seq': None, 'failed': False}
     return self._respond_json({'id': sid, 'model': model.model_name,
                                'packet_samples': size, 'packet_ms': packet_ms})
 
@@ -137,29 +138,39 @@ def neural_frame(self, u):
     params = parse_qs(u.query)
     sid = params.get('id', [''])[0]
     seq = int(params.get('seq', ['-1'])[0])
+    count = int(params.get('count', ['1'])[0])
     length = int(self.headers.get('Content-Length', '-1'))
     with NEURAL_SESSION_LOCK:
         session = NEURAL_SESSIONS.get(sid)
     if session is None:
+        self.close_connection = True
         raise ValueError('Neural stream is not open')
-    if length != session['size'] * 4:
-        raise ValueError('Unexpected neural packet length')
+    if not 1 <= count <= 4 or length != session['size'] * 4 * count:
+        self.close_connection = True
+        raise ValueError('Unexpected neural packet length or batch count')
     data = self.rfile.read(length)
     if len(data) != length:
         raise ValueError('Incomplete neural packet')
     with session['lock']:
-        if seq == session['seq'] - 1 and session['last_reply'] is not None:
-            # Response lost: replay only the identical last packet, without
-            # advancing a stateful neural model twice.
+        if session['failed']:
+            raise RuntimeError('Neural session invalid after inference failure; reopen stream')
+        if seq == session['last_seq'] and session['last_reply'] is not None:
             if data != session['last_input']:
                 raise ValueError('Retry payload differs from previously processed frame')
             reply = session['last_reply']
         elif seq == session['seq']:
             t0 = time.perf_counter()
-            result = session['model'].process(np.frombuffer(data, dtype='<f4'))
-            elapsed_ms = (time.perf_counter() - t0) * 1000
-            raw = result.astype('<f4', copy=False).tobytes()
             original = np.frombuffer(data, dtype='<f4')
+            try:
+                result = np.concatenate([
+                    session['model'].process(original[i:i+session['size']])
+                    for i in range(0, original.size, session['size'])
+                ])
+            except Exception as exc:
+                session['failed'] = True
+                raise RuntimeError(f'Neural inference at sequence {seq}: {exc}') from exc
+            elapsed_ms = (time.perf_counter() - t0) * 1000 / count
+            raw = result.astype('<f4', copy=False).tobytes()
             input_power = float(np.mean(np.square(original, dtype=np.float64)))
             output_power = float(np.mean(np.square(result, dtype=np.float64)))
             delta_power = float(np.mean(np.square(result - original, dtype=np.float64)))
@@ -168,7 +179,8 @@ def neural_frame(self, u):
             reply = (raw, round(elapsed_ms, 1), round(model_delta_pct, 2), round(output_dbfs, 2))
             session['last_reply'] = reply
             session['last_input'] = data
-            session['seq'] += 1
+            session['last_seq'] = seq
+            session['seq'] += count
         else:
             raise ValueError('Neural packets must be in order')
         session['updated'] = time.monotonic()
