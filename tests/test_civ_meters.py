@@ -36,7 +36,7 @@ class MeterTests(unittest.TestCase):
         self.assertEqual((m['alc_pct'], m['comp_db']), (100, 15))
         self.assertIsNone(m['s'])
         self.assertEqual(m['swr'], 1.5)
-        self.assertEqual(calls, [(0x1c, 0), (0x15, 0x12), (0x15, 0x13), (0x15, 0x14)])
+        self.assertEqual(calls, [(0x1c, 0), (0x15, 0x13), (0x15, 0x14), (0x15, 0x12)])
 
     def test_bad_and_missing(self):
         radio, _ = self.radio({(0x1c, 0): [1], (0x15, 0x13): [0, 0xfa]})

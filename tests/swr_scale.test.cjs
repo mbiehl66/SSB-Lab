@@ -46,10 +46,10 @@ test('RX S-meter and TX ALC/COMP use the same 250 ms target; meter queries never
  const from=html.indexOf('const RADIO_METER_POLL_MS=250;');
  const to=html.indexOf('async function loadRadioOwner()',from);
  assert.ok(from>=0&&to>from);
- const els={'rig-meter':{},'voice-alc':{},'voice-comp':{}};
+ const els={'rig-meter':{},'voice-alc':{classList:{toggle(){}}},'voice-comp':{}};
  const requests=[],samples=[];
  const ctx={api:route=>new Promise(resolve=>requests.push({route,resolve})),
-  $:id=>els[id],syncSwr:v=>samples.push(v)};
+  $:id=>els[id],syncSwr:v=>samples.push(v),txDisplayActive:()=>false,radioDisplayTx:false,radioDisplayTxAt:0,displayWasTx:false,performance:{now:()=>0},drawSpectrum:()=>{}};
  const {poll,interval}=runInNewContext(html.slice(from,to)+'\n({poll:pollMeter,interval:RADIO_METER_POLL_MS});',ctx);
  assert.equal(interval,250);
  const rx=poll();
