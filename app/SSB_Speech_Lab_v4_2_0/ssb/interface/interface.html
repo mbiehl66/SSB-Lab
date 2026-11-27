@@ -1284,6 +1284,37 @@ async function setRigRxControl(name,value){
  }catch(e){paintRigRxControls(null);msg('Radio RX setting failed: '+e.message,true);}
  finally{rxControlWriting=false;}
 }
+let txControlBusy=false,txControlGeneration=0;
+const txControlIds={mic_gain:'rig-mic-gain',comp_level:'rig-comp-level',comp_on:'rig-comp-on'};
+function paintTxControls(state){
+ for(const [name,id] of Object.entries(txControlIds)){
+  const el=$(id);if(!el||!Object.prototype.hasOwnProperty.call(state,name))continue;
+  const value=state[name],valid=name==='comp_on'?typeof value==='boolean':Number.isInteger(value);
+  el.disabled=!valid;
+  if(name==='comp_on'){
+   el.classList.toggle('active',valid&&value);el.setAttribute('aria-pressed',String(valid&&value));
+   el.textContent=valid?(value?'COMP On':'COMP Off'):'COMP —';
+  }else if(document.activeElement!==el||!valid){
+   if(valid)el.value=String(value);
+   $(id+'-out').textContent=valid?String(value)+(name==='mic_gain'?'%':''):'—';
+  }
+ }
+}
+async function pollTxControls(){
+ if(txControlBusy||voiceState.ptt||voiceLocalHeld||digitalPttOn)return;
+ const generation=txControlGeneration;txControlBusy=true;
+ try{const s=await api('/api/rig/tx-controls');if(generation===txControlGeneration)paintTxControls(s);}
+ catch(e){if(generation===txControlGeneration)paintTxControls({mic_gain:null,comp_level:null,comp_on:null});}
+ finally{txControlBusy=false;}
+}
+let txWriteQueue=Promise.resolve();
+function setTxControl(name,value){
+ ++txControlGeneration;
+ txWriteQueue=txWriteQueue.catch(()=>{}).then(async()=>{
+  try{paintTxControls(await api('/api/rig/tx-controls','POST',{name,value}));}
+  catch(e){msg('TX setting failed: '+e.message,true);}
+ });
+}
 const RADIO_METER_POLL_MS=250;
 let meterPollBusy=false;
 function paintRadioMeters(m){
@@ -3262,6 +3293,7 @@ function setupWorkspace(){
  <div class="voice-line"><button type="button" id="voice-ptt" class="voice-ptt" onpointerdown="voicePttDown(event)" onpointerup="voicePttUp(event)" onpointercancel="voicePttUp(event)" onlostpointercapture="voicePttUp(event)" title="Click to latch or release; hold for momentary PTT (400 ms)">PTT</button><select id="voice-input" onchange="voiceInputChanged()" title="Microphone input"></select></div>
  <div class="voice-line"><span class="swr-label">SWR</span><div class="swr-meter"><div class="swr-track" id="swr-track"><div id="swr-bar"></div><div class="swr-scale" aria-label="Logarithmic SWR scale, 1 to 10 or higher">${swrScaleMarkup()}</div></div></div><output id="swr-text" title="Maximum sampled SWR over the preceding 2 seconds" aria-label="Two-second peak SWR">—</output><button type="button" id="tuner-btn" onclick="toggleTuner()" aria-pressed="false" title="Start the ATU tune cycle or turn the tuner off">Tune</button></div>
  <div class="voice-line" style="justify-content:space-between;min-height:20px;margin-top:4px"><span class="fine" title="Radio ALC indication, percent of the documented CI-V reference (120 counts)">ALC <output id="voice-alc" style="min-width:0">—</output></span><span class="fine" title="Radio speech compression meter, interpolated in dB from CI-V calibration points">COMP <output id="voice-comp" style="min-width:0">—</output></span></div>
+ <div class="voice-line voice-dual"><span class="voice-slider" title="Radio microphone gain (not USB MOD input level)"><label for="rig-mic-gain" class="fine">Mic Gain</label><input id="rig-mic-gain" type="range" min="0" max="100" step="1" disabled oninput="$('rig-mic-gain-out').textContent=this.value+'%'" onchange="setTxControl('mic_gain',Number(this.value))"><output id="rig-mic-gain-out">—</output></span><span class="voice-slider" title="Radio compressor level, 0–10"><label for="rig-comp-level" class="fine">Comp</label><input id="rig-comp-level" type="range" min="0" max="10" step="1" disabled oninput="$('rig-comp-level-out').textContent=this.value" onchange="setTxControl('comp_level',Number(this.value))"><output id="rig-comp-level-out">—</output></span><button type="button" id="rig-comp-on" class="mini" disabled onclick="setTxControl('comp_on',this.getAttribute('aria-pressed')!=='true')" aria-pressed="false">COMP —</button></div>
  <div class="voice-line voice-dual" id="rig-rx-controls"><span class="voice-slider" title="Radio squelch level, not the software gate"><label for="rig-sql" class="fine">SQL</label><input id="rig-sql" type="range" min="0" max="255" step="1" value="0" disabled oninput="showRigSql(this.value)" onchange="setRigRxControl('squelch',Number(this.value))" aria-label="Radio squelch"><output id="rig-sql-out">—</output></span><button type="button" id="rig-rx-gain" class="mini" disabled onclick="cycleRigRxGain()" title="Cycle receiver gain: OFF, P.AMP 1, P.AMP 2, ATT −20 dB" aria-label="Receiver preamp or attenuator" style="min-width:108px;white-space:nowrap">Gain —</button></div>
  <div class="voice-line voice-dual"><button type="button" id="voice-vox" onclick="voiceVoxToggle()" title="Voice-operated transmit">VOX</button><span class="voice-slider"><input id="voice-vox-sensitivity" type="range" min="-60" max="-10" step="1" value="-38" oninput="voiceSensitivity(this.value)" aria-label="VOX sensitivity"><output id="voice-vox-sensitivity-out">−38 dBFS</output></span><span class="voice-slider"><label for="voice-power" class="fine">Power</label><input id="voice-power" type="range" min="0" max="100" step="1" value="100" oninput="powerChanged(this.value)" aria-label="Transmit RF power"><output id="voice-power-out">100%</output></span></div>`;
  const digitalTx=document.createElement('section');digitalTx.className='panel voice-panel';digitalTx.id='digital-tx-panel';
@@ -4607,6 +4639,7 @@ pollMeter();setInterval(pollMeter,RADIO_METER_POLL_MS);
 $('rig-sql').addEventListener('pointerdown',()=>{rxSqlEditing=true;});
 for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{rxSqlEditing=false;});
 pollRigRxControls();setInterval(()=>{if(!voiceState.ptt&&!voiceLocalHeld&&!digitalPttOn)pollRigRxControls();},3000);
+pollTxControls();setInterval(pollTxControls,5000);
 // A page load also brings the radio port up, matching the app's own startup.
 api('/api/rig/ensure','POST',{}).catch(()=>{});
 // Leave the radio's scope in centre mode (and give it a usable span) so the

@@ -167,6 +167,27 @@ def rig_rx_controls_set(self, u):
     return self._respond_json(state)
 
 
+@ROUTER.get('/api/rig/tx-controls')
+def rig_tx_controls(self, u):
+    names = ('mic_gain', 'comp_level', 'comp_on')
+    return self._respond_json({name: CIV.get_tx_control(name) if CIV.available else None
+                               for name in names})
+
+
+@ROUTER.post('/api/rig/tx-controls')
+def rig_tx_controls_set(self, u):
+    obj = self._read_json()
+    if not CIV.available:
+        raise RuntimeError('TX controls require native IC-7300 CI-V')
+    name, value = obj.get('name'), obj.get('value')
+    if not CIV.set_tx_control(name, value):
+        raise RuntimeError('Radio did not acknowledge TX setting')
+    confirmed = CIV.get_tx_control(name)
+    if confirmed != value:
+        raise RuntimeError('Radio did not confirm TX setting')
+    return self._respond_json({name: confirmed})
+
+
 @ROUTER.get('/api/rig/swr')
 def rig_swr(self, u):
     """Compatibility endpoint; no SWR query unless the radio confirms TX."""

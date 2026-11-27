@@ -426,6 +426,44 @@ class CIV:
             return (self.set_rx_control('att', False)
                     and self.set_rx_control('preamp', {'off': 0, 'pre1': 1, 'pre2': 2}[mode]))
 
+    # IC-7300 manual section 19: 14 0B MIC position, 14 0E COMP
+    # level (0–10), 16 44 compressor enable. Keep settings distinct
+    # from the 15 13/14 live meters.
+    def get_tx_control(self, name):
+        commands = {'mic_gain': [0x14, 0x0B], 'comp_level': [0x14, 0x0E],
+                    'comp_on': [0x16, 0x44]}
+        command = commands[name]
+        data = self._read_rx_control(command, 1 if name == 'comp_on' else 2)
+        if data is None:
+            return None
+        if name == 'comp_on':
+            return {0: False, 1: True}.get(data[0])
+        a, b = data
+        if any(n > 9 for n in (a >> 4, a & 15, b >> 4, b & 15)):
+            return None
+        raw = bcd_byte(a) * 100 + bcd_byte(b)
+        if not 0 <= raw <= 255:
+            return None
+        return round(raw * (100 if name == 'mic_gain' else 10) / 255)
+
+    def set_tx_control(self, name, value):
+        if name == 'comp_on' and type(value) is bool:
+            payload = [0x16, 0x44, int(value)]
+        elif name in ('mic_gain', 'comp_level') and type(value) is int:
+            maximum = 100 if name == 'mic_gain' else 10
+            if not 0 <= value <= maximum:
+                raise ValueError('TX level out of range')
+            raw = round(value * 255 / maximum)
+            hundred, rest = divmod(raw, 100)
+            payload = [0x14, 0x0B if name == 'mic_gain' else 0x0E,
+                       hundred, ((rest // 10) << 4) | (rest % 10)]
+        else:
+            raise ValueError('Invalid TX control or value')
+        for frame in self.request(payload, 0.5, ((0xFB, 0xFA), None)):
+            if len(frame) == 3 and bytes(frame[:2]) == bytes([CONTROLLER, self.addr]):
+                return frame[2] == 0xFB
+        return False
+
     def get_power(self):
         """RF power output as a percentage (CI-V 14 0A, two-byte BCD 000-255)."""
         for f in self.request([0x14, 0x0A], 0.6, (0x14, 0x0A)):

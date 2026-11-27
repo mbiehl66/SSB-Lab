@@ -2,6 +2,7 @@
 
 - CF quick controls: two rows (− / unboxed status / +; Mask 70 / Spectral 70), unchanged DSP profiles. Shorten receiver gain labels; show ALC over 50% in red/bold.
 - PTT: short click (<400 ms) latches, second click releases, longer hold releases on pointer-up; serialize requests and retain existing blur/unload and 120 s server safeguards. Requires live tests with dummy load and remote browser; no physical radio available here.
+- Add native IC-7300 Mic Gain (0–100%), Comp level (0–10) and COMP enable on a shared row; CI-V readback after each explicit operator change, no startup writes. Hardware validation pending. Mic Gain is not USB MOD level.
 - Prioritize ALC/COMP ahead of SWR in TX meter polling; skip periodic RX-control polls during app-keyed TX. No measured latency improvement yet.
 - Restore native receive output after a transient feed error, with generation guard against stale retries. Preserve CF fallback and log DPDF failure reason; underlying DPDF failure and CW receive/send monitoring remain open.
 
