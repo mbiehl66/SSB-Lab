@@ -26,15 +26,17 @@ class MeterTests(unittest.TestCase):
         m = radio.get_display_meters()
         self.assertEqual((m['s'], m['over_s9']), (9, 60))
         self.assertIsNone(m['alc_pct'])
+        self.assertIsNone(m['swr'])
         self.assertEqual(calls, [(0x1c, 0), (0x15, 2)])
 
     def test_tx(self):
         radio, calls = self.radio({(0x1c, 0): [1], (0x15, 0x13): [1, 0x20],
-                                   (0x15, 0x14): [1, 0x30]})
+                                   (0x15, 0x14): [1, 0x30], (0x15, 0x12): [0, 0x48]})
         m = radio.get_display_meters()
         self.assertEqual((m['alc_pct'], m['comp_db']), (100, 15))
         self.assertIsNone(m['s'])
-        self.assertEqual(calls, [(0x1c, 0), (0x15, 0x13), (0x15, 0x14)])
+        self.assertEqual(m['swr'], 1.5)
+        self.assertEqual(calls, [(0x1c, 0), (0x15, 0x12), (0x15, 0x13), (0x15, 0x14)])
 
     def test_bad_and_missing(self):
         radio, _ = self.radio({(0x1c, 0): [1], (0x15, 0x13): [0, 0xfa]})
@@ -50,10 +52,12 @@ class MeterTests(unittest.TestCase):
         self.assertEqual(radio.get_meter()['over_s9'], 0)
 
     def test_unknown_tx_preserves_receive_query(self):
-        radio, _ = self.radio({(0x15, 2): [0, 0]})
+        radio, calls = self.radio({(0x15, 2): [0, 0]})
         m = radio.get_display_meters()
         self.assertEqual(m['s'], 0)
         self.assertIsNone(m['tx'])
+        self.assertIsNone(m['swr'])
+        self.assertEqual(calls, [(0x1c, 0), (0x15, 2)])
 
 
 class ReceiverControlTests(unittest.TestCase):

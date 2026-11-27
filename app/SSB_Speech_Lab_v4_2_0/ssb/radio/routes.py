@@ -169,8 +169,8 @@ def rig_rx_controls_set(self, u):
 
 @ROUTER.get('/api/rig/swr')
 def rig_swr(self, u):
-    """Fast, read-only native CI-V SWR query; no other rig settings polled."""
-    if not CIV.available:
+    """Compatibility endpoint; no SWR query unless the radio confirms TX."""
+    if not CIV.available or CIV.get_tx_status() is not True:
         return self._respond_json({'swr': None})
     return self._respond_json({'swr': CIV.get_swr()})
 

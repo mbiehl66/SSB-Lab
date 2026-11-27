@@ -342,11 +342,12 @@ class CIV:
         return None
 
     def get_display_meters(self):
-        """Poll RX S or TX ALC/COMP, never present a TX reading as RX."""
+        """Poll RX S or TX SWR/ALC/COMP, never query SWR in confirmed RX."""
         tx = self.get_tx_status()
         result = {'raw': None, 's': None, 'over_s9': None, 'tx': tx,
-                  'alc_pct': None, 'comp_db': None, 'source': 'ci-v'}
+                  'alc_pct': None, 'comp_db': None, 'swr': None, 'source': 'ci-v'}
         if tx is True:
+            result['swr'] = self.get_swr()
             alc = self._read_meter_counts(0x13)
             comp = self._read_meter_counts(0x14)
             if alc is not None:

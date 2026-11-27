@@ -119,12 +119,9 @@ def rig_status():
             tuner = CIV.get_tuner()
         except Exception:
             tuner = CIV.tuner
-        try:
-            swr = CIV.get_swr()
-        except Exception:
-            swr = None
+        # Native SWR is sampled only by the TX-specific meter query.
         return {'available': True, 'hz': CIV.vfo, 'source': 'ci-v', 'port': CIV.path,
-                'power': power, 'tuner': tuner, 'swr': swr}
+                'power': power, 'tuner': tuner, 'swr': None}
     if hamlib.HAMLIB.running():
         hz = None
         try:

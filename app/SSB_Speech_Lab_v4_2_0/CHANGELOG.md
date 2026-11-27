@@ -36,6 +36,8 @@
 
 - Increase radio meter polling from 750 ms to a 250 ms target for RX S-meter and TX ALC/COMP, retaining RX/TX selection and the existing non-overlap guard. TX detection now also targets 250 ms; SWR stays at 250 ms in TX and 1.5 s in RX, with its two-second numerical peak hold unchanged. This is a UI polling target, not a guaranteed serial sampling rate. Correct the fast-SWR regression test's cross-VM promise timing by waiting for the event-loop turn before checking results; add a test for the new meter interval, mode-specific readouts and non-overlap. No DSP changes.
 
+- IC-7300 SWR is no longer queried during RX or in the 1.5 s general status poll. Fold the SWR query into the existing 250 ms native TX meter batch, after confirmed radio TX status, alongside ALC and COMP. Remove the duplicate browser SWR polling loop; the legacy SWR endpoint also checks for TX. Keep the last genuine TX peak for up to two seconds after release, then clear it; no RX placeholder sample. Other radio backends retain existing polling behavior. Regression tests cover RX, TX, unknown TX status and ordinary rig polling. No DSP changes.
+
 Future app changes should add entries here before publication.
 
 ### Release build corrections
