@@ -1,3 +1,15 @@
+## Pending live-radio validation — 2026-11-27
+
+- TX display exclusively shows outgoing AF in both audio graphs, hides RX markers/curves, temporarily switches Band scope to audio waterfall, restores prior RX view on return, and clears the audio waterfall at direction changes. Confirmed CI-V TX holds TX display across silent gaps; absent app PCM is explicitly labelled (e.g. external fldigi or radio microphone), not displayed as receive audio. Preview also switches the display. TX-state expiry 3 s if CI-V status stops arriving. No RF or PTT behavior changed.
+
+- Add final RX spectrum after gain/limiter but before monitor mute (same signal offered to native RX sinks); Input/Filtered/Output waterfall selector, Output default. App-owned voice, remote voice and native digital TX/preview PCM tapped without routing changes; recent 220 ms peak spectrum auto-selects TX waterfall, including if RX stopped. External fldigi/direct hardware mic audio is not observable. JS syntax and numerical diagnostic tests pending live hardware checks.
+
+- CF quick controls: two rows (− / unboxed status / +; Mask 70 / Spectral 70), unchanged DSP profiles. Shorten receiver gain labels; show ALC over 50% in red/bold.
+- PTT: short click (<400 ms) latches, second click releases, longer hold releases on pointer-up; serialize requests and retain existing blur/unload and 120 s server safeguards. Requires live tests with dummy load and remote browser; no physical radio available here.
+- Add native IC-7300 Mic Gain (0–100%), Comp level (0–10) and COMP enable on a shared row; CI-V readback after each explicit operator change, no startup writes. Hardware validation pending. Mic Gain is not USB MOD level.
+- Prioritize ALC/COMP ahead of SWR in TX meter polling; skip periodic RX-control polls during app-keyed TX. No measured latency improvement yet.
+- Restore native receive output after a transient feed error, with generation guard against stale retries. Preserve CF fallback and log DPDF failure reason; underlying DPDF failure and CW receive/send monitoring remain open.
+
 # Application changelog
 
 ## 4.6.00 — 2026-11-25

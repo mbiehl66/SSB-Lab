@@ -52,7 +52,7 @@ function syncRxOutput(){
    rxOutputBusy=true;
    const body=new Blob([new Float32Array(e.inputBuffer.getChannelData(0)).buffer]);
    api('/api/audio/output/feed?token='+c.token+'&muted='+(live.muted?1:0),'POST',body)
-    .catch(err=>{if(epoch===rxOutputGeneration){stopRxOutput();rxOutputNotice('RX audio route failed: '+err.message+'; using system output');}})
+    .catch(err=>{if(epoch===rxOutputGeneration){stopRxOutput();rxOutputNotice('RX audio route failed: '+err.message+'; using system output. Retrying…');setTimeout(()=>{if(live.playing&&rxOutputGeneration===epoch+1)syncRxOutput();},1500);}})
     .finally(()=>{rxOutputBusy=false;});
   };
   live.finalAnalyser.connect(node);node.connect(live.silent);
