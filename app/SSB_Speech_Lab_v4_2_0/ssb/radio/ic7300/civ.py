@@ -347,9 +347,9 @@ class CIV:
         result = {'raw': None, 's': None, 'over_s9': None, 'tx': tx,
                   'alc_pct': None, 'comp_db': None, 'swr': None, 'source': 'ci-v'}
         if tx is True:
-            result['swr'] = self.get_swr()
             alc = self._read_meter_counts(0x13)
             comp = self._read_meter_counts(0x14)
+            result['swr'] = self.get_swr()
             if alc is not None:
                 # 120 is the manual's maximum ALC reference; do not hide overrange.
                 result['alc_pct'] = round(100 * alc / 120)
