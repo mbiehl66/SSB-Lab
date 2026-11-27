@@ -16,6 +16,8 @@ from ssb.suppression.neural.sessions import (NEURAL_SESSION_LOCK, NEURAL_SESSION
 from ssb.suppression.neural.speech_vad import INPUT_SAMPLES, WebRtcVoiceDetector, vad_available
 from ssb.suppression.neural.vad_stream import VADStream, GateVADStream, V12_PATH
 from ssb.support.router import ROUTER
+from ssb.suppression.neural.transport import process, record, server_trace
+from ssb.suppression.neural import websocket_transport
 
 
 @ROUTER.get('/api/vad/status')
@@ -148,42 +150,11 @@ def neural_frame(self, u):
     if not 1 <= count <= 4 or length != session['size'] * 4 * count:
         self.close_connection = True
         raise ValueError('Unexpected neural packet length or batch count')
+    record(sid, 'http-arrival', seq, count=count)
     data = self.rfile.read(length)
     if len(data) != length:
         raise ValueError('Incomplete neural packet')
-    with session['lock']:
-        if session['failed']:
-            raise RuntimeError('Neural session invalid after inference failure; reopen stream')
-        if seq == session['last_seq'] and session['last_reply'] is not None:
-            if data != session['last_input']:
-                raise ValueError('Retry payload differs from previously processed frame')
-            reply = session['last_reply']
-        elif seq == session['seq']:
-            t0 = time.perf_counter()
-            original = np.frombuffer(data, dtype='<f4')
-            try:
-                result = np.concatenate([
-                    session['model'].process(original[i:i+session['size']])
-                    for i in range(0, original.size, session['size'])
-                ])
-            except Exception as exc:
-                session['failed'] = True
-                raise RuntimeError(f'Neural inference at sequence {seq}: {exc}') from exc
-            elapsed_ms = (time.perf_counter() - t0) * 1000 / count
-            raw = result.astype('<f4', copy=False).tobytes()
-            input_power = float(np.mean(np.square(original, dtype=np.float64)))
-            output_power = float(np.mean(np.square(result, dtype=np.float64)))
-            delta_power = float(np.mean(np.square(result - original, dtype=np.float64)))
-            model_delta_pct = min(9999., 100. * np.sqrt(delta_power / max(input_power, 1.e-12)))
-            output_dbfs = 10 * np.log10(max(output_power, 1.e-14))
-            reply = (raw, round(elapsed_ms, 1), round(model_delta_pct, 2), round(output_dbfs, 2))
-            session['last_reply'] = reply
-            session['last_input'] = data
-            session['last_seq'] = seq
-            session['seq'] += count
-        else:
-            raise ValueError('Neural packets must be in order')
-        session['updated'] = time.monotonic()
+    reply, _, _ = process(sid, seq, count, data)
     raw, elapsed_ms, model_delta_pct, output_dbfs = reply
     self.send_response(200)
     self.send_header('Content-Type', 'application/octet-stream')
@@ -199,12 +170,21 @@ def neural_frame(self, u):
     self.send_header('Cache-Control', 'no-store')
     self.end_headers()
     try:
+        record(sid, 'http-write-start', seq)
         self.wfile.write(raw)
+        record(sid, 'http-write-end', seq)
     except (BrokenPipeError, ConnectionResetError):
-        pass
+        record(sid, 'http-write-failed', seq)
 
 
 ROUTER.asset('/neural_worklet.js', config.WORKLET_DIR / 'neural_worklet.js')
 
 ROUTER.asset('/neural_transport_worker.js', config.APP_DIR / 'ssb/suppression/neural/neural_transport_worker.js')
 ROUTER.asset('/neural_transport_ui.js', config.APP_DIR / 'ssb/suppression/neural/neural_transport_ui.js')
+
+
+@ROUTER.get('/api/neural/server-trace')
+def neural_server_trace(self, u):
+    self._check_origin()
+    sid = parse_qs(u.query).get('id', [''])[0]
+    return self._respond_json({'events': server_trace(sid)})

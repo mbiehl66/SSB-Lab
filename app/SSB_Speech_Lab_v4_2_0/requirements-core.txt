@@ -6,3 +6,6 @@ soundfile>=0.12,<1
 torch>=2.2,<3
 sounddevice>=0.4.6,<1
 onnxruntime>=1.17,<2
+
+# WebSocket framing for dedicated neural transport.
+wsproto>=1.2,<2

@@ -19,7 +19,7 @@ for(const type of ['pointerdown','pointerup','change'])document.addEventListener
  const el=e.target.closest?.('#rig-band-track,#rig-band,#scope-wrap,#rig-rx-gain,#neural-buffer,#neural-block');
  if(el)recordDpdfMain(ss,'control',{action:type,control:el.id});
 },{passive:true});
-function dpdfMainSnapshot(ss,reason){return {time:new Date().toISOString(),reason,packet_ms:ss.packetMs,main_max_gap_ms:Math.max(ss.mainMaxGap||0,performance.now()-dpdfHeartbeat),signal_s:$('rig-meter')?.textContent,noise_s:$('rig-noise-meter')?.textContent,input_snr:$('input-snr-text')?.textContent,visibility:document.visibilityState,pcm_queue_samples:live.pcmQueuedSamples??null,pcm_underruns:live.pcmUnderruns??null,pcm_dropped_samples:live.pcmDropped??null,worker:ss.workerTrace||ss.workerStatus||null,main_events:ss.mainTrace||[]};}
+function dpdfMainSnapshot(ss,reason){return {time:new Date().toISOString(),reason,session_id:ss.id,packet_ms:ss.packetMs,main_max_gap_ms:Math.max(ss.mainMaxGap||0,performance.now()-dpdfHeartbeat),signal_s:$('rig-meter')?.textContent,noise_s:$('rig-noise-meter')?.textContent,input_snr:$('input-snr-text')?.textContent,visibility:document.visibilityState,pcm_queue_samples:live.pcmQueuedSamples??null,pcm_underruns:live.pcmUnderruns??null,pcm_dropped_samples:live.pcmDropped??null,worker:ss.workerTrace||ss.workerStatus||null,main_events:ss.mainTrace||[]};}
 function saveDpdfFailureTrace(ss,reason){
  recordDpdfMain(ss,'failure',{reason});const data=dpdfMainSnapshot(ss,reason);window.ssbDpdfLastTimingTrace=data;
  try{localStorage.setItem('ssbDpdfTimingTraceV2',JSON.stringify(data));}catch(e){console.warn('DPDF trace storage failed',e);}
@@ -29,6 +29,7 @@ async function downloadDpdfDiagnostics(){
  const ss=live.neuralStream;
  if(ss&&!ss.stopped&&ss.worker){await new Promise(resolve=>{const timer=setTimeout(()=>{ss.snapshotDone=null;resolve();},500);ss.snapshotDone=()=>{clearTimeout(timer);ss.snapshotDone=null;resolve();};ss.worker.postMessage({type:'snapshot'});});}
  const active=ss?dpdfMainSnapshot(ss,'manual snapshot'):null;
+ await Promise.all([saved,active].filter(x=>x?.session_id).map(async x=>{try{const r=await fetch('/api/neural/server-trace?id='+encodeURIComponent(x.session_id),{signal:AbortSignal.timeout(2000)});if(r.ok)x.server_trace=(await r.json()).events;}catch(e){x.server_trace_error=e.message;}}));
  if(!saved&&!active){liveSay('No DPDF timing trace yet.',true);return;}
  const url=URL.createObjectURL(new Blob([JSON.stringify({failed_session:saved||null,active_session:active},null,2)],{type:'application/json'}));
  const a=document.createElement('a');a.href=url;a.download='ssb-dpdf-timing-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -51,7 +52,7 @@ function connectDpdfWorker(ss,node){
    ss.workerStatus=m;ss.nextSeq=m.seq;ss.queueDepth=m.queueDepth;ss.maxQueue=m.maxQueue;ss.maxRequest=m.maxRequest;ss.times=m.times;ss.roundtrips=m.roundtrips;
    if(ss!==live.neuralStream||ss.misses!==0)return;
    const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,wall=mean(ss.roundtrips);
-   $('neural-perf').textContent='Dedicated transport · model avg '+mean(ss.times).toFixed(1)+' ms · HTTP avg '+wall.toFixed(1)+' ms / '+ss.packetMs+' ms · queued '+ss.queueDepth+' · max request '+ss.maxRequest.toFixed(1)+' ms · model waveform change '+(m.change??'—')+'% · output '+(m.rms??'—')+' dBFS'+(m.modelPeak===null||m.modelPeak===undefined?'':' · model peak '+m.modelPeak+' dBFS')+(wall<ss.packetMs?' · real-time throughput OK':' · TOO SLOW');
+   $('neural-perf').textContent='Dedicated WebSocket · model avg '+mean(ss.times).toFixed(1)+' ms · transport avg '+wall.toFixed(1)+' ms / '+ss.packetMs+' ms · queued '+ss.queueDepth+' · max request '+ss.maxRequest.toFixed(1)+' ms · model waveform change '+(m.change??'—')+'% · output '+(m.rms??'—')+' dBFS'+(m.modelPeak===null||m.modelPeak===undefined?'':' · model peak '+m.modelPeak+' dBFS')+(wall<ss.packetMs?' · real-time throughput OK':' · TOO SLOW');
   };
   try{worker.postMessage({type:'init',session:{id:ss.id,packetMs:ss.packetMs,packetSamples:ss.packetSamples},port:ch.port1},[ch.port1]);node.port.postMessage({type:'transport-port',port:ch.port2},[ch.port2]);}catch(e){failure(e.message);}
  });

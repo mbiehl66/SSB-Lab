@@ -1,3 +1,10 @@
+## DPDF persistent WebSocket transport — 2026-11-27
+
+- Dedicated binary WebSocket, isolated from HTTP polling; ordered model processing and identical-payload replay cache shared with legacy HTTP.
+- One reconnect and retry after a 160 ms response timeout; existing backlog cutoff and CF fallback retained. Server timing trace accompanies the client export, including inference, lock and response-write events.
+- Prevent overlapping scope polls; retain existing meter and rig poll guards. Add wsproto to the app-local dependency installation.
+- Local real-model/worklet integration tests: 200 packets per condition under overlapping simulated radio polls; a forced 650 ms post-inference response stall recovered in both buffer modes, with 0% missing enhanced samples at 240 ms and 2.93% at 80 ms with additional UI stalls. Browser/macOS and live-radio validation pending.
+
 ## DPDF dedicated transport — 2026-11-27
 
 - Dedicated worker with direct AudioWorklet MessageChannel; batched ordered HTTP, existing retry/CF fallback and buffering retained. Export separate main-thread and worker timing traces.

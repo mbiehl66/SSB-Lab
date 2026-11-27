@@ -1,15 +1,49 @@
 /* Ordered neural transport. Audio travels directly between the worklet and
  * this worker. The UI receives only status; no PCM crosses the UI thread. */
 'use strict';
-let port=null, session=null, queue=[], active=false, stopped=false, abort=null, seq=0;
+let port=null, session=null, queue=[], active=false, stopped=false, socket=null, seq=0, readyPort=false, readySocket=false, cancelRequest=null, retries=0;
 let times=[],roundtrips=[],events=[],maxQueue=0,maxRequest=0,maxChunkGap=0,lastChunk=null,pending=null,lastReport=0;
 const now=()=>performance.timeOrigin+performance.now();
 function trace(event,extra={}){
  events.push({t_ms:now(),event,seq,queue:queue.length,...extra});if(events.length>2048)events.shift();
 }
-function snapshot(){return {seq,queueDepth:queue.length,maxQueue,maxRequest,maxChunkGap,pending,events:events.slice(),times:times.slice(),roundtrips:roundtrips.slice()};}
+function snapshot(){return {seq,queueDepth:queue.length,maxQueue,maxRequest,maxChunkGap,pending,retries,events:events.slice(),times:times.slice(),roundtrips:roundtrips.slice()};}
 function status(extra={},force=false){const t=now();if(!force&&t-lastReport<500)return;lastReport=t;self.postMessage({type:'status',seq,queueDepth:queue.length,maxQueue,maxRequest,maxChunkGap,pending,times:times.slice(),roundtrips:roundtrips.slice(),...extra});}
-function stop(){stopped=true;abort?.abort();queue=[];port?.close();}
+function disconnect(){const ws=socket;socket=null;if(ws)try{ws.close();}catch(e){}}
+function stop(){stopped=true;cancelRequest?.(Error('transport stopped'));disconnect();queue=[];port?.close();}
+function maybeReady(){if(!stopped&&readyPort&&readySocket)self.postMessage({type:'ready'});}
+function openSocket(timeout){
+ return new Promise((resolve,reject)=>{
+  if(stopped){reject(Error('transport stopped'));return;}
+  const url=new URL('/api/neural/ws',self.location.href);url.protocol=url.protocol==='https:'?'wss:':'ws:';url.searchParams.set('id',session.id);
+  let ws;try{ws=new WebSocket(url.href);}catch(e){reject(e);return;}
+  socket=ws;ws.binaryType='arraybuffer';let settled=false;
+  const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);ws.onopen=ws.onerror=ws.onclose=null;if(error){if(socket===ws)disconnect();reject(error);}else{trace('ws-open');resolve(ws);}};
+  const timer=setTimeout(()=>finish(Error('WebSocket connection timeout')),timeout);
+  ws.onopen=()=>finish();ws.onerror=()=>finish(Error('WebSocket connection error'));ws.onclose=()=>finish(Error('WebSocket closed before opening'));
+ });
+}
+function request(ws,payload,count){
+ return new Promise((resolve,reject)=>{
+  let settled=false;
+  const finish=(error,value)=>{if(settled)return;settled=true;clearTimeout(timer);cancelRequest=null;ws.onmessage=ws.onerror=ws.onclose=null;error?reject(error):resolve(value);};
+  const timer=setTimeout(()=>finish(Error('WebSocket response timeout')),160);
+  cancelRequest=finish;
+  ws.onerror=()=>finish(Error('WebSocket error'));ws.onclose=()=>finish(Error('WebSocket closed'));
+  ws.onmessage=e=>{
+   try{
+    if(typeof e.data==='string'){const m=JSON.parse(e.data),err=Error(m.error||'Neural server error');err.modelFailure=true;throw err;}
+    const data=e.data;if(!(data instanceof ArrayBuffer)||data.byteLength<4)throw Error('Invalid neural response');
+    const n=new DataView(data).getUint32(0,true);if(n>4096||4+n+payload.byteLength!==data.byteLength)throw Error('Neural response length mismatch');
+    const meta=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,n)));
+    if(meta.seq!==seq||meta.count!==count||!Number.isFinite(meta.inference_ms))throw Error('Unexpected neural response sequence');
+    finish(null,{result:data.slice(4+n),meta});
+   }catch(error){finish(error);}
+  };
+  const msg=new Uint8Array(8+payload.byteLength),v=new DataView(msg.buffer);v.setUint32(0,seq,true);v.setUint32(4,count,true);msg.set(payload,8);
+  try{ws.send(msg);}catch(e){finish(e);}
+ });
+}
 function fail(reason){if(stopped)return;trace('failure',{reason});self.postMessage({type:'failure',reason,diagnostics:snapshot()});stop();}
 async function pump(){
  if(active||stopped)return;active=true;
@@ -25,19 +59,17 @@ async function pump(){
    let response,result;
    for(let attempt=0;attempt<2;attempt++){
     try{
-     const url=new URL('/api/neural/frame',self.location.href);url.searchParams.set('id',session.id);url.searchParams.set('seq',seq);url.searchParams.set('count',chunks.length);
-     response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:payload,signal:abort.signal});
-     if(!response.ok){const j=await response.json().catch(()=>({}));const e=Error(j.error||'Neural inference HTTP '+response.status);e.modelFailure=true;throw e;}
-     result=await response.arrayBuffer();if(result.byteLength!==payload.byteLength)throw Error('Neural response length mismatch');break;
-    }catch(e){if(stopped||abort.signal.aborted||e.modelFailure)throw e;trace('retry',{attempt,error:e.message});if(attempt===1)throw Error('transport failed after retry: '+e.message);}
+     if(!socket||socket.readyState!==WebSocket.OPEN)await openSocket(180);
+     const r=await request(socket,payload,chunks.length);response=r.meta;result=r.result;break;
+    }catch(e){if(stopped||e.modelFailure)throw e;disconnect();trace('retry',{attempt,error:e.message});if(attempt===1)throw Error('transport failed after retry: '+e.message);retries++;}
    }
    if(stopped)break;
-   const ms=now()-start,elapsed=Number(response.headers.get('X-Inference-Ms'));
-   maxRequest=Math.max(maxRequest,ms);trace('request-end',{count:chunks.length,request_ms:ms,inference_ms:elapsed});pending=null;
+   const ms=now()-start,elapsed=response.inference_ms;
+   maxRequest=Math.max(maxRequest,ms);trace('request-end',{count:chunks.length,request_ms:ms,inference_ms:elapsed,cached:response.cached,server_lock_ms:response.lock_ms,server_received_ms:response.received_ms,server_ready_ms:response.ready_ms});pending=null;
    times.push(elapsed);roundtrips.push(ms/chunks.length);if(times.length>50)times.shift();if(roundtrips.length>50)roundtrips.shift();
    seq+=chunks.length;
    for(let i=0;i<chunks.length;i++){const audio=result.slice(i*size,(i+1)*size);port.postMessage({type:'result',start:chunks[i].start,audio},[audio]);}
-   status({change:response.headers.get('X-Neural-Change-Pct'),rms:response.headers.get('X-Neural-Output-Rms-Db'),modelPeak:response.headers.get('X-Neural-Model-Peak-Db')});
+   status({change:response.change,rms:response.rms,modelPeak:response.model_peak,retries});
   }
  }catch(e){if(!stopped)fail('request '+seq+': '+e.message);}finally{active=false;}
 }
@@ -46,16 +78,17 @@ self.onmessage=e=>{
  if(m.type==='stop'){stop();return;}
  if(m.type==='snapshot'){self.postMessage({type:'snapshot',diagnostics:snapshot()});return;}
  if(m.type!=='init'||session)return;
- session=m.session;port=m.port;abort=new AbortController();
+ session=m.session;port=m.port;
+ openSocket(1200).then(()=>{readySocket=true;maybeReady();}).catch(e=>fail(e.message));
  port.onmessage=e=>{
   const m=e.data;if(stopped)return;
-  if(m.type==='transport-ready'){self.postMessage({type:'ready'});return;}
+  if(m.type==='transport-ready'){readyPort=true;maybeReady();return;}
   if(m.type!=='chunk')return;
   const t=now();if(lastChunk!==null)maxChunkGap=Math.max(maxChunkGap,t-lastChunk);lastChunk=t;
   queue.push(m);maxQueue=Math.max(maxQueue,queue.length);trace('chunk',{start:m.start});
   if(queue.length>Math.ceil(500/session.packetMs)){
    const avg=roundtrips.length?roundtrips.reduce((a,b)=>a+b,0)/roundtrips.length:null;
-   fail('packet backlog '+queue.length*session.packetMs+' ms; HTTP average '+(avg===null?'unavailable':avg.toFixed(1)+' ms')+' / '+session.packetMs+' ms audio per packet');return;
+   fail('packet backlog '+queue.length*session.packetMs+' ms; transport average '+(avg===null?'unavailable':avg.toFixed(1)+' ms')+' / '+session.packetMs+' ms audio per packet');return;
   }
   pump();
  };

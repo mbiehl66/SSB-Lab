@@ -24,6 +24,7 @@ def neural_session_close(sid):
         session = NEURAL_SESSIONS.pop(sid, None)
     if session is not None:
         with session['lock']:
+            session['closed'] = True
             session['model'].close()
 
 

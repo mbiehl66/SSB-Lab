@@ -1448,7 +1448,10 @@ async function pollMeter(){
 async function loadRadioOwner(){
  try{const r=await api('/api/radio/owner');live.radioOwner=r.owner;updateRigOwner();}catch(e){}
 }
+let scopePollBusy=false;
 async function pollScope(){
+ if(scopePollBusy)return;
+ scopePollBusy=true;
  const traceSession=live.neuralStream,traceStart=performance.now();
  try{
  try{
@@ -1458,7 +1461,7 @@ async function pollScope(){
   scopeLive=false;
   syncWaterfallView();
  }catch(e){}
- }finally{if(traceSession&&!traceSession.stopped&&traceSession===live.neuralStream)recordDpdfMain(traceSession,'radio-poll',{name:'pollScope',duration_ms:performance.now()-traceStart});}
+ }finally{scopePollBusy=false;if(traceSession&&!traceSession.stopped&&traceSession===live.neuralStream)recordDpdfMain(traceSession,'radio-poll',{name:'pollScope',duration_ms:performance.now()-traceStart});}
 }
 let wfLast=null,wfSpan=0,wfSource=null;
 function syncWaterfallAxis(spanHz){
@@ -3968,10 +3971,10 @@ async function neuralStart(){
    if(live.sourceMode==='usb')$('usb-monitor-status').textContent='Live input: '+msg.inputPeakDb+' dBFS peak (approx.)';
    if($('neural-continuity'))$('neural-continuity').textContent=
     'Neural packet delivery: '+msg.latePackets+'/'+msg.receivedPackets+' late · playback missing '+Number(msg.missingSamplePct).toFixed(2)+'% of samples after first second · '+msg.dropoutRuns+' dropout intervals'+
-    ' · HTTP p95 '+(ss.roundtrips.length?ss.roundtrips.slice().sort((a,b)=>a-b)[Math.ceil(ss.roundtrips.length*.95)-1].toFixed(1):'?')+' ms / '+ss.packetMs+' ms packet duration'+
+    ' · Transport p95 '+(ss.roundtrips.length?ss.roundtrips.slice().sort((a,b)=>a-b)[Math.ceil(ss.roundtrips.length*.95)-1].toFixed(1):'?')+' ms / '+ss.packetMs+' ms packet duration'+
     ' · buffer '+msg.delayMs+' ms · worker max request '+Number(ss.maxRequest||0).toFixed(1)+' ms · main max gap '+Number(ss.mainMaxGap||0).toFixed(1)+' ms. Missing samples can create audible artifacts.';
    const p95=ss.roundtrips.length?ss.roundtrips.slice().sort((a,b)=>a-b)[Math.ceil(ss.roundtrips.length*.95)-1]:null;
-   neuralQuickStatus('DPDF · '+ss.packetMs+' ms blocks · '+msg.delayMs+' ms buffer · '+Number(msg.missingSamplePct||0).toFixed(1)+'% missing · HTTP p95 '+(p95==null?'—':p95.toFixed(1)+' ms'));
+   neuralQuickStatus('DPDF · '+ss.packetMs+' ms blocks · '+msg.delayMs+' ms buffer · '+Number(msg.missingSamplePct||0).toFixed(1)+'% missing · Transport p95 '+(p95==null?'—':p95.toFixed(1)+' ms'));
    if(msg.missing>0)$('neural-perf').textContent='Warning: '+msg.missing+'/'+msg.checked+' neural blocks missing ('+(100*msg.missing/Math.max(1,msg.checked)).toFixed(2)+'%) · inference '+(ss.times.length?ss.times.at(-1).toFixed(1):'?')+' / '+ss.packetMs+' ms · increase A/B buffer if persistent';
   }
  };

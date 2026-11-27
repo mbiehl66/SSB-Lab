@@ -144,9 +144,9 @@ def setup(mode: str) -> int:
         [str(VENV_PYTHON), '-c', 'import sys; print(sys.version)'], text=True).strip()
     core_hash = fingerprint(CORE_REQ)
     if (state.get('core_sha256') != core_hash or state.get('python') != py_id
-            or not verify(('numpy', 'scipy', 'soundfile', 'torch', 'sounddevice'))):
+            or not verify(('numpy', 'scipy', 'soundfile', 'torch', 'sounddevice', 'wsproto'))):
         install_requirements(CORE_REQ)
-        if not verify(('numpy', 'scipy', 'soundfile', 'torch', 'sounddevice')):
+        if not verify(('numpy', 'scipy', 'soundfile', 'torch', 'sounddevice', 'wsproto')):
             raise RuntimeError('Core dependencies did not pass import checks')
         state['core_sha256'] = core_hash
         state['python'] = py_id
