@@ -108,3 +108,30 @@ test('Existing VAD mode is not stopped by the QSO-specific transition',async()=>
   await h.setAppMode('ssb');
   assert.equal(h.calls.filter(x=>x[0]==='stopVad'||x[0]==='postOutputSettings').length,0);
 });
+
+// Reparent the existing controls, not clones; expanded panels and values survive.
+test('Signal chain follows digital text panel in Digital and workspace in SSB',()=>{
+  const names=['workspace-top','signal-path','stage-panels','digital-panel','version-status'];
+  const nodes=Object.fromEntries(names.map(id=>[id,{id}]));
+  const order=names.map(id=>nodes[id]);
+  for(const el of order){
+    Object.defineProperty(el,'nextElementSibling',{get(){return order[order.indexOf(el)+1]||null;}});
+    el.after=(...items)=>{
+      for(const item of items)order.splice(order.indexOf(item),1);
+      order.splice(order.indexOf(el)+1,0,...items);
+    };
+  }
+  const begin=source.indexOf('function placeSignalChain(digital){');
+  const end=source.indexOf('function applyAppModeVisual(mode){',begin);
+  assert.ok(begin>=0&&end>begin);
+  const place=runInNewContext(source.slice(begin,end)+'\nplaceSignalChain;',{$:id=>nodes[id]});
+  const ids=()=>order.map(el=>el.id);
+  place(true);
+  assert.deepEqual(ids(),['workspace-top','digital-panel','signal-path','stage-panels','version-status']);
+  place(true);
+  assert.deepEqual(ids(),['workspace-top','digital-panel','signal-path','stage-panels','version-status']);
+  place(false);
+  assert.deepEqual(ids(),names);
+  assert.equal(order[1],nodes['signal-path']);
+  assert.equal(order[2],nodes['stage-panels']);
+});

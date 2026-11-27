@@ -30,6 +30,12 @@ function shiftBand(d){
 /* Everything about a mode that is pure DOM: body class, header buttons, panels,
    presets and the band viewport. It runs on the host AND on a remote page, so a
    remote view mirrors the host without starting a decoder or touching audio. */
+function placeSignalChain(digital){
+ const anchor=$(digital?'digital-panel':'workspace-top');
+ const flow=$('signal-path'),panels=$('stage-panels');
+ if(!anchor||!flow||!panels)return;
+ if(anchor.nextElementSibling!==flow||flow.nextElementSibling!==panels)anchor.after(flow,panels);
+}
 function applyAppModeVisual(mode){
  const previous=appMode;
  const digital=mode==='digital';
@@ -39,6 +45,7 @@ function applyAppModeVisual(mode){
  $('mode-ssb').classList.toggle('active',!digital);
  $('mode-digital').classList.toggle('active',digital);
  $('digital-panel').hidden=!digital;
+ placeSignalChain(digital);
  $('band-presets-ssb').classList.toggle('hidden',digital);
  $('band-presets-digital').classList.toggle('hidden',!digital);
  // The 10 m window differs by mode, so rebuild the band controls now.
