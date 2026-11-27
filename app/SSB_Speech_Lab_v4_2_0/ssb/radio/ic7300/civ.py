@@ -466,7 +466,8 @@ class CIV:
                 else:
                     self.swr = min(99.0, 3.0 + (raw - 120) / 135.0 * 7.0)
                 return round(self.swr, 2)
-        return self.swr
+        # A missed response is not a new sample for the display's peak hold.
+        return None
 
     def get_tuner(self):
         """0 off, 1 on, 2 tuning (CI-V 1C 01)."""

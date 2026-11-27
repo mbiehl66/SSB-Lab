@@ -30,6 +30,8 @@
 
 - Keep the logarithmic SWR meter on a single compact row: overlay the scale labels within the meter track rather than beneath it. Preserve the numerical readout, Tune button, scale mapping and warning colors. No CAT or DSP changes.
 
+- Numerical SWR readout now shows the rolling maximum of fresh samples in the preceding 2 seconds; the bar and color still follow the latest reading. Preserve the existing 1.5 s rig-poll interval, refresh the display expiry every 100 ms without additional CAT commands, prevent overlapping rig polls, and clear missing/stale data. The native CI-V SWR method no longer returns an old value on a failed read. Mocked regression tests cover peak expiry, repeated peaks, invalid samples, and CI-V timeout. Short RF peaks between polls are not captured.
+
 Future app changes should add entries here before publication.
 
 ### Release build corrections

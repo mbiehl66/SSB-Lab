@@ -122,7 +122,7 @@ def rig_status():
         try:
             swr = CIV.get_swr()
         except Exception:
-            swr = CIV.swr
+            swr = None
         return {'available': True, 'hz': CIV.vfo, 'source': 'ci-v', 'port': CIV.path,
                 'power': power, 'tuner': tuner, 'swr': swr}
     if hamlib.HAMLIB.running():

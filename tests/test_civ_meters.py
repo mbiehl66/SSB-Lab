@@ -122,5 +122,14 @@ class ReceiverGainModeTests(unittest.TestCase):
         self.assertEqual(calls, [('att', False)])
 
 
+class SWRFreshnessTests(unittest.TestCase):
+    def test_timeout_does_not_return_old_sample(self):
+        radio = civ.CIV()
+        radio.request = lambda *args: [bytes([0xe0, 0x94, 0x15, 0x12, 0, 0x48])]
+        self.assertEqual(radio.get_swr(), 1.5)
+        radio.request = lambda *args: []
+        self.assertIsNone(radio.get_swr())
+
+
 if __name__ == '__main__':
     unittest.main()

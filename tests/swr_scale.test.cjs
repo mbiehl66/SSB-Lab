@@ -7,7 +7,7 @@ const html = readFileSync(path.join(__dirname,'../app/SSB_Speech_Lab_v4_2_0/ssb/
 const start = html.indexOf('function swrPosition(v){');
 const end = html.indexOf('function syncSwr(v){',start);
 assert.ok(start >= 0 && end > start);
-const {position,markup} = runInNewContext(html.slice(start,end)+'\n({position:swrPosition,markup:swrScaleMarkup});');
+const {position,markup,record,peak} = runInNewContext(html.slice(start,end)+'\n({position:swrPosition,markup:swrScaleMarkup,record:recordSwrSample,peak:swrPeak});');
 test('SWR positions are logarithmic, finite and clamped',()=>{
  assert.equal(position(1),0);
  assert.equal(position(0),0);
@@ -25,4 +25,19 @@ test('SWR tick labels use the same mapping and a truthful upper bound',()=>{
  assert.ok(html.includes('${swrScaleMarkup()}'));
  assert.match(html, /id="swr-track"><div id="swr-bar"><\/div><div class="swr-scale"/);
  assert.match(html, /\.swr-scale\{position:absolute;inset:0;/);
+});
+
+test('numerical SWR peak holds exactly two seconds from each sample',()=>{
+ assert.equal(record(3.1,0),3.1);
+ assert.equal(record(1.4,1500),3.1);
+ assert.equal(peak(1999),3.1);
+ assert.equal(peak(2000),1.4);
+ assert.equal(peak(3500),null);
+ assert.equal(record(2.5,4000),2.5);
+ assert.equal(record(2.5,4900),2.5);
+ assert.equal(record(1.2,5500),2.5);
+ assert.equal(peak(6000),2.5);
+ assert.equal(peak(6900),1.2);
+ assert.equal(record(null,7000),null);
+ assert.equal(peak(7000),null);
 });
