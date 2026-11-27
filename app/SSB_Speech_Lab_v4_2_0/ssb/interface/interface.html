@@ -1298,6 +1298,7 @@ async function pollFastSwr(){
  }catch(e){} // A missed fast sample must not renew or erase a valid peak.
  finally{fastSwrBusy=false;}
 }
+const RADIO_METER_POLL_MS=250;
 let meterPollBusy=false;
 function paintRadioMeters(m){
  setFastSwrTx(m?.source==='ci-v'&&m.tx===true);
@@ -4603,7 +4604,7 @@ fitDisplayCanvases();
 syncSolarCombWithNotch();
 loadRadioOwner();
 syncWaterfallSource();
-pollMeter();setInterval(pollMeter,750);setInterval(pollFastSwr,SWR_TX_POLL_MS);
+pollMeter();setInterval(pollMeter,RADIO_METER_POLL_MS);setInterval(pollFastSwr,SWR_TX_POLL_MS);
 $('rig-sql').addEventListener('pointerdown',()=>{rxSqlEditing=true;});
 for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{rxSqlEditing=false;});
 pollRigRxControls();setInterval(pollRigRxControls,3000);

@@ -34,6 +34,8 @@
 
 - During confirmed native IC-7300 TX, sample SWR via a dedicated read-only endpoint at a target 250 ms interval, starting immediately on TX detection. Keep RX and other rig status polling at 1.5 s; use the existing 750 ms CAT meter query to detect TX, including external PTT. Prevent overlapping fast queries and discard replies from earlier TX sessions; failed fast samples do not extend the 2 s peak. Bar and numerical peak semantics unchanged. Other CAT backends retain the 1.5 s cadence. Actual TX sample rate depends on serial/scope contention; hardware verification outstanding.
 
+- Increase radio meter polling from 750 ms to a 250 ms target for RX S-meter and TX ALC/COMP, retaining RX/TX selection and the existing non-overlap guard. TX detection now also targets 250 ms; SWR stays at 250 ms in TX and 1.5 s in RX, with its two-second numerical peak hold unchanged. This is a UI polling target, not a guaranteed serial sampling rate. Correct the fast-SWR regression test's cross-VM promise timing by waiting for the event-loop turn before checking results; add a test for the new meter interval, mode-specific readouts and non-overlap. No DSP changes.
+
 Future app changes should add entries here before publication.
 
 ### Release build corrections
