@@ -24,6 +24,8 @@
 - Move SQL into a single new row in Voice transmit, with a single gain button cycling OFF → P.AMP 1 → P.AMP 2 → ATT −20 dB → OFF. No duplicate controls in Inputs.
 - Read back the actual radio state. Explicitly disable the opposing gain stage before enabling preamp/ATT, stop if the first command fails, and confirm both settings. Add mocked regression tests for all four modes and failure ordering. Existing polling, audio processing, power and TX meters remain unchanged; live hardware verification outstanding.
 
+- SQL uses the same compact voice-slider styling and row spacing as Power, including the shared 36 px percentage readout rule, track, and yellow thumb. The raw 0–255 squelch range, CI-V logic, and gain button remain unchanged.
+
 Future app changes should add entries here before publication.
 
 ### Release build corrections
