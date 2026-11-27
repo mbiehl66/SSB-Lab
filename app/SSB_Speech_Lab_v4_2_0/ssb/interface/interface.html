@@ -993,8 +993,8 @@ async function pollRig(){
    if($('voice-power-out'))$('voice-power-out').textContent=Math.round(r.power)+'%';
   }
   if(typeof r?.tuner==='number')syncTunerButton(r.tuner!==0);
-  syncSwr(r?.available?r.swr:null);
- }catch(e){syncSwr(null);}
+  if(!fastSwrTx)syncSwr(r?.available?r.swr:null);
+ }catch(e){if(!fastSwrTx)syncSwr(null);}
  finally{rigPollBusy=false;}
 }
 async function updateSpectrum(){
@@ -1281,8 +1281,26 @@ async function setRigRxControl(name,value){
  }catch(e){paintRigRxControls(null);msg('Radio RX setting failed: '+e.message,true);}
  finally{rxControlWriting=false;}
 }
+// The existing meter query detects the radio's real TX state, including external PTT.
+const SWR_TX_POLL_MS=250;
+let fastSwrTx=false,fastSwrBusy=false,fastSwrEpoch=0;
+function setFastSwrTx(active){
+ if(active===fastSwrTx)return;
+ fastSwrTx=active;fastSwrEpoch++;
+ if(active)pollFastSwr();
+}
+async function pollFastSwr(){
+ if(!fastSwrTx||fastSwrBusy)return;
+ fastSwrBusy=true;const epoch=fastSwrEpoch;
+ try{
+  const r=await api('/api/rig/swr');
+  if(fastSwrTx&&epoch===fastSwrEpoch&&Number.isFinite(r?.swr))syncSwr(r.swr);
+ }catch(e){} // A missed fast sample must not renew or erase a valid peak.
+ finally{fastSwrBusy=false;}
+}
 let meterPollBusy=false;
 function paintRadioMeters(m){
+ setFastSwrTx(m?.source==='ci-v'&&m.tx===true);
  const el=$('rig-meter'),alc=$('voice-alc'),comp=$('voice-comp');
  if(el){
   if(m?.tx===true)el.textContent='S: —';
@@ -4585,7 +4603,7 @@ fitDisplayCanvases();
 syncSolarCombWithNotch();
 loadRadioOwner();
 syncWaterfallSource();
-pollMeter();setInterval(pollMeter,750);
+pollMeter();setInterval(pollMeter,750);setInterval(pollFastSwr,SWR_TX_POLL_MS);
 $('rig-sql').addEventListener('pointerdown',()=>{rxSqlEditing=true;});
 for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{rxSqlEditing=false;});
 pollRigRxControls();setInterval(pollRigRxControls,3000);

@@ -41,3 +41,28 @@ test('numerical SWR peak holds exactly two seconds from each sample',()=>{
  assert.equal(record(null,7000),null);
  assert.equal(peak(7000),null);
 });
+
+test('fast SWR queries start only on TX and do not overlap or cross RX transitions',async()=>{
+ const from=html.indexOf('const SWR_TX_POLL_MS=250;');
+ const to=html.indexOf('let meterPollBusy=false;',from);
+ assert.ok(from>=0&&to>from);
+ let requests=[],samples=[];
+ const ctx={api:route=>new Promise(resolve=>requests.push({route,resolve})),
+  syncSwr:value=>samples.push(value)};
+ const {set,poll}=runInNewContext(html.slice(from,to)+'\n({set:setFastSwrTx,poll:pollFastSwr});',ctx);
+ await poll();assert.equal(requests.length,0);
+ set(true);assert.equal(requests.length,1);
+ assert.equal(requests[0].route,'/api/rig/swr');
+ await poll();assert.equal(requests.length,1);
+ requests[0].resolve({swr:2.1});await Promise.resolve();
+ assert.deepEqual(samples,[2.1]);
+ const pending=poll();assert.equal(requests.length,2);
+ set(false);requests[1].resolve({swr:4});await pending;
+ assert.deepEqual(samples,[2.1]);
+ await poll();assert.equal(requests.length,2);
+ set(true);assert.equal(requests.length,3);
+ requests[2].resolve({swr:null});await Promise.resolve();
+ assert.deepEqual(samples,[2.1]);
+ assert.ok(html.includes('setInterval(pollFastSwr,SWR_TX_POLL_MS)'));
+ assert.ok(html.includes('setInterval(pollRig,1500)'));
+});

@@ -167,6 +167,14 @@ def rig_rx_controls_set(self, u):
     return self._respond_json(state)
 
 
+@ROUTER.get('/api/rig/swr')
+def rig_swr(self, u):
+    """Fast, read-only native CI-V SWR query; no other rig settings polled."""
+    if not CIV.available:
+        return self._respond_json({'swr': None})
+    return self._respond_json({'swr': CIV.get_swr()})
+
+
 @ROUTER.get('/api/rig/meter')
 def rig_meter(self, u):
     if CIV.available:
