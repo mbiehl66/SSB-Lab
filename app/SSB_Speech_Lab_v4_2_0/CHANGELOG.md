@@ -1,5 +1,7 @@
 ## Pending live-radio validation — 2026-11-27
 
+- Use standard non-bold bandpass readings; keep COMP switch label stable, distinguish compressor Level setting from measured compression in dB; hide RF tuning track whenever the audio waterfall (including TX) is visible, including after rig-status refresh.
+
 - Compact one-line Mic Gain / ALC / COMP controls and readouts; standard blue active COMP/PreAmp switches, consistent slim yellow-thumb sliders throughout. All three audio frequency sliders share the graph's 0–3500 Hz horizontal scale and exact plot margins. RF tuning track uses the reported scope edges and a centered yellow frequency tick; restores nominal viewport when scope unavailable. Update the meter regression expectations for the intentional ALC/COMP-before-SWR query order and TX-display mock dependencies. User confirmed CW decoder and fldigi working; no decoder/routing changes.
 
 - TX display exclusively shows outgoing AF in both audio graphs, hides RX markers/curves, temporarily switches Band scope to audio waterfall, restores prior RX view on return, and clears the audio waterfall at direction changes. Confirmed CI-V TX holds TX display across silent gaps; absent app PCM is explicitly labelled (e.g. external fldigi or radio microphone), not displayed as receive audio. Preview also switches the display. TX-state expiry 3 s if CI-V status stops arriving. No RF or PTT behavior changed.
