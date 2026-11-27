@@ -1,0 +1,26 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {runInNewContext} = require('node:vm');
+const path = require('node:path');
+const html = readFileSync(path.join(__dirname,'../app/SSB_Speech_Lab_v4_2_0/ssb/interface/interface.html'),'utf8');
+const start = html.indexOf('function swrPosition(v){');
+const end = html.indexOf('function syncSwr(v){',start);
+assert.ok(start >= 0 && end > start);
+const {position,markup} = runInNewContext(html.slice(start,end)+'\n({position:swrPosition,markup:swrScaleMarkup});');
+test('SWR positions are logarithmic, finite and clamped',()=>{
+ assert.equal(position(1),0);
+ assert.equal(position(0),0);
+ assert.equal(position(NaN),0);
+ assert.equal(position(10),1);
+ assert.equal(position(50),1);
+ for(const v of [1.2,1.5,2,3,5]) assert.ok(Math.abs(position(v)-Math.log10(v))<1e-12);
+ assert.ok(Math.abs(position(4)-2*position(2))<1e-12);
+});
+test('SWR tick labels use the same mapping and a truthful upper bound',()=>{
+ const ticks=Array.from(markup().matchAll(/left:([\d.]+)%">(\d+\+?)/g));
+ assert.equal(ticks.length,5);
+ for(const [,pct,label] of ticks) assert.ok(Math.abs(Number(pct)-100*position(parseInt(label)))<.001);
+ assert.equal(ticks.at(-1)[2],'10+');
+ assert.ok(html.includes('${swrScaleMarkup()}'));
+});

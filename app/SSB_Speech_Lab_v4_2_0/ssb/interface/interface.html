@@ -2938,10 +2938,10 @@ function powerChanged(value){
 }
 function swrPosition(v){
  if(!Number.isFinite(v)||v<=1)return 0;
- if(v<=2)return .4*(v-1);
- if(v<=3)return .4+.2*(v-2);
- if(v<=5)return .6+.2*(v-3)/2;
- return Math.min(1,.8+.2*Math.min(1,(v-5)/5));
+ return Math.min(1,Math.log10(v)); // logarithmic 1:1 to 10:1
+}
+function swrScaleMarkup(){
+ return [1,2,3,5,10].map(v=>'<span style="left:'+(100*swrPosition(v)).toFixed(3)+'%">'+(v===10?'10+':v)+'</span>').join('');
 }
 function syncSwr(v){
  const bar=$('swr-bar'),out=$('swr-text');if(!bar)return;
@@ -3219,7 +3219,7 @@ function setupWorkspace(){
  const voice=document.createElement('section');voice.className='panel voice-panel';voice.id='voice-panel';
  voice.innerHTML=`<div class="rowjust"><h2>Voice transmit</h2><small id="voice-status">Ready</small></div>
  <div class="voice-line"><button type="button" id="voice-ptt" class="voice-ptt" onpointerdown="voicePttDown(event)" onpointerup="voicePttUp(event)" onpointercancel="voicePttUp(event)" onlostpointercapture="voicePttUp(event)" title="Push to talk through the radio">PTT</button><select id="voice-input" onchange="voiceInputChanged()" title="Microphone input"></select></div>
- <div class="voice-line"><span class="swr-label">SWR</span><div class="swr-meter"><div class="swr-track" id="swr-track"><div id="swr-bar"></div></div><div class="swr-scale"><span style="left:0">1</span><span style="left:40%">2</span><span style="left:60%">3</span><span style="left:80%">5</span><span style="left:100%">∞</span></div></div><output id="swr-text">1.0</output><button type="button" id="tuner-btn" onclick="toggleTuner()" aria-pressed="false" title="Start the ATU tune cycle or turn the tuner off">Tune</button></div>
+ <div class="voice-line"><span class="swr-label">SWR</span><div class="swr-meter"><div class="swr-track" id="swr-track"><div id="swr-bar"></div></div><div class="swr-scale" aria-label="Logarithmic SWR scale, 1 to 10 or higher">${swrScaleMarkup()}</div></div><output id="swr-text">1.0</output><button type="button" id="tuner-btn" onclick="toggleTuner()" aria-pressed="false" title="Start the ATU tune cycle or turn the tuner off">Tune</button></div>
  <div class="voice-line" style="justify-content:space-between;min-height:20px;margin-top:4px"><span class="fine" title="Radio ALC indication, percent of the documented CI-V reference (120 counts)">ALC <output id="voice-alc" style="min-width:0">—</output></span><span class="fine" title="Radio speech compression meter, interpolated in dB from CI-V calibration points">COMP <output id="voice-comp" style="min-width:0">—</output></span></div>
  <div class="voice-line voice-dual" id="rig-rx-controls"><span class="voice-slider" title="Radio squelch level, not the software gate"><label for="rig-sql" class="fine">SQL</label><input id="rig-sql" type="range" min="0" max="255" step="1" value="0" disabled oninput="showRigSql(this.value)" onchange="setRigRxControl('squelch',Number(this.value))" aria-label="Radio squelch"><output id="rig-sql-out">—</output></span><button type="button" id="rig-rx-gain" class="mini" disabled onclick="cycleRigRxGain()" title="Cycle receiver gain: OFF, P.AMP 1, P.AMP 2, ATT −20 dB" aria-label="Receiver preamp or attenuator" style="min-width:108px;white-space:nowrap">P.AMP/ATT —</button></div>
  <div class="voice-line voice-dual"><button type="button" id="voice-vox" onclick="voiceVoxToggle()" title="Voice-operated transmit">VOX</button><span class="voice-slider"><input id="voice-vox-sensitivity" type="range" min="-60" max="-10" step="1" value="-38" oninput="voiceSensitivity(this.value)" aria-label="VOX sensitivity"><output id="voice-vox-sensitivity-out">−38 dBFS</output></span><span class="voice-slider"><label for="voice-power" class="fine">Power</label><input id="voice-power" type="range" min="0" max="100" step="1" value="100" oninput="powerChanged(this.value)" aria-label="Transmit RF power"><output id="voice-power-out">100%</output></span></div>`;
