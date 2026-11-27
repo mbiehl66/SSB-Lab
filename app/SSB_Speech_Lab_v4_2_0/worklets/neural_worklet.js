@@ -543,7 +543,15 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
         if(['off','mild','strong'].includes(m.artifactMode))this.artifactMode=m.artifactMode;
         if(typeof m.dpdfInputGuard==='boolean')this.dpdfInputGuard=m.dpdfInputGuard;
       }
-      if (m.type === 'result') {
+      if(m.type==='transport-port'){
+        this.transportPort=m.port;
+        this.transportPort.onmessage=e=>{if(e.data?.type==='result')this.receiveNeuralResult(e.data);};
+        this.transportPort.postMessage({type:'transport-ready'});
+      }
+
+    };
+  }
+  receiveNeuralResult(m){
         const a = new Float32Array(m.audio);
         if (a.length !== this.packetSize) return;
         const start = Number(m.start);
@@ -559,8 +567,6 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
             this.enhanced[k] = a[i]; this.stamps[k] = absolute;
           }
         }
-      }
-    };
   }
   // Incremental cross-correlation, spread over successive audio callbacks.
   // 1-sample lag precision WITHOUT a computational spike in the audio thread.
@@ -636,7 +642,7 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
       this.outgoing[this.packetIndex++] = toModel;
       if (this.packetIndex === this.packetSize) {
         const frame = this.outgoing;
-        this.port.postMessage({type:'chunk', start: now + 1 - this.packetSize, audio:frame.buffer}, [frame.buffer]);
+        if(this.transportPort)this.transportPort.postMessage({type:'chunk', start: now + 1 - this.packetSize, audio:frame.buffer}, [frame.buffer]);
         this.outgoing = new Float32Array(this.packetSize);
         this.packetIndex = 0;
       }

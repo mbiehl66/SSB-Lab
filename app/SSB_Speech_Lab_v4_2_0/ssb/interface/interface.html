@@ -575,7 +575,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <button type="button" id="wf-band" onclick="setWaterfallView('scope')">Band scope</button>
 <button type="button" id="wf-audio" onclick="setWaterfallView('audio')">Audio</button></div>
 <div class="scope-head"><button type="button" class="tune-arrow" id="tune-down-fast" onpointerdown="tuneFastStart(-1,event)" onpointerup="tuneFastStop()" onpointercancel="tuneFastStop()" onlostpointercapture="tuneFastStop()" aria-label="Tune down fast" title="Hold: 1 kHz per step, repeating while held" disabled>◀◀</button><button type="button" class="tune-arrow" id="tune-down" onclick="tuneRigBy(-100)" aria-label="Tune down 0.1 kHz" title="Tune down 0.1 kHz" disabled>◀</button><span class="scope-freq" id="scope-freq">—</span><button type="button" class="tune-arrow" id="tune-up" onclick="tuneRigBy(100)" aria-label="Tune up 0.1 kHz" title="Tune up 0.1 kHz" disabled>▶</button><button type="button" class="tune-arrow" id="tune-up-fast" onpointerdown="tuneFastStart(1,event)" onpointerup="tuneFastStop()" onpointercancel="tuneFastStop()" onlostpointercapture="tuneFastStop()" aria-label="Tune up fast" title="Hold: 1 kHz per step, repeating while held" disabled>▶▶</button></div>
-<div class="scope-meta"><span class="rig-meter-row" title="Estimated noise floor: fifth percentile of the last 30 seconds of valid receive S-meter samples"><span>Noise S</span><span id="rig-noise-meter" class="rig-meter">—</span></span><span class="rig-meter-row"><span>Signal S</span><span id="rig-meter" class="rig-meter">—</span></span></div>
+<div class="scope-meta"><span class="rig-meter-row" title="Estimated noise floor: fifth percentile of the last 60 seconds of valid receive S-meter samples"><span>Noise S</span><span id="rig-noise-meter" class="rig-meter">—</span></span><span class="rig-meter-row"><span>Signal S</span><span id="rig-meter" class="rig-meter">—</span></span></div>
 </div>
 <div class="scope-wrap" id="scope-wrap"><canvas id="panadapter" width="760" height="128" role="img" aria-label="Radio band scope waterfall from the transceiver, newest row at the top" hidden></canvas><div class="scope-cursor" id="scope-cursor" hidden></div></div>
 <div class="rig-band-track" id="rig-band-track" hidden><div class="rig-band-zone" id="rig-band-zone"></div><div class="rig-band-tick" id="rig-band-tick"></div><div class="rig-band-cursor" id="rig-band-cursor"></div></div>
@@ -630,7 +630,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <div class="selected" id="chain-summary">Spectral → Multi → Mask · enabled: Spectral</div>
 </section></div></section>
 <div class="panel" id="neural-control"><h2><span class="sectionnum">4</span>Neural enhancement</h2>
-<div id="neural-perf" class="fine"></div><div id="neural-continuity" class="fine"></div><button type="button" onclick="exportNeuralDiagnostics()">Export neural diagnostics</button> <button type="button" onclick="showLastDpdfFailure()">Last DPDF error</button>
+<div id="neural-perf" class="fine"></div><div id="neural-continuity" class="fine"></div><button type="button" onclick="exportNeuralDiagnostics()">Export neural diagnostics</button> <button type="button" onclick="showLastDpdfFailure()">Last DPDF error</button> <button type="button" onclick="downloadDpdfDiagnostics()">DPDF timing trace</button>
 <p class="fine" id="neural-health">Checking installed models…</p>
 <div class="neural-always">
 <div class="neural-settings-grid">
@@ -725,6 +725,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <script src="/furnace_comb.js?v=4"></script>
 <script src="/digital_ui.js?v=4.6.00-__UI_BUILD__"></script>
 <script src="/rx_output_ui.js?v=__UI_BUILD__"></script>
+<script src="/neural_transport_ui.js?v=__UI_BUILD__"></script>
 <script>
 var usbDevicesAt=0;
 /* Network monitor/bridge state: declared before any control initialisation runs,
@@ -1030,6 +1031,8 @@ function rigDragStart(e){
 }
 let rigPollBusy=false;
 async function pollRig(){
+ const traceSession=live.neuralStream,traceStart=performance.now();
+ try{
  if(rigPollBusy)return;
  rigPollBusy=true;
  try{
@@ -1044,6 +1047,7 @@ async function pollRig(){
   if(r?.source!=='ci-v')syncSwr(r?.available?r.swr:null);
  }catch(e){}
  finally{rigPollBusy=false;}
+ }finally{if(traceSession&&!traceSession.stopped&&traceSession===live.neuralStream)recordDpdfMain(traceSession,'radio-poll',{name:'pollRig',duration_ms:performance.now()-traceStart});}
 }
 async function updateSpectrum(){
  try{const d=await api('/api/spectrum');spectrumData=Array.isArray(d.db)?d.db.slice(0,SPECTRUM_MAX_HZ/10+1):d.db; $('spectrum-kind').textContent='Recording · mean input level (approx.)';drawSpectrum();}
@@ -1157,6 +1161,14 @@ function syncWaterfallView(){
  $('wf-audio')?.classList.toggle('active',!scope);
  scopeCursorDraw();
 }
+// ATT can collapse the quantized CI-V waveform into a narrow range. Lift
+// nonzero bins only; never invent RF energy for a zero-valued sample.
+function scopeDisplayDb(v,floorV,range,att){
+ if(!att)return -110+((v-floorV)/range)*110;
+ if(v<=0)return -110;
+ const t=Math.max(0,Math.min(1,(v-Math.max(0,floorV-1))/Math.max(2,range)));
+ return -110+110*(.16+.84*Math.sqrt(t));
+}
 function scopePaint(s){
  const c=$('panadapter');if(!c||!s.points||s.points.length<2)return;
  if(s.updated&&s.updated===scopeStamp)return;
@@ -1179,7 +1191,7 @@ function scopePaint(s){
  const floorV=empty?0:lo;
  for(let x=0;x<span;x++){
   const v=s.points[Math.min(n-1,Math.floor(x*n/span))];
-  const db=-110+((v-floorV)/range)*110;
+  const db=scopeDisplayDb(v,floorV,range,rxGainMode==='att');
   const col=wfColour(db),o=x*4;
   d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=255;
  }
@@ -1384,7 +1396,7 @@ function setTxControl(name,value){
 }
 const RADIO_METER_POLL_MS=250;
 let meterPollBusy=false;
-const NOISE_S_WINDOW_MS=30000;
+const NOISE_S_WINDOW_MS=60000;
 let noiseSSamples=[],noiseSContext=null,noiseSTxUntil=0;
 function formatSReading(s,over=0){
  return Math.max(0,Math.min(9,Math.round(s*2)/2)).toFixed(1)+(over>0?' +'+Math.round(over)+' dB':'');
@@ -1424,16 +1436,21 @@ function paintRadioMeters(m){
  if(comp)comp.textContent=m?.tx===true&&Number.isFinite(m.comp_db)?m.comp_db.toFixed(1)+' dB':'—';
 }
 async function pollMeter(){
+ const traceSession=live.neuralStream,traceStart=performance.now();
+ try{
  if(meterPollBusy)return;
  meterPollBusy=true;
  try{paintRadioMeters(await api('/api/rig/meter'));}
  catch(e){paintRadioMeters(null);}
  finally{meterPollBusy=false;}
+ }finally{if(traceSession&&!traceSession.stopped&&traceSession===live.neuralStream)recordDpdfMain(traceSession,'radio-poll',{name:'pollMeter',duration_ms:performance.now()-traceStart});}
 }
 async function loadRadioOwner(){
  try{const r=await api('/api/radio/owner');live.radioOwner=r.owner;updateRigOwner();}catch(e){}
 }
 async function pollScope(){
+ const traceSession=live.neuralStream,traceStart=performance.now();
+ try{
  try{
   const s=await api('/api/scope');
   if(s&&s.available){scopePaint(s);return;}
@@ -1441,6 +1458,7 @@ async function pollScope(){
   scopeLive=false;
   syncWaterfallView();
  }catch(e){}
+ }finally{if(traceSession&&!traceSession.stopped&&traceSession===live.neuralStream)recordDpdfMain(traceSession,'radio-poll',{name:'pollScope',duration_ms:performance.now()-traceStart});}
 }
 let wfLast=null,wfSpan=0,wfSource=null;
 function syncWaterfallAxis(spanHz){
@@ -3757,7 +3775,7 @@ function resetBlankerOnNewInput(){
 }
 function stopNeuralSession(ss,node){
  if(ss){
-  ss.stopped=true;ss.abort.abort();
+  ss.stopped=true;ss.worker?.terminate();
   fetch('/api/neural/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:ss.id})}).catch(()=>{});
  }
  if(node){try{node.disconnect();node.port.close();}catch(e){}}
@@ -3888,7 +3906,8 @@ function neuralQuickStatus(message=''){
 }
 function failNeural(ss,node,reason){
  if(ss.stopped||live.neuralStream!==ss)return;
- ss.stopped=true;ss.abort.abort();ss.queue.length=0;
+ saveDpdfFailureTrace(ss,reason);
+ ss.stopped=true;ss.worker?.terminate();
  fetch('/api/neural/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:ss.id})}).catch(()=>{});
  live.neuralFailure='DPDF stopped: '+reason+' — CF fallback. Select DPDF to retry.';
  try{localStorage.setItem('ssbLastDpdfFailure',JSON.stringify({time:new Date().toISOString(),reason,packet_ms:ss.packetMs,seq:ss.nextSeq||0}));}catch(e){}
@@ -3910,7 +3929,7 @@ async function neuralStart(){
  const session=await api('/api/neural/open','POST',{engine,packet_ms:packetMs,model_variant:'pretrained'});
  const node=new AudioWorkletNode(live.ctx,'ssb-neural-monitor',{
    outputChannelCount:[2],processorOptions:{bufferMs:Number($('neural-buffer').value),packetMs,engine}});
- const ss={id:session.id,engine,modelVariant:'pretrained',packetMs,packetSamples:session.packet_samples,queue:[],active:false,stopped:false,abort:new AbortController(),times:[],roundtrips:[],misses:0};
+ const ss={id:session.id,engine,modelVariant:'pretrained',packetMs,packetSamples:session.packet_samples,queueDepth:0,stopped:false,times:[],roundtrips:[],misses:0};
  live.neuralNode=node;live.neuralStream=ss;
  node.connect(live.outputNode);
  node.onprocessorerror=()=>{
@@ -3918,15 +3937,7 @@ async function neuralStart(){
  };
  node.port.onmessage=e=>{
   const msg=e.data;
-  if(msg.type==='chunk'){
-   if(ss.stopped)return;
-   ss.queue.push(msg);
-   if(ss.queue.length>Math.ceil(500/ss.packetMs)){
-    const avg=ss.roundtrips.length?ss.roundtrips.reduce((a,b)=>a+b,0)/ss.roundtrips.length:null;
-    failNeural(ss,node,'packet backlog '+(ss.queue.length*ss.packetMs)+' ms; HTTP average '+(avg===null?'unavailable':avg.toFixed(1)+' ms')+' / '+ss.packetMs+' ms audio per packet');return;
-   }
-   neuralPump(ss,node);
-  }else if(msg.type==='monitor'){
+  if(msg.type==='monitor'){
    if(live.neuralNode!==node||ss.stopped)return;
    live.neuralNode.lastMeter=msg;showLiveMeters(msg,true);
    ss.misses=msg.missing;live.neuralDelayMs=Number.isFinite(msg.delayMs)?msg.delayMs:live.neuralDelayMs;
@@ -3941,7 +3952,7 @@ async function neuralStart(){
     missing_pct:Number(msg.missingSamplePct||0).toFixed(4),dropout_runs:msg.dropoutRuns,
     http_p95_ms:ss.roundtrips.length?ss.roundtrips.slice().sort((a,b)=>a-b)[Math.ceil(ss.roundtrips.length*.95)-1].toFixed(2):'',
     inference_latest_ms:ss.times.length?ss.times.at(-1).toFixed(2):'',
-    queue_depth:ss.queue.length,model_input_peak_dbfs:msg.inputPeakDb,
+    queue_depth:ss.queueDepth,worker_max_request_ms:ss.maxRequest??'',worker_max_queue:ss.maxQueue??'',main_max_gap_ms:ss.mainMaxGap??'',model_input_peak_dbfs:msg.inputPeakDb,
     input_guard_atten_db:msg.inputGuardDb,
     dry_alignment_ms:msg.alignment_ms,
     vad_mode:$('vad-mode').value,
@@ -3958,12 +3969,14 @@ async function neuralStart(){
    if($('neural-continuity'))$('neural-continuity').textContent=
     'Neural packet delivery: '+msg.latePackets+'/'+msg.receivedPackets+' late · playback missing '+Number(msg.missingSamplePct).toFixed(2)+'% of samples after first second · '+msg.dropoutRuns+' dropout intervals'+
     ' · HTTP p95 '+(ss.roundtrips.length?ss.roundtrips.slice().sort((a,b)=>a-b)[Math.ceil(ss.roundtrips.length*.95)-1].toFixed(1):'?')+' ms / '+ss.packetMs+' ms packet duration'+
-    ' · buffer '+msg.delayMs+' ms. Missing samples can create audible artifacts.';
+    ' · buffer '+msg.delayMs+' ms · worker max request '+Number(ss.maxRequest||0).toFixed(1)+' ms · main max gap '+Number(ss.mainMaxGap||0).toFixed(1)+' ms. Missing samples can create audible artifacts.';
    const p95=ss.roundtrips.length?ss.roundtrips.slice().sort((a,b)=>a-b)[Math.ceil(ss.roundtrips.length*.95)-1]:null;
    neuralQuickStatus('DPDF · '+ss.packetMs+' ms blocks · '+msg.delayMs+' ms buffer · '+Number(msg.missingSamplePct||0).toFixed(1)+'% missing · HTTP p95 '+(p95==null?'—':p95.toFixed(1)+' ms'));
    if(msg.missing>0)$('neural-perf').textContent='Warning: '+msg.missing+'/'+msg.checked+' neural blocks missing ('+(100*msg.missing/Math.max(1,msg.checked)).toFixed(2)+'%) · inference '+(ss.times.length?ss.times.at(-1).toFixed(1):'?')+' / '+ss.packetMs+' ms · increase A/B buffer if persistent';
   }
  };
+ try{await connectDpdfWorker(ss,node);}catch(e){stopNeuralSession(ss,node);throw e;}
+ if(ss.stopped||live.neuralStream!==ss){stopNeuralSession(ss,node);throw Error('Neural startup cancelled');}
  sendLiveSettings();
  $('neural-continuity').textContent='Neural packet delivery: waiting for playback data';
  $('neural-perf').textContent='Streaming '+session.model+' · '+packetMs+' ms blocks · buffer '+$('neural-buffer').value+' ms';
@@ -3983,56 +3996,7 @@ function exportNeuralDiagnostics(){
  a.href=url;a.download='ssb_neural_diagnostics_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';
  document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
-async function neuralPump(ss,node){
- if(ss.active || ss.stopped)return;
- ss.active=true;
- try{
-  while(ss.queue.length && !ss.stopped){
-   const chunks=ss.queue.splice(0,Math.min(4,ss.queue.length));
-   const seq=ss.nextSeq||0;
-   const sendStart=performance.now();
-   const payload=new Uint8Array(chunks.length*ss.packetSamples*4);
-   for(let i=0;i<chunks.length;i++){
-    const bytes=new Uint8Array(chunks[i].audio);
-    if(bytes.length!==ss.packetSamples*4)throw Error('Neural input packet length mismatch');
-    payload.set(bytes,i*ss.packetSamples*4);
-   }
-   let response,result;
-   for(let attempt=0;attempt<2;attempt++){
-     try{
-       response=await fetch('/api/neural/frame?id='+encodeURIComponent(ss.id)+'&seq='+seq+'&count='+chunks.length,{
-         method:'POST',headers:{'Content-Type':'application/octet-stream'},body:payload,signal:ss.abort.signal
-       });
-       if(!response.ok){const j=await response.json().catch(()=>({}));const error=Error(j.error||'Neural inference HTTP '+response.status);error.modelFailure=true;throw error;}
-       result=await response.arrayBuffer();
-       if(result.byteLength!==payload.length)throw Error('Neural response length mismatch');
-       break;
-     }catch(e){
-       if(ss.stopped||ss.abort.signal.aborted||e.modelFailure)throw e;
-       if(attempt===1)throw Error('Neural packet '+seq+' transport failed after retry: '+e.message);
-     }
-   }
-   const roundtrip=(performance.now()-sendStart)/chunks.length;
-   const elapsed=Number(response.headers.get('X-Inference-Ms'));
-   if(Number.isFinite(elapsed)){
-    ss.times.push(elapsed);if(ss.times.length>50)ss.times.shift();
-    ss.roundtrips.push(roundtrip);if(ss.roundtrips.length>50)ss.roundtrips.shift();
-    const mean=ss.times.reduce((a,b)=>a+b,0)/ss.times.length;
-    const wall=ss.roundtrips.reduce((a,b)=>a+b,0)/ss.roundtrips.length;
-    const change=Number(response.headers.get('X-Neural-Change-Pct'));
-    const rms=Number(response.headers.get('X-Neural-Output-Rms-Db'));
-    const modelPeakText=response.headers.get('X-Neural-Model-Peak-Db');
-    const modelPeak=modelPeakText===null?null:Number(modelPeakText);
-    const neuralPeakStatus=modelPeak===null?'':' · model peak '+modelPeak.toFixed(1)+' dBFS'+(modelPeak>0?' (above full scale; final limiter handles it)':'');
-    if(ss.misses===0)$('neural-perf').textContent='Model '+elapsed.toFixed(1)+' ms · avg '+mean.toFixed(1)+' ms · HTTP avg '+wall.toFixed(1)+' ms / '+ss.packetMs+' ms deadline · queued '+ss.queue.length+' · model waveform change '+(Number.isFinite(change)?change.toFixed(1)+'%':'?')+' · model output '+(Number.isFinite(rms)?rms.toFixed(1)+' dBFS':'?')+neuralPeakStatus+' · '+(wall<ss.packetMs?'real-time throughput OK':'TOO SLOW');
-   }
-   ss.nextSeq=seq+chunks.length;
-   if(!ss.stopped && live.neuralStream===ss){for(let i=0;i<chunks.length;i++){const audio=result.slice(i*ss.packetSamples*4,(i+1)*ss.packetSamples*4);node.port.postMessage({type:'result',start:chunks[i].start,audio},[audio]);}}
-  }
- }catch(e){
-  if(!ss.stopped)failNeural(ss,node,'request '+(ss.nextSeq||0)+': '+e.message);
- }finally{ss.active=false;}
-}
+
 let usbManualDevice = false;
 function usbManualChoice(){
  usbManualDevice=!!$('usb-monitor-device').value;

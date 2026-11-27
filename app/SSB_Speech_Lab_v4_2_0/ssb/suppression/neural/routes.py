@@ -205,3 +205,6 @@ def neural_frame(self, u):
 
 
 ROUTER.asset('/neural_worklet.js', config.WORKLET_DIR / 'neural_worklet.js')
+
+ROUTER.asset('/neural_transport_worker.js', config.APP_DIR / 'ssb/suppression/neural/neural_transport_worker.js')
+ROUTER.asset('/neural_transport_ui.js', config.APP_DIR / 'ssb/suppression/neural/neural_transport_ui.js')

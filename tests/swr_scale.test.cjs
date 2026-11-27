@@ -48,7 +48,7 @@ test('RX S-meter and TX ALC/COMP use the same 250 ms target; meter queries never
  assert.ok(from>=0&&to>from);
  const els={'rig-meter':{},'voice-alc':{classList:{toggle(){}}},'voice-comp':{}};
  const requests=[],samples=[];
- const ctx={api:route=>new Promise(resolve=>requests.push({route,resolve})),
+ const ctx={live:{},api:route=>new Promise(resolve=>requests.push({route,resolve})),
   $:id=>els[id],syncSwr:v=>samples.push(v),txDisplayActive:()=>false,radioDisplayTx:false,radioDisplayTxAt:0,displayWasTx:false,performance:{now:()=>0},drawSpectrum:()=>{}};
  const {poll,interval}=runInNewContext(html.slice(from,to)+'\n({poll:pollMeter,interval:RADIO_METER_POLL_MS});',ctx);
  assert.equal(interval,250);
@@ -81,15 +81,15 @@ test('ordinary rig status never supplies a native SWR sample',async()=>{
  assert.ok(from>=0&&to>from);
  const samples=[];
  let response={available:true,source:'ci-v',swr:1};
- const ctx={api:async()=>response,updateRigBar:()=>{},syncSwr:v=>samples.push(v)};
+ const ctx={live:{},performance:{now:()=>0},api:async()=>response,updateRigBar:()=>{},syncSwr:v=>samples.push(v)};
  const poll=runInNewContext(html.slice(from,to)+'\npollRig;',ctx);
  await poll();assert.deepEqual(samples,[]);
  response={available:true,source:'flrig',swr:2};await poll();
  assert.deepEqual(samples,[2]); // Other radio backends retain their existing behavior.
 });
 
-test('Noise S rolling 30 seconds excludes TX, expires samples, resets on receiver changes',()=>{
- const from=html.indexOf('const NOISE_S_WINDOW_MS=30000;');
+test('Noise S rolling 60 seconds excludes TX, expires samples, resets on receiver changes',()=>{
+ const from=html.indexOf('const NOISE_S_WINDOW_MS=60000;');
  const to=html.indexOf('function paintRadioMeters(m){',from);
  const read=runInNewContext(html.slice(from,to)+'\nnoiseSReading;');
 
@@ -99,11 +99,11 @@ test('Noise S rolling 30 seconds excludes TX, expires samples, resets on receive
  assert.equal(read(rx(7),11000,'a'),'2.0');
  assert.equal(read({tx:true,s:0},12000,'a'),'2.0');
  assert.equal(read(rx(0),12250,'a'),'2.0');
- assert.equal(read(rx(7),40500,'a'),'7.0');
- assert.equal(read(rx(4),40750,'b'),'4.0');
- assert.equal(read({tx:true,s:0},41000,'c'),'—');
- assert.equal(read(rx(0),41250,'d'),'—');
- assert.equal(read({s:0},42000,'d'),'—');
- assert.equal(read({tx:false,s:9,over_s9:12},42500,'d'),'9.0 +12 dB');
- assert.equal(read(null,73000,'d'),'—');
+ assert.equal(read(rx(7),60500,'a'),'7.0');
+ assert.equal(read(rx(4),60750,'b'),'4.0');
+ assert.equal(read({tx:true,s:0},61000,'c'),'—');
+ assert.equal(read(rx(0),61250,'d'),'—');
+ assert.equal(read({s:0},62000,'d'),'—');
+ assert.equal(read({tx:false,s:9,over_s9:12},62500,'d'),'9.0 +12 dB');
+ assert.equal(read(null,123000,'d'),'—');
 });

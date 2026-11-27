@@ -1,3 +1,9 @@
+## DPDF dedicated transport — 2026-11-27
+
+- Dedicated worker with direct AudioWorklet MessageChannel; batched ordered HTTP, existing retry/CF fallback and buffering retained. Export separate main-thread and worker timing traces.
+- Noise S window 60 seconds. Display-only contrast lift on attenuated CI-V scope bins; no change to radio gain, audio SNR or AF indicators. No synthetic signal added for zero bins.
+- Locally validated with production model, worklet and HTTP endpoint using Node worker shims: 200 packets per condition, 80/240 ms buffers, including 600 ms deliberate main-thread stalls; no missing samples or backlog failure. Browser/macOS/radio validation pending.
+
 ## Pending live-radio validation — 2026-11-27
 
 - Tighten spacing between the stacked Noise S and Signal S readings, including label-to-value spacing. No estimator changes.
