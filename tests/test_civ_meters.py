@@ -94,5 +94,33 @@ class ReceiverControlTests(unittest.TestCase):
         self.assertFalse(radio.set_rx_control('preamp', 1))
 
 
+class ReceiverGainModeTests(unittest.TestCase):
+    def test_gain_modes(self):
+        radio = civ.CIV()
+        calls = []
+        radio.set_rx_control = lambda name, value: calls.append((name, value)) or True
+        for mode, expected in (
+            ('off', [('att', False), ('preamp', 0)]),
+            ('pre1', [('att', False), ('preamp', 1)]),
+            ('pre2', [('att', False), ('preamp', 2)]),
+            ('att', [('preamp', 0), ('att', True)]),
+        ):
+            calls.clear()
+            self.assertTrue(radio.set_rx_gain_mode(mode))
+            self.assertEqual(calls, expected)
+        with self.assertRaises(ValueError):
+            radio.set_rx_gain_mode('invalid')
+
+    def test_first_write_failure_does_not_enable_opposing_stage(self):
+        radio = civ.CIV()
+        calls = []
+        radio.set_rx_control = lambda name, value: calls.append((name, value)) or False
+        self.assertFalse(radio.set_rx_gain_mode('att'))
+        self.assertEqual(calls, [('preamp', 0)])
+        calls.clear()
+        self.assertFalse(radio.set_rx_gain_mode('pre2'))
+        self.assertEqual(calls, [('att', False)])
+
+
 if __name__ == '__main__':
     unittest.main()

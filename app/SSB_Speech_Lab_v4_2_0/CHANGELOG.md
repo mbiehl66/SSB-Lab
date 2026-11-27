@@ -19,6 +19,11 @@
 - Poll settings every 3 seconds without overlapping settings requests; explicit writes require CI-V ACK and readback. Re-read all three after writes to reflect any coupled preamp/ATT state. Unavailable controls are disabled. No changes to DSP, IF/AF selection, RF gain, or ACC/USB AF SQL routing; no automatic radio writes at startup.
 - Native CI-V only; test cases cover encoding, malformed replies, ACK/NAK and invalid inputs. Live radio validation remains outstanding.
 
+### Receiver controls compact layout — 2026-11-26
+
+- Move SQL into a single new row in Voice transmit, with a single gain button cycling OFF → P.AMP 1 → P.AMP 2 → ATT −20 dB → OFF. No duplicate controls in Inputs.
+- Read back the actual radio state. Explicitly disable the opposing gain stage before enabling preamp/ATT, stop if the first command fails, and confirm both settings. Add mocked regression tests for all four modes and failure ordering. Existing polling, audio processing, power and TX meters remain unchanged; live hardware verification outstanding.
+
 Future app changes should add entries here before publication.
 
 ### Release build corrections

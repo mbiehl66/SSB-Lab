@@ -149,11 +149,20 @@ def rig_rx_controls_set(self, u):
     if not CIV.available:
         raise RuntimeError('Receiver controls require the native IC-7300 CI-V connection')
     name = obj.get('name')
-    if not CIV.set_rx_control(name, obj.get('value')):
+    value = obj.get('value')
+    accepted = (CIV.set_rx_gain_mode(value) if name == 'gain_mode'
+                else CIV.set_rx_control(name, value))
+    if not accepted:
         raise RuntimeError('The radio did not acknowledge the receiver setting')
     # Re-read all three, because enabling ATT may change the preamp or vice versa.
     state = CIV.get_rx_controls()
-    if state.get(name) != obj.get('value'):
+    if name == 'gain_mode':
+        expected = {'off': (0, False), 'pre1': (1, False),
+                    'pre2': (2, False), 'att': (0, True)}[value]
+        confirmed = (state.get('preamp'), state.get('att')) == expected
+    else:
+        confirmed = state.get(name) == value
+    if not confirmed:
         state['error'] = 'The radio did not confirm the requested setting'
     return self._respond_json(state)
 

@@ -412,6 +412,19 @@ class CIV:
                     return False
         return False
 
+    def set_rx_gain_mode(self, mode):
+        """Set the mutually exclusive front-end gain selection, safely ordered."""
+        if mode not in ('off', 'pre1', 'pre2', 'att'):
+            raise ValueError('Invalid receiver gain mode')
+        # Disable the opposing stage before enabling a preamp or attenuator.
+        # Keep the two writes together on the shared transport.
+        with self.lock:
+            if mode == 'att':
+                return (self.set_rx_control('preamp', 0)
+                        and self.set_rx_control('att', True))
+            return (self.set_rx_control('att', False)
+                    and self.set_rx_control('preamp', {'off': 0, 'pre1': 1, 'pre2': 2}[mode]))
+
     def get_power(self):
         """RF power output as a percentage (CI-V 14 0A, two-byte BCD 000-255)."""
         for f in self.request([0x14, 0x0A], 0.6, (0x14, 0x0A)):

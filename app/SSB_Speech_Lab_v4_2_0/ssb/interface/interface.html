@@ -418,7 +418,6 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <option value="kx2">Hamlib · KX2</option>
 <option value="kx3">Hamlib · KX3</option>
 </select></div>
-<div class="live-row" id="rig-rx-controls"><span class="live-label">Radio RX</span><div class="input-line" style="gap:8px"><label class="inline" style="flex:1;min-width:105px" title="Radio squelch level, not the software gate">SQL <input type="range" id="rig-sql" min="0" max="255" step="1" value="0" disabled oninput="showRigSql(this.value)" onchange="setRigRxControl('squelch',Number(this.value))" aria-label="Radio squelch" style="min-width:42px;flex:1"><output id="rig-sql-out" style="min-width:31px;font-size:11px">—</output></label><select id="rig-preamp" disabled onchange="setRigRxControl('preamp',Number(this.value))" aria-label="Radio preamplifier" title="IC-7300 preamplifier" style="width:auto;font-size:11px;padding:4px"><option value="" disabled selected>Preamp —</option><option value="0">Preamp OFF</option><option value="1">P.AMP 1</option><option value="2">P.AMP 2</option></select><button type="button" id="rig-att" class="mini" disabled aria-pressed="false" onclick="setRigRxControl('att',this.getAttribute('aria-pressed')!=='true')" title="IC-7300 20 dB attenuator">ATT —</button></div></div>
 <div id="pane-file"><div class="live-row"><label for="source" class="live-label">File</label><div class="input-line"><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"></div></div><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled></div></div>
 <div id="pane-usb" class="hidden"><div class="live-row"><span class="live-label">Input</span><div class="input-line">
 <span id="usb-auto-label">Select an audio input device</span>
@@ -1232,23 +1231,30 @@ async function setRadioOwner(owner){
  }
 }
 // Read-only synchronization until the operator explicitly changes a radio control.
-let rxControlBusy=false,rxControlGeneration=0,rxControlWriting=false,rxSqlEditing=false;
+let rxControlBusy=false,rxControlGeneration=0,rxControlWriting=false,rxSqlEditing=false,rxGainMode=null;
 function showRigSql(value){$('rig-sql-out').textContent=Math.round(Number(value)*100/255)+'%';}
 function paintRigRxControls(state){
- const sql=$('rig-sql'),pre=$('rig-preamp'),att=$('rig-att');
- if(!sql||!pre||!att)return;
+ const sql=$('rig-sql'),gain=$('rig-rx-gain');
+ if(!sql||!gain)return;
  const validSql=Number.isInteger(state?.squelch)&&state.squelch>=0&&state.squelch<=255;
- const validPre=[0,1,2].includes(state?.preamp),validAtt=typeof state?.att==='boolean';
  if(!rxSqlEditing){
   sql.disabled=!validSql;
   if(validSql){sql.value=String(state.squelch);showRigSql(state.squelch);}
   else $('rig-sql-out').textContent='—';
  }
- pre.disabled=!validPre;pre.value=validPre?String(state.preamp):'';
- att.disabled=!validAtt;att.setAttribute('aria-pressed',String(validAtt&&state.att));
- att.classList.toggle('active',validAtt&&state.att);
- att.style.borderColor=validAtt&&state.att?'var(--accent)':'';
- att.textContent=validAtt?(state.att?'ATT −20 dB':'ATT OFF'):'ATT —';
+ const validGain=[0,1,2].includes(state?.preamp)&&typeof state?.att==='boolean';
+ rxGainMode=validGain?(state.att?'att':['off','pre1','pre2'][state.preamp]):null;
+ gain.disabled=!validGain;
+ gain.textContent=rxGainMode===null?'P.AMP/ATT —':({off:'P.AMP/ATT OFF',pre1:'P.AMP 1',pre2:'P.AMP 2',att:'ATT −20 dB'})[rxGainMode];
+ gain.classList.toggle('active',validGain&&rxGainMode!=='off');
+ gain.style.borderColor=validGain&&rxGainMode!=='off'?'var(--accent)':'';
+ gain.setAttribute('aria-label','Receiver gain: '+gain.textContent+'; click to cycle');
+}
+function cycleRigRxGain(){
+ const modes=['off','pre1','pre2','att'];
+ const index=modes.indexOf(rxGainMode);
+ if(index<0||rxControlWriting)return;
+ setRigRxControl('gain_mode',modes[(index+1)%modes.length]);
 }
 async function pollRigRxControls(){
  if(rxControlBusy||rxControlWriting)return;
@@ -1263,7 +1269,7 @@ async function setRigRxControl(name,value){
  if(rxControlWriting)return;
  rxControlWriting=true;rxControlGeneration++;
  rxSqlEditing=false;
- for(const id of ['rig-sql','rig-preamp','rig-att'])$(id).disabled=true;
+ for(const id of ['rig-sql','rig-rx-gain'])$(id).disabled=true;
  try{
   const state=await api('/api/rig/rx-controls','POST',{name,value});
   paintRigRxControls(state);
@@ -3215,6 +3221,7 @@ function setupWorkspace(){
  <div class="voice-line"><button type="button" id="voice-ptt" class="voice-ptt" onpointerdown="voicePttDown(event)" onpointerup="voicePttUp(event)" onpointercancel="voicePttUp(event)" onlostpointercapture="voicePttUp(event)" title="Push to talk through the radio">PTT</button><select id="voice-input" onchange="voiceInputChanged()" title="Microphone input"></select></div>
  <div class="voice-line"><span class="swr-label">SWR</span><div class="swr-meter"><div class="swr-track" id="swr-track"><div id="swr-bar"></div></div><div class="swr-scale"><span style="left:0">1</span><span style="left:40%">2</span><span style="left:60%">3</span><span style="left:80%">5</span><span style="left:100%">∞</span></div></div><output id="swr-text">1.0</output><button type="button" id="tuner-btn" onclick="toggleTuner()" aria-pressed="false" title="Start the ATU tune cycle or turn the tuner off">Tune</button></div>
  <div class="voice-line" style="justify-content:space-between;min-height:20px;margin-top:4px"><span class="fine" title="Radio ALC indication, percent of the documented CI-V reference (120 counts)">ALC <output id="voice-alc" style="min-width:0">—</output></span><span class="fine" title="Radio speech compression meter, interpolated in dB from CI-V calibration points">COMP <output id="voice-comp" style="min-width:0">—</output></span></div>
+ <div class="voice-line" id="rig-rx-controls"><span class="voice-slider" title="Radio squelch level, not the software gate"><label for="rig-sql" class="fine">SQL</label><input type="range" id="rig-sql" min="0" max="255" step="1" value="0" disabled oninput="showRigSql(this.value)" onchange="setRigRxControl('squelch',Number(this.value))" aria-label="Radio squelch"><output id="rig-sql-out">—</output></span><button type="button" id="rig-rx-gain" class="mini" disabled onclick="cycleRigRxGain()" title="Cycle receiver gain: OFF, P.AMP 1, P.AMP 2, ATT −20 dB" aria-label="Receiver preamp or attenuator" style="min-width:108px;white-space:nowrap">P.AMP/ATT —</button></div>
  <div class="voice-line voice-dual"><button type="button" id="voice-vox" onclick="voiceVoxToggle()" title="Voice-operated transmit">VOX</button><span class="voice-slider"><input id="voice-vox-sensitivity" type="range" min="-60" max="-10" step="1" value="-38" oninput="voiceSensitivity(this.value)" aria-label="VOX sensitivity"><output id="voice-vox-sensitivity-out">−38 dBFS</output></span><span class="voice-slider"><label for="voice-power" class="fine">Power</label><input id="voice-power" type="range" min="0" max="100" step="1" value="100" oninput="powerChanged(this.value)" aria-label="Transmit RF power"><output id="voice-power-out">100%</output></span></div>`;
  const digitalTx=document.createElement('section');digitalTx.className='panel voice-panel';digitalTx.id='digital-tx-panel';
  digitalTx.innerHTML=`<div class="rowjust"><h2>Data transmit</h2><small id="digital-tx-status">Ready</small></div>
