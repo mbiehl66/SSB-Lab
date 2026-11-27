@@ -23,4 +23,6 @@ test('SWR tick labels use the same mapping and a truthful upper bound',()=>{
  for(const [,pct,label] of ticks) assert.ok(Math.abs(Number(pct)-100*position(parseInt(label)))<.001);
  assert.equal(ticks.at(-1)[2],'10+');
  assert.ok(html.includes('${swrScaleMarkup()}'));
+ assert.match(html, /id="swr-track"><div id="swr-bar"><\/div><div class="swr-scale"/);
+ assert.match(html, /\.swr-scale\{position:absolute;inset:0;/);
 });

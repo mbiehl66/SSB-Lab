@@ -28,6 +28,8 @@
 
 - SWR bar now uses a true logarithmic 1:1–10:1 display, position = log10(SWR), clamped to full scale at 10. Tick positions are derived from the same function; the endpoint is 10+ rather than infinity. Numeric radio reading and existing color thresholds (2 and 3) are unchanged. Added regression tests for scale positions and saturation.
 
+- Keep the logarithmic SWR meter on a single compact row: overlay the scale labels within the meter track rather than beneath it. Preserve the numerical readout, Tune button, scale mapping and warning colors. No CAT or DSP changes.
+
 Future app changes should add entries here before publication.
 
 ### Release build corrections
