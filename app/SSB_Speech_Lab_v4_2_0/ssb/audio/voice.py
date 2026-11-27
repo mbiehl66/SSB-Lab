@@ -16,6 +16,7 @@ import numpy as np
 
 from ssb import config
 from ssb.radio import flrig
+from ssb.audio.tx_spectrum import observe_tx
 
 SAMPLE_RATE = 48000
 BLOCK = 1024
@@ -197,6 +198,7 @@ class VoicePTT:
                         outdata[:, 0] = x
                     else:
                         outdata[:] = x
+                    observe_tx(outdata, 'Voice TX')
                 else:
                     outdata.fill(0)
                 if status:
@@ -342,6 +344,8 @@ class VoicePTT:
             out[filled:filled + take] = self._remote_rest[self._remote_at:self._remote_at + take]
             filled += take
             self._remote_at += take
+        if self.remote_keyed:
+            observe_tx(out, 'Remote voice TX')
         if status and 'underflow' not in str(status).lower():
             self.error = str(status)
 

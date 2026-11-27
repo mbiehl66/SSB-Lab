@@ -518,9 +518,9 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="paired-sliders"><div class="control"><div class="control-top"><label for="band_low"><strong>Lower cutoff</strong></label><output id="band_low_out"></output></div><div class="band-bar" id="band_low_bar" role="slider" tabindex="0" aria-label="Lower cutoff" aria-controls="band_low"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_low" min="80" max="3000" step="1" value="80" aria-hidden="true" tabindex="-1" oninput="changeBand(this)"></div>
 <div class="control"><div class="control-top"><label for="band_high"><strong>Upper cutoff</strong></label><output id="band_high_out"></output></div><div class="band-bar" id="band_high_bar" role="slider" tabindex="0" aria-label="Upper cutoff" aria-controls="band_high"><div class="band-bar-zone"></div><div class="band-bar-tick"></div></div><input type="range" class="band-bar-input" id="band_high" min="100" max="3000" step="1" value="3000" aria-hidden="true" tabindex="-1" oninput="changeBand(this)"></div></div>
 <select id="band_order" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="4" selected>Standard</option><option value="8">Sharp</option></select>
-<div class="spectrum-wrap"><div class="rowjust"><strong>Receiver input vs actual audible output</strong><small id="spectrum-kind">Waiting for audio</small><button type="button" id="remote-listen" class="mini" hidden onclick="remoteListenToggle()" title="Play the audio processed on the host machine here">Hear audio</button></div>
+<div class="spectrum-wrap"><div class="rowjust"><strong>Audio input and output spectrum</strong><small id="spectrum-kind">Waiting for audio</small><button type="button" id="remote-listen" class="mini" hidden onclick="remoteListenToggle()" title="Play the audio processed on the host machine here">Hear audio</button></div>
 <canvas id="spectrum" width="760" height="235" role="img" aria-label="Audio frequency spectrum with bandpass edges and automatic or manual notch markers. Drag the highlighted passband to shift it."></canvas>
-<div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Filtered AF (pre-gain)</span><span class="legend-notch">Notch</span></div>
+<div class="spectrum-legend"><span style="color:#a0dcec">━ Receiver AF (before filters)</span><span style="color:#83d3a1">━ Filtered AF (pre-gain)</span><span style="color:#f4da70">━ Final RX AF (pre-mute)</span><span style="color:#f4a45d">━ TX / preview AF</span><span class="legend-notch">Notch</span></div>
 <div class="scope-bar">
 <div class="wf-switch" role="group" aria-label="Waterfall source">
 <button type="button" id="wf-band" onclick="setWaterfallView('scope')">Band scope</button>
@@ -532,7 +532,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <div class="rig-band-track" id="rig-band-track" hidden><div class="rig-band-zone" id="rig-band-zone"></div><div class="rig-band-tick" id="rig-band-tick"></div><div class="rig-band-cursor" id="rig-band-cursor"></div></div>
 <div class="scope-axis" id="scope-axis" aria-hidden="true" hidden></div>
 <div id="wf-audio-block">
-<div class="waterfall-cap"><span id="waterfall-title">Audio waterfall · filtered</span><span class="wf-source" role="group" aria-label="Waterfall signal source"><button type="button" id="wf-input" onclick="setWaterfallSource('input')">Input</button><button type="button" id="wf-filtered" onclick="setWaterfallSource('filtered')">Filtered</button></span><span id="waterfall-span">3.0 kHz · −110 to 0 dBFS</span></div>
+<div class="waterfall-cap"><span id="waterfall-title">Audio waterfall · output</span><span class="wf-source" role="group" aria-label="Waterfall signal source"><button type="button" id="wf-input" onclick="setWaterfallSource('input')">Input</button><button type="button" id="wf-filtered" onclick="setWaterfallSource('filtered')">Filtered</button><button type="button" id="wf-output" onclick="setWaterfallSource('output')">Output</button></span><span id="waterfall-span">3.0 kHz · −110 to 0 dBFS</span></div>
 <canvas id="waterfall" width="760" height="128" role="img" aria-label="Scrolling waterfall of the received signal, newest row at the top"></canvas>
 <div class="waterfall-axis" id="waterfall-axis" aria-hidden="true"></div>
 </div>
@@ -755,7 +755,7 @@ else if(dir>0&&card.nextElementSibling)box.insertBefore(card.nextElementSibling,
 function updateControl(el){if(el.id==='gain')syncRxVolume();if(['gate_threshold','gate_depth','gate_hold','gate_release'].includes(el.id))syncGateProfile();if(!applyingSuppression&&['multi_strength','mask_strength','nr'].includes(el.id))markCustomSuppression();$(el.id+'_out').textContent=formats[el.id](Number(el.value));if(typeof sendLiveSettings==='function')sendLiveSettings();if(el.id==='notch_frequency'&&$('notch_manual').checked)$('notch-status').textContent='Manual notch at '+(Number(el.value)/1000).toFixed(2)+' kHz';if(typeof drawSpectrum==='function')drawSpectrum();}
 // An averaged spectrum is delivered by the local Python server after loading.
 const SPECTRUM_MAX_HZ=3500;
-let spectrumData=null,liveSpectrum=null,liveProcessedSpectrum=null,autoNotches=[];
+let spectrumData=null,liveSpectrum=null,liveProcessedSpectrum=null,liveFinalSpectrum=null,txAudioSpectrum=null,autoNotches=[];
 const RIG_BANDS=[
  {name:'160 m',lo:1.800e6,hi:2.000e6},{name:'80 m',lo:3.500e6,hi:4.000e6},
  {name:'60 m',lo:5.330e6,hi:5.405e6},{name:'40 m',lo:7.000e6,hi:7.300e6},
@@ -1007,9 +1007,8 @@ async function updateSpectrum(){
 function paintSpectrum(src={}){
  const canvas=$('spectrum');if(!canvas)return;
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,left=58,right=w-15,top=14,bottom=h-31;
- // Fixed absolute audio spectrum scale. Radio SSB audio sits well below 0 dBFS,
- // so -20 dBFS at the top uses the plot instead of leaving the upper half empty.
- const ymin=-120, ymax=-20, y=db=>bottom-Math.max(0,Math.min(1,(db-ymin)/(ymax-ymin)))*(bottom-top);
+ // Fixed absolute audio spectrum scale including full-level TX/RX output.
+ const ymin=-120, ymax=0, y=db=>bottom-Math.max(0,Math.min(1,(db-ymin)/(ymax-ymin)))*(bottom-top);
  c.fillStyle='#101a27';c.fillRect(0,0,w,h);
  const x=f=>left+(right-left)*Math.max(0,Math.min(SPECTRUM_MAX_HZ,f))/SPECTRUM_MAX_HZ;
  for(let db=ymax;db>=ymin;db-=20){c.strokeStyle='#294054';c.beginPath();c.moveTo(left,y(db));c.lineTo(right,y(db));c.stroke();c.fillStyle='#b2c5d0';c.font='12px sans-serif';c.textAlign='right';c.fillText(db+'',left-7,y(db)+4);}
@@ -1041,6 +1040,9 @@ function paintSpectrum(src={}){
   }
   c.stroke();
  }
+ const final=src.final??liveFinalSpectrum, tx=src.tx??txAudioSpectrum;
+ const overlay=(values,step,color)=>{if(!values?.length)return;c.strokeStyle=color;c.lineWidth=1.8;c.beginPath();let started=false;for(let i=0;i<values.length;i++){if(!Number.isFinite(values[i]))continue;const xx=x(i*step),yy=y(values[i]);if(!started){c.moveTo(xx,yy);started=true;}else c.lineTo(xx,yy);}c.stroke();};
+ overlay(final,src.finalStep||10,'#f4da70');overlay(tx,src.txStep||10,'#f4a45d');
  if(src.bandpass??$('enable_bandpass').checked){
   c.strokeStyle='#53c5df';c.lineWidth=2;
   for(const f of [low,high]){c.beginPath();c.moveTo(x(f),top);c.lineTo(x(f),bottom);c.stroke();}
@@ -1083,21 +1085,20 @@ function setWaterfallView(view){
  fitDisplayCanvases();
  if(wfView==='audio')drawSpectrum();
 }
-let wfFiltered=(()=>{try{return localStorage.getItem('ssbWaterfallFiltered')!=='0';}catch(e){return true;}})();
-function waterfallTitle(){return 'Audio waterfall · '+(wfFiltered?'filtered':'input');}
+let wfAudioSource=(()=>{try{return ['input','filtered','output'].includes(localStorage.getItem('ssbWaterfallAudioSource'))?localStorage.getItem('ssbWaterfallAudioSource'):'output';}catch(e){return 'output';}})();
+function waterfallTitle(){return 'Audio waterfall · '+(txAudioSpectrum?'TX / preview':wfAudioSource);}
 function syncWaterfallSource(){
- const a=$('wf-input'),b=$('wf-filtered');
- if(a)a.classList.toggle('active',!wfFiltered);
- if(b)b.classList.toggle('active',wfFiltered);
+ for(const src of ['input','filtered','output']){const b=$('wf-'+src);if(b)b.classList.toggle('active',wfAudioSource===src);}
  const t=$('waterfall-title');if(t)t.textContent=waterfallTitle();
 }
 function setWaterfallSource(src){
- wfFiltered=src!=='input';
- try{localStorage.setItem('ssbWaterfallFiltered',wfFiltered?'1':'0');}catch(e){}
- syncWaterfallSource();
- // Keep the existing history: the next scan continues the same waterfall with
- // the other measurement instead of blanking the display.
- drawSpectrum();
+ if(!['input','filtered','output'].includes(src))return;
+ wfAudioSource=src;
+ try{localStorage.setItem('ssbWaterfallAudioSource',src);}catch(e){}
+ syncWaterfallSource();drawSpectrum();
+}
+function selectedAudioCurve(raw,filtered,final){
+ return wfAudioSource==='input'?raw:wfAudioSource==='filtered'?filtered:final;
 }
 function syncWaterfallView(){
  const scope=wfView!=='audio';
@@ -1428,27 +1429,33 @@ function fitDisplayCanvases(){
  if(scopeLast)scopePaint(scopeLast);
 }
 function drawSpectrum(){
- let raw=liveSpectrum,rawStep=10;
+ let raw=liveSpectrum,filtered=liveProcessedSpectrum,final=liveFinalSpectrum,step=10;
  if(remotePage()&&remoteLastState){
-  const s=remoteLastState;raw=s.raw;
-  // The host packs its curve into 160 points over 3500 Hz, so the bin spacing
-  // is ~22 Hz, not 10. Assuming 10 Hz squeezed the whole sweep into the left
-  // half of the canvas: the remote waterfall never matched its own axis.
-  rawStep=Number(s.rawStep)||SPECTRUM_MAX_HZ/159;
-  paintSpectrum({raw:s.raw,rawStep:s.rawStep,proc:s.proc,procStep:s.procStep,notches:s.notches||[],notch:!!s.notch,bandpass:!!(s.band&&s.band.bandpass)});
+  const s=remoteLastState;raw=s.raw;filtered=s.proc;final=s.final;step=Number(s.rawStep)||SPECTRUM_MAX_HZ/159;
+  paintSpectrum({raw:s.raw||[],rawStep:s.rawStep,proc:s.proc||[],procStep:s.procStep,final:s.final||[],finalStep:s.finalStep,tx:txAudioSpectrum||[],notches:s.notches||[],notch:!!s.notch,bandpass:!!(s.band&&s.band.bandpass)});
  } else paintSpectrum();
  bandBarSync();
- // drawSpectrum also runs before `live` exists, so the raw tap is cached by liveScan.
- if(wfSource){
-  // Two rows per new scan: the waterfall scrolls twice as fast as the scan
-  // rate, using consecutive real scans rather than duplicated rows.
-  if(live.wfDrawn!==wfSource){
-   if(live.wfPrev&&live.wfPrev.points!==wfSource.points)
-    paintWaterfall(live.wfPrev.points,live.wfPrev.spanHz,live.wfPrev.binHz);
-   live.wfPrev=wfSource;live.wfDrawn=wfSource;
+ const points=txAudioSpectrum||selectedAudioCurve(raw,filtered,final);
+ if(points)paintWaterfall(points,3000,txAudioSpectrum?10:step);
+}
+let txSpectrumBusy=false,txAudioSource=null;
+async function pollTxSpectrum(){
+ if(txSpectrumBusy)return;
+ txSpectrumBusy=true;
+ try{
+  const r=await api('/api/audio/tx-spectrum');
+  const was=!!txAudioSpectrum;
+  txAudioSpectrum=Array.isArray(r.points)?r.points:null;txAudioSource=r.source||null;
+  if(txAudioSpectrum){
+   const el=$('spectrum-kind');if(el)el.textContent=txAudioSource+' · app output PCM (recent peak)';
+   syncWaterfallSource();drawSpectrum();
+  }else if(was){
+   syncWaterfallSource();
+   const el=$('spectrum-kind');if(el)el.textContent=live.playing?'Live · input / filtered / final RX audio':'Waiting for audio';
+   drawSpectrum();
   }
-  paintWaterfall(wfSource.points,wfSource.spanHz,wfSource.binHz);
- } else paintWaterfall(raw,3000,rawStep);
+ }catch(e){if(txAudioSpectrum){txAudioSpectrum=null;txAudioSource=null;syncWaterfallSource();drawSpectrum();}}
+ finally{txSpectrumBusy=false;}
 }
 function bandCentreChanged(v){
  setBandCentrePosition(Number(v));
@@ -2615,6 +2622,7 @@ function publishHostState(){
   // Packed curves always span 0..3500 Hz regardless of the source bin spacing.
   raw:packCurve(raw,160),rawStep:raw?SPECTRUM_MAX_HZ/159:0,
   proc:packCurve(proc,160),procStep:proc?SPECTRUM_MAX_HZ/159:0,
+  final:packCurve(liveFinalSpectrum,160),finalStep:liveFinalSpectrum?SPECTRUM_MAX_HZ/159:0,
   levels:{demod:$('rms-demod-bar')?.style.width||'',speaker:$('rms-speaker-bar')?.style.width||'',
           snr:$('snr-bar')?.style.width||'',snrLevel:$('snr-bar')?.dataset.level||'',inputSnr:$('input-snr-bar')?.style.width||'',inputSnrLevel:$('input-snr-bar')?.dataset.level||''},
   notches:autoNotches.map(n=>({freq:Math.round(n.freq),width:Math.round(n.width||8)})),
@@ -3671,7 +3679,7 @@ function liveStop(){
  if(live.frontNode)try{live.frontNode.disconnect();}catch(e){}
  if(live.node)try{live.node.disconnect();}catch(e){}
  if(!live.preserveSolarRestart){live.solarTracker.reset();live.furnaceTracker?.reset();autoNotches=[];live.tracks=[];}
- clearSnrMeter();liveProcessedSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],combEnabled());
+ clearSnrMeter();liveProcessedSpectrum=null;liveFinalSpectrum=null;liveSpectrum=null;if($('neural-continuity'))$('neural-continuity').textContent='Continuity: idle';$('rms-demod').textContent='— dBFS';$('rms-speaker').textContent='— dBFS';setLevelBar('rms-demod-bar',null);setLevelBar('rms-speaker-bar',null);setReceiverNotches([],combEnabled());
  wfSource=null;
  live.neuralFailure='';neuralQuickStatus();live.playing=false;live.sourceMode=null;live.activeEngine=null;live.delaySmoothedMs=null;live.delayTick=null;live.inputTrack=null;live.delayDisplay=null;$('input-delay').textContent='— ms';$('input-delay').title='';
  if($('usb-monitor-start')){$('usb-monitor-start').disabled=false;$('usb-monitor-stop').disabled=true;}
@@ -3724,6 +3732,8 @@ async function livePrepareAudio(){
  live.matchGain.connect(live.outputBoostGain);live.outputBoostGain.connect(live.matchLimiter);
  live.finalAnalyser=live.ctx.createAnalyser();live.finalAnalyser.fftSize=2048;
  live.matchLimiter.connect(live.finalAnalyser);
+ live.finalSpectrumAnalyser=live.ctx.createAnalyser();live.finalSpectrumAnalyser.fftSize=16384;live.finalSpectrumAnalyser.smoothingTimeConstant=.78;
+ live.finalAnalyser.connect(live.finalSpectrumAnalyser);
  // Mute sits after the monitor tap so the laptop can be silent while remote
  // listeners still receive the processed audio.
  live.finalAnalyser.connect(live.muteGain);live.browserOutputGain=live.ctx.createGain();live.muteGain.connect(live.browserOutputGain);live.browserOutputGain.connect(live.ctx.destination);
@@ -3741,6 +3751,7 @@ async function livePrepareAudio(){
  live.analyser=live.ctx.createAnalyser();live.analyser.fftSize=16384;live.analyser.smoothingTimeConstant=.78;
  live.silent=live.ctx.createGain();live.silent.gain.value=0;
  live.analyser.connect(live.silent).connect(live.ctx.destination);
+ live.finalSpectrumAnalyser.connect(live.silent);
  live.notchAnalyser=live.ctx.createAnalyser();live.notchAnalyser.fftSize=8192;live.notchAnalyser.smoothingTimeConstant=.25;live.notchAnalyser.connect(live.silent);
  live.combAnalyser=live.ctx.createAnalyser();live.combAnalyser.fftSize=32768;live.combAnalyser.smoothingTimeConstant=.55;live.combAnalyser.connect(live.silent);
  live.furnaceAnalyser=live.ctx.createAnalyser();live.furnaceAnalyser.fftSize=4096;live.furnaceAnalyser.smoothingTimeConstant=.2;live.furnaceAnalyser.connect(live.silent);
@@ -4516,7 +4527,7 @@ function showAfMeterPair(){
  }
 }
 function liveScan(){
- if(!live.playing||!live.analyser||!live.frontNode){liveProcessedSpectrum=null;updateSnrMeter(null);return;}
+ if(!live.playing||!live.analyser||!live.frontNode){liveProcessedSpectrum=null;liveFinalSpectrum=null;updateSnrMeter(null);return;}
  if(live.sourceMode==='usb'&&live.ifNode&&((live.ifModeTick=(live.ifModeTick||0)+1)%10===0)){
   const forced=$('if-mode-btn')?.dataset.mode==='af'?'af':'if';
   try{live.ifNode.port.postMessage({type:'mode',mode:forced});}catch(e){}
@@ -4539,7 +4550,7 @@ function liveScan(){
   liveProcessedSpectrum=Array.from({length:SPECTRUM_MAX_HZ/10+1},(_,i)=>out[Math.min(out.length-1,Math.round((i*10)/fftHz))]);
   // The temporal monitor follows what reaches the speaker; the static graph
   // above still shows the input curve for tuning and diagnostics.
-  wfSource={points:(wfFiltered&&liveProcessedSpectrum)?liveProcessedSpectrum:liveSpectrum,spanHz:3000,binHz:10};
+  if(live.finalSpectrumAnalyser){const a=live.finalSpectrumAnalyser,b=new Float32Array(a.frequencyBinCount),hz=live.ctx.sampleRate/a.fftSize;a.getFloatFrequencyData(b);liveFinalSpectrum=Array.from({length:SPECTRUM_MAX_HZ/10+1},(_,i)=>b[Math.min(b.length-1,Math.round(i*10/hz))]);}
   if(live.bandAnalyser){
    live.bandHP.frequency.value=Number($('band_low').value);
    live.bandLP.frequency.value=Number($('band_high').value);
@@ -4553,7 +4564,8 @@ function liveScan(){
  // are already applied on the path feeding procAnalyser.
  showAfMeterPair();updateSnrMeter(d,bins,fftHz,'input');
  if(out&&out.length===bins)updateSnrMeter(out,bins,fftHz,'output');else clearSnrMeter('output');
- $('spectrum-kind').textContent='Live · demodulated AF vs filtered AF (pre-gain) · '+$('live-engine').selectedOptions[0].text;
+ if(!txAudioSpectrum)$('spectrum-kind').textContent='Live · input / filtered / final RX audio · '+$('live-engine').selectedOptions[0].text;
+ drawSpectrum();
  const solarOn=$('solar_comb').checked,furnaceOn=$('furnace_comb').checked;
  if(solarOn||furnaceOn){
   if(solarOn){
@@ -4636,6 +4648,7 @@ syncSolarCombWithNotch();
 loadRadioOwner();
 syncWaterfallSource();
 pollMeter();setInterval(pollMeter,RADIO_METER_POLL_MS);
+pollTxSpectrum();setInterval(pollTxSpectrum,150);
 $('rig-sql').addEventListener('pointerdown',()=>{rxSqlEditing=true;});
 for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{rxSqlEditing=false;});
 pollRigRxControls();setInterval(()=>{if(!voiceState.ptt&&!voiceLocalHeld&&!digitalPttOn)pollRigRxControls();},3000);

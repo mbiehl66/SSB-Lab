@@ -1,5 +1,7 @@
 ## Pending live-radio validation — 2026-11-27
 
+- Add final RX spectrum after gain/limiter but before monitor mute (same signal offered to native RX sinks); Input/Filtered/Output waterfall selector, Output default. App-owned voice, remote voice and native digital TX/preview PCM tapped without routing changes; recent 220 ms peak spectrum auto-selects TX waterfall, including if RX stopped. External fldigi/direct hardware mic audio is not observable. JS syntax and numerical diagnostic tests pending live hardware checks.
+
 - CF quick controls: two rows (− / unboxed status / +; Mask 70 / Spectral 70), unchanged DSP profiles. Shorten receiver gain labels; show ALC over 50% in red/bold.
 - PTT: short click (<400 ms) latches, second click releases, longer hold releases on pointer-up; serialize requests and retain existing blur/unload and 120 s server safeguards. Requires live tests with dummy load and remote browser; no physical radio available here.
 - Add native IC-7300 Mic Gain (0–100%), Comp level (0–10) and COMP enable on a shared row; CI-V readback after each explicit operator change, no startup writes. Hardware validation pending. Mic Gain is not USB MOD level.

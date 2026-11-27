@@ -4,6 +4,7 @@ import threading
 import time
 import numpy as np
 from ssb.support.tools import ensure_tool
+from ssb.audio.tx_spectrum import observe_tx
 from .cw_encoder import cw_encode
 from .psk import PSK_VARIANTS
 from .tx_output import preferred_tx_output
@@ -104,6 +105,7 @@ class Transmitter:
                         if n < block:
                             chunk = np.pad(chunk, (0, block - n))
                         stream.write(chunk.reshape(-1, 1))
+                        observe_tx(chunk, mode.upper() + (' TX' if use_ptt else ' preview'))
                         pos += n
                         self.last_write = time.monotonic()
             except Exception as e:

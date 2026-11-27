@@ -5,6 +5,7 @@ import queue
 
 from ssb import config
 from ssb.audio.feed import AUDIO
+from ssb.audio.tx_spectrum import tx_spectrum
 from ssb.audio.rx_output import RX_OUTPUT, output_devices
 from urllib.parse import parse_qs
 from ssb.audio.voice import VOICE, _UNSET as _VOICE_UNSET
@@ -14,6 +15,11 @@ from ssb.support.router import ROUTER
 @ROUTER.get('/api/audio/devices')
 def audio_devices(self, u):
     return self._respond_json({'devices': AUDIO.devices()})
+
+
+@ROUTER.get('/api/audio/tx-spectrum')
+def audio_tx_spectrum(self, u):
+    return self._respond_json(tx_spectrum())
 
 
 @ROUTER.get('/api/audio/status')
