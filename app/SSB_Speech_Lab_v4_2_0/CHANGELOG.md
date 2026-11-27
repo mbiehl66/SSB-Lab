@@ -1,5 +1,7 @@
 ## Pending live-radio validation — 2026-11-27
 
+- Stack numerical Noise S above Signal S in the existing meter area. Noise S uses the fifth percentile of confirmed RX readings over a rolling 30 seconds, excludes TX and the first 500 ms after the last TX sample, and resets when tuning, radio transport or receiver gain changes. Provisional estimate begins with the first valid RX sample; no extra radio queries. Other transports without confirmed RX state retain Signal S only. Audio SNR and AF level indicators unchanged.
+
 - Label the notch/comb filter group “Notch filters”; align the Suppression label with the CF step controls and label the separate Mask 70 / Spectral 70 row “Presets”. No DSP or handler changes.
 
 - Reorganize Inputs and Voice transmit: move SQL and PreAmp/ATT to Inputs, keep PTT/SWR/Tune together, RF power in transmit header, microphone selector alongside VOX controls, other TX controls in collapsed-by-default Transmit settings with status visible. Existing IDs, handlers, values and radio commands retained.
