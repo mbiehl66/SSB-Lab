@@ -13,6 +13,12 @@
 - Add compact ALC (% of 120-count reference) and COMP (dB, piecewise interpolation at 0/130/241 counts) readouts to Voice transmit. Native CI-V only for these new TX meters; they are blank in RX or when unavailable. Read actual radio RX/TX status (1C 00), not just app PTT. Existing SWR, power, tune and VOX unchanged; no voltage/current requests. Other radio backends retain their existing S-meter behavior.
 - Uses the existing serialized CI-V transport; no audio-path/worklet changes. Polling responsiveness and meter correspondence require live IC-7300 validation; automated regression tests cover mocked responses and scale points.
 
+### IC-7300 receiver settings — 2026-11-26
+
+- Read and set native hardware SQL (14 03, BCD 0–255, displayed as percent), preamp (16 02, off/P.AMP 1/P.AMP 2), and ATT (11, off/20 dB). Controls sit in Inputs below Interface and reflect the radio, not saved software presets.
+- Poll settings every 3 seconds without overlapping settings requests; explicit writes require CI-V ACK and readback. Re-read all three after writes to reflect any coupled preamp/ATT state. Unavailable controls are disabled. No changes to DSP, IF/AF selection, RF gain, or ACC/USB AF SQL routing; no automatic radio writes at startup.
+- Native CI-V only; test cases cover encoding, malformed replies, ACK/NAK and invalid inputs. Live radio validation remains outstanding.
+
 Future app changes should add entries here before publication.
 
 ### Release build corrections

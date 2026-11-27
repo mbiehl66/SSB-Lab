@@ -418,6 +418,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 <option value="kx2">Hamlib · KX2</option>
 <option value="kx3">Hamlib · KX3</option>
 </select></div>
+<div class="live-row" id="rig-rx-controls"><span class="live-label">Radio RX</span><div class="input-line" style="gap:8px"><label class="inline" style="flex:1;min-width:105px" title="Radio squelch level, not the software gate">SQL <input type="range" id="rig-sql" min="0" max="255" step="1" value="0" disabled oninput="showRigSql(this.value)" onchange="setRigRxControl('squelch',Number(this.value))" aria-label="Radio squelch" style="min-width:42px;flex:1"><output id="rig-sql-out" style="min-width:31px;font-size:11px">—</output></label><select id="rig-preamp" disabled onchange="setRigRxControl('preamp',Number(this.value))" aria-label="Radio preamplifier" title="IC-7300 preamplifier" style="width:auto;font-size:11px;padding:4px"><option value="" disabled selected>Preamp —</option><option value="0">Preamp OFF</option><option value="1">P.AMP 1</option><option value="2">P.AMP 2</option></select><button type="button" id="rig-att" class="mini" disabled aria-pressed="false" onclick="setRigRxControl('att',this.getAttribute('aria-pressed')!=='true')" title="IC-7300 20 dB attenuator">ATT —</button></div></div>
 <div id="pane-file"><div class="live-row"><label for="source" class="live-label">File</label><div class="input-line"><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"></div></div><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled></div></div>
 <div id="pane-usb" class="hidden"><div class="live-row"><span class="live-label">Input</span><div class="input-line">
 <span id="usb-auto-label">Select an audio input device</span>
@@ -1229,6 +1230,46 @@ async function setRadioOwner(owner){
   msg('Radio port switch failed: '+e.message,true);
   loadRadioOwner();
  }
+}
+// Read-only synchronization until the operator explicitly changes a radio control.
+let rxControlBusy=false,rxControlGeneration=0,rxControlWriting=false,rxSqlEditing=false;
+function showRigSql(value){$('rig-sql-out').textContent=Math.round(Number(value)*100/255)+'%';}
+function paintRigRxControls(state){
+ const sql=$('rig-sql'),pre=$('rig-preamp'),att=$('rig-att');
+ if(!sql||!pre||!att)return;
+ const validSql=Number.isInteger(state?.squelch)&&state.squelch>=0&&state.squelch<=255;
+ const validPre=[0,1,2].includes(state?.preamp),validAtt=typeof state?.att==='boolean';
+ if(!rxSqlEditing){
+  sql.disabled=!validSql;
+  if(validSql){sql.value=String(state.squelch);showRigSql(state.squelch);}
+  else $('rig-sql-out').textContent='—';
+ }
+ pre.disabled=!validPre;pre.value=validPre?String(state.preamp):'';
+ att.disabled=!validAtt;att.setAttribute('aria-pressed',String(validAtt&&state.att));
+ att.classList.toggle('active',validAtt&&state.att);
+ att.style.borderColor=validAtt&&state.att?'var(--accent)':'';
+ att.textContent=validAtt?(state.att?'ATT −20 dB':'ATT OFF'):'ATT —';
+}
+async function pollRigRxControls(){
+ if(rxControlBusy||rxControlWriting)return;
+ rxControlBusy=true;const generation=rxControlGeneration;
+ try{
+  const state=await api('/api/rig/rx-controls');
+  if(generation===rxControlGeneration&&!rxControlWriting)paintRigRxControls(state);
+ }catch(e){if(generation===rxControlGeneration&&!rxControlWriting)paintRigRxControls(null);}
+ finally{rxControlBusy=false;}
+}
+async function setRigRxControl(name,value){
+ if(rxControlWriting)return;
+ rxControlWriting=true;rxControlGeneration++;
+ rxSqlEditing=false;
+ for(const id of ['rig-sql','rig-preamp','rig-att'])$(id).disabled=true;
+ try{
+  const state=await api('/api/rig/rx-controls','POST',{name,value});
+  paintRigRxControls(state);
+  if(state.error)msg(state.error,true);
+ }catch(e){paintRigRxControls(null);msg('Radio RX setting failed: '+e.message,true);}
+ finally{rxControlWriting=false;}
 }
 let meterPollBusy=false;
 function paintRadioMeters(m){
@@ -4515,6 +4556,9 @@ syncSolarCombWithNotch();
 loadRadioOwner();
 syncWaterfallSource();
 pollMeter();setInterval(pollMeter,750);
+$('rig-sql').addEventListener('pointerdown',()=>{rxSqlEditing=true;});
+for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{rxSqlEditing=false;});
+pollRigRxControls();setInterval(pollRigRxControls,3000);
 // A page load also brings the radio port up, matching the app's own startup.
 api('/api/rig/ensure','POST',{}).catch(()=>{});
 // Leave the radio's scope in centre mode (and give it a usable span) so the

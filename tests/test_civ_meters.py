@@ -56,5 +56,43 @@ class MeterTests(unittest.TestCase):
         self.assertIsNone(m['tx'])
 
 
+class ReceiverControlTests(unittest.TestCase):
+    def test_read(self):
+        radio = civ.CIV()
+        replies = {(0x14, 3): [1, 0x28], (0x16, 2): [2], (0x11,): [0x20]}
+        radio.request = lambda payload, *args: [
+            bytes([0xe0, 0x94] + payload + replies[tuple(payload)])]
+        self.assertEqual(radio.get_rx_controls(),
+                         {'squelch': 128, 'preamp': 2, 'att': True})
+
+    def test_read_rejects_echo_and_bad_values(self):
+        radio = civ.CIV()
+        replies = {(0x14, 3): [2, 0x56], (0x16, 2): [3], (0x11,): [0x10]}
+        radio.request = lambda payload, *args: [
+            bytes([0x94, 0xe0] + payload),
+            bytes([0xe0, 0x94] + payload + replies[tuple(payload)])]
+        self.assertEqual(radio.get_rx_controls(),
+                         {'squelch': None, 'preamp': None, 'att': None})
+
+    def test_writes(self):
+        radio = civ.CIV()
+        calls = []
+        def request(payload, *args):
+            calls.append(payload)
+            return [bytes([0xe0, 0x94, 0xfb])]
+        radio.request = request
+        self.assertTrue(radio.set_rx_control('squelch', 255))
+        self.assertTrue(radio.set_rx_control('preamp', 2))
+        self.assertTrue(radio.set_rx_control('att', True))
+        self.assertTrue(radio.set_rx_control('att', False))
+        self.assertEqual(calls, [[0x14, 3, 2, 0x55], [0x16, 2, 2],
+                                 [0x11, 0x20], [0x11, 0]])
+        for name, value in [('squelch', 256), ('preamp', 3), ('att', 1), ('other', 0)]:
+            with self.assertRaises(ValueError):
+                radio.set_rx_control(name, value)
+        radio.request = lambda *args: [bytes([0xe0, 0x94, 0xfa])]
+        self.assertFalse(radio.set_rx_control('preamp', 1))
+
+
 if __name__ == '__main__':
     unittest.main()

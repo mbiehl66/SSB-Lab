@@ -136,6 +136,28 @@ def rig_mode_post(self, u):
     return self._respond_json({'mode': mode, 'filter': filt})
 
 
+@ROUTER.get('/api/rig/rx-controls')
+def rig_rx_controls(self, u):
+    if not CIV.available:
+        return self._respond_json({'squelch': None, 'preamp': None, 'att': None})
+    return self._respond_json(CIV.get_rx_controls())
+
+
+@ROUTER.post('/api/rig/rx-controls')
+def rig_rx_controls_set(self, u):
+    obj = self._read_json()
+    if not CIV.available:
+        raise RuntimeError('Receiver controls require the native IC-7300 CI-V connection')
+    name = obj.get('name')
+    if not CIV.set_rx_control(name, obj.get('value')):
+        raise RuntimeError('The radio did not acknowledge the receiver setting')
+    # Re-read all three, because enabling ATT may change the preamp or vice versa.
+    state = CIV.get_rx_controls()
+    if state.get(name) != obj.get('value'):
+        state['error'] = 'The radio did not confirm the requested setting'
+    return self._respond_json(state)
+
+
 @ROUTER.get('/api/rig/meter')
 def rig_meter(self, u):
     if CIV.available:

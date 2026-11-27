@@ -370,6 +370,48 @@ class CIV:
                 return f[2] == 0xFB
         return False
 
+    # Receiver hardware controls (IC-7300 CI-V table, section 19).
+    def _read_rx_control(self, command, size):
+        expect = (command[0], command[1] if len(command) > 1 else None)
+        prefix = bytes([CONTROLLER, self.addr] + command)
+        for frame in self.request(command, 0.4, expect):
+            if len(frame) == len(prefix) + size and bytes(frame).startswith(prefix):
+                return frame[len(prefix):]
+        return None
+
+    def get_rx_controls(self):
+        sql = self._read_rx_control([0x14, 0x03], 2)
+        preamp = self._read_rx_control([0x16, 0x02], 1)
+        att = self._read_rx_control([0x11], 1)
+        raw = None
+        if sql is not None:
+            a, b = sql
+            if all(n <= 9 for n in (a >> 4, a & 15, b >> 4, b & 15)):
+                value = bcd_byte(a) * 100 + bcd_byte(b)
+                if value <= 255:
+                    raw = value
+        return {'squelch': raw,
+                'preamp': preamp[0] if preamp and preamp[0] in (0, 1, 2) else None,
+                'att': {0: False, 0x20: True}.get(att[0]) if att else None}
+
+    def set_rx_control(self, name, value):
+        if name == 'squelch' and type(value) is int and 0 <= value <= 255:
+            hundred, rest = divmod(value, 100)
+            payload = [0x14, 0x03, hundred, ((rest // 10) << 4) | (rest % 10)]
+        elif name == 'preamp' and type(value) is int and value in (0, 1, 2):
+            payload = [0x16, 0x02, value]
+        elif name == 'att' and type(value) is bool:
+            payload = [0x11, 0x20 if value else 0x00]
+        else:
+            raise ValueError('Invalid receiver control or value')
+        for frame in self.request(payload, 0.5, ((0xFB, 0xFA), None)):
+            if len(frame) == 3 and bytes(frame[:2]) == bytes([CONTROLLER, self.addr]):
+                if frame[2] == 0xFB:
+                    return True
+                if frame[2] == 0xFA:
+                    return False
+        return False
+
     def get_power(self):
         """RF power output as a percentage (CI-V 14 0A, two-byte BCD 000-255)."""
         for f in self.request([0x14, 0x0A], 0.6, (0x14, 0x0A)):
