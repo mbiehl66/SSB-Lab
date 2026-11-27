@@ -61,6 +61,6 @@ test('one UI slider drives both engines and mirrors remote state',()=>{
  const ctx={$:id=>els[id],remotePage:()=>false,sendLiveSettings(){},suppressionOn:()=>true,live:{node:{port:{postMessage:m=>messages.push(m)}},neuralNode:{port:{postMessage:m=>messages.push(m)}}}};
  vm.runInNewContext(ui.slice(from,to)+'\nneuralWetChanged();',ctx);
  assert.equal(messages[0].wet,.9);assert.equal(messages[1].wet,.9);
- assert.equal(els['neural-wet-readout'].textContent,'90% wet / 10% dry');
+ assert.equal(els['neural-wet-readout'].textContent,'90%');
  assert.ok(ui.includes("enhancement_wet:Number($('neural-wet').value)/100"));
 });

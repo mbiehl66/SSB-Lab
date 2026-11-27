@@ -42,6 +42,7 @@ function harness(initialBlanker, remote=false, vad='cnn_gru'){
     digitalFeedStart:async()=>{},
     stopVad:()=>calls.push(['stopVad']),
     postOutputSettings:()=>calls.push(['postOutputSettings']),
+    syncRxOutput:async()=>calls.push(['syncRxOutput']),
   };
   const setAppMode=runInNewContext(fnSource,ctx,{filename:'digital_ui.js'});
   return {setAppMode,ctx,controls,calls};
@@ -56,6 +57,7 @@ test('Digital entry disables blanker that was ON; SSB exit restores ON',async()=
   await h.setAppMode('ssb');
   assert.equal(h.controls.enable_blanker.checked,true);
   assert.deepEqual(h.calls.filter(x=>x[0]==='toggle'&&x[1]==='enable_blanker').map(x=>x[2]),[false,true]);
+  assert.equal(h.calls.filter(x=>x[0]==='syncRxOutput').length,2);
 });
 
 test('Original OFF stays OFF in Digital and is restored after manual ON',async()=>{

@@ -25,3 +25,5 @@ Future app changes should add entries here before publication.
 
 - The first 4.6.00 CI run passed the updater and QSO tests but stopped at packaging a historical `.setup-status.json`. Exclude that setup marker and `.gitkeep` placeholders from the manifest; preserve local setup state.
 - The existing digital-mode regression harness lacked the QSO VAD control. Supply the control and add explicit tests for QSO shutoff/restoration and unchanged legacy VAD transitions. Include these tests in release CI. No runtime DSP behavior changed.
+
+- Correct two pre-existing CI harness mismatches exposed by the CAT meter release: mock and verify the existing syncRxOutput call in the digital mode test, and expect the current compact wet percentage label in the CF mix test. Runtime DSP and mode-switch logic unchanged.
