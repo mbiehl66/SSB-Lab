@@ -180,7 +180,14 @@ def cleanup(target, policy):
         prefix = run(py, '-c', 'import sys; print(sys.prefix)', capture=True).decode().strip()
         if Path(prefix).resolve() != (root/'.venv').resolve() or (root/'.venv').is_symlink():
             raise RuntimeError('Not a verified app-local Python environment')
-        run(py, '-m', 'pip', 'uninstall', '-y', 'pyrnnoise')
+        installed = run(py, '-c',
+                        'import importlib.metadata as m; '
+                        'print(int(any((d.metadata.get("Name") or "").lower() == "pyrnnoise" '
+                        'for d in m.distributions())))', capture=True).decode().strip()
+        if installed == '1':
+            run(py, '-m', 'pip', 'uninstall', '-y', 'pyrnnoise')
+        elif installed != '0':
+            raise RuntimeError('Unexpected RNNoise package status')
 
 
 def install_or_update(target):
@@ -223,7 +230,7 @@ def main():
     target_receiver(TARGET)
     print('SSB Speech Lab Manager\nLocation:', TARGET)
     print('1. Install / Update and clean unused files\n2. Uninstall application\n3. Exit')
-    choice = input('Choose action: ').strip()
+    choice = input('Choose action [1]: ').strip() or '1'
     if choice == '1':
         install_or_update(TARGET)
     elif choice == '2':
