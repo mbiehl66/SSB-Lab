@@ -1,3 +1,9 @@
+## Runtime-only distribution and RNNoise setup cleanup — 2026-11-30
+
+- Remove pyrnnoise installation from launch and explicit neural retry; clear cached obsolete RNNoise installation warnings. Retain DPDFNet 0.6.x and optional WebRTC VAD. Existing local packages are not removed by the launcher.
+- Release packaging uses an explicit runtime allowlist; exclude experimental results, research notes, datasets, setup state and caches. Retain required DSP modules, worklets, Hamlib, modem licenses, and active model files.
+- Local mocked bootstrap tests passed; fresh macOS install and release publication remain to be validated.
+
 ## DPDF persistent WebSocket transport — 2026-11-27
 
 - Dedicated binary WebSocket, isolated from HTTP polling; ordered model processing and identical-payload replay cache shared with legacy HTTP.

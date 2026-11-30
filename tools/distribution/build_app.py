@@ -7,6 +7,7 @@ from pathlib import Path
 import stat
 import subprocess
 import zipfile
+from runtime_policy import runtime_file
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = 'app/SSB_Speech_Lab_v4_2_0/'
@@ -31,8 +32,8 @@ def main():
             name = full[len(APP):]
             if kind != 'blob' or mode not in ('100644', '100755'):
                 raise ValueError(f'Unsupported Git entry: {full}')
-            # Historical tracked setup state and empty-directory placeholders are not application files.
-            if name == '.setup-status.json' or Path(name).name == '.gitkeep':
+            # Package only explicitly supported runtime files and required notices.
+            if not runtime_file(name):
                 continue
             if any(s.startswith('.') or s == '__pycache__' for s in Path(name).parts) or name == 'RELEASE.json':
                 raise ValueError(f'Unexpected tracked hidden/cache or generated file: {full}')

@@ -99,23 +99,11 @@ def install_requirements(filename: Path) -> None:
 
 
 def install_neural() -> list[str]:
-    """Independently install both neural engines; report failures accurately."""
+    """Install DPDFNet and optional WebRTC VAD; report failures accurately."""
     errors = []
     if not python_is_local():
         raise RuntimeError('Refusing to install outside the application environment')
-    # Platform-specific pyrnnoise requirements for this release.
-    # macOS <=25 -> 0.4.2, macOS >=26 -> 0.4.5.
-    if sys.platform == 'darwin':
-        mac_version = __import__('platform').mac_ver()[0]
-        try:
-            major = int(mac_version.split('.')[0])
-        except (ValueError, IndexError):
-            major = 0
-        rn_pkg = 'pyrnnoise==0.4.5' if major >= 26 else 'pyrnnoise==0.4.2'
-    else:
-        rn_pkg = 'pyrnnoise>=0.4.2,<0.5'
-    for label, package, module in [('DPDFNet-8', 'dpdfnet>=0.6.0', 'dpdfnet'),
-                                   ('RNNoise pretrained', rn_pkg, 'pyrnnoise'),
+    for label, package, module in [('DPDFNet-8', 'dpdfnet>=0.6.0,<0.7', 'dpdfnet'),
                                    ('Optional WebRTC VAD', 'webrtcvad-wheels>=2.0,<3', 'webrtcvad')]:
         if verify((module,)):
             print(f'{label}: installed in local environment', flush=True)
@@ -127,7 +115,7 @@ def install_neural() -> list[str]:
         except (subprocess.CalledProcessError, RuntimeError) as exc:
             errors.append(f'{label}: {exc}')
     # Model download is a separate operation: a missing network connection
-    # should not disable conventional processing, RNNoise, or local VAD.
+    # should not disable conventional processing or local VAD.
     if verify(('dpdfnet',)):
         try:
             run(VENV_PYTHON, '-c',
@@ -160,7 +148,11 @@ def setup(mode: str) -> int:
         state['neural_errors'] = errors
         save_state(state)
     else:
-        errors = state.get('neural_errors', [])
+        previous = state.get('neural_errors', [])
+        errors = [error for error in previous if not error.startswith('RNNoise pretrained:')]
+        if errors != previous:
+            state['neural_errors'] = errors
+            save_state(state)
     print(f'Using this release\'s Python: {VENV_PYTHON}', flush=True)
     if errors:
         print('WARNING: some optional audio/VAD components are unavailable:', flush=True)
