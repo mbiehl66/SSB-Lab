@@ -5,7 +5,7 @@
 ## Install and run (macOS)
 
 1. Extract the **entire** ZIP into a new writable directory. Leave the files and the `ssb/` package tree and `worklets/` together.
-2. Install Python 3.12 if your Mac does not already have a supported Python 3.10–3.13. Ensure internet access and sufficient disk space for PyTorch and neural model downloads.
+2. Install Python 3.12 if your Mac does not already have a supported Python 3.10–3.13. Ensure internet access and sufficient disk space for neural model downloads.
 3. Double-click **`Update_or_Run_v4_2.command`**. If Gatekeeper blocks it, use Finder's context menu **Open**; if executable permission is missing, run `chmod +x Update_or_Run_v4_2.command` in Terminal.
 4. The launcher creates and maintains **only this folder's `.venv`**, installs core dependencies (including sounddevice for audio device capture), installs DPDFNet-8, optional WebRTC VAD, and downloads DPDFNet-8 16 kHz weights. Subsequent launches reuse the local environment.
 5. If a neural engine failed to install and internet access has been restored, run in Terminal from this directory: `./Update_or_Run_v4_2.command --retry-neural`. This retries the optional packages before opening the application. A failing optional package does not prevent the normal launcher from starting conventional DSP.

@@ -1,9 +1,7 @@
 """Optional strictly causal v7 CNN-GRU VAD; no downloads or training at runtime."""
 from collections import deque
-from pathlib import Path
 import numpy as np
-
-MODEL_PATH=Path(__file__).resolve().parent/'models'/'vad_v7_cnn_gru.pt'
+from .vad_inference import VADInference, V7_PATH as MODEL_PATH, V12_PATH
 
 class SpeechState:
     def __init__(self, attack_ms=40., hold_ms=120., release_ms=300., threshold=.5):
@@ -27,15 +25,9 @@ class VADStream:
     to 2.56 s but preserves strict causality. Output is diagnostic only.
     """
     def __init__(self, model_path=MODEL_PATH, safe_weights=False):
-        import torch
         from scipy.signal import resample_poly
-        from .vad_model import CausalCNNGRU
-        self.torch=torch;self.resample_poly=resample_poly
-        self.model=CausalCNNGRU()
-        obj=torch.load(model_path,map_location='cpu',weights_only=safe_weights)
-        weights=obj.get('state_dict',obj.get('model',obj.get('model_state_dict',obj))) if isinstance(obj,dict) else obj
-        self.model.load_state_dict(weights)
-        self.model.eval();torch.set_num_threads(min(torch.get_num_threads(),2))
+        self.resample_poly=resample_poly
+        self.model=VADInference(model_path)
         self.samples=np.empty(0,dtype=np.float32)
         self.frame_start=0;self.feats=deque(maxlen=128)
         self.window=np.hanning(256).astype(np.float32)
@@ -57,10 +49,8 @@ class VADStream:
             w=self.samples[self.frame_start:self.frame_start+256]
             feat=self.feature(np.abs(np.fft.rfft(w*self.window))/256)
             self.feats.append(feat);self.frame_start+=160;count+=1
-            with self.torch.inference_mode():
-                batch=self.torch.from_numpy(np.stack(tuple(self.feats),axis=1)[None,:,:])
-                logit=self.model(batch)[0,-1]
-                self.last_probability=float(self.torch.sigmoid(logit).item())
+            batch=np.stack(tuple(self.feats),axis=1)[None,:,:]
+            self.last_probability=float(self.model.probabilities(batch)[0])
             self.on_probability(self.last_probability)
             self.last_state=self.state.update(self.last_probability)
         if self.frame_start:
@@ -68,13 +58,11 @@ class VADStream:
             self.frame_start=0
         return {'probability':self.last_probability,'speech_state':self.last_state,'new_frames':count}
 
-# Optional local research checkpoint supplied in the updater, never downloaded
-# or activated by the server. Its mandatory normalization matches training.
-V12_PATH = MODEL_PATH.parent / 'vad_v12_norm.pt'
+# Bundled v12 ONNX graph; its mandatory normalization matches training.
 class GateVADStream(VADStream):
     def __init__(self, threshold=.83, hold_ms=1000):
         if not V12_PATH.is_file():
-            raise RuntimeError('Normalized v12 checkpoint missing; install the v12 model with Speech Lab Updater')
+            raise RuntimeError('Normalized v12 ONNX model missing; update Speech Lab')
         super().__init__(V12_PATH, safe_weights=True)
         self.threshold = float(np.clip(threshold, .01, .99))
         self.hold_ms = float(np.clip(hold_ms, 0, 2000))

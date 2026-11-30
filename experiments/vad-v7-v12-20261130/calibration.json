@@ -1,0 +1,100 @@
+{
+  "v7": {
+    "general_threshold": 0.44,
+    "gate_threshold": 0.2,
+    "general_dev": {
+      "recall": 0.7331193151417871,
+      "fpr": 0.5069604454685099,
+      "precision": 0.39346427750976337,
+      "balanced_accuracy": 0.6130794348366386,
+      "median_onset_ms": 0.0,
+      "missed_passages": 5,
+      "conditions": 84,
+      "speech_frames": 9345,
+      "noise_frames": 20832
+    },
+    "gate_dev": {
+      "recall": 0.9536650615302301,
+      "fpr": 0.8535906298003072,
+      "precision": 0.33385779575934665,
+      "balanced_accuracy": 0.5500372158649616,
+      "median_onset_ms": 0.0,
+      "missed_passages": 2,
+      "conditions": 84,
+      "speech_frames": 9345,
+      "noise_frames": 20832
+    },
+    "gate_target_met": true,
+    "default_raw_dev": {
+      "recall": 0.6990904226859284,
+      "fpr": 0.4749903993855607,
+      "precision": 0.3976747017287558,
+      "balanced_accuracy": 0.6120500116501839,
+      "median_onset_ms": 0.0,
+      "missed_passages": 5,
+      "conditions": 84,
+      "speech_frames": 9345,
+      "noise_frames": 20832
+    },
+    "default_gate_dev": {
+      "recall": 0.8365971107544141,
+      "fpr": 0.622599846390169,
+      "precision": 0.37608235520492594,
+      "balanced_accuracy": 0.6069986321821226,
+      "median_onset_ms": 0.0,
+      "missed_passages": 7,
+      "conditions": 84,
+      "speech_frames": 9345,
+      "noise_frames": 20832
+    }
+  },
+  "v12": {
+    "general_threshold": 0.35000000000000003,
+    "gate_threshold": 0.16,
+    "general_dev": {
+      "recall": 0.3408239700374532,
+      "fpr": 0.07027649769585254,
+      "precision": 0.6850935685093569,
+      "balanced_accuracy": 0.6352737361708003,
+      "median_onset_ms": 159.9999999999997,
+      "missed_passages": 19,
+      "conditions": 84,
+      "speech_frames": 9345,
+      "noise_frames": 20832
+    },
+    "gate_dev": {
+      "recall": 0.9519529159978598,
+      "fpr": 0.8510464669738863,
+      "precision": 0.33412206572769954,
+      "balanced_accuracy": 0.5504532245119866,
+      "median_onset_ms": 0.0,
+      "missed_passages": 0,
+      "conditions": 84,
+      "speech_frames": 9345,
+      "noise_frames": 20832
+    },
+    "gate_target_met": true,
+    "default_raw_dev": {
+      "recall": 0.057891920813269125,
+      "fpr": 0.0014400921658986176,
+      "precision": 0.9474605954465849,
+      "balanced_accuracy": 0.5282259143236853,
+      "median_onset_ms": 500.0,
+      "missed_passages": 51,
+      "conditions": 84,
+      "speech_frames": 9345,
+      "noise_frames": 20832
+    },
+    "default_gate_dev": {
+      "recall": 0.26035313001605137,
+      "fpr": 0.05357142857142857,
+      "precision": 0.6855452240067624,
+      "balanced_accuracy": 0.6033908507223114,
+      "median_onset_ms": 500.0,
+      "missed_passages": 50,
+      "conditions": 84,
+      "speech_frames": 9345,
+      "noise_frames": 20832
+    }
+  }
+}

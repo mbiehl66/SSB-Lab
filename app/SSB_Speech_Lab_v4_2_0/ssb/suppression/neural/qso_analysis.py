@@ -84,20 +84,17 @@ class Power:
 
 class QsoAnalysis:
     def __init__(self, vad_path=None, dpdf_path=None):
-        import torch
-        from .vad_model import CausalCNNGRU
+        from .vad_inference import VADInference, V7_PATH
         from dpdfnet import StreamEnhancer
         from dpdfnet.models import resolve_model
         models=Path(__file__).resolve().parent/'models'
-        vad_path=Path(vad_path or models/'vad_v7_cnn_gru.pt')
+        vad_path=Path(vad_path or V7_PATH)
         explicit=dpdf_path or os.environ.get('SSB_LAB_QSO_DPDF_MODEL')
         if not explicit and (models/'dpdfnet2_8khz.onnx').is_file():explicit=models/'dpdfnet2_8khz.onnx'
         resolved=resolve_model(model=MODEL,onnx_path=explicit,auto_download=False)
         self.df=StreamEnhancer(model=MODEL,onnx_path=str(resolved.onnx_path));self.df_skip=DF_DELAY
         if self.df._model_sr!=8000 or self.df._win_len!=160:raise ValueError('QSO analysis requires the DPDFNet-2 8 kHz 20 ms model')
-        self.torch=torch;self.net=CausalCNNGRU();o=torch.load(vad_path,map_location='cpu',weights_only=False)
-        self.net.load_state_dict(o.get('state_dict',o.get('model',o.get('model_state_dict',o))) if isinstance(o,dict) else o);self.net.eval()
-        torch.set_num_threads(min(2,torch.get_num_threads()))
+        self.net=VADInference(vad_path)
         self.rawrate=Decimator();self.audrate=Decimator();self.cf=CFProbe()
         self.fifo=[np.zeros(0,dtype=np.float32) for _ in range(4)];self.seq=0
         self.k=[Power() for _ in range(3)];self.history=[np.zeros(96,dtype=np.float32) for _ in range(2)]
@@ -114,8 +111,7 @@ class QsoAnalysis:
             for j,y in enumerate((c,d)):
                 w=np.concatenate((self.history[j],y));self.history[j]=w[-96:].copy()
                 self.feats[j].append(np.log1p(35*abs(np.fft.rfft(w*self.window))/256).astype(np.float32))
-            with self.torch.inference_mode():
-                f=np.stack([np.stack(tuple(v),axis=1) for v in self.feats]);pr=self.torch.sigmoid(self.net(self.torch.from_numpy(f))[:,-1]).numpy()
+            f=np.stack([np.stack(tuple(v),axis=1) for v in self.feats]);pr=self.net.probabilities(f)
             frames.append(dict(sequence=self.seq,rawPower=self.k[0].measure(r),audiblePower=self.k[1].measure(a),dpdfPower=self.k[2].measure(d),cfVad=float(pr[0]),dpdfVad=float(pr[1])));self.seq+=1
         if max(map(len,self.fifo))>1600:raise RuntimeError('QSO evidence alignment exceeded bound')
         return {'frames':frames}

@@ -1,0 +1,64 @@
+{
+  "synthetic_probabilities": 90,
+  "max_absolute_probability_error": 2.682209014892578e-07,
+  "recordings": [
+    {
+      "recording": "HAm German 80m 2021 11 3703.0kHz.wav by klankbeeld.mp3",
+      "frames": 999,
+      "max_error": 4.76837158203125e-07,
+      "mean_error": 9.694494665027023e-08,
+      "disagreements_05": 0,
+      "disagreements_083": 0
+    },
+    {
+      "recording": "HAM 40m French radio 2021-11-29 7176.0kHz.wav by klankbeeld.mp3",
+      "frames": 999,
+      "max_error": 6.258487701416016e-07,
+      "mean_error": 7.340947428981106e-08,
+      "disagreements_05": 0,
+      "disagreements_083": 0
+    },
+    {
+      "recording": "HAM 40m French radio 2021-11-28 7105.0kHz.wav by klankbeeld.mp3",
+      "frames": 999,
+      "max_error": 5.364418029785156e-07,
+      "mean_error": 7.423358755904037e-08,
+      "disagreements_05": 0,
+      "disagreements_083": 0
+    },
+    {
+      "recording": "HAM 40m British radio 2021-11-28 7157.0kHz.wav by klankbeeld.mp3",
+      "frames": 999,
+      "max_error": 3.8743019104003906e-07,
+      "mean_error": 6.53398764861358e-08,
+      "disagreements_05": 0,
+      "disagreements_083": 0
+    },
+    {
+      "recording": "Dual Receivers - CM87tj-FN21mh websdr_recording_2017-06-25T15_34.mp3",
+      "frames": 999,
+      "max_error": 3.8743019104003906e-07,
+      "mean_error": 8.42180367823955e-08,
+      "disagreements_05": 0,
+      "disagreements_083": 0
+    }
+  ],
+  "total_frames": 4995,
+  "max_radio_error": 6.258487701416016e-07,
+  "mean_radio_error": 7.882918435353059e-08,
+  "timing_ms": {
+    "torch": {
+      "median": 1.883136,
+      "p95": 2.4245133,
+      "max": 22.62696
+    },
+    "onnx": {
+      "median": 0.350078,
+      "p95": 0.5388897,
+      "max": 4.631501
+    }
+  },
+  "checkpoint_sha256": "4e4c99475f4a06bab4df27ab5672ac3fd1bdefa2c64f164a60a1b69a00b40605",
+  "onnx_sha256": "4377bb76467bba8c085bf6c21ac3e1a802fa97db5a06245ce0e484a904095acb",
+  "note": "Linux CPU, sequential inference, 1 thread each, first 20 seconds per recording. No ONNX Python checker; ORT loaded and executed graph. Timing excludes feature extraction."
+}

@@ -15,8 +15,8 @@ MODELS = frozenset({
     'ssb/digital/models/deepcw/model_narrow.onnx.json',
     'ssb/digital/models/deepcw/LICENSE',
     'ssb/suppression/neural/models/dpdfnet8_ssb_step1000.onnx',
-    'ssb/suppression/neural/models/vad_v7_cnn_gru.pt',
-    'ssb/suppression/neural/models/vad_v12_norm.pt',
+    'ssb/suppression/neural/models/vad_v7_cnn_gru.onnx',
+    'ssb/suppression/neural/models/vad_v12_norm.onnx',
 })
 LOCAL_MODELS = frozenset(x for x in MODELS if x.endswith('.pt'))
 

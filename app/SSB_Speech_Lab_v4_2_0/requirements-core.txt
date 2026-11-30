@@ -3,7 +3,6 @@
 numpy>=1.26,<3
 scipy>=1.11,<2
 soundfile>=0.12,<1
-torch>=2.2,<3
 sounddevice>=0.4.6,<1
 onnxruntime>=1.17,<2
 

@@ -1,0 +1,12 @@
+{
+  "vad_v7_cnn_gru.pt": "e5b5b7eb56dc6278c689cb2f6811fad000580ec4ea82bacd617ec194b7eb63f0",
+  "vad_v7_cnn_gru.onnx": "5cac9a49db3864ff3be339afce9cbd8cca476bd2dd05342d0a915c42e2faf39a",
+  "vad_v12_norm.pt": "4e4c99475f4a06bab4df27ab5672ac3fd1bdefa2c64f164a60a1b69a00b40605",
+  "vad_v12_norm.onnx": "4377bb76467bba8c085bf6c21ac3e1a802fa97db5a06245ce0e484a904095acb",
+  "validation.json": "49e8f62fc8cc49ded77a73edf37e068d88ef6cce84b0882591740f1de167dca6",
+  "validation_v12.json": "1c42bf73fa13a6a92570fbd5ab1a6fedcfbfe778ece5fa50f2a1d6f7ed860a65",
+  "convert_vad.py": "18a4791956b890641e9106ba1776cd1bdec1660e36be85b8d6da238128575603",
+  "vad_model.py": "76b281f4d26fd8f00118d80d7c20ab748c03710825c2cbf03280cfdfaa346586",
+  "validate_radio.py": "29d10cae1c9b1c09f5aad33cad039df5d1c5b53ed6819638dc5a340625e8652f",
+  "validate_radio_v12.py": "9be1438ba3ed67ea8bdc0526d0b7465fbefb06f4b5a14b53c0ad78dd1bde0e94"
+}

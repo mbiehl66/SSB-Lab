@@ -8,7 +8,7 @@ Code repository for the SSB Speech Lab project: a browser-based SSB audio proces
 
 Extract the ZIP and open `tools/distribution/Manage.command`. The manager installs or updates /Applications/Media/SSB Speech Lab.app, removes obsolete RNNoise from its own virtual environment, offers to move unneeded local files to Trash, and can uninstall the application. Requires Python 3.10–3.13, Git and authenticated GitHub CLI (brew install gh; gh auth login). It uses shallow or blob-filtered checkouts, a runtime-only allowlist and checksum-verified application manifests. The manager checks main for the latest source even if automatic release publication fails.
 
-The [release ZIP](https://github.com/mbiehl66/SSB-Lab/releases/latest/download/SSB_Speech_Lab.zip) is a separate application-only artifact. It may be behind main if the release workflow fails. The local optional VAD checkpoints are retained on updates, but are not included on fresh installs because they are not tracked here. User recordings and settings outside the app bundle are preserved.
+The [release ZIP](https://github.com/mbiehl66/SSB-Lab/releases/latest/download/SSB_Speech_Lab.zip) is a separate application-only artifact. It may be behind main if the release workflow fails. Both validated VAD ONNX inference models are bundled. Original PyTorch training checkpoints are stored separately under models/vad/ on main and are not part of application distribution. The launcher removes the old private PyTorch package only after validating both ONNX models. Locally supplied custom model files are preserved. User recordings and settings outside the app bundle are preserved.
 
 ## Download and open the research website on macOS
 
@@ -20,7 +20,7 @@ Requires Python 3 and the macOS `unzip` utility. If macOS refuses to execute the
 
 ## Repository contents
 
-- `app/SSB_Speech_Lab_v4_2_0/` — current v4.6.00 application source (the directory keeps its v4.2.0 name to preserve links), including the `ssb/` packages, generated worklets, launch scripts, requirements, and the vendored DeepCW CW models. The trained VAD checkpoint is not stored in this repository; provide it separately in `app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/` when needed.
+- `app/SSB_Speech_Lab_v4_2_0/` — current v4.6.00 application source (the directory keeps its v4.2.0 name to preserve links), including the `ssb/` packages, generated worklets, launch scripts, requirements, and the vendored DeepCW CW models. Both VAD ONNX graphs are included; original training checkpoints are archived in `models/vad/` outside the runtime subtree.
 - `tools/asr-evaluation/` — project-level offline ASR installation, verification, and batch WER evaluation tools.
 - `tools/asr-downloader/` — ASR model download and offline bundle preparation scripts.
 

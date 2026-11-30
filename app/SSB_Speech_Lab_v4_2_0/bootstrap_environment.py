@@ -125,6 +125,27 @@ def install_neural() -> list[str]:
     return errors
 
 
+def verify_vad_and_remove_torch(state, core_hash):
+    # Never remove a dependency until both replacement graphs actually run.
+    if not python_is_local():
+        raise RuntimeError('Refusing to modify a non-local Python environment')
+    models = ROOT / 'ssb' / 'suppression' / 'neural' / 'models'
+    signature = ':'.join([core_hash] + [fingerprint(models / name) for name in
+                         ('vad_v7_cnn_gru.onnx', 'vad_v12_norm.onnx')])
+    installed = subprocess.check_output([str(VENV_PYTHON), '-c',
+        'import importlib.metadata as m; '
+        'print(int(any((d.metadata.get("Name") or "").lower() == "torch" for d in m.distributions())))'],
+        text=True).strip()
+    if installed not in ('0', '1'):
+        raise RuntimeError('Unexpected PyTorch package status')
+    if state.get('vad_onnx_signature') != signature or installed == '1':
+        run(VENV_PYTHON, '-c', 'from ssb.suppression.neural.vad_inference import verify_models; verify_models()')
+        if installed == '1':
+            run(VENV_PYTHON, '-m', 'pip', 'uninstall', '-y', 'torch')
+        state['vad_onnx_signature'] = signature
+        save_state(state)
+
+
 def setup(mode: str) -> int:
     ensure_venv()
     state = load_state()
@@ -132,9 +153,9 @@ def setup(mode: str) -> int:
         [str(VENV_PYTHON), '-c', 'import sys; print(sys.version)'], text=True).strip()
     core_hash = fingerprint(CORE_REQ)
     if (state.get('core_sha256') != core_hash or state.get('python') != py_id
-            or not verify(('numpy', 'scipy', 'soundfile', 'torch', 'sounddevice', 'wsproto'))):
+            or not verify(('numpy', 'scipy', 'soundfile', 'onnxruntime', 'sounddevice', 'wsproto'))):
         install_requirements(CORE_REQ)
-        if not verify(('numpy', 'scipy', 'soundfile', 'torch', 'sounddevice', 'wsproto')):
+        if not verify(('numpy', 'scipy', 'soundfile', 'onnxruntime', 'sounddevice', 'wsproto')):
             raise RuntimeError('Core dependencies did not pass import checks')
         state['core_sha256'] = core_hash
         state['python'] = py_id
@@ -153,6 +174,7 @@ def setup(mode: str) -> int:
         if errors != previous:
             state['neural_errors'] = errors
             save_state(state)
+    verify_vad_and_remove_torch(state, core_hash)
     print(f'Using this release\'s Python: {VENV_PYTHON}', flush=True)
     if errors:
         print('WARNING: some optional audio/VAD components are unavailable:', flush=True)

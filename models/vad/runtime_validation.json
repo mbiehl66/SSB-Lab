@@ -1,0 +1,18 @@
+{
+  "v7": {
+    "frames": 399,
+    "packets": 80,
+    "max_prob_error": 1.043081283569336e-06,
+    "max_state_error": 4.051057637122213e-07
+  },
+  "v12": {
+    "frames": 399,
+    "packets": 80,
+    "max_prob_error": 4.172325134277344e-07,
+    "max_state_error": 2.3899774237445826e-07
+  },
+  "qso": {
+    "frames": 96,
+    "max_prob_error": 9.834766387939453e-07
+  }
+}

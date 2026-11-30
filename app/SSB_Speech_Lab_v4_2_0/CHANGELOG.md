@@ -1,3 +1,10 @@
+## ONNX VAD runtime migration — 2026-11-30
+
+- Use the exact converted v7 CNN-GRU for ordinary VAD and QSO evidence and normalized v12 for time-gate speech protection. No threshold, frontend, hold time or filtering change. Training and original .pt checkpoints remain under models/vad/ outside application distribution.
+- Remove PyTorch dependency. Bootstrap verifies both ONNX graphs using single- and two-channel batches before removing torch from the verified app-local environment; do not uninstall an absent distribution. ONNX Runtime is already required by DeepCW and DPDFNet. Installer defaults to option 1 and only uninstalls RNNoise if installed.
+- Both original and ONNX model blobs verified against local Git hashes. Local runtime tests: 399 frames per VAD stream on actual radio audio, maximum packet probability error 1.05e-6 (v7) and 4.18e-7 (v12); identical v12 protection and hold state. 96 QSO frames with actual DPDFNet-2 8 kHz model, maximum probability difference 9.84e-7. Runtime-only smoke test imported no torch. Bootstrap mocked removal safeguards passed. Mac and live-radio validation outstanding.
+- Retain both models based on held-out comparison: v7 has higher recall; v12 fewer false positives. No universal winner and no new production thresholds.
+
 ## Runtime-only distribution and RNNoise setup cleanup — 2026-11-30
 
 - Remove pyrnnoise installation from launch and explicit neural retry; clear cached obsolete RNNoise installation warnings. Retain DPDFNet 0.6.x and optional WebRTC VAD. Existing local packages are not removed by the launcher.
