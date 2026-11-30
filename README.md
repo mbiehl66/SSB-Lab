@@ -2,13 +2,13 @@
 
 Code repository for the SSB Speech Lab project: a browser-based SSB audio processing application and project-local ASR evaluation tools.
 
-## Install or update the application (macOS)
+## Download, install, update or uninstall SSB Speech Lab (macOS)
 
-[Download the latest application-only ZIP](https://github.com/mbiehl66/SSB-Lab/releases/latest/download/SSB_Speech_Lab.zip) (sign in to GitHub; this repository is private). Automatic releases are built from application changes on main and numbered with a unique build tag. Previous builds remain under Releases.
+**Application users: do not download the main research repository.** Use the [app-only ZIP](https://github.com/mbiehl66/SSB-Lab/archive/refs/heads/app-only.zip) or the [app-only branch](https://github.com/mbiehl66/SSB-Lab/tree/app-only). Sign in to GitHub; this repository is private.
 
-Extract into a new writable directory, then open `Run.command`. The first launch installs the app-local Python environment. After the first managed installation, quit the app, double-click `Update.command` to download, verify, replace managed application files and launch. `Rollback.command` restores the previous managed application source and launches. For private-repository updates, install GitHub CLI with `brew install gh` and run `gh auth login` once. No token is stored in the app.
+Extract the ZIP and open `tools/distribution/Manage.command`. The manager installs or updates /Applications/Media/SSB Speech Lab.app, removes obsolete RNNoise from its own virtual environment, offers to move unneeded local files to Trash, and can uninstall the application. Requires Python 3.10–3.13, Git and authenticated GitHub CLI (brew install gh; gh auth login). It uses shallow or blob-filtered checkouts, a runtime-only allowlist and checksum-verified application manifests. The manager checks main for the latest source even if automatic release publication fails.
 
-The updater does not relocate or replace the app's .venv, untracked external models, or user settings under ~/Music/SSB Speech Lab. To migrate an older unmanaged installation, install the new ZIP separately and copy locally supplied model files once; do not copy a virtual environment to a new path. See [distribution documentation](docs/DISTRIBUTION.md).
+The [release ZIP](https://github.com/mbiehl66/SSB-Lab/releases/latest/download/SSB_Speech_Lab.zip) is a separate application-only artifact. It may be behind main if the release workflow fails. The local optional VAD checkpoints are retained on updates, but are not included on fresh installs because they are not tracked here. User recordings and settings outside the app bundle are preserved.
 
 ## Download and open the research website on macOS
 

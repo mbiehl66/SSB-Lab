@@ -53,6 +53,8 @@ jobs:
           python tools/distribution/build_app.py --build "$TAG" --output SSB_Speech_Lab.zip
           PYTHONPATH=app/SSB_Speech_Lab_v4_2_0 python -c "from pathlib import Path; from release_update import read_bundle; m, f=read_bundle(Path('SSB_Speech_Lab.zip')); assert 'ssb/digital/models/deepcw/model.onnx' in f; assert '.setup-status.json' not in f; print(m['build'], len(f))"
           sha256sum -c SSB_Speech_Lab.zip.sha256
+      - name: Publish application-only branch
+        run: python tools/distribution/publish_app_branch.py
       - name: Publish immutable build and mark latest
         env:
           GH_TOKEN: ${{ github.token }}
