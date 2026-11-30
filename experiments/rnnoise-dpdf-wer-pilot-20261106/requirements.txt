@@ -1,7 +1,0 @@
-numpy
-scipy
-soundfile
-dpdfnet==0.6.0
-onnxruntime
-faster-whisper==1.2.1
-pyrnnoise==0.4.5

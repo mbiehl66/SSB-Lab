@@ -1,4 +1,0 @@
-snr_db,frozen,reference_words,n_speakers,n_noise_replicates,raw_wer,raw_atten,direct15_wer,direct15_atten,direct20_wer,direct20_atten,direct25_wer,direct25_atten,direct30_wer,direct30_atten,direct35_wer,direct35_atten,frozen_wer,frozen_atten,mask5_cf_dpdf20_wer,mask5_cf_dpdf20_atten
--5.0,hybrid_mask5_spectral35_25,248,4,2,101.613,0.0,75.0,15.245,79.435,19.94,84.274,24.125,85.081,27.925,84.677,31.516,87.097,27.212,89.113,22.862
-0.0,hybrid_wiener5_mask15_spectral25_20,248,4,2,68.145,0.0,50.806,15.219,48.387,20.141,51.613,24.701,49.597,28.723,51.613,32.276,49.597,21.466,53.226,22.97
-5.0,direct_30,248,4,2,31.048,0.0,24.194,15.215,21.371,20.197,22.581,25.036,20.968,29.444,22.581,33.258,20.968,29.444,29.839,23.015

@@ -1,9 +1,0 @@
-snr_db,path,errors,reference_words,first5_errors,passages,wer_pct
--5.0,unfiltered,299,311,32,7,96.141
--5.0,steady,291,311,33,7,93.569
--5.0,event_10,277,311,26,7,89.068
--5.0,event_5,286,311,28,7,91.961
-0.0,unfiltered,288,311,31,7,92.605
-0.0,steady,222,311,16,7,71.383
-0.0,event_10,243,311,26,7,78.135
-0.0,event_5,245,311,23,7,78.778

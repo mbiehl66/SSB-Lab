@@ -1,3 +1,0 @@
-# Installed in project/.venv; model weights cached under project/models.
-# Python >=3.10 recommended (3.11 or 3.12 preferable on macOS).
-faster-whisper>=1.1,<2

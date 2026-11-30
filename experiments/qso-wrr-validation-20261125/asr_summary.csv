@@ -1,4 +1,0 @@
-controller,words,errors,correct,wer,wrr
-complete_controller,256,160,105,62.5,41.015625
-raw,256,137,123,53.515625,48.046875
-speech_gain_only,256,169,97,66.015625,37.890625

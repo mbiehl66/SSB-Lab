@@ -1,8 +1,0 @@
-# Exact versions documented in DPDF_ASR_Evaluation_20261031(1).zip / asr_results/environment.json
-faster-whisper==1.2.1
-ctranslate2==4.8.4
-jiwer==4.0.0
-soundfile==0.14.0
-scipy==1.17.0
-numpy==2.3.5
-# huggingface-hub is installed as a dependency of faster-whisper.

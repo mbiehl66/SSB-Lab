@@ -1,2 +1,0 @@
-clip_id,speaker_id,snr_db,split,clean_wav,original_wav,frontend_wav,stock_wav,pilot_wav,reference_text
-example_001,spk1,-5,test,clean.wav,original.wav,frontend.wav,stock.wav,pilot.wav,

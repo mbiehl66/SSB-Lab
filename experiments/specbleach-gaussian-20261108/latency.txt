@@ -1,4 +1,0 @@
-libspecbleach libspecbleach 0.4.1
-default 20 ms        latency  520 samples =  65.0 ms  frame 160 hop 40 fft 160  RTF 0.083
-low-latency 20 ms    latency  160 samples =  20.0 ms  frame 160 hop 20 fft 160  RTF 0.183
-40 ms frame          latency  720 samples =  90.0 ms  frame 320 hop 80 fft 320  RTF 0.058

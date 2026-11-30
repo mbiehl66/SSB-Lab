@@ -1,5 +1,0 @@
-snr_db,alternative,wer_delta_pp,ci_low,ci_high,speakers
--5.0,event_10,6.048,2.308,10.169,4
--5.0,event_5,-0.806,-11.667,10.656,4
-0.0,event_10,-4.839,-10.769,1.695,4
-0.0,event_5,-2.823,-7.031,0.847,4

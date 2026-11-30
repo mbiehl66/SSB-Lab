@@ -1,9 +1,0 @@
-dataset,snr_db,method,delta_wer_pp,cluster_bootstrap_ci95_low,cluster_bootstrap_ci95_high,n_speakers,note
-short,-5.0,relative_5,6.048,2.308,10.169,4,exploratory; repeated utterances grouped by speaker
-short,-5.0,relative_10,-0.806,-11.667,10.656,4,exploratory; repeated utterances grouped by speaker
-short,0.0,relative_5,-0.806,-3.6,2.033,4,exploratory; repeated utterances grouped by speaker
-short,0.0,relative_10,-4.839,-10.769,1.695,4,exploratory; repeated utterances grouped by speaker
-long,-5.0,relative_5,-4.502,-5.921,-3.145,2,exploratory; repeated utterances grouped by speaker
-long,-5.0,relative_10,-1.608,-5.921,2.516,2,exploratory; repeated utterances grouped by speaker
-long,0.0,relative_5,0.643,-3.774,5.263,2,exploratory; repeated utterances grouped by speaker
-long,0.0,relative_10,6.752,1.887,11.842,2,exploratory; repeated utterances grouped by speaker
