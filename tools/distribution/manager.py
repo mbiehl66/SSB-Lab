@@ -14,7 +14,11 @@ REPO = 'https://github.com/mbiehl66/SSB-Lab.git'
 APP = 'app/SSB_Speech_Lab_v4_2_0/'
 TARGET = Path('/Applications/Media/SSB Speech Lab.app')
 REL = Path('Contents/Resources/Receiver')
-LOCAL_MODELS = {'ssb/suppression/neural/models/vad_v7_cnn_gru.pt', 'ssb/suppression/neural/models/vad_v12_norm.pt'}
+ARCHIVED_CHECKPOINTS = {
+    'ssb/suppression/neural/models/vad_v7_cnn_gru.pt': 'e5b5b7eb56dc6278c689cb2f6811fad000580ec4ea82bacd617ec194b7eb63f0',
+    'ssb/suppression/neural/models/vad_v12_norm.pt': '4e4c99475f4a06bab4df27ab5672ac3fd1bdefa2c64f164a60a1b69a00b40605',
+}
+LOCAL_MODELS = set(ARCHIVED_CHECKPOINTS)
 
 
 def run(*args, cwd=None, capture=False):
@@ -52,9 +56,16 @@ def trash(path, label=''):
 
 
 def clone_runtime(work):
-    if not shutil.which('gh') or not shutil.which('git'):
-        raise RuntimeError('Git and authenticated GitHub CLI are required. Run gh auth login if needed.')
-    run('gh', 'auth', 'status', '--hostname', 'github.com')
+    if not shutil.which('git'):
+        raise RuntimeError('Git is required. Install the macOS Command Line Tools with xcode-select --install.')
+    if not shutil.which('gh') and shutil.which('brew'):
+        if input('Install GitHub CLI using Homebrew? [y/N] ').strip().lower() == 'y':
+            run('brew', 'install', 'gh')
+    if not shutil.which('gh'):
+        raise RuntimeError('GitHub CLI is required. Install gh, then reopen Manager.')
+    if subprocess.run(['gh', 'auth', 'status', '--hostname', 'github.com']).returncode:
+        print('Sign in to GitHub with an account that has access to SSB-Lab.')
+        run('gh', 'auth', 'login', '--hostname', 'github.com', '--git-protocol', 'https', '--web')
     repo = work/'repo'
     os.environ['GIT_TERMINAL_PROMPT'] = '0'
     git = ['git', '-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential']
@@ -111,8 +122,11 @@ def retain_local_models(root, old, new, data):
         if name not in data and name in old['files'] and p.is_file():
             if p.is_symlink():
                 raise RuntimeError('Refusing symlinked local model')
-            data[name] = p.read_bytes()
-            new['files'][name] = dict(old['files'][name])
+            # The exact original weights are archived on GitHub; only keep
+            # user-modified/custom checkpoints in the managed runtime.
+            if old['files'][name]['sha256'] != ARCHIVED_CHECKPOINTS[name]:
+                data[name] = p.read_bytes()
+                new['files'][name] = dict(old['files'][name])
 
 
 def fresh_install(target, updater, manifest, data):
@@ -157,17 +171,19 @@ def cleanup(target, policy):
             if policy.runtime_file(name):
                 continue
             if name.startswith('ssb/suppression/neural/models/') and p.suffix in ('.pt','.onnx','.pth'):
-                continue  # preserve local model weights
+                import hashlib
+                if p.is_symlink() or hashlib.sha256(p.read_bytes()).hexdigest() != ARCHIVED_CHECKPOINTS.get(name):
+                    continue  # preserve custom model weights; archived originals are removable
             candidates.append(p)
     old_backups = root/'.ssb-git-updater'
     if old_backups.exists():
         candidates.append(old_backups)
     exp = target/'Contents/Resources/ExperimentalVAD'
     if exp.exists():
-        if (root/'ssb/suppression/neural/models/vad_v12_norm.pt').is_file():
+        if (root/'ssb/suppression/neural/models/vad_v12_norm.onnx').is_file():
             candidates.append(exp)
         else:
-            print('Preserving ExperimentalVAD because the active local v12 checkpoint is not present in Receiver/models.')
+            print('Preserving ExperimentalVAD because the active v12 ONNX graph is not present in Receiver/models.')
     if candidates:
         print('Non-runtime files to move to Trash:')
         for p in candidates:
@@ -228,7 +244,7 @@ def main():
     if sys.platform != 'darwin':
         raise RuntimeError('This management app is for macOS')
     target_receiver(TARGET)
-    print('SSB Speech Lab Manager\nLocation:', TARGET)
+    print('SSB Speech Lab Manager 1.2\nLocation:', TARGET)
     print('1. Install / Update and clean unused files\n2. Uninstall application\n3. Exit')
     choice = input('Choose action [1]: ').strip() or '1'
     if choice == '1':

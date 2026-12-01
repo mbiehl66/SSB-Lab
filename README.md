@@ -2,13 +2,19 @@
 
 Code repository for the SSB Speech Lab project: a browser-based SSB audio processing application and project-local ASR evaluation tools.
 
-## Download, install, update or uninstall SSB Speech Lab (macOS)
+## Download and install SSB Speech Lab (macOS)
 
-**Application users: do not download the main research repository.** Use the [app-only ZIP](https://github.com/mbiehl66/SSB-Lab/archive/refs/heads/app-only.zip) or the [app-only branch](https://github.com/mbiehl66/SSB-Lab/tree/app-only). Sign in to GitHub; this repository is private.
+**[Download SSB Speech Lab Manager](https://github.com/mbiehl66/SSB-Lab/blob/main/tools/distribution/download/SSB_Speech_Lab_Manager.zip?raw=true)** — the only project file application users need to download manually.
 
-Extract the ZIP and open `tools/distribution/Manage.command`. The manager installs or updates /Applications/Media/SSB Speech Lab.app, removes obsolete RNNoise from its own virtual environment, offers to move unneeded local files to Trash, and can uninstall the application. Requires Python 3.10–3.13, Git and authenticated GitHub CLI (brew install gh; gh auth login). It uses shallow or blob-filtered checkouts, a runtime-only allowlist and checksum-verified application manifests. The manager checks main for the latest source even if automatic release publication fails.
+Unzip and open **SSB Speech Lab Manager.app**. Press Enter to install or update the receiver in `/Applications/Media/`; option 2 uninstalls it. Keep the Manager for subsequent updates. The small standalone installer downloads the current runtime-only application and its required models, creates or maintains its private Python environment, and excludes experiments, datasets, training checkpoints and research history. It checks the application-only snapshot and can use a blob-filtered runtime-only fetch if the snapshot is behind.
 
-The [release ZIP](https://github.com/mbiehl66/SSB-Lab/releases/latest/download/SSB_Speech_Lab.zip) is a separate application-only artifact. It may be behind main if the release workflow fails. Both validated VAD ONNX inference models are bundled. Original PyTorch training checkpoints are stored separately under models/vad/ on main and are not part of application distribution. The launcher removes the old private PyTorch package only after validating both ONNX models. Locally supplied custom model files are preserved. User recordings and settings outside the app bundle are preserved.
+Requires macOS, Python 3.10–3.13 (3.12 recommended), Git and GitHub CLI. The Manager offers to install missing Python or gh through Homebrew when available, and prompts for GitHub sign-in if needed. This repository is private, so a GitHub account with repository access is required. No password or token is embedded in the installer.
+
+Both trained VAD models are bundled as ONNX graphs; PyTorch is no longer required and is removed from the app-local environment only after the new models have been validated. Original checkpoints remain in [models/vad/](models/vad/). User recordings, settings and custom model files are preserved. Quit the receiver before managing it.
+
+[Installer checksum](tools/distribution/download/SSB_Speech_Lab_Manager.zip.sha256) · [Release history](https://github.com/mbiehl66/SSB-Lab/releases) · [Technical distribution documentation](docs/DISTRIBUTION.md)
+
+**Do not use Code → Download ZIP for app installation.** That download is intended for research/development. The app-only branch and internal release bundle are distribution mechanisms used by the Manager, not additional manual downloads.
 
 ## Download and open the research website on macOS
 
@@ -21,10 +27,12 @@ Requires Python 3 and the macOS `unzip` utility. If macOS refuses to execute the
 ## Repository contents
 
 - `app/SSB_Speech_Lab_v4_2_0/` — current v4.6.00 application source (the directory keeps its v4.2.0 name to preserve links), including the `ssb/` packages, generated worklets, launch scripts, requirements, and the vendored DeepCW CW models. Both VAD ONNX graphs are included; original training checkpoints are archived in `models/vad/` outside the runtime subtree.
+- `tools/distribution/` — Manager source, reproducible installer builder, runtime packaging policy and standalone installer download.
+- `models/vad/` — original VAD training checkpoints, ONNX exports and validation; never installed as research artifacts.
 - `tools/asr-evaluation/` — project-level offline ASR installation, verification, and batch WER evaluation tools.
 - `tools/asr-downloader/` — ASR model download and offline bundle preparation scripts.
 
-The source archives for this snapshot were supplied on 2 November 2026; the application snapshot is now v4.5.12 (17 November 2026), and v4.5.8 replaced the cw-dit CW wrapper with the DeepCW CNN+CTC engine. The application’s own `README.md` and `PIPELINE.md` document its installation and processing chain, and `TEST_RESULTS_4.5.8.md` documents the DeepCW integration. The ASR evaluation directory has its own usage guide.
+The current application feature version is v4.6.00; build tags and SOURCE_COMMIT identify exact iterations. Historical v4.5.8 replaced the cw-dit CW wrapper with the DeepCW CNN+CTC engine. The application’s own `README.md` and `PIPELINE.md` document its installation and processing chain, and `TEST_RESULTS_4.5.8.md` documents the DeepCW integration. The ASR evaluation directory has its own usage guide.
 
 ## Development workflow
 
@@ -46,7 +54,7 @@ Additional archived results:
 
 ## Data and generated files
 
-Small research tables and report outputs are versioned under `experiments/`. Full audio corpora, personal radio recordings, model binaries/checkpoints, large downloads, virtual environments, and wheel archives are deliberately not committed. Maintain those separately and provide local paths where the experiment scripts require them.
+Small research tables and report outputs are versioned under `experiments/`. Full audio corpora, personal radio recordings, large downloads, virtual environments, and wheel archives are deliberately not committed. Required inference models are versioned in the app subtree; original VAD training checkpoints are versioned separately under models/vad/. Maintain those separately and provide local paths where the experiment scripts require them.
 
 ## Licensing and third-party components
 

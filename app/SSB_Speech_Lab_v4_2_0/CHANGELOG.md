@@ -1,3 +1,9 @@
+## Standalone Manager distribution — 2026-12-01
+
+- Single user-facing Manager.app ZIP, version 1.2, generated deterministically from tracked source, with SHA-256 and verified release packaging. No receiver binaries, models or experiments in the installer itself. The Manager obtains the runtime-only app and maintains its private environment.
+- Offer Homebrew installation of missing Python/gh and interactive GitHub sign-in; preserve default option 1. Exact archived original VAD checkpoints may be removed from the receiver, custom weights retained. Uninstall remains confirmed and moves only the application to Trash.
+- Five standalone installer fixture tests passed locally; macOS Finder launch, GitHub authentication and live radio remain to be verified. DSP modules and defaults unchanged.
+
 ## ONNX VAD runtime migration — 2026-11-30
 
 - Use the exact converted v7 CNN-GRU for ordinary VAD and QSO evidence and normalized v12 for time-gate speech protection. No threshold, frontend, hold time or filtering change. Training and original .pt checkpoints remain under models/vad/ outside application distribution.

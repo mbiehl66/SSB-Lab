@@ -32,9 +32,9 @@ def main():
         git('read-tree','--empty',env=env)
         git('update-index','-z','--index-info',env=env,input=b'\0'.join(selected)+b'\0')
         files = {'SOURCE_COMMIT':sha+'\n', 'README.md':
-                 '# SSB Speech Lab — application only\n\nRun tools/distribution/Manage.command on macOS. '
+                 '# SSB Speech Lab — application only\n\nDownload the standalone [Manager](https://github.com/mbiehl66/SSB-Lab/blob/main/tools/distribution/download/SSB_Speech_Lab_Manager.zip?raw=true); no manual runtime ZIP download is necessary. '
                  'This snapshot contains runtime application files, not research datasets or experiments. '
-                 'Use a ZIP download or a shallow single-branch clone. Research and development remain on main.\n'}
+                 'The Manager retrieves this snapshot automatically. Research and development remain on main.\n'}
         for path, data in files.items():
             blob = git('hash-object','-w','--stdin',input=data.encode()).decode().strip()
             git('update-index','--add','--cacheinfo','100644,'+blob+','+path,env=env)
