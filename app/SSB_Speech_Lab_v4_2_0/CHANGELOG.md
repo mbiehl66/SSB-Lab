@@ -1,7 +1,7 @@
 ## DPDFNet model choice — 2026-12-10
 
 - Add the trained DPDFNet-2 high-range 16 kHz checkpoint as the default app model, with the trained DPDFNet-8 16 kHz checkpoint as a user-selectable option. The choice is saved locally and applies when a DPDF session starts; only one model is active for inference.
-- Both weights are stored under `ssb/suppression/neural/models/`. The existing 8 kHz model path used by QSO/VAD remains unchanged. UI and backend selection changes; no filter or model weights were modified.
+- Both weights are stored under `ssb/suppression/neural/models/` and explicitly included in the runtime bundle policy. The existing 8 kHz model path used by QSO/VAD remains unchanged. UI and backend selection changes; no filter or model weights were modified.
 - Verification: confirm both model files, default and persisted selection paths, API forwarding, and app model status reporting. Live Chromebook performance remains dependent on device resources.
 
 ## Standalone Manager distribution — 2026-12-01
