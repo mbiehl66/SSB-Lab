@@ -10,7 +10,8 @@ import numpy as np
 
 from ssb import config
 from ssb.suppression.neural.neural_stream import (PACKET_MS_CHOICES, PACKET_SIZE, StreamBackend,
-                                                  installed_models, packet_samples, radio_model_status)
+                                                  dpdf_model_status, installed_models, packet_samples,
+                                                  radio_model_status)
 from ssb.suppression.neural.sessions import (NEURAL_SESSION_LOCK, NEURAL_SESSIONS, VAD_SESSION_LOCK,
                                              VAD_SESSIONS, neural_session_close, vad_session_close)
 from ssb.suppression.neural.speech_vad import INPUT_SAMPLES, WebRtcVoiceDetector, vad_available
@@ -32,7 +33,8 @@ def neural_status(self, u):
     return self._respond_json({'engines': installed_models(),
                                'rnnoise_variants': {'radio': radio_model_status()},
                                'rate': 48000, 'packet_samples': PACKET_SIZE,
-                               'block_ms_choices': PACKET_MS_CHOICES})
+                               'block_ms_choices': PACKET_MS_CHOICES,
+                               'dpdf_models': dpdf_model_status()})
 
 
 @ROUTER.post('/api/vad/open')
@@ -111,10 +113,12 @@ def neural_open(self, u):
     packet_ms = obj.get('packet_ms', 20)
     size = packet_samples(packet_ms)
     variant = str(obj.get('model_variant', 'pretrained'))
+    dpdf_model = str(obj.get('dpdf_model', 'dpdfnet2')) if engine == 'dpdfnet' else None
     if variant == 'pretrained':
-        model = StreamBackend(engine, packet_ms=packet_ms)
+        model = StreamBackend(engine, packet_ms=packet_ms, dpdf_model=dpdf_model)
     else:
-        model = StreamBackend(engine, packet_ms=packet_ms, model_variant=variant)
+        model = StreamBackend(engine, packet_ms=packet_ms, model_variant=variant,
+                              dpdf_model=dpdf_model)
     sid = secrets.token_urlsafe(24)
     with NEURAL_SESSION_LOCK:
         if len(NEURAL_SESSIONS) >= 12:
