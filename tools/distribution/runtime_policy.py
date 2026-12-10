@@ -15,6 +15,7 @@ MODELS = frozenset({
     'ssb/digital/models/deepcw/model_narrow.onnx.json',
     'ssb/digital/models/deepcw/LICENSE',
     'ssb/suppression/neural/models/dpdfnet8_ssb_step1000.onnx',
+    'ssb/suppression/neural/models/dpdfnet2_highrange_step25.onnx',
     'ssb/suppression/neural/models/vad_v7_cnn_gru.onnx',
     'ssb/suppression/neural/models/vad_v12_norm.onnx',
 })

@@ -142,7 +142,7 @@ Network access starts automatically with the app: the desktop window keeps using
 - In-band S/N estimate (~0.3 s, 300-3100 Hz, -30 to +30 dB with 0 dB at centre, 0.1 dB display steps), measured on the filtered signal after blanking, bandpass, notches and enhancement, plus two RMS bars (input and speaker output) with their difference. Noise-only audio reads at the -30 dB floor instead of blanking. Measurement only; these meters never change processing.
 - Conventional chain default order is **time-frequency mask → spectral → two-frame Wiener** with strengths mask 25 %, spectral 50 %, Wiener 10 % (suppression level 4); the W5/T30/S65 listening profile and the other presets are unchanged.
 - CNN-GRU v7 VAD supported; the checkpoint is distributed separately and is not included in this code repository.
-- DPDFNet-8 16 kHz SSB fine-tune in the live engine selector. The 8 kHz variant preserved real SSB but added broadband energy above 2.7 kHz; the pretrained 16 kHz model measured cleaner in that band but muted real SSB, treating the empty 4–8 kHz band as noise. The bundled 16 kHz SSB fine-tune (step 1000, trained on 300–3100 Hz band-limited speech) preserves real SSB and matches the 8 kHz model's word recovery (58.5 vs 58.2 weighted WRR) while keeping the 16 kHz model's clean high band. If the fine-tune file is absent the backend falls back to `dpdfnet8_8khz`; `SSB_LAB_DPDF_MODEL` accepts `auto`, `16k-ssb`, `8k`, `16k`, or an explicit `.onnx` path. RNNoise has been removed from the app: on real-noise speech it doubled WER, and on the validated German QSO it deleted 66 % of words at 100 % mix (WER 86 % vs 41 % unprocessed).
+- DPDFNet model choice in Neural enhancement: the trained DPDFNet-2 high-range 16 kHz model is the default; the trained DPDFNet-8 16 kHz SSB model remains user-selectable. The selection is saved in the browser on that device, and only the selected model serves the active stream. Both files are bundled under `ssb/suppression/neural/models/`; legacy 8 kHz fallback settings remain supported. RNNoise has been removed from the app: on real-noise speech it doubled WER, and on the validated German QSO it deleted 66 % of words at 100 % mix (WER 86 % vs 41 % unprocessed).
 
 ## Conventional chain and meters (v4.2.2)
 
@@ -156,9 +156,9 @@ An **in-band S/N estimate** (-30…+30 dB, 0 dB centred, ~0.3 s response, 0.1 dB
 
 ## Engine selector (v4.2.2)
 
-The enhancement row is **Off / Conventional / DPDFNet-8**. Off leaves the
+The enhancement row is **Off / Conventional / DPDFNet**. Off leaves the
 receiver filters only, for A/B listening; Conventional runs the measured
-mask→spectral→Wiener chain; DPDFNet-8 runs the live neural stream. The 1–10
+mask→spectral→Wiener chain; DPDFNet runs the selected model. Choose DPDFNet-2 or DPDFNet-8 in Neural enhancement. The 1–10
 suppression ladder applies to Conventional; DPDFNet uses the neural mix.
 
 ## Noise-only gate (v4.5.2)

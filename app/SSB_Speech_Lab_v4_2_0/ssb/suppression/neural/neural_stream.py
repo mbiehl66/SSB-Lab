@@ -47,20 +47,28 @@ def radio_model_status():
 
 DPDF_MODEL_DIR = Path(__file__).resolve().parent / 'models'
 DPDF_SSB_MODEL = DPDF_MODEL_DIR / 'dpdfnet8_ssb_step1000.onnx'
+DPDF_HIGH_MODEL = DPDF_MODEL_DIR / 'dpdfnet2_highrange_step25.onnx'
+DPDF_MODEL_FILES = {
+    'dpdfnet2': ('dpdfnet2_highrange_step25.onnx', 'DPDFNet-2 · high-range (16 kHz)'),
+    'dpdfnet8': ('dpdfnet8_ssb_step1000.onnx', 'DPDFNet-8 · SSB-trained (16 kHz)'),
+}
 
 
-def _dpdf_model_choice():
-    """Selected DPDFNet checkpoint and optional ONNX path.
+def dpdf_model_status():
+    return {key: {'available': (DPDF_MODEL_DIR / filename).is_file(), 'name': name}
+            for key, (filename, name) in DPDF_MODEL_FILES.items()}
 
-    ``SSB_LAB_DPDF_MODEL`` accepts ``auto`` (default), ``16k-ssb``, ``8k``,
-    ``16k`` or an explicit ``.onnx`` path.  The SSB fine-tune is a 16 kHz
-    checkpoint trained on 300-3100 Hz band-limited speech: it keeps the 16 kHz
-    model's clean high band but does not mute real SSB the way the pretrained
-    16 kHz checkpoint does.  Missing fine-tune weights fall back to the 8 kHz
-    model rather than the pretrained 16 kHz model.
-    """
-    choice = os.environ.get('SSB_LAB_DPDF_MODEL', 'auto').strip() or 'auto'
+
+def _dpdf_model_choice(selected=None):
+    """Return the chosen 16 kHz app model or a supported legacy selection."""
+    choice = (selected or os.environ.get('SSB_LAB_DPDF_MODEL', 'auto')).strip() or 'auto'
     lowered = choice.lower()
+    if lowered in DPDF_MODEL_FILES:
+        filename, _ = DPDF_MODEL_FILES[lowered]
+        path = DPDF_MODEL_DIR / filename
+        if not path.is_file():
+            raise RuntimeError(f'DPDFNet model file not found: {path}')
+        return 'dpdfnet8', path
     if lowered == '8k':
         return 'dpdfnet8_8khz', None
     if lowered == '16k':
@@ -71,10 +79,17 @@ def _dpdf_model_choice():
             raise RuntimeError(f'DPDFNet ONNX file not found: {path}')
         return 'dpdfnet8', path
     if lowered not in ('auto', '16k-ssb'):
-        raise RuntimeError('SSB_LAB_DPDF_MODEL must be auto, 16k-ssb, 8k, 16k or a .onnx path')
-    if DPDF_SSB_MODEL.is_file():
-        return 'dpdfnet8', DPDF_SSB_MODEL
-    return 'dpdfnet8_8khz', None
+        raise RuntimeError('DPDFNet model must be dpdfnet2, dpdfnet8, auto, 16k-ssb, 8k, 16k or an .onnx path')
+    # The app default is the high-range DPDFNet-2 checkpoint. Keep legacy
+    # 16k-ssb/auto configuration usable when a model is explicitly selected
+    # through the environment, but otherwise use the trained app default.
+    if selected is None and os.environ.get('SSB_LAB_DPDF_MODEL'):
+        if DPDF_SSB_MODEL.is_file():
+            return 'dpdfnet8', DPDF_SSB_MODEL
+        return 'dpdfnet8_8khz', None
+    if DPDF_HIGH_MODEL.is_file():
+        return 'dpdfnet8', DPDF_HIGH_MODEL
+    raise RuntimeError(f'DPDFNet-2 high-range model file is missing: {DPDF_HIGH_MODEL}')
 
 
 class _FirRate:
@@ -130,7 +145,7 @@ class StatefulDpdfStream:
         self.model = dpdfnet.StreamEnhancer(**kwargs)
         self.native_sr = int(getattr(self.model, '_model_sr'))
         if onnx_path is not None:
-            self.model_name = 'DPDFNet-8 16 kHz SSB fine-tune'
+            self.model_name = 'DPDFNet-8 · SSB-trained (16 kHz)'
         else:
             self.model_name = 'DPDFNet-8 16 kHz' if self.native_sr == 16000 else 'DPDFNet-8 8 kHz'
         self.rate = _FirRate(self.native_sr)
@@ -156,7 +171,7 @@ class StatefulDpdfStream:
 
 class StreamBackend:
     """Create a new independent RNN state for each uninterrupted playback."""
-    def __init__(self, engine, packet_ms=DEFAULT_PACKET_MS, model_variant="pretrained"):
+    def __init__(self, engine, packet_ms=DEFAULT_PACKET_MS, model_variant="pretrained", dpdf_model=None):
         self.packet_size = packet_samples(packet_ms)
         if engine not in ENGINE_PACKAGES:
             raise ValueError('Unknown neural engine')
@@ -177,8 +192,10 @@ class StreamBackend:
             # preserves real SSB speech; the pretrained 16 kHz checkpoint mutes
             # it. The 8 kHz model remains the fallback when the fine-tune file
             # is absent.
-            model_name, onnx_path = _dpdf_model_choice()
+            model_name, onnx_path = _dpdf_model_choice(dpdf_model)
             self.model = StatefulDpdfStream(model_name, onnx_path)
+            if onnx_path is not None and onnx_path.name == DPDF_MODEL_FILES['dpdfnet2'][0]:
+                self.model.model_name = DPDF_MODEL_FILES['dpdfnet2'][1]
             self.model_name = self.model.model_name
         elif model_variant == 'radio':
             from .radio_rnnoise import RadioRNNoise

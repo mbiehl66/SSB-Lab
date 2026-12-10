@@ -503,9 +503,9 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
  <div class="engine-buttons" role="group" aria-labelledby="engine-label">
   <button type="button" data-engine="off" onclick="selectEnhancementEngine('off')">Off</button>
   <button type="button" data-engine="conventional" onclick="selectEnhancementEngine('conventional')">Conventional</button>
-  <button type="button" data-engine="dpdfnet" onclick="selectEnhancementEngine('dpdfnet')">DPDFNet-8</button>
+  <button type="button" data-engine="dpdfnet" onclick="selectEnhancementEngine('dpdfnet')">DPDFNet</button>
  </div>
- <select id="live-engine" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="conventional" selected>Conventional DSP</option><option value="dpdfnet">DPDFNet-8 · 16 kHz</option></select>
+ <select id="live-engine" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="conventional" selected>Conventional DSP</option><option value="dpdfnet">DPDFNet · selectable 16 kHz models</option></select>
 </div>
 <div id="conventional-quick" class="live-group" role="group" aria-label="Ten-step broadband suppression">
  <div class="live-row">
@@ -634,6 +634,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <p class="fine" id="neural-health">Checking installed models…</p>
 <div class="neural-always">
 <div class="neural-settings-grid">
+<div class="control"><label for="dpdf-model"><strong>DPDFNet model</strong></label><select id="dpdf-model" onchange="changeDpdfModel()"><option value="dpdfnet2" selected>DPDFNet-2 · high-range (16 kHz, default)</option><option value="dpdfnet8">DPDFNet-8 · SSB-trained (16 kHz)</option></select><small>Only the selected model runs. This choice is saved on this device.</small></div>
 <div class="control"><label class="check"><input type="checkbox" id="dpdf-input-guard" onchange="neuralSettings()"> DPDFNet input peak conditioner (experimental, default OFF)</label><div class="fine" id="dpdf-guard-status" hidden>Input peak conditioner: off</div></div>
 <div class="control"><label id="neural-artifact-label"><strong>Neural frequency softening</strong></label>
  <select id="neural-artifact" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="off">Off</option><option value="mild" selected>Mild</option><option value="strong">Strong</option></select>
@@ -2140,9 +2141,21 @@ function toggleFileRecord(){
 }
 function options(){let x={};for(let k of Object.keys(defs))x[k]=Number($(k).value);x.nr_method='spectral';x.chain_order=chainOrder();x.chain_enabled=chainEnabled();x.chain_strength=chainStrength();x.adaptive_wide_noise=$('adaptive_wide_noise').checked;x.enable_gate=$('enable_gate').checked;x.ai=false;x.ai_alc=false;x.level_match=$('level_match').checked;x.suppression_level=suppressionLevel||4;
 for(const id of [...stages,'enable_bandpass'])x[id]=$(id).checked;x.notch_manual=$('notch_manual').checked;x.band_order=Number($('band_order').value);x.adjacent_enable=$('adjacent_enable').checked;x.fft=4096;x.max_notches=8;return x;}
+function selectedDpdfModel(){
+ const select=$('dpdf-model');let value='dpdfnet2';
+ try{const saved=localStorage.getItem('ssbDpdfModel');if(['dpdfnet2','dpdfnet8'].includes(saved))value=saved;}catch(e){}
+ if(select)select.value=value;return value;
+}
+async function changeDpdfModel(){
+ const value=$('dpdf-model').value;
+ try{localStorage.setItem('ssbDpdfModel',value);}catch(e){}
+ if(live.playing&&$('live-engine').value==='dpdfnet')await neuralEngineChanged();
+}
 async function checkNeural(){
+ selectedDpdfModel();
  try{
   streamInfo=await api('/api/neural/status');
+  for(const option of $('dpdf-model').options){const status=streamInfo.dpdf_models?.[option.value];option.disabled=!!status&&!status.available;}
   const engines=streamInfo.engines;
   $('neural-health').textContent='DPDFNet: '+(engines.dpdfnet?.installed?'installed':'not installed');
   for(const option of $('live-engine').options){
@@ -3553,7 +3566,7 @@ function updateListeningModeButtons(){
  }
  const d=$('mode-description');if(d)d.textContent=listeningMode==='contest'
   ?'Lowest latency: zero-latency blanker; DPDF 60 ms buffer.'
-  :'Full enhancement: conventional or DPDFNet-8.';
+  :'Full enhancement: conventional or DPDFNet-2 / DPDFNet-8.';
 }
 async function selectListeningMode(mode){
  if(!['contest','casual'].includes(mode)||mode===listeningMode||listeningModeBusy)return;
@@ -3929,7 +3942,8 @@ async function neuralStart(){
  $('neural-perf').textContent='Initializing '+engine+' (first use may download a model)…';
  if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.6.00-__UI_BUILD__');live.neuralModuleLoaded=true;}
  const packetMs=Number($('neural-block').value);
- const session=await api('/api/neural/open','POST',{engine,packet_ms:packetMs,model_variant:'pretrained'});
+ const dpdfModel=engine==='dpdfnet'?selectedDpdfModel():null;
+  const session=await api('/api/neural/open','POST',{engine,packet_ms:packetMs,model_variant:'pretrained',dpdf_model:dpdfModel});
  const node=new AudioWorkletNode(live.ctx,'ssb-neural-monitor',{
    outputChannelCount:[2],processorOptions:{bufferMs:Number($('neural-buffer').value),packetMs,engine}});
  const ss={id:session.id,engine,modelVariant:'pretrained',packetMs,packetSamples:session.packet_samples,queueDepth:0,stopped:false,times:[],roundtrips:[],misses:0};
