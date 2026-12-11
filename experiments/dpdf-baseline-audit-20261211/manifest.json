@@ -1,0 +1,15 @@
+{
+  "protocol": "../../evaluation/ssb-v1/protocol.json",
+  "model": "DPDFNet-2 8k pretrained",
+  "model_sha256": "6218f1dbd6e4bac5768c63b7d899fe7b84b3788f2a35c4e246d4ab0946165c5d",
+  "model_profile": "dpdfnet2_8khz",
+  "lag_samples": 320,
+  "lag_ms": 40,
+  "sample_rate": 8000,
+  "dpdfnet_version": "0.6.0",
+  "wet_mix": 1,
+  "raw_cache_hits": 24,
+  "new_processed_scores": 24,
+  "noise_attenuation": "not measured",
+  "baseline_checkpoint_available": false
+}
