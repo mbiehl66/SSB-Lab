@@ -1,0 +1,21 @@
+{
+  "protocol": "../../evaluation/ssb-v1/protocol.json",
+  "model": "DPDFNet-0 16k pretrained",
+  "model_sha256": "371d26182aff0e1e0d31354e24c81f79cd57458f5a7dd003fc10a7ebf64255e0",
+  "model_profile": "baseline",
+  "sample_rate_input": 8000,
+  "sample_rate_internal": 16000,
+  "lag_samples": 320,
+  "lag_ms": 40,
+  "wet_mix": 1,
+  "raw_cache_hits": 24,
+  "processed_scores": 24,
+  "noise_attenuation": "not measured",
+  "checkpoint_sha256": "2946fb28c186b15c10fa0945edec83fdafaacac8503c3cf3ad2354a8c79a28e5",
+  "tensor_entries": 403,
+  "total_tensor_values": 2165440,
+  "neural_parameters_excluding_buffers": 2147323,
+  "fixed_and_running_buffer_values": 18117,
+  "onnx_recurrent_state_float32_values": 38256,
+  "onnx_state_bytes": 153024
+}

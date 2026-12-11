@@ -1,0 +1,9 @@
+{
+  "checkpoint_sha256": "2946fb28c186b15c10fa0945edec83fdafaacac8503c3cf3ad2354a8c79a28e5",
+  "tensor_entries": 403,
+  "total_tensor_values": 2165440,
+  "neural_parameters_excluding_buffers": 2147323,
+  "fixed_and_running_buffer_values": 18117,
+  "onnx_recurrent_state_float32_values": 38256,
+  "onnx_state_bytes": 153024
+}

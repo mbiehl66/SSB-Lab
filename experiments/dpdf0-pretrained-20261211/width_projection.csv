@@ -1,0 +1,7 @@
+conv_channels,gru_hidden,encoder,erb_decoder,deep_filter_decoder,params,int8_bytes,fp32_bytes,estimate
+64,256,493441,821250,832632,2147323,2147323,8589292,"shape projection, not instantiated"
+32,128,124865,206850,214104,545819,545819,2183276,"shape projection, not instantiated"
+16,64,31969,52482,56904,141355,141355,565420,"shape projection, not instantiated"
+12,48,18265,29810,33444,81519,81519,326076,"shape projection, not instantiated"
+8,32,8369,13506,16320,38195,38195,152780,"shape projection, not instantiated"
+4,16,2281,3570,5532,11383,11383,45532,"shape projection, not instantiated"
