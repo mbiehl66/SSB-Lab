@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "id": "121-121726-0003",
+      "speaker": "121",
+      "clip": "test_121_121726_0000",
+      "ref": "HAY FEVER A HEART TROUBLE CAUSED BY FALLING IN LOVE WITH A GRASS WIDOW",
+      "offset": 80000,
+      "source_sha256": "f95b628bf4edd09a8fe1a62d1c0ded81fca69ddfac51b4748e50f690c3432863"
+    },
+    {
+      "id": "1221-135767-0010",
+      "speaker": "1221",
+      "clip": "test_1221_135767_0001",
+      "ref": "SHE SCREAMED AND SHOUTED TOO WITH A TERRIFIC VOLUME OF SOUND WHICH DOUBTLESS CAUSED THE HEARTS OF THE FUGITIVES TO QUAKE WITHIN THEM",
+      "offset": 80000,
+      "source_sha256": "8e9a22a0ab78ecf535748400ec067e4f9b708d48c97b9c5a94f5b308666d5556"
+    },
+    {
+      "id": "1284-1181-0014",
+      "speaker": "1284",
+      "clip": "test_1284_1181_0001",
+      "ref": "HE SELECTED A SMALL GOLD BOTTLE WITH A PEPPER BOX TOP SO THAT THE POWDER MIGHT BE SPRINKLED ON ANY OBJECT THROUGH THE SMALL HOLES",
+      "offset": 80000,
+      "source_sha256": "2b64010aa6c5113be9de3126248e61df8e2df0c58e1771aff288268cce5be029"
+    },
+    {
+      "id": "1995-1837-0003",
+      "speaker": "1995",
+      "clip": "test_1995_1837_0000",
+      "ref": "THE REVELATION OF HIS LOVE LIGHTED AND BRIGHTENED SLOWLY TILL IT FLAMED LIKE A SUNRISE OVER HIM AND LEFT HIM IN BURNING WONDER",
+      "offset": 80000,
+      "source_sha256": "d69f467f686dd3c81f913389d410763dee2df236da28f038bd40807d82ed9a37"
+    }
+  ],
+  "snrs": [
+    15,
+    10,
+    5,
+    0,
+    -5,
+    -10
+  ],
+  "seed": 0,
+  "asr": {
+    "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "tokenizer_sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "faster_whisper": "1.2.1",
+    "ctranslate2": "4.8.4",
+    "beam": 2,
+    "temperature": 0,
+    "vad": false,
+    "previous_text": false,
+    "sample_rate": 16000,
+    "resampling": "scipy resample_poly 2:1",
+    "language": "en",
+    "compute_type": "int8"
+  },
+  "checkpoint_step": 300,
+  "checkpoint_sha256": "54307186fdacd6f0812c1fbce599e798bba95cfa7b98209e238e06e6c45c3384"
+}
