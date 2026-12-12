@@ -1,6 +1,6 @@
 {
   "name": "weighted-WRR-v1",
-  "status": "Historical five-SNR evaluation weighting; primary metric for IC-7300 NR development",
+  "status": "Superseded historical metric; retained for reproducibility. Use weighted-WRR-v2 for new comparisons.",
   "snr_weights": {
     "0": 0.35,
     "5": 0.2,

@@ -1,6 +1,6 @@
-"""Historical five-SNR weighted WRR for SSB experiments (percent)."""
+"""Version 2 five-SNR weighted WRR for SSB experiments (percent)."""
 import math
-WEIGHTS = {-10: .05, -5: .35, 0: .35, 5: .20, 10: .05}
+WEIGHTS = {-10: .10, -5: .325, 0: .325, 5: .20, 10: .05}
 
 def weighted_summary(rows):
     """Input one pooled row per SNR, with N, S, D, I (counts).

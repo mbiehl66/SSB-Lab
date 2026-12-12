@@ -1,0 +1,16 @@
+{
+  "name": "weighted-WRR-v2",
+  "status": "Active primary metric for IC-7300 NR development; supersedes v1",
+  "snr_weights": {
+    "0": 0.325,
+    "5": 0.2,
+    "10": 0.05,
+    "-10": 0.1,
+    "-5": 0.325
+  },
+  "other_snr_weights": 0,
+  "formula": "sum(w_s * 100 * (N_s-S_s-D_s)/N_s)",
+  "pooling": "Pool counts within SNR, then apply fixed SNR weights; do not renormalize missing required SNRs.",
+  "diagnostics": "Weighted WER includes insertions; separately report all anchor and midpoint results, attenuation and speech attenuation. +15 dB and midpoint conditions have zero weight in this historical composite, not zero engineering relevance.",
+  "source": "User's revised SSB Lab weights of 2026-11-09, reaffirmed 2026-12-12"
+}

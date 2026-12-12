@@ -1,0 +1,16 @@
+source,phase,method,weighted_WRR_pct,weighted_WER_pct,weighted_noise_att_db,weighted_speech_att_db
+experiments/hybrid-anchor-calibration-20261212/summary.csv,dev,p0,40.77272727,92.43181818,8.80926951,1.25608844
+experiments/hybrid-anchor-calibration-20261212/summary.csv,dev,p1,43.13636364,76.59090909,10.10487511,1.38024761
+experiments/hybrid-anchor-calibration-20261212/summary.csv,dev,p2,43.20454545,78.75000000,11.37731670,1.50786428
+experiments/hybrid-anchor-calibration-20261212/summary.csv,dev,raw,30.63636364,88.09090909,0.00000000,0.00000000
+experiments/hybrid-anchor-calibration-20261212/summary.csv,fresh,hybrid-new,52.76190476,83.80952381,10.64809891,1.48257558
+experiments/hybrid-anchor-calibration-20261212/summary.csv,fresh,hybrid-old,49.61904762,85.47619048,10.09665696,1.40319546
+experiments/hybrid-anchor-calibration-20261212/summary.csv,fresh,raw,40.92857143,60.50000000,0.00000000,0.00000000
+experiments/hybrid-anchor-calibration-20261212/summary.csv,frozen,hybrid-new,51.26470588,61.85294118,10.44623416,1.65632115
+experiments/hybrid-anchor-calibration-20261212/summary.csv,frozen,hybrid-old,47.79411765,66.23529412,9.93285753,1.56355842
+experiments/hybrid-anchor-calibration-20261212/summary.csv,frozen,legacy-old,48.50000000,67.76470588,9.02709157,1.37651055
+experiments/hybrid-anchor-calibration-20261212/summary.csv,frozen,raw,40.52941176,72.08823529,0.00000000,0.00000000
+experiments/conventional-matched-20261211/summary.csv,frozen,Mask-70,48.11764706,60.26470588,2.97050154,1.11164765
+experiments/conventional-matched-20261211/summary.csv,frozen,NR off,40.52941176,72.08823529,0.00000000,0.00000000
+experiments/conventional-matched-20261211/summary.csv,frozen,NR5-like 50% dry,45.94117647,73.32352941,5.06219856,0.97231689
+experiments/conventional-matched-20261211/summary.csv,frozen,Spectral-70,36.05882353,109.67647059,9.10609311,5.88896683
