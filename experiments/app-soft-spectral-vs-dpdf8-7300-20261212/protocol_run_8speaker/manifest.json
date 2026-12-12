@@ -150,7 +150,7 @@
     "app_model": "app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/dpdfnet8_ssb_step1000.onnx",
     "app_model_sha256": "cf95fcd809f406b90c1d3895099e7bc7c7bdb02a136edc39b2ac69863a180b37",
     "native_checkpoint_found_in_git_tree": false,
-    "reason": "The prior ONNX Runtime call was blocked after an unverified external telemetry request; no native DPDFNet-8 checkpoint was present in the inspected Git tree. No ONNX Runtime or alternate runtime was used in this run."
+    "reason": "The prior ONNX Runtime call was blocked after an unverified external telemetry request. The comparison branch and inspected DPDF experiment branches contain the ONNX app model and source definitions but no native non-ONNX DPDFNet-8 checkpoint. No ONNX Runtime or alternate runtime was used in this run."
   },
   "asr": {
     "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
