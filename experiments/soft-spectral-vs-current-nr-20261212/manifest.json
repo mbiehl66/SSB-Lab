@@ -1,0 +1,111 @@
+{
+  "experiment": "Matched WRR comparison of current app soft spectral levels to current calibrated 15-step profile",
+  "date": "2026-12-12",
+  "scope": "Offline synthetic benchmark only; the 15-step profile is a software mask model, not IC-7300 firmware or radio capture.",
+  "cases": [
+    {
+      "id": "121-121726-0003",
+      "speaker": "121",
+      "reference_words": 14,
+      "source_sha256": "f95b628bf4edd09a8fe1a62d1c0ded81fca69ddfac51b4748e50f690c3432863"
+    },
+    {
+      "id": "1221-135767-0010",
+      "speaker": "1221",
+      "reference_words": 23,
+      "source_sha256": "8e9a22a0ab78ecf535748400ec067e4f9b708d48c97b9c5a94f5b308666d5556"
+    },
+    {
+      "id": "1284-1181-0014",
+      "speaker": "1284",
+      "reference_words": 25,
+      "source_sha256": "2b64010aa6c5113be9de3126248e61df8e2df0c58e1771aff288268cce5be029"
+    },
+    {
+      "id": "1995-1837-0003",
+      "speaker": "1995",
+      "reference_words": 23,
+      "source_sha256": "d69f467f686dd3c81f913389d410763dee2df236da28f038bd40807d82ed9a37"
+    }
+  ],
+  "snrs_db": [
+    15,
+    10,
+    5,
+    0,
+    -5,
+    -10
+  ],
+  "noise_seed": 0,
+  "sample_rate_hz": 8000,
+  "noise": "band-limited Gaussian, 300\u20133100 Hz",
+  "nr_profile_source": "experiments/nr-dial-refinement-20261211/previous_profile.json (retained current provisional profile)",
+  "nr_profile_nearest_positions": {
+    "15": {
+      "level": 1,
+      "power": 0.15
+    },
+    "10": {
+      "level": 4,
+      "power": 0.425
+    },
+    "5": {
+      "level": 7,
+      "power": 0.8
+    },
+    "0": {
+      "level": 9,
+      "power": 1.05
+    },
+    "-5": {
+      "level": 12,
+      "power": 1.4714285714285713
+    },
+    "-10": {
+      "level": 15,
+      "power": 2.2
+    }
+  },
+  "soft_spectral_levels": {
+    "3": {
+      "strength": 0.14444444444444443
+    },
+    "7": {
+      "strength": 0.65
+    },
+    "10": {
+      "strength": 1.0
+    }
+  },
+  "front_end": "The protocol band-limited mixtures were used; receiver bandpass, blanker, and notch stages were disabled. Worklet processed mix was 95%; 2048 output samples removed before resampling.",
+  "primary_metric": "WRR = 100 \u00d7 (N \u2212 substitutions \u2212 deletions) / N; pooled over reference words.",
+  "weighted_wrr_weights": {
+    "-10": 0.1,
+    "-5": 0.325,
+    "0": 0.325,
+    "5": 0.2,
+    "10": 0.05,
+    "15": "excluded"
+  },
+  "asr": {
+    "model": "base.en",
+    "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "tokenizer_sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "faster_whisper": "1.2.1",
+    "ctranslate2": "4.8.5",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "device": "cpu",
+    "compute_type": "int8",
+    "beam_size": 2,
+    "temperature": 0,
+    "vad": false,
+    "previous_text_conditioning": false
+  },
+  "worklet_sha256": "ac7dbf506e324bb8449431ae27e7c5672bde528b8deae9de9febd995e18766b6",
+  "outputs": {
+    "observations.jsonl": "57a26b44d6e0bfae736e023757074fab94b08c649a4d332126792e78fc1afa35",
+    "summary_by_snr.csv": "394c8763c66c7aef475f7d81df1082b67a31238917b7114af1d3a26f148a82b4",
+    "weighted_wrr.csv": "80a8f0a651530cc24db3aeafdb4ac254cf6edc585db4647895181df9ee513975"
+  }
+}
