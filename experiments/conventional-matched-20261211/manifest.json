@@ -1,0 +1,31 @@
+{
+  "protocol": "../../evaluation/ssb-v1/protocol.json",
+  "raw_cache_hits": 24,
+  "new_observations": 72,
+  "scipy": "1.17.0",
+  "numpy": "2.5.4",
+  "source_git_blob": "6325aeab6c2c6ca92b84eb3fd2cc2c9daa70925a",
+  "source_sha256": "4bf3db4887df4b8261421a9602e2e8e6e59c7bb0889e2133a2295ec2a5ace342",
+  "original_script_sha256": "d175c76e565b310a1c8e9045950b5e4e0146ab02f4a9a8f4386958a947b2777d",
+  "methods": {
+    "spectral": {
+      "strength": 0.7,
+      "fft": 1024,
+      "hop": 256
+    },
+    "mask": {
+      "strength": 0.7,
+      "fft": 1024,
+      "hop": 256
+    },
+    "nr5_like": {
+      "taps": 48,
+      "delay": 8,
+      "mu": 0.16,
+      "retention": 0.99995,
+      "dry": 0.5,
+      "clip": false,
+      "verified_firmware": false
+    }
+  }
+}
