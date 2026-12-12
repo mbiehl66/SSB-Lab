@@ -1,0 +1,20 @@
+source,phase,method,weighted_WRR_pct,weighted_WER_pct,weighted_noise_att_db,weighted_speech_att_db
+experiments/hybrid-anchor-calibration-20261212/summary.csv,dev,p0,41.95454545,77.09090909,8.59784847,1.13259004
+experiments/hybrid-anchor-calibration-20261212/summary.csv,dev,p1,44.54545455,69.54545455,9.89720754,1.24904220
+experiments/hybrid-anchor-calibration-20261212/summary.csv,dev,p2,44.72727273,68.27272727,11.19466940,1.37197722
+experiments/hybrid-anchor-calibration-20261212/summary.csv,dev,raw,31.50000000,80.86363636,0.00000000,0.00000000
+experiments/hybrid-anchor-calibration-20261212/summary.csv,fresh,hybrid-new,54.95238095,65.85714286,10.51100207,1.35259564
+experiments/hybrid-anchor-calibration-20261212/summary.csv,fresh,hybrid-old,51.57142857,67.61904762,9.88898744,1.26587644
+experiments/hybrid-anchor-calibration-20261212/summary.csv,fresh,raw,42.38095238,59.14285714,0.00000000,0.00000000
+experiments/hybrid-anchor-calibration-20261212/summary.csv,frozen,hybrid-new,53.23529412,56.64705882,10.29610555,1.48179061
+experiments/hybrid-anchor-calibration-20261212/summary.csv,frozen,hybrid-old,49.47058824,61.41176471,9.71611436,1.38069111
+experiments/hybrid-anchor-calibration-20261212/summary.csv,frozen,legacy-old,50.35294118,62.76470588,8.83677529,1.22213578
+experiments/hybrid-anchor-calibration-20261212/summary.csv,frozen,raw,42.05882353,69.00000000,0.00000000,0.00000000
+experiments/conventional-matched-20261211/summary.csv,frozen,Mask-70,49.82352941,58.58823529,2.97655250,1.09024913
+experiments/conventional-matched-20261211/summary.csv,frozen,NR off,42.05882353,69.00000000,0.00000000,0.00000000
+experiments/conventional-matched-20261211/summary.csv,frozen,NR5-like 50% dry,47.76470588,69.94117647,5.13604806,0.96699345
+experiments/conventional-matched-20261211/summary.csv,frozen,Spectral-70,37.47058824,92.17647059,9.08931624,5.78494755
+experiments/dpdf-baseline-audit-20261211/summary.csv,frozen,DPDFNet-2 8k pretrained,52.00000000,52.70588235,,
+experiments/dpdf-baseline-audit-20261211/summary.csv,frozen,NR off,42.05882353,69.00000000,,
+experiments/dpdf0-pretrained-20261211/summary.csv,frozen,DPDFNet-0 16k pretrained,45.11764706,62.70588235,,
+experiments/dpdf0-pretrained-20261211/summary.csv,frozen,NR off,42.05882353,69.00000000,,
