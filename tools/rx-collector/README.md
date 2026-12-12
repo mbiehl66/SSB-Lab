@@ -1,52 +1,31 @@
-# SSB Speech Lab — receive-only HF sample collector
+# SSB RX Survey v1.2 — IC-7300, receive only
 
-Version 1.0.0 · IC-7300 · macOS · Python 3 (standard library only)
+Adaptive collection for Speech Lab. Defaults to USB Audio CODEC device **5**, supplied by the operator. If macOS changes device numbers, use `--list-devices` and pass the new ID. Never selects a built-in microphone. No changes to Speech Lab are required.
 
-Uses the **running current Speech Lab server** on localhost (default port 50029). It uses its existing native CI-V and WAV recording routes; does not modify or replace the application or open another CAT port. The uploaded October application archive is older than the GitHub app inspected for this script.
+## Run
 
-## Before running
+Connect the radio and start Speech Lab. Set its Auto-off to at least 90 minutes, keep Mac awake, select Audio file rather than live listening, and close other CAT/digital/remote-control software. On the IC-7300: USB output AF (not IF), normal SSB (DATA off), NR/NB/notch/VOX off, open squelch, consistent FIL1 passband (approximately 300–3100 Hz), AGC, RF gain, USB AF level, antenna. Disable external PTT/keying controls. Do not operate PTT or tuner. Note solar installation and furnace state in operator notes, especially on 40 m.
 
-1. Connect the IC-7300 via USB and attach your normal receiving antenna. Start Speech Lab and check that native CI-V radio control works. Stop live listening/capture and any recording or offline processing. Leave the app/server running. Close other radio-control or digital-mode software and remote-control tabs. Disable VOX and any external PTT/keying control. Do not transmit, tune the antenna tuner, or change receiver settings while recording.
-2. On the IC-7300, select **AF** for ACC/USB Output Select, not IF. Use normal SSB (DATA off). Set NR, NB, automatic/manual notch and VOX off. Open squelch fully. Set FIL1 for a roughly 300–3100 Hz passband if practical; keep the same filter and AGC throughout. Keep RF gain, USB AF level and antenna fixed. Set levels so noise is clearly above the digital noise floor without clipping on strong stations. The collector logs actual filter number, preamp, attenuator, squelch, and S-meter via CI-V; it cannot verify the other settings and asks you to document them.
-3. Set Speech Lab's Auto-off to at least **60 minutes**. The collector does not disable or override the app's inactivity watchdog. The Mac must remain awake. If the app uses a different local port, pass `--url http://127.0.0.1:PORT` (the URL printed by Speech Lab).
-4. Unzip the collector. Double-click `Record_HF.command` or open Terminal and run the following from the extracted directory. If Finder refuses to open the launcher, use the Terminal command instead. No pip installation is required.
+Double-click `Record_HF.command` or run in Terminal from this folder:
 
-```sh
-cd ~/Downloads/SSB_RX_Collector
-python3 collect_radio.py --limit 1 --seconds 10
+```
+python3 collect_radio.py --device 5 --device-name "USB Audio CODEC" --limit 1 --seconds 10
+python3 collect_radio.py --device 5 --device-name "USB Audio CODEC"
 ```
 
-Check the first raw and AF recordings, then collect the full set:
+The first command is an optional short test; it may probe several frequencies to identify a candidate. The second starts the full survey. Enter the receiver setup notes and type RECEIVE ONLY. The script releases live input only after confirmation. Do not restart live listening while it runs. If app port differs use `--url http://127.0.0.1:PORT`. No new pip installation is required if the installed Speech Lab Python has V12 ONNX VAD or WebRTC VAD. If neither is available the survey stops before tuning. `--plan frequencies.csv` runs the previous fixed-frequency recording mode without VAD screening.
 
-```sh
-python3 collect_radio.py
-```
+## Sampling logic
 
-The default plan has 20 recordings, 60 seconds each, four channels in each of 80, 40, 20, 15 and 10 m. Actual elapsed time exceeds 20 minutes because of tuning, safety polling and conversion. Re-run at different times for varied propagation. The frequencies are receive-only sample points, not guaranteed quiet. Edit `frequencies.csv` to choose clear channels if desired; it also supports 17 and 12 m. The script uses LSB on 80/40, USB on higher bands. It never transmits. A second full run creates a new session rather than overwriting anything.
+- Five bands (80, 40, 20, 15, 10 m), up to eight randomly ordered 5-kHz-grid probes spread across each band's SSB window. The seed is logged; use `--seed 123` to reproduce a plan. Change `--probes 4` through `--probes 16` and `--probe-seconds 5` through 30 if desired.
+- Eight seconds per probe by default. Keep all raw and AF probes. After each probe use available Speech Lab V12 normalized CNN-GRU and/or WebRTC speech activity detector, running in the app's Python interpreter. The analysis reads files, never writes radio or audio output. No models are downloaded. First second ignored for classification startup, not discarded from recording.
+- Aim for two speech and two noise candidates per band. Immediately promote qualifying channels to a 60-second recording. Classify longer recording independently. If no suitable contrasting channels are found, use remaining high/low-ranked probes until four recordings per band; do not manufacture positive labels or assume occupancy. Some bands may produce only noise or only uncertain recordings. `--limit` caps long recordings. Up to 40 short probes and 20 longer recordings; actual duration depends on propagation, tuning, conversion and VAD runtime.
+- V12 high-confidence speech fraction (>=0.83) must be >=12%, fraction >=0.5 must be >=25%; if WebRTC is available also require >=15% positive frames. Noise candidate requires V12 fraction >=0.5 <=2% and WebRTC positive fraction <=5% when available. With WebRTC alone, >=40% positive frames is a speech candidate; <=5% is a noise candidate. Other results mixed/uncertain. These are heuristic screening thresholds, not validated classifications under all HF conditions. Weak speech and impulsive RFI can be misclassified. No SNR inferred from S-meter or VAD.
 
-Other options:
+## Output
 
-```sh
-python3 collect_radio.py --dry-run
-python3 collect_radio.py --list-devices
-python3 collect_radio.py --device 3 --seconds 90
-python3 collect_radio.py --plan frequencies.csv --out ~/Downloads/SSB_HF_Noise
-```
+`~/Downloads/SSB_HF_Noise/<UTC session>/`: RAW48 and AF16 PCM WAV, JSON sidecars, manifest.jsonl (flushed every capture), session.json and survey_summary.json. Names include band, frequency, mode, filter, UTC, PROBE or SAMPLE and tentative SPEECH_CANDIDATE, NOISE_CANDIDATE or MIXED_UNCERTAIN. All remain unreviewed; `noise_only_verified` is always false. Metadata includes detector availability and scores, originating probe, RX settings, S-meter, actual duration, clipping, dropped frames, SHA256, device and app version. Raw capture and converted AF are both preserved. Failed capture preserved with error; do not use for evaluation. Zip complete session directory, including JSON. Solar/furnace status recorded as operator notes, not guessed from frequency. Use day/night sessions to vary reception.
 
-`--device` must identify an input named USB Audio CODEC, never a Mac microphone. If multiple identical input names exist, disconnect other similar devices and choose the correct ID. `--limit 1 --seconds 10` is recommended before a full run. Ctrl-C stops and finalizes the current take when the server is reachable. The radio remains at the last frequency; there is no automatic retune after failure.
+## Safety and limitations
 
-## Outputs
-
-Default: `~/Downloads/SSB_HF_Noise/<UTC session ID>/`.
-
-Each take has a filename like `001_20261212T150000Z_IC7300_80m_3755000Hz_LSB_FIL1_UNREVIEWED_RAW48.wav` (timestamp is the beginning of the take workflow, precise capture start/end are in JSON). The matching `_AF16.wav` is generated by Speech Lab, not noise-reduced. The 48 kHz original is preserved. Both are 16-bit mono PCM. Copies in the session directory are separate from the application's original recordings, which are not deleted. A complete run has roughly 154 MB of duplicated audio in its session folder plus originals in the app capture directory. Files that fail checks are preserved and marked failed, not valid noise samples.
-
-Each JSON sidecar contains frequency, band, requested mode/filter/duration, timestamps, device, app release, receiver controls, observed meter samples, capture quality (actual duration, sample rate, peak, RMS, clipping, SHA-256), operator notes and input classification. `manifest.jsonl` is appended and flushed after each take. `session.json` records plan and outcome. A failed or forcibly interrupted recording may remain in the application's capture directory; the initial sidecar records its path if the start response was received.
-
-**UNREVIEWED means unreviewed.** These are samples from real RF reception, not automatically noise-only data. Active speech or interference can occur at any frequency. Do not infer a noise-only label from filename, frequency or S-meter. For the research library, subsequently screen the recordings for speech and categorize ordinary noise, tonal/intermittent interference, mixed speech/noise and other conditions. Keep the source session/site/band intact when splitting training and holdout data. Zip the entire session folder and upload to the IF Audio Processing project. Remove private location notes if desired; no precise location is required.
-
-## Safety and verification
-
-Only four write endpoints are allowlisted: set frequency, set USB/LSB mode and filter, record start, record stop. The script uses the app's actual RX/TX meter readback and rejects any active or unknown TX status, including voice PTT/VOX and digital TX. It polls during each capture. It refuses non-native CI-V backends, nonlocal servers, unknown devices, cached mode confirmation, closed/unknown squelch and live capture contention. No PTT, tuner, transmit audio, RF power or arbitrary CAT writes are implemented. A physical or external transmission between polls cannot be prevented by software; disabling physical/other TX controls is essential. Do not leave the setup unattended until you have tested the initial capture.
-
-Tested locally: six simulated tests, including a simulated TX state appearing during capture, strict endpoint validation and valid recording metadata. No live IC-7300 or macOS audio hardware was available. The API was inspected in the current SSB-Lab GitHub source (`ssb/radio/routes.py`, `ssb/audio/sources.py`, `ssb/audio/recorder.py`, `ssb/radio/ic7300/civ.py`). PortAudio errors, a changed API, or a radio that does not return actual TX status cause the collector to abort. The app's frequency status is its reported/cached CI-V VFO value, not an independent measurement of RF frequency. AF detection is the app's spectral classifier, not proof of speech/noise purity.
+Only local app CI-V, frequency/mode/filter changes, recorder start/stop, and live input stop are used. No TX, PTT, tuner, power or output-audio commands. RX status, app voice/digital TX status and mode/frequency checked before tuning and during captures. If TX is active or unknown, abort; physical/external TX is not prevented by polling. Ctrl-C finalizes current capture if server reachable. No automatic restoration of frequency. Live hardware and installed VAD environment have not been tested here. Twelve local software tests (mock recorder/API, safety guards, deterministic survey, contrasting selection, fallback, labeling). Test one sample first. The app's automatic AF/IF detector must confirm AF; unknown or invalid capture stops the run rather than corrupting the library.

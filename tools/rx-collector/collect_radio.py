@@ -3,15 +3,15 @@
 No serial access, PTT, tuner, power, output-audio or transmit endpoints.
 """
 import argparse, array, csv, datetime as dt, hashlib, http.client, json, math
-import os, shutil, signal, sys, time, uuid, wave
+import os, shutil, signal, sys, time, uuid, wave, random, subprocess
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = '1.0.0'
+VERSION = '1.2.0'
 GET = frozenset(('/api/version','/api/rig','/api/rig/mode','/api/rig/meter',
                  '/api/rig/rx-controls','/api/voice/status','/api/digital/rx-status',
                  '/api/status','/api/devices','/api/audio/status','/api/app/timeout','/api/if/carrier'))
-POST = frozenset(('/api/rig/set','/api/rig/mode','/api/record/start','/api/record/stop'))
+POST = frozenset(('/api/rig/set','/api/rig/mode','/api/record/start','/api/record/stop','/api/audio/stop'))
 BANDS = {'80m':(3500000,4000000,'lsb'), '40m':(7000000,7300000,'lsb'),
          '20m':(14000000,14350000,'usb'), '17m':(18068000,18168000,'usb'),
          '15m':(21000000,21450000,'usb'), '12m':(24890000,24990000,'usb'),
@@ -34,7 +34,7 @@ class API:
             if path=='/api/rig/set' and (set(body)!={'hz'} or type(body['hz']) is not int or not any(lo<=body['hz']<=hi for lo,hi,_ in BANDS.values())): raise Abort('Invalid RX frequency')
             if path=='/api/rig/mode' and (set(body)!={'mode','filter'} or body['mode'] not in ('usb','lsb') or body['filter'] not in (1,2,3)): raise Abort('Invalid SSB mode')
             if path=='/api/record/start' and (set(body)!={'device'} or type(body['device']) is not int or body['device']<0): raise Abort('Invalid input device')
-            if path=='/api/record/stop' and body!={}: raise Abort('Unexpected stop payload')
+            if path in ('/api/record/stop','/api/audio/stop') and body!={}: raise Abort('Unexpected stop payload')
         conn=http.client.HTTPConnection(self.host,self.port,timeout=150 if path=='/api/record/stop' else 12)
         try:
             conn.request(method,path,None if body is None else json.dumps(body).encode(),{'Content-Type':'application/json','Connection':'close'})
@@ -95,22 +95,31 @@ def inspect_wav(p):
     if count!=frames: raise Abort('Truncated WAV: '+str(p))
     return dict(rate_hz=rate,channels=channels,pcm_bits=width*8,frames=frames,duration_s=frames/rate,peak_fullscale=peak/32768,rms_dbfs=20*math.log10(max(math.sqrt(squares/max(1,count))/32768,1e-12)),clipped_samples=clip,sha256=h.hexdigest())
 
-def select_device(api,requested):
+def select_device(api,requested,confirmed_name=None):
     ds=api.call('/api/devices').get('devices',[])
     if requested is None:
+        if confirmed_name is not None: raise Abort('--device-name requires --device ID')
         matches=[d for d in ds if 'usb audio codec' in str(d.get('name','')).lower()]
         if len(matches)==1: return matches[0]
         raise Abort('Cannot uniquely identify USB Audio CODEC. Use --list-devices, then --device ID. Never defaults to the microphone.')
     matches=[d for d in ds if d.get('id')==requested]
     if len(matches)!=1: raise Abort('Selected input device not found')
-    if 'usb audio codec' not in str(matches[0].get('name','')).lower(): raise Abort('Selected device is not named USB Audio CODEC. Use the IC-7300 USB input; no microphone capture.')
+    name=str(matches[0].get('name',''))
+    if any(x in name.lower() for x in ('microphone','built-in','built in','macbook','mac mini','airpods','headset','webcam','continuity camera')):
+        raise Abort('Microphone or built-in input rejected; select the IC-7300 USB input.')
+    if confirmed_name is not None and name!=confirmed_name:
+        raise Abort('Selected device name does not match --device-name exactly.')
+    if 'usb audio codec' not in name.lower() and confirmed_name is None:
+        raise Abort('Selected device is not named USB Audio CODEC. If it is the IC-7300, specify --device ID --device-name "exact device name". Never select a microphone.')
     return matches[0]
 
-def record_one(api,row,dev,session,info,index,settle):
+def record_one(api,row,dev,session,info,index,settle,screen=None):
     hz=row['frequency_hz']; mode=row['mode']; filt=row['filter']
     stem=f'{index:03d}_{stamp()}_IC7300_{row["band"]}_{hz}Hz_{mode.upper()}_FIL{filt}_UNREVIEWED'
     meta=dict(schema='ssb-hf-rx-1',collector_version=VERSION,**row,sequence=index,device=dev,
               app=info,classification='unreviewed',noise_only_verified=False,operator_settings=info['operator_settings'],state='started')
+    if row.get('capture_kind'):
+        stem += '_'+row['capture_kind'].upper()
     side=session/(stem+'.json'); write_json(side,meta)
     active=False; start_attempted=False; source=None; result=None; failure=None
     try:
@@ -124,7 +133,7 @@ def record_one(api,row,dev,session,info,index,settle):
         st=api.call('/api/status')
         if st.get('busy') is not False or st.get('recording',{}).get('active') is not False: raise Abort('Speech Lab processing or another recording is active')
         if api.call('/api/audio/status').get('running') is not False: raise Abort('Live audio capture restarted; stop live listening before recording')
-        current=select_device(api,dev['id'])
+        current=select_device(api,dev['id'],dev['name'])
         if current['name']!=dev['name']: raise Abort('USB input changed')
         rx_guard(api); meta['started_utc']=utc(); start_attempted=True
         start=api.call('/api/record/start',{'device':dev['id']}); active=True
@@ -166,47 +175,160 @@ def record_one(api,row,dev,session,info,index,settle):
                 if result.get('status') or result.get('dropped_frames') or result.get('input_type')!='AF' or result.get('input_uncertain') is not False or meta['af_quality']['rate_hz']!=16000: raise Abort('AF conversion/quality/type check failed; originals preserved. Set USB output to AF.')
             except Exception as e: failure=(failure+'; ' if failure else '')+str(e)
         if not result or not source: failure=(failure+'; ' if failure else '')+'No confirmed completed raw recording'
+        if not failure and screen:
+            try:
+                evidence=screen(session/meta['raw_file'])
+                meta['speech_screen']=evidence
+                meta['classification']=evidence['label'].lower()
+                # Explicitly tentative labels; no noise-only ground truth inferred.
+                newstem=stem.replace('UNREVIEWED',evidence['label'])
+                for key in ('raw_file','af_file'):
+                    old=session/meta[key]; new=session/old.name.replace(stem,newstem,1)
+                    old.rename(new); meta[key]=new.name
+                newside=session/(newstem+'.json')
+                side.rename(newside); side=newside
+            except Exception as e:
+                failure='Speech screening failed; audio preserved: '+str(e)
         meta['state']='failed' if failure else 'captured_unreviewed'; meta['error']=failure
         write_json(side,meta)
         with (session/'manifest.jsonl').open('a') as f: f.write(json.dumps(meta,allow_nan=False)+'\n'); f.flush(); os.fsync(f.fileno())
     if failure: raise Abort(failure)
     print('Saved',meta['raw_file'],flush=True)
+    return meta
+
+# Receive-only survey windows: representative SSB activity regions, not claims
+# of current occupancy. Randomized 5 kHz grid with a reproducible seed.
+WINDOWS={'80m':(3750000,3990000),'40m':(7125000,7290000),
+         '20m':(14150000,14340000),'15m':(21200000,21440000),
+         '10m':(28300000,28800000)}
+
+def survey_plan(seed, probes, seconds):
+    rng=random.Random(seed); result={}
+    for band,(lo,hi) in WINDOWS.items():
+        pool=list(range(lo,hi+1,5000))
+        # Spread over the window rather than clustering all probes.
+        groups=[pool[i*len(pool)//probes:(i+1)*len(pool)//probes] for i in range(probes)]
+        hz=[rng.choice(g) for g in groups]; rng.shuffle(hz)
+        result[band]=[dict(band=band,frequency_hz=f,mode=BANDS[band][2],filter=1,seconds=seconds) for f in hz]
+    return result
+
+def label_screen(e):
+    # Deliberately conservative and provisional. VADs can miss weak speech,
+    # and electrical interference can trigger false speech detections.
+    v=e.get('v12_fraction_ge_050'); h=e.get('v12_fraction_ge_083'); w=e.get('webrtc_speech_fraction')
+    if v is None and w is None: raise Abort('No valid VAD evidence')
+    quiet=(v is None or v<=.02) and (w is None or w<=.05)
+    speech=(v is not None and h is not None and v>=.25 and h>=.12 and (w is None or w>=.15)) or (v is None and w>=.40)
+    e['label']='NOISE_CANDIDATE' if quiet else 'SPEECH_CANDIDATE' if speech else 'MIXED_UNCERTAIN'
+    e['ranking_score']=float(v if v is not None else w)
+    return e
+
+class Screener:
+    def __init__(self,ver):
+        self.python=Path(ver.get('python') or '')
+        self.app=Path(ver.get('app_directory') or '')
+        if not self.python.is_absolute() or not self.python.is_file() or not self.app.is_absolute() or not (self.app/'ssb').is_dir():
+            raise Abort('Cannot locate installed Speech Lab Python/app for VAD screening')
+        self.info=self.run('--check')
+        print('Speech screening:',self.info,flush=True)
+    def run(self,path):
+        try:
+            r=subprocess.run([str(self.python),str(Path(__file__).with_name('screen_audio.py')),str(self.app),str(path)],capture_output=True,text=True,timeout=180,check=True)
+            return json.loads(r.stdout.strip().splitlines()[-1])
+        except (subprocess.SubprocessError,ValueError,OSError,IndexError) as exc:
+            raise Abort('App VAD screening unavailable: '+str(exc)+' '+str(getattr(exc,'stderr',''))[-600:]) from exc
+    def __call__(self,path): return label_screen(self.run(path))
+
+def survey(api,plans,dev,session,info,settle,screen,probe_seconds,limit=None):
+    index=0; full_count=0; stats={}
+    for band,rows in plans.items():
+        if limit is not None and full_count>=limit: break
+        quotas={'SPEECH_CANDIDATE':0,'NOISE_CANDIDATE':0}; target=2
+        available=[]; used=set(); full=[]
+        for row in rows:
+            if len(full)>=4 or (limit is not None and full_count>=limit): break
+            index+=1; print(f'Probe {band} {row["frequency_hz"]/1000:.1f} kHz',flush=True)
+            probe=record_one(api,dict(row,seconds=probe_seconds,capture_kind='probe'),dev,session,info,index,settle,screen)
+            ev=probe['speech_screen']; available.append((row,probe))
+            label=ev['label']
+            if label not in quotas or quotas[label]>=target: continue
+            index+=1; print('Promoting',label,'to full recording',flush=True)
+            m=record_one(api,dict(row,capture_kind='sample',probe_sequence=probe['sequence'],probe_label=label),dev,session,info,index,settle,screen)
+            used.add(row['frequency_hz']); full.append(m); full_count+=1
+            actual=m['speech_screen']['label']
+            if actual in quotas: quotas[actual]+=1
+        # If no strong candidate appeared, retain ranked contrasting samples.
+        # The actual full recording is re-screened; do not label by probe alone.
+        while len(full)<4 and (limit is None or full_count<limit):
+            left=[(r,p) for r,p in available if r['frequency_hz'] not in used]
+            if not left: break
+            want='NOISE_CANDIDATE' if quotas['NOISE_CANDIDATE']<=quotas['SPEECH_CANDIDATE'] else 'SPEECH_CANDIDATE'
+            sign=1 if want=='NOISE_CANDIDATE' else -1
+            row,probe=min(left,key=lambda t:sign*t[1]['speech_screen']['ranking_score'])
+            index+=1; print('Fallback ranked sample',band,row['frequency_hz'],flush=True)
+            m=record_one(api,dict(row,capture_kind='sample',probe_sequence=probe['sequence'],probe_label=probe['speech_screen']['label']),dev,session,info,index,settle,screen)
+            used.add(row['frequency_hz']); full.append(m); full_count+=1
+            actual=m['speech_screen']['label']
+            if actual in quotas: quotas[actual]+=1
+        stats[band]={'probes':len(available),'full_samples':len(full),'speech_candidates':quotas['SPEECH_CANDIDATE'],'noise_candidates':quotas['NOISE_CANDIDATE'],'mixed_uncertain':len(full)-sum(quotas.values())}
+        write_json(session/'survey_summary.json',stats)
+    return stats
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--url',default='http://127.0.0.1:50029'); p.add_argument('--plan',type=Path,default=Path(__file__).with_name('frequencies.csv')); p.add_argument('--out',type=Path,default=Path.home()/'Downloads'/'SSB_HF_Noise'); p.add_argument('--seconds',type=int); p.add_argument('--device',type=int); p.add_argument('--list-devices',action='store_true'); p.add_argument('--dry-run',action='store_true'); p.add_argument('--settle',type=float,default=3); p.add_argument('--limit',type=int); args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--url',default='http://127.0.0.1:50029'); p.add_argument('--plan',type=Path,help='Optional fixed frequency CSV instead of adaptive survey'); p.add_argument('--out',type=Path,default=Path.home()/'Downloads'/'SSB_HF_Noise'); p.add_argument('--seconds',type=int); p.add_argument('--device',type=int,default=5); p.add_argument('--device-name',help='Exact name of explicitly identified IC-7300 input (requires --device)'); p.add_argument('--list-devices',action='store_true'); p.add_argument('--dry-run',action='store_true'); p.add_argument('--settle',type=float,default=3); p.add_argument('--limit',type=int,help='Maximum number of full samples'); p.add_argument('--seed',type=int); p.add_argument('--probes',type=int,default=8); p.add_argument('--probe-seconds',type=int,default=8); args=p.parse_args()
     api=API(args.url)
     if args.list_devices:
         print(json.dumps(api.call('/api/devices'),indent=2)); return
-    rows=read_plan(args.plan,args.seconds)
-    if args.limit is not None:
-        if args.limit<1: raise Abort('--limit must be positive')
-        rows=rows[:args.limit]
+    if args.limit is not None and args.limit<1: raise Abort('--limit must be positive')
     if not 2<=args.settle<=30: raise Abort('Settling time must be 2–30 seconds')
-    minutes=sum(r['seconds']+args.settle+8 for r in rows)/60
-    print(f'{len(rows)} receive-only captures; estimated {minutes:.1f} min plus conversion overhead.')
-    for r in rows: print(r['band'],r['frequency_hz'],r['mode'],r['seconds'],'s')
+    if not 4<=args.probes<=16 or not 5<=args.probe_seconds<=30: raise Abort('Use 4–16 probes per band, 5–30 seconds each')
+    seconds=args.seconds if args.seconds is not None else 60
+    if not 5<=seconds<=300: raise Abort('Sample duration must be 5–300 seconds')
+    seed=args.seed if args.seed is not None else int.from_bytes(os.urandom(4),'big')
+    plans=None
+    if args.plan:
+        rows=read_plan(args.plan,args.seconds)[:args.limit]
+        minutes=sum(r['seconds']+args.settle+8 for r in rows)/60
+        print(f'{len(rows)} fixed-plan receive-only captures; estimated {minutes:.1f} min plus overhead.')
+    else:
+        plans=survey_plan(seed,args.probes,seconds); rows=[r for rs in plans.values() for r in rs]
+        count=min(20,args.limit or 20)
+        minutes=(len(rows)*(args.probe_seconds+args.settle+8)+count*(seconds+args.settle+8))/60
+        print(f'Adaptive RX survey: up to {len(rows)} probes, {count} full samples, seed={seed}. Budget {minutes:.1f} min plus screening/conversion overhead.')
+    for r in rows: print(r['band'],r['frequency_hz'],r['mode'],r['seconds'],'s full sample')
     if args.dry_run: return
-    ver=api.call('/api/version'); rig,meter=rx_guard(api); dev=select_device(api,args.device)
+    ver=api.call('/api/version'); rig,meter=rx_guard(api); dev=select_device(api,args.device,args.device_name)
     st=api.call('/api/status'); audio=api.call('/api/audio/status'); timeout=api.call('/api/app/timeout')
     if st.get('busy') is not False or st.get('recording',{}).get('active') is not False: raise Abort('Stop current recording/processing before running.')
-    if audio.get('running') is not False: raise Abort('Stop Speech Lab live listening/capture first (avoid opening the USB device twice). Keep radio control connected.')
+    if audio.get('running') not in (True,False): raise Abort('Live audio state unconfirmed')
+    if audio.get('running'): print('Live capture is active. After RECEIVE ONLY confirmation, the collector will release that input stream before recording. Do not restart live listening.')
     if float(timeout.get('minutes') or 0)<minutes+5: raise Abort('Increase Speech Lab Auto-off time to at least '+str(math.ceil(minutes+5))+' minutes before running.')
     print('\nRadio:',rig.get('source'),rig.get('hz'),'Hz; input:',dev['name'])
     print('Set IC-7300 USB output AF (not IF); NR/NB/AN/notch/VOX OFF, DATA mode OFF; squelch fully open; FIL1 (or plan filter) ~300–3100 Hz; fixed antenna, RF/AF/USB level and AGC setting. Disable external PTT/VOX and close other rig-control/TX apps. Never touch PTT or tuner during collection.')
-    print('All files are UNREVIEWED; active stations may be present. No transmission, PTT or tuner commands are sent. Physical TX from other controls cannot be prevented by this script.')
+    print('All labels are provisional speech/noise candidates; active stations may be present. No transmission, PTT or tuner commands are sent. Physical TX from other controls cannot be prevented by this script.')
     settings=input('Describe antenna, filter edges, AGC, RF gain, USB AF level, preamp/ATT, and location/site label (stored locally): ').strip()
     if not settings: raise Abort('Receiver settings are required for metadata.')
     if input('Confirm receiver setup and RX-only operation: type RECEIVE ONLY: ').strip()!='RECEIVE ONLY': raise Abort('Not confirmed')
+    screen=Screener(ver) if plans is not None else None
+    rx_guard(api)
+    if api.call('/api/audio/status').get('running') is True:
+        api.call('/api/audio/stop',{})
+        time.sleep(.5)
+    if api.call('/api/audio/status').get('running') is not False:
+        raise Abort('Could not release live input; switch Speech Lab to Audio file and retry.')
     # Do not restore mode/frequency automatically: avoid further CAT commands after a failed safety check.
-    info=dict(version=ver.get('version'),release_build=ver.get('release_build'),release_commit=ver.get('release_commit'),operator_settings=settings,site='operator IC-7300',original_rig=rig,original_mode=api.call('/api/rig/mode'),input_kind_requested='AF')
+    info=dict(version=ver.get('version'),release_build=ver.get('release_build'),release_commit=ver.get('release_commit'),operator_settings=settings,site='operator IC-7300',original_rig=rig,original_mode=api.call('/api/rig/mode'),input_kind_requested='AF',survey_seed=seed if plans is not None else None,screening=screen.info if screen else None,probe_seconds=args.probe_seconds if plans is not None else None)
     session=args.out.expanduser().resolve()/(stamp()+'_'+uuid.uuid4().hex[:6]); session.mkdir(parents=True,exist_ok=False)
     write_json(session/'session.json',dict(**info,started_utc=utc(),collector_version=VERSION,plan=rows,device=dev,tx_policy='No TX endpoints; confirmed RX polling; no automatic restore',status='running'))
     print('Output:',session,flush=True)
     state='complete'; error=None
     try:
-        for i,r in enumerate(rows,1):
-            print(f'[{i}/{len(rows)}] {r["band"]} {r["frequency_hz"]/1000:.1f} kHz {r["mode"].upper()}',flush=True)
-            record_one(api,r,dev,session,info,i,args.settle)
+        if plans is not None:
+            survey(api,plans,dev,session,info,args.settle,screen,args.probe_seconds,args.limit)
+        else:
+            for i,r in enumerate(rows,1):
+                print(f'[{i}/{len(rows)}] {r["band"]} {r["frequency_hz"]/1000:.1f} kHz {r["mode"].upper()}',flush=True)
+                record_one(api,r,dev,session,info,i,args.settle)
     except (Exception,KeyboardInterrupt) as e: state='aborted'; error=str(e) or type(e).__name__; raise
     finally:
         write_json(session/'session.json',dict(**info,started_utc=json.loads((session/'session.json').read_text())['started_utc'],ended_utc=utc(),collector_version=VERSION,plan=rows,device=dev,status=state,error=error,tx_policy='No TX endpoints; confirmed RX polling; no automatic restore'))
