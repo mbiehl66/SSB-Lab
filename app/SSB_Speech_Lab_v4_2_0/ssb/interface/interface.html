@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SSB Speech Lab · v4.6.00</title>
+<title>SSB Speech Lab · v4.6.01</title>
 <style>
 :root {color-scheme:dark;--bg:#0d1119;--panel:#171e2a;--panel2:#1b2531;--line:#303d4f;--text:#e8eff6;--muted:#9daebf;--accent:#59b5d0;--warm:#f9be73}
 *{box-sizing:border-box}body{background:radial-gradient(circle at 10% 0%,#1a3040 0%,var(--bg) 45%);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;min-height:100vh}
@@ -448,7 +448,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 
 </style></head><body>
 <main>
-<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><label class="auto-off" title="Shut the app down after this many minutes without an active window"><span>Auto-off</span><input id="auto-off-min" type="number" min="1" max="1440" step="1" value="10" inputmode="numeric" onchange="saveAutoOff()"><span>min</span></label><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.6.00<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="status-stack"><div class="tag" id="health">● Ready</div><button type="button" id="lan-enable" class="mini" hidden onclick="toggleNetworkAccess()" aria-pressed="false" title="Toggle the fixed HTTPS address for other devices on this Wi-Fi">Network</button></div></header>
+<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><label class="auto-off" title="Shut the app down after this many minutes without an active window"><span>Auto-off</span><input id="auto-off-min" type="number" min="1" max="1440" step="1" value="10" inputmode="numeric" onchange="saveAutoOff()"><span>min</span></label><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.6.01<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="status-stack"><div class="tag" id="health">● Ready</div><button type="button" id="lan-enable" class="mini" hidden onclick="toggleNetworkAccess()" aria-pressed="false" title="Toggle the fixed HTTPS address for other devices on this Wi-Fi">Network</button></div></header>
 <div class="layout"><div class="stack">
 <section class="panel source-compact"><div class="rowjust input-title-row"><h2>Inputs</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
 <div class="live-stack input-stack">
@@ -724,7 +724,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 </main>
 <script src="/solar_comb.js?v=3.34"></script>
 <script src="/furnace_comb.js?v=4"></script>
-<script src="/digital_ui.js?v=4.6.00-__UI_BUILD__"></script>
+<script src="/digital_ui.js?v=4.6.01-__UI_BUILD__"></script>
 <script src="/rx_output_ui.js?v=__UI_BUILD__"></script>
 <script src="/neural_transport_ui.js?v=__UI_BUILD__"></script>
 <script>
@@ -841,9 +841,13 @@ function fmtMhz(hz){
 function setText(id,value){const el=$(id);if(el)el.textContent=value;}
 function updateRigBar(hz){
  const el=$('rig-band');if(!el)return;
+ const oldHz=live.rigHz,oldBandName=live.rigBandName||rigBandFor(oldHz)?.name||'';
+ const nextBand=Number.isFinite(hz)?rigBandFor(hz):null;
+ if(oldBandName&&oldBandName!==nextBand?.name)rememberRadioBandSettings(oldHz);
  el.hidden=false;
  $('rig-band-track').hidden=wfView==='audio'||txDisplayActive();
  if(!Number.isFinite(hz)){
+  flushRadioBandMemoryFrequency();
   live.rigBand=null;live.rigBandView=null;live.rigHz=null;
   live.rigBandName='';
   setText('scope-freq','—');
@@ -862,7 +866,7 @@ function updateRigBar(hz){
  live.rigHz=hz;
  syncTuneArrows();
  applyIfSideband();
- const b=rigBandFor(hz);
+ const b=nextBand;
  setText('rig-freq',fmtMhz(hz)+' MHz');
  setText('scope-freq',fmtMhz(hz)+' MHz');
  if(!b){
@@ -880,11 +884,17 @@ function updateRigBar(hz){
  live.rigBand=b;
  live.rigBandView=view;
  live.rigBandName=b.name;
+ scheduleRadioBandMemoryFrequency(hz);
  setText('rig-band-name',b.name);
  setText('rig-band-range',(view.lo/1e6).toFixed(3)+'–'+(view.hi/1e6).toFixed(3)+' MHz');
  syncRigTrackGeometry();
  markBandButton(b.name);
  scopeCursorDraw();
+ if(oldBandName!==b.name&&!radioBandMemoryExplicitSwitch&&!isRadioBandMemoryRestoring()&&radioBandMemoryFor(b.name)){
+  restoreRadioBandContext(b.name)
+   .then(()=>{if(live.rigBandName===b.name&&Number.isFinite(live.rigHz))return applyRadioSideband(live.rigHz);})
+   .catch(e=>msg('Band settings restore failed: '+e.message,true));
+ }
 }
 /* The radio's scope stays in its own centre mode: switching it to a fixed
    window stopped the IC-7300 sweep from following the VFO, so the band scope
@@ -966,7 +976,8 @@ function sidebandForFrequency(hz,digital){
 }
 async function applyRadioSideband(hz){
  if(!Number.isFinite(hz))return null;
- const mode=sidebandForFrequency(hz,appMode==='digital');
+ const selected=$('if-sideband')?.value;
+ const mode=appMode==='digital'?'usb':((selected==='usb'||selected==='lsb')?selected:sidebandForFrequency(hz,false));
  try{
   await api('/api/rig/mode','POST',{mode});
   return mode;
@@ -977,18 +988,27 @@ async function applyRadioSideband(hz){
 }
 async function rigBandSelect(name){
  const b=RIG_BANDS.find(x=>x.name===name);if(!b)return;
- // Midpoint of the displayed viewport, rounded to 1 kHz.
- const view=bandViewFor(b,appMode);
- const hz=Math.round((view.lo+view.hi)/2000)*1000;
+ if(!beginRadioBandMemorySwitch())return;
+ if(Number.isFinite(live.rigHz))rememberRadioBandSettings(live.rigHz);
+ flushRadioBandMemoryFrequency();
  msg('Tuning '+name+'…');
  try{
   await api('/api/rig/ensure','POST',{}).catch(()=>{});
   if(!(await waitForRig(8000)))throw Error('The radio is not answering; start flrig or connect CI-V');
+  const saved=radioBandMemoryFor(name);
+  // Reuse this band's last frequency; otherwise start at the mode-specific viewport centre.
+  const targetMode=saved?.mode==='digital'?'digital':saved?.mode==='ssb'?'ssb':appMode;
+  const view=bandViewFor(b,targetMode);
+  const savedBand=Number.isFinite(saved?.frequency)?rigBandFor(saved.frequency):null;
+  const hz=savedBand?.name===name?saved.frequency:Math.round((view.lo+view.hi)/2000)*1000;
   await api('/api/rig/set','POST',{hz:hz});
+  await restoreRadioBandContext(name);
   const mode=await applyRadioSideband(hz);
   updateRigBar(hz);
+  rememberRadioBandSettings(hz);
   msg('Tuned '+name+' to '+(hz/1e6).toFixed(4)+' MHz'+(mode?' · '+mode.toUpperCase():'')+'.');
  }catch(e){msg('Band switch failed: '+e.message,true);}
+ finally{endRadioBandMemorySwitch();}
 }
 let rigLastSend=0;
 // The band slider tunes in 1 kHz steps for SSB and 200 Hz for digital modes.
@@ -2030,6 +2050,7 @@ const SESSION_STATE_KEY='ssb_session_state_v1';
 let sessionSaveTimer=null;
 function snapshotSession(){
  try{localStorage.setItem(SESSION_STATE_KEY,JSON.stringify({rxGainVersion:1,order:chainOrder(),options:options()}));}catch(e){}
+ flushRadioBandMemoryFrequency();rememberRadioBandSettings();
 }
 function scheduleSessionSave(){
  if(sessionSaveTimer)return;
@@ -2487,12 +2508,12 @@ async function checkVersion(){
   const v=await api('/api/version');
   const verified=['app.py','ssb/suppression/cf/engine.py','ssb/interface/interface.html','worklets/live_worklet.js','ssb/suppression/cf/dsp.py','ssb/suppression/cf/broadband_chain.py','ssb/suppression/cf/speech_alc.py'].every(k=>v.asset_hashes?.[k]);
   el.textContent='Running backend v'+v.version+(v.release_build?' · '+v.release_build+' · '+String(v.release_commit||'').slice(0,12):' · source checkout')+' from '+v.app_directory+' · DSP files '+(verified?'present':'INCOMPLETE');
-  if(v.version!=='4.6.00'||!verified)el.classList.add('error');
+  if(v.version!=='4.6.01'||!verified)el.classList.add('error');
   renderLanAddress(v);
   lanAudio=!!v.lan;
   if(lanAudio&&!isLocalHost())$('remote-listen').hidden=false;
   if(lanAudio){if(isLocalHost())hostBridgeStart();else remoteBridgeStart();}
- }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.6.00.';el.classList.add('error');}
+ }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.6.01.';el.classList.add('error');}
 }
 /* Network monitor: the host browser publishes its processed audio as int16 PCM;
    remote devices play that stream. Publishing needs the LAN listener, and both
@@ -3843,9 +3864,9 @@ async function livePrepareAudio(){
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
  if(live.ctx.sampleRate!==48000)throw Error('Neural preview requires a browser AudioContext at 48 kHz');
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
- await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.6.00-__UI_BUILD__');
- await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.6.00-__UI_BUILD__');
- await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.6.00-__UI_BUILD__');
+ await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.6.01-__UI_BUILD__');
+ await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.6.01-__UI_BUILD__');
+ await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.6.01-__UI_BUILD__');
  // A page loaded without a gesture starts the context suspended. Keep the
  // stream running and resume playback on the first interaction.
  if(!live.gestureArmed){
@@ -3940,7 +3961,7 @@ async function neuralStart(){
  if(engine==='conventional')return;
  live.neuralDiagnostics=[];live.neuralFailure='';neuralQuickStatus('DPDF initializing…');
  $('neural-perf').textContent='Initializing '+engine+' (first use may download a model)…';
- if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.6.00-__UI_BUILD__');live.neuralModuleLoaded=true;}
+ if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.6.01-__UI_BUILD__');live.neuralModuleLoaded=true;}
  const packetMs=Number($('neural-block').value);
  const dpdfModel=engine==='dpdfnet'?selectedDpdfModel():null;
   const session=await api('/api/neural/open','POST',{engine,packet_ms:packetMs,model_variant:'pretrained',dpdf_model:dpdfModel});
@@ -4770,7 +4791,7 @@ function autoStartLiveInput(){
  // Start the conventional chain at the measured 4/10 default. A saved session
  // may contain custom strengths; those still load, but the startup state is
  // predictable and the readout cannot say "Custom" before the user touches it.
- if(fixedSsbOutput()){for(const id of ['enable_blanker','enable_notch']){$(id).checked=true;toggleStage($(id));}$('notch_manual').checked=false;manualNotchChanged();applyCfProfile('spectral');}
+ if(fixedSsbOutput()&&!hasRadioBandMemorySettings()){for(const id of ['enable_blanker','enable_notch']){$(id).checked=true;toggleStage($(id));}$('notch_manual').checked=false;manualNotchChanged();applyCfProfile('spectral');}
  setDefaultBand();
  tab('usb');
 }

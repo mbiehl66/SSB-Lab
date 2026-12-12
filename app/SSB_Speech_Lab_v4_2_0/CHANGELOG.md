@@ -1,3 +1,10 @@
+## 4.6.01 — 2026-12-12
+
+- Replace the conventional spectral subtractor with an app-integrated soft spectral mask. The mask uses a three-bin local power/noise average, logistic speech-presence curve centered at +4 dB with a 2 dB slope, 0.10 minimum gain, and an exponent mapped from slider strength as `0.5 + strength` (0.5–1.5). Gain smoothing is scaled to preserve the offline 0.6 coefficient per 8 ms at the app's existing STFT hop. The existing noise estimator, conventional chain controls, and 2048/1024-sample frame sizes remain in use; no buffering was added.
+- Save each band's last radio frequency, SSB/Digital app mode, digital submode, IF sideband selection, suppression/filter controls and chain order in browser-local storage. Tuning across bands saves the outgoing context and restores a known context for the incoming band. Band buttons tune the remembered frequency, or the existing mode-specific viewport centre when no frequency is saved. Remote pages mirror the host and do not write their own band memory.
+- Verification: rebuilt all five AudioWorklets; `build_worklets.py --check` passed. Added deterministic regression coverage for noise attenuation, 750 Hz tone retention, normal and low-latency frame sizes, frequency/mode/settings separation by band, restore behavior, and remote-page storage isolation. Live IC-7300 operation, speech WER/listening evaluation, and cross-browser storage behavior remain to be validated.
+- Scope: the fast broadband-noise tracker remains an explicit experimental setting; the spectral mask uses the existing PSD estimator and does not change that setting's default. Synthetic noise/tone measurements are integration checks, not intelligibility evidence.
+
 ## DPDFNet model choice — 2026-12-10
 
 - Add the trained DPDFNet-2 high-range 16 kHz checkpoint as the default app model, with the trained DPDFNet-8 16 kHz checkpoint as a user-selectable option. The choice is saved locally and applies when a DPDF session starts; only one model is active for inference.

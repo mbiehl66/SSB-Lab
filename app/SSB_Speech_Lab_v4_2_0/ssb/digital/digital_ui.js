@@ -36,6 +36,88 @@ function placeSignalChain(digital){
  if(!anchor||!flow||!panels)return;
  if(anchor.nextElementSibling!==flow||flow.nextElementSibling!==panels)anchor.after(flow,panels);
 }
+const RADIO_BAND_MEMORY_KEY='ssbRadioBandMemoryV1';
+let radioBandMemoryRestoreDepth=0,radioBandMemoryExplicitSwitch=false;
+let radioBandMemoryFrequencyTimer=null,radioBandMemoryPendingFrequency=null,radioBandMemorySettingsTimer=null;
+function readRadioBandMemory(){
+ try{
+  const value=JSON.parse(localStorage.getItem(RADIO_BAND_MEMORY_KEY)||'null');
+  if(value&&value.version===1&&value.bands&&typeof value.bands==='object')return value;
+ }catch(e){}
+ return {version:1,lastBand:'',bands:{}};
+}
+function radioBandMemoryFor(name){
+ if(!Array.isArray(RIG_BANDS)||!RIG_BANDS.some(b=>b.name===name))return null;
+ return readRadioBandMemory().bands[name]||null;
+}
+function writeRadioBandMemory(value){
+ if(remotePage())return;
+ try{localStorage.setItem(RADIO_BAND_MEMORY_KEY,JSON.stringify(value));}catch(e){}
+}
+function flushRadioBandMemoryFrequency(){
+ if(radioBandMemoryFrequencyTimer){clearTimeout(radioBandMemoryFrequencyTimer);radioBandMemoryFrequencyTimer=null;}
+ const pending=radioBandMemoryPendingFrequency;radioBandMemoryPendingFrequency=null;
+ if(!pending||remotePage())return;
+ const memory=readRadioBandMemory(),old=memory.bands[pending.name]||{},changedLast=memory.lastBand!==pending.name;
+ memory.lastBand=pending.name;
+ if(old.frequency!==pending.hz){memory.bands[pending.name]={...old,frequency:pending.hz};writeRadioBandMemory(memory);}
+ else if(changedLast)writeRadioBandMemory(memory);
+}
+function scheduleRadioBandMemoryFrequency(hz=live.rigHz){
+ if(remotePage()||!Number.isFinite(hz))return;
+ const band=rigBandFor(hz);if(!band)return;
+ radioBandMemoryPendingFrequency={name:band.name,hz};
+ if(radioBandMemoryFrequencyTimer)clearTimeout(radioBandMemoryFrequencyTimer);
+ radioBandMemoryFrequencyTimer=setTimeout(flushRadioBandMemoryFrequency,250);
+}
+function rememberRadioBandSettings(hz=live.rigHz){
+ if(remotePage()||radioBandMemoryRestoreDepth||!Number.isFinite(hz))return;
+ flushRadioBandMemoryFrequency();
+ const band=rigBandFor(hz);if(!band)return;
+ const memory=readRadioBandMemory(),old=memory.bands[band.name]||{},changedLast=memory.lastBand!==band.name;
+ const state={...old,frequency:hz,mode:appMode==='digital'?'digital':'ssb',
+  digitalMode:$('digital-mode')?.value||old.digitalMode||null,
+  ifSideband:$('if-sideband')?.value||old.ifSideband||'auto',
+  settings:{rxGainVersion:1,order:chainOrder(),options:options()}};
+ memory.lastBand=band.name;
+ if(JSON.stringify(old)!==JSON.stringify(state)){memory.bands[band.name]=state;writeRadioBandMemory(memory);}
+ else if(changedLast)writeRadioBandMemory(memory);
+}
+function scheduleRadioBandMemorySettings(){
+ if(remotePage()||radioBandMemoryRestoreDepth)return;
+ if(radioBandMemorySettingsTimer)clearTimeout(radioBandMemorySettingsTimer);
+ radioBandMemorySettingsTimer=setTimeout(()=>{radioBandMemorySettingsTimer=null;rememberRadioBandSettings();},300);
+}
+function hasRadioBandMemorySettings(hz=live.rigHz){
+ const memory=readRadioBandMemory(),band=Number.isFinite(hz)?rigBandFor(hz):null;
+ const state=memory.bands[band?.name||memory.lastBand];
+ return !!(state&&(state.settings||state.mode||state.digitalMode));
+}
+function beginRadioBandMemorySwitch(){
+ if(radioBandMemoryExplicitSwitch)return false;
+ radioBandMemoryExplicitSwitch=true;return true;
+}
+function endRadioBandMemorySwitch(){radioBandMemoryExplicitSwitch=false;}
+function isRadioBandMemoryRestoring(){return radioBandMemoryRestoreDepth>0;}
+async function restoreRadioBandContext(name){
+ const saved=radioBandMemoryFor(name);if(!saved||remotePage())return null;
+ radioBandMemoryRestoreDepth++;
+ try{
+  if(['ssb','digital'].includes(saved.mode)&&saved.mode!==appMode)await setAppMode(saved.mode);
+  const modeControl=$('digital-mode');
+  if(appMode==='digital'&&saved.digitalMode&&modeControl&&[...modeControl.options].some(o=>o.value===saved.digitalMode)&&modeControl.value!==saved.digitalMode){
+   modeControl.value=saved.digitalMode;
+   if(typeof digitalModeChanged==='function')await digitalModeChanged();
+  }
+  const sidebandControl=$('if-sideband');
+  if(saved.ifSideband&&sidebandControl&&['auto','usb','lsb'].includes(saved.ifSideband)&&sidebandControl.value!==saved.ifSideband){
+   sidebandControl.value=saved.ifSideband;
+   if(typeof ifSidebandChanged==='function')ifSidebandChanged();
+  }
+  if(saved.settings&&saved.settings.options&&typeof applyPreset==='function')applyPreset(saved.settings,true);
+ }finally{radioBandMemoryRestoreDepth--;}
+ return saved;
+}
 function applyAppModeVisual(mode){
  const previous=appMode;
  const digital=mode==='digital';
@@ -96,6 +178,7 @@ async function setAppMode(mode){
   if($('vad-mode')?.value==='qso')postOutputSettings();
  }
  await syncRxOutput();
+ if(typeof scheduleRadioBandMemorySettings==='function')scheduleRadioBandMemorySettings();
 }
 function setBandEdges(a,b){
  a=Math.max(80,Math.min(2900,Math.round(a)));b=Math.max(a+10,Math.min(3000,Math.round(b)));
@@ -187,7 +270,7 @@ function fldigiMode(mode){return mode==='fldigi'||mode==='cw'||mode==='olivia';}
 function nativeModem(mode){return /^(psk|qpsk|rtty)/.test(mode);}
 function digitalSettings(){const mode=$('digital-mode').value;return {mode,wpm:Number($('digital-wpm').value),tone_hz:Number($('digital-tone').value)||1000,lo:Number($('band_low').value)||null,hi:Number($('band_high').value)||null,reverse:mode.startsWith('qpsk')&&$('digital-reverse').checked,qpsk_tracking:mode.startsWith('qpsk')&&$('digital-qpsk-track').checked,auto_tune:/^(psk|qpsk)/.test(mode)||mode==='rtty'?$('digital-auto-tune').checked:false};}
 function syncDigitalControls(){const mode=$('digital-mode').value;const native=nativeModem(mode),qpsk=mode.startsWith('qpsk');$('digital-native-controls').hidden=!native;$('digital-qpsk-controls').hidden=!qpsk;$('digital-auto-tune').disabled=!(mode==='rtty'||/^(psk|qpsk)/.test(mode));$('digital-wpm').disabled=native||fldigiMode(mode);$('digital-send').disabled=fldigiMode(mode);$('fldigi-mode-status').hidden=!fldigiMode(mode);$('fldigi-audio-control').hidden=!fldigiMode(mode);}
-async function digitalModeChanged(){digitalModeTouched=true;syncDigitalControls();if(appMode==='digital')await digitalReset(true);await syncRxOutput();}
+async function digitalModeChanged(){digitalModeTouched=true;syncDigitalControls();if(appMode==='digital')await digitalReset(true);await syncRxOutput();if(typeof scheduleRadioBandMemorySettings==='function')scheduleRadioBandMemorySettings();}
 function digitalModeLabel(){
  const option=$('digital-mode').selectedOptions[0];
  return option?option.textContent:$('digital-mode').value;
