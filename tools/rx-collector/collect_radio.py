@@ -7,7 +7,7 @@ import os, shutil, signal, sys, time, uuid, wave, random, subprocess
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = '1.2.0'
+VERSION = '1.2.1'
 GET = frozenset(('/api/version','/api/rig','/api/rig/mode','/api/rig/meter',
                  '/api/rig/rx-controls','/api/voice/status','/api/digital/rx-status',
                  '/api/status','/api/devices','/api/audio/status','/api/app/timeout','/api/if/carrier'))
@@ -301,14 +301,13 @@ def main():
     st=api.call('/api/status'); audio=api.call('/api/audio/status'); timeout=api.call('/api/app/timeout')
     if st.get('busy') is not False or st.get('recording',{}).get('active') is not False: raise Abort('Stop current recording/processing before running.')
     if audio.get('running') not in (True,False): raise Abort('Live audio state unconfirmed')
-    if audio.get('running'): print('Live capture is active. After RECEIVE ONLY confirmation, the collector will release that input stream before recording. Do not restart live listening.')
+    if audio.get('running'): print('Live capture is active. The collector will release that input stream before recording. Do not restart live listening.')
     if float(timeout.get('minutes') or 0)<minutes+5: raise Abort('Increase Speech Lab Auto-off time to at least '+str(math.ceil(minutes+5))+' minutes before running.')
     print('\nRadio:',rig.get('source'),rig.get('hz'),'Hz; input:',dev['name'])
     print('Set IC-7300 USB output AF (not IF); NR/NB/AN/notch/VOX OFF, DATA mode OFF; squelch fully open; FIL1 (or plan filter) ~300–3100 Hz; fixed antenna, RF/AF/USB level and AGC setting. Disable external PTT/VOX and close other rig-control/TX apps. Never touch PTT or tuner during collection.')
     print('All labels are provisional speech/noise candidates; active stations may be present. No transmission, PTT or tuner commands are sent. Physical TX from other controls cannot be prevented by this script.')
     settings=input('Describe antenna, filter edges, AGC, RF gain, USB AF level, preamp/ATT, and location/site label (stored locally): ').strip()
     if not settings: raise Abort('Receiver settings are required for metadata.')
-    if input('Confirm receiver setup and RX-only operation: type RECEIVE ONLY: ').strip()!='RECEIVE ONLY': raise Abort('Not confirmed')
     screen=Screener(ver) if plans is not None else None
     rx_guard(api)
     if api.call('/api/audio/status').get('running') is True:

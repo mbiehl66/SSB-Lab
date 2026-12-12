@@ -1,4 +1,4 @@
-# SSB RX Survey v1.2 — IC-7300, receive only
+# SSB RX Survey v1.2.1 — IC-7300, receive only
 
 Adaptive collection for Speech Lab. Defaults to USB Audio CODEC device **5**, supplied by the operator. If macOS changes device numbers, use `--list-devices` and pass the new ID. Never selects a built-in microphone. No changes to Speech Lab are required.
 
@@ -13,7 +13,7 @@ python3 collect_radio.py --device 5 --device-name "USB Audio CODEC" --limit 1 --
 python3 collect_radio.py --device 5 --device-name "USB Audio CODEC"
 ```
 
-The first command is an optional short test; it may probe several frequencies to identify a candidate. The second starts the full survey. Enter the receiver setup notes and type RECEIVE ONLY. The script releases live input only after confirmation. Do not restart live listening while it runs. If app port differs use `--url http://127.0.0.1:PORT`. No new pip installation is required if the installed Speech Lab Python has V12 ONNX VAD or WebRTC VAD. If neither is available the survey stops before tuning. `--plan frequencies.csv` runs the previous fixed-frequency recording mode without VAD screening.
+The first command is an optional short test; it may probe several frequencies to identify a candidate. The second starts the full survey. Enter the receiver setup notes. The survey starts automatically after the existing RX-only safety checks; the script releases live input before recording. Do not restart live listening while it runs. If app port differs use `--url http://127.0.0.1:PORT`. No new pip installation is required if the installed Speech Lab Python has V12 ONNX VAD or WebRTC VAD. If neither is available the survey stops before tuning. `--plan frequencies.csv` runs the previous fixed-frequency recording mode without VAD screening.
 
 ## Sampling logic
 
@@ -28,4 +28,4 @@ The first command is an optional short test; it may probe several frequencies to
 
 ## Safety and limitations
 
-Only local app CI-V, frequency/mode/filter changes, recorder start/stop, and live input stop are used. No TX, PTT, tuner, power or output-audio commands. RX status, app voice/digital TX status and mode/frequency checked before tuning and during captures. If TX is active or unknown, abort; physical/external TX is not prevented by polling. Ctrl-C finalizes current capture if server reachable. No automatic restoration of frequency. Live hardware and installed VAD environment have not been tested here. Twelve local software tests (mock recorder/API, safety guards, deterministic survey, contrasting selection, fallback, labeling). Test one sample first. The app's automatic AF/IF detector must confirm AF; unknown or invalid capture stops the run rather than corrupting the library.
+Only local app CI-V, frequency/mode/filter changes, recorder start/stop, and live input stop are used. No TX, PTT, tuner, power or output-audio commands. RX status, app voice/digital TX status and mode/frequency checked before tuning and during captures. If TX is active or unknown, abort; physical/external TX is not prevented by polling. Ctrl-C finalizes current capture if server reachable. No automatic restoration of frequency. Live hardware and installed VAD environment have not been tested here. Twelve local software tests passed for v1.2 (mock recorder/API, safety guards, deterministic survey, contrasting selection, fallback, labeling); v1.2.1 removes only the typed confirmation and updates the associated messages. Hardware operation remains unverified. Test one sample first. The app's automatic AF/IF detector must confirm AF; unknown or invalid capture stops the run rather than corrupting the library.
