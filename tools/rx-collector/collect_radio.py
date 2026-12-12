@@ -3,15 +3,15 @@
 No serial access, PTT, tuner, power, output-audio or transmit endpoints.
 """
 import argparse, array, csv, datetime as dt, hashlib, http.client, json, math
-import os, shutil, signal, sys, time, uuid, wave, random, subprocess
+import os, shutil, signal, sys, time, uuid, wave, random, subprocess, threading
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = '1.2.1'
+VERSION = '1.3.0'
 GET = frozenset(('/api/version','/api/rig','/api/rig/mode','/api/rig/meter',
                  '/api/rig/rx-controls','/api/voice/status','/api/digital/rx-status',
                  '/api/status','/api/devices','/api/audio/status','/api/app/timeout','/api/if/carrier'))
-POST = frozenset(('/api/rig/set','/api/rig/mode','/api/record/start','/api/record/stop','/api/audio/stop'))
+POST = frozenset(('/api/rig/set','/api/rig/mode','/api/audio/start'))
 BANDS = {'80m':(3500000,4000000,'lsb'), '40m':(7000000,7300000,'lsb'),
          '20m':(14000000,14350000,'usb'), '17m':(18068000,18168000,'usb'),
          '15m':(21000000,21450000,'usb'), '12m':(24890000,24990000,'usb'),
@@ -33,9 +33,8 @@ class API:
         if body is not None:
             if path=='/api/rig/set' and (set(body)!={'hz'} or type(body['hz']) is not int or not any(lo<=body['hz']<=hi for lo,hi,_ in BANDS.values())): raise Abort('Invalid RX frequency')
             if path=='/api/rig/mode' and (set(body)!={'mode','filter'} or body['mode'] not in ('usb','lsb') or body['filter'] not in (1,2,3)): raise Abort('Invalid SSB mode')
-            if path=='/api/record/start' and (set(body)!={'device'} or type(body['device']) is not int or body['device']<0): raise Abort('Invalid input device')
-            if path in ('/api/record/stop','/api/audio/stop') and body!={}: raise Abort('Unexpected stop payload')
-        conn=http.client.HTTPConnection(self.host,self.port,timeout=150 if path=='/api/record/stop' else 12)
+            if path=='/api/audio/start' and (set(body)!={'device','name'} or type(body['device']) is not int or body['device']<0 or not isinstance(body['name'],str) or not body['name']): raise Abort('Invalid input device')
+        conn=http.client.HTTPConnection(self.host,self.port,timeout=12)
         try:
             conn.request(method,path,None if body is None else json.dumps(body).encode(),{'Content-Type':'application/json','Connection':'close'})
             res=conn.getresponse(); raw=res.read(4_000_001)
@@ -113,88 +112,107 @@ def select_device(api,requested,confirmed_name=None):
         raise Abort('Selected device is not named USB Audio CODEC. If it is the IC-7300, specify --device ID --device-name "exact device name". Never select a microphone.')
     return matches[0]
 
+def feed_state(api,dev):
+    st=api.call('/api/audio/status')
+    if st.get('running') is not True or st.get('device')!=dev['id'] or st.get('name')!=dev['name'] or st.get('rate')!=48000:
+        raise Abort('Live USB audio feed stopped or changed; keep radio input active.')
+    if type(st.get('dropped')) is not int: raise Abort('Audio drop counter unavailable')
+    return st
+
+class StreamCapture:
+    """Subscribe to existing raw AF feed; never open/close the USB device."""
+    def __init__(self,api,path,seconds):
+        self.api=api; self.path=path; self.target=seconds*48000
+        self.frames=0; self.error=None; self.done=threading.Event(); self.cancel=threading.Event()
+        self.thread=threading.Thread(target=self.run,daemon=True)
+    def run(self):
+        conn=http.client.HTTPConnection(self.api.host,self.api.port,timeout=5)
+        res=None
+        try:
+            with wave.open(str(self.path),'wb') as f:
+                f.setparams((1,2,48000,0,'NONE','not compressed'))
+                conn.request('GET','/api/audio/stream',headers={'Connection':'close'})
+                res=conn.getresponse()
+                if res.status!=200 or res.getheader('Content-Type')!='application/octet-stream': raise Abort('Raw audio stream unavailable')
+                while self.frames<self.target and not self.cancel.is_set():
+                    n=min(1024,self.target-self.frames); raw=res.read(n*4)
+                    if len(raw)!=n*4: raise Abort('Audio stream ended early')
+                    x=array.array('f'); x.frombytes(raw)
+                    if sys.byteorder!='little': x.byteswap()
+                    if any(not math.isfinite(v) for v in x): raise Abort('Nonfinite audio samples')
+                    pcm=array.array('h',(max(-32768,min(32767,round(v*32768))) for v in x))
+                    if sys.byteorder!='little': pcm.byteswap()
+                    f.writeframes(pcm.tobytes()); self.frames+=n
+        except Exception as e: self.error=str(e)
+        finally:
+            try:
+                if res is not None: res.close()
+                conn.close()
+            finally: self.done.set()
+    def start(self): self.thread.start()
+    def stop(self):
+        self.cancel.set(); self.thread.join(7)
+        if self.thread.is_alive(): raise Abort('Stream reader did not close; partial file excluded')
+
+def convert_af(raw,af,info):
+    cmd=[info['python'],str(Path(__file__).with_name('convert_audio.py')),info['app_directory'],str(raw),str(af)]
+    try:
+        r=subprocess.run(cmd,capture_output=True,text=True,timeout=60,check=True)
+        return json.loads(r.stdout.strip().splitlines()[-1])
+    except (subprocess.SubprocessError,ValueError,OSError,IndexError) as e:
+        raise Abort('AF verification/conversion failed: '+str(e)+' '+str(getattr(e,'stderr',''))[-500:]) from e
+
 def record_one(api,row,dev,session,info,index,settle,screen=None):
     hz=row['frequency_hz']; mode=row['mode']; filt=row['filter']
     stem=f'{index:03d}_{stamp()}_IC7300_{row["band"]}_{hz}Hz_{mode.upper()}_FIL{filt}_UNREVIEWED'
+    if row.get('capture_kind'): stem+='_'+row['capture_kind'].upper()
     meta=dict(schema='ssb-hf-rx-1',collector_version=VERSION,**row,sequence=index,device=dev,
-              app=info,classification='unreviewed',noise_only_verified=False,operator_settings=info['operator_settings'],state='started')
-    if row.get('capture_kind'):
-        stem += '_'+row['capture_kind'].upper()
+              app=info,classification='unreviewed',noise_only_verified=False,operator_settings=info['operator_settings'],state='started',capture_path='shared_raw_audio_stream')
     side=session/(stem+'.json'); write_json(side,meta)
-    active=False; start_attempted=False; source=None; result=None; failure=None
+    raw=session/(stem+'_RAW48.wav'); af=session/(stem+'_AF16.wav'); cap=None; failure=None
     try:
-        rx_guard(api)
-        # Tune frequency first because band changes can recall a different mode/filter.
-        api.call('/api/rig/set',{'hz':hz}); rx_guard(api)
+        rx_guard(api); api.call('/api/rig/set',{'hz':hz}); rx_guard(api)
         api.call('/api/rig/mode',{'mode':mode,'filter':filt}); time.sleep(settle)
         rig,meter,m=verify(api,hz,mode,filt)
         meta.update(rig_before=rig,mode_before=m,rx_controls=api.call('/api/rig/rx-controls'),meter_before=meter,if_carrier=api.call('/api/if/carrier'))
-        if meta['rx_controls'].get('squelch')!=0: raise Abort('Open the radio squelch fully (readback must be 0).')
+        if meta['rx_controls'].get('squelch')!=0: raise Abort('Open radio squelch fully (readback must be 0).')
         st=api.call('/api/status')
-        if st.get('busy') is not False or st.get('recording',{}).get('active') is not False: raise Abort('Speech Lab processing or another recording is active')
-        if api.call('/api/audio/status').get('running') is not False: raise Abort('Live audio capture restarted; stop live listening before recording')
-        current=select_device(api,dev['id'],dev['name'])
-        if current['name']!=dev['name']: raise Abort('USB input changed')
-        rx_guard(api); meta['started_utc']=utc(); start_attempted=True
-        start=api.call('/api/record/start',{'device':dev['id']}); active=True
-        source=start.get('file'); meta['source_original']=source; write_json(side,meta)
-        deadline=time.monotonic()+row['seconds']; samples=[]; next_check=time.monotonic()
-        while time.monotonic()<deadline:
-            time.sleep(max(0,min(.25,deadline-time.monotonic())))
-            if time.monotonic()>=next_check:
-                rig,meter,m=verify(api,hz,mode,filt); st=api.call('/api/status').get('recording',{})
-                if st.get('active') is not True: raise Abort('Recorder stopped unexpectedly')
-                if st.get('clipping') or st.get('dropped_frames',0) or st.get('warning'): raise Abort('Capture clipping/dropout/warning: '+str(st))
-                samples.append(dict(utc=utc(),meter=meter,recording=st)); meta['checks']=samples
-                next_check=time.monotonic()+2
-        verify(api,hz,mode,filt)
-    except (Exception,KeyboardInterrupt) as e:
-        failure=str(e) or type(e).__name__
+        if st.get('busy') is not False or st.get('recording',{}).get('active') is not False: raise Abort('Another recording or processing job is active')
+        select_device(api,dev['id'],dev['name']); before=feed_state(api,dev)
+        rx_guard(api); meta['started_utc']=utc(); meta['raw_file']=raw.name; meta['feed_before']=before; write_json(side,meta)
+        cap=StreamCapture(api,raw,row['seconds']); cap.start()
+        deadline=time.monotonic()+row['seconds']+15; checks=[]
+        while not cap.done.wait(2):
+            if time.monotonic()>deadline: raise Abort('Audio stream failed to deliver requested samples in time')
+            rig,meter,m=verify(api,hz,mode,filt); current=feed_state(api,dev)
+            if current['dropped']!=before['dropped']: raise Abort('Shared audio feed dropped samples; capture excluded')
+            checks.append(dict(utc=utc(),meter=meter,feed=current,frames=cap.frames)); meta['checks']=checks
+        if cap.error: raise Abort(cap.error)
+        if cap.frames!=cap.target: raise Abort('Incomplete capture')
+        verify(api,hz,mode,filt); after=feed_state(api,dev); meta['feed_after']=after
+        if after['dropped']!=before['dropped']: raise Abort('Shared audio feed dropped samples; capture excluded')
+        meta['ended_utc']=utc(); meta['raw_quality']=inspect_wav(raw)
+        if meta['raw_quality']['frames']!=row['seconds']*48000 or meta['raw_quality']['clipped_samples'] or meta['raw_quality']['rms_dbfs']<-75: raise Abort('Raw WAV quality check failed; file preserved')
+        detection=convert_af(raw,af,info); meta.update(detected_input_type=detection['mode'].upper(),input_uncertain=detection['uncertain'])
+        if detection['mode']!='af' or detection['uncertain']: raise Abort('Raw capture not confirmed AF; file preserved')
+        meta['af_file']=af.name; meta['af_quality']=inspect_wav(af)
+        if meta['af_quality']['rate_hz']!=16000: raise Abort('AF conversion rate incorrect')
+        if screen:
+            evidence=screen(raw); meta['speech_screen']=evidence; meta['classification']=evidence['label'].lower()
+            newstem=stem.replace('UNREVIEWED',evidence['label'])
+            for key in ('raw_file','af_file'):
+                old=session/meta[key]; new=session/old.name.replace(stem,newstem,1); old.rename(new); meta[key]=new.name
+            newside=session/(newstem+'.json'); side.rename(newside); side=newside
+    except (Exception,KeyboardInterrupt) as e: failure=str(e) or type(e).__name__
     finally:
-        if active or start_attempted:
-            try:
-                # An ambiguous start response might have started the recorder.
-                # This endpoint stops audio capture only; it has no CAT/TX action.
-                result=api.call('/api/record/stop',{}); active=False
-                meta['stop_response']=result
-            except Exception as e:
-                failure=(failure+'; ' if failure else '')+'Recorder stop/conversion failed: '+str(e)
-        meta['ended_utc']=utc()
-        if result:
-            source=result.get('raw_file') or source
-        if source:
-            try:
-                src=Path(source); dst=session/(stem+'_RAW48.wav')
-                shutil.copy2(src,dst); meta['raw_file']=dst.name; meta['raw_quality']=inspect_wav(dst)
-                if meta['raw_quality']['rate_hz']!=48000 or meta['raw_quality']['duration_s']<row['seconds']-.5 or meta['raw_quality']['clipped_samples']>0 or meta['raw_quality']['rms_dbfs']<-75: raise Abort('Raw WAV quality check failed; file preserved')
+        if cap:
+            try: cap.stop()
             except Exception as e: failure=(failure+'; ' if failure else '')+str(e)
-        if result:
-            try:
-                af=Path(result['file']); dst=session/(stem+'_AF16.wav'); shutil.copy2(af,dst); meta['af_file']=dst.name; meta['af_quality']=inspect_wav(dst)
-                meta['detected_input_type']=result.get('input_type'); meta['input_uncertain']=result.get('input_uncertain')
-                if result.get('status') or result.get('dropped_frames') or result.get('input_type')!='AF' or result.get('input_uncertain') is not False or meta['af_quality']['rate_hz']!=16000: raise Abort('AF conversion/quality/type check failed; originals preserved. Set USB output to AF.')
-            except Exception as e: failure=(failure+'; ' if failure else '')+str(e)
-        if not result or not source: failure=(failure+'; ' if failure else '')+'No confirmed completed raw recording'
-        if not failure and screen:
-            try:
-                evidence=screen(session/meta['raw_file'])
-                meta['speech_screen']=evidence
-                meta['classification']=evidence['label'].lower()
-                # Explicitly tentative labels; no noise-only ground truth inferred.
-                newstem=stem.replace('UNREVIEWED',evidence['label'])
-                for key in ('raw_file','af_file'):
-                    old=session/meta[key]; new=session/old.name.replace(stem,newstem,1)
-                    old.rename(new); meta[key]=new.name
-                newside=session/(newstem+'.json')
-                side.rename(newside); side=newside
-            except Exception as e:
-                failure='Speech screening failed; audio preserved: '+str(e)
-        meta['state']='failed' if failure else 'captured_unreviewed'; meta['error']=failure
+        meta.setdefault('ended_utc',utc()); meta['state']='failed' if failure else 'captured_unreviewed'; meta['error']=failure
         write_json(side,meta)
         with (session/'manifest.jsonl').open('a') as f: f.write(json.dumps(meta,allow_nan=False)+'\n'); f.flush(); os.fsync(f.fileno())
     if failure: raise Abort(failure)
-    print('Saved',meta['raw_file'],flush=True)
-    return meta
+    print('Saved',meta['raw_file'],flush=True); return meta
 
 # Receive-only survey windows: representative SSB activity regions, not claims
 # of current occupancy. Randomized 5 kHz grid with a reproducible seed.
@@ -301,7 +319,7 @@ def main():
     st=api.call('/api/status'); audio=api.call('/api/audio/status'); timeout=api.call('/api/app/timeout')
     if st.get('busy') is not False or st.get('recording',{}).get('active') is not False: raise Abort('Stop current recording/processing before running.')
     if audio.get('running') not in (True,False): raise Abort('Live audio state unconfirmed')
-    if audio.get('running'): print('Live capture is active. The collector will release that input stream before recording. Do not restart live listening.')
+    if audio.get('running'): feed_state(api,dev); print('Using the existing live USB audio feed.')
     if float(timeout.get('minutes') or 0)<minutes+5: raise Abort('Increase Speech Lab Auto-off time to at least '+str(math.ceil(minutes+5))+' minutes before running.')
     print('\nRadio:',rig.get('source'),rig.get('hz'),'Hz; input:',dev['name'])
     print('Set IC-7300 USB output AF (not IF); NR/NB/AN/notch/VOX OFF, DATA mode OFF; squelch fully open; FIL1 (or plan filter) ~300–3100 Hz; fixed antenna, RF/AF/USB level and AGC setting. Disable external PTT/VOX and close other rig-control/TX apps. Never touch PTT or tuner during collection.')
@@ -310,13 +328,11 @@ def main():
     if not settings: raise Abort('Receiver settings are required for metadata.')
     screen=Screener(ver) if plans is not None else None
     rx_guard(api)
-    if api.call('/api/audio/status').get('running') is True:
-        api.call('/api/audio/stop',{})
-        time.sleep(.5)
-    if api.call('/api/audio/status').get('running') is not False:
-        raise Abort('Could not release live input; switch Speech Lab to Audio file and retry.')
+    if api.call('/api/audio/status').get('running') is False:
+        api.call('/api/audio/start',{'device':dev['id'],'name':dev['name']})
+    feed_state(api,dev)
     # Do not restore mode/frequency automatically: avoid further CAT commands after a failed safety check.
-    info=dict(version=ver.get('version'),release_build=ver.get('release_build'),release_commit=ver.get('release_commit'),operator_settings=settings,site='operator IC-7300',original_rig=rig,original_mode=api.call('/api/rig/mode'),input_kind_requested='AF',survey_seed=seed if plans is not None else None,screening=screen.info if screen else None,probe_seconds=args.probe_seconds if plans is not None else None)
+    info=dict(python=ver.get('python'),app_directory=ver.get('app_directory'),version=ver.get('version'),release_build=ver.get('release_build'),release_commit=ver.get('release_commit'),operator_settings=settings,site='operator IC-7300',original_rig=rig,original_mode=api.call('/api/rig/mode'),input_kind_requested='AF',survey_seed=seed if plans is not None else None,screening=screen.info if screen else None,probe_seconds=args.probe_seconds if plans is not None else None)
     session=args.out.expanduser().resolve()/(stamp()+'_'+uuid.uuid4().hex[:6]); session.mkdir(parents=True,exist_ok=False)
     write_json(session/'session.json',dict(**info,started_utc=utc(),collector_version=VERSION,plan=rows,device=dev,tx_policy='No TX endpoints; confirmed RX polling; no automatic restore',status='running'))
     print('Output:',session,flush=True)
