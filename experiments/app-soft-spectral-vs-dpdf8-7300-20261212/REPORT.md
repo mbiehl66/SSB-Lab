@@ -29,7 +29,7 @@ The primary outcome is weighted word recovery rate (WRR), calculated as `100 × 
 | Soft spectral, level 10 | 5.88% | 22.35% | 52.94% | 71.76% | 87.06% | 43.76% |
 | NR5-like 50% dry reconstruction | 2.35% | 20.00% | 57.65% | 80.00% | 89.41% | 45.94% |
 
-On this matched screen, the existing compound chain leads weighted WRR. The default soft spectral setting is 3.79 points lower; the best tested soft-only setting, level 7, is 1.59 points lower. Level 7 does recover more words at -10 and -5 dB, while the compound chain scores higher at 0, +5, and +10 dB. The NR5-like proxy is 1.00 point below the compound chain.
+On this matched screen, the existing compound chain leads weighted WRR. The default soft spectral setting is 3.79 points lower; the best tested soft-only setting, level 7, is 1.59 points lower. Level 7 does recover more words at -10 and -5 dB, while the compound chain scores higher at 0, +5, and +10 dB. The NR5-like proxy is 1.03 points below the compound chain.
 
 **Replacement decision from this screen: keep the existing compound chain.** The soft spectral filter has not shown a weighted-WRR gain that would justify replacing it. This is a four-utterance, one-noise-seed development screen, so the result is preliminary rather than a significance finding.
 
