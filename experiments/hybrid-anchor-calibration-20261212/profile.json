@@ -1,0 +1,214 @@
+{
+  "status": "candidate; no firmware changes",
+  "anchors": [
+    15,
+    10,
+    5,
+    0,
+    -5,
+    -10
+  ],
+  "anchor_levels": [
+    1,
+    4,
+    7,
+    9,
+    12,
+    15
+  ],
+  "anchor_powers": [
+    0.15,
+    0.3,
+    0.55,
+    1.5,
+    1.8,
+    2.2
+  ],
+  "selection_score": [
+    375,
+    -434,
+    50.29189845919609
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "calibration_snr": 15.0,
+      "power": 0.15,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 2,
+      "calibration_snr": 13.214285714285714,
+      "power": 0.19999999999999998,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 3,
+      "calibration_snr": 11.428571428571429,
+      "power": 0.25,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 4,
+      "calibration_snr": 9.642857142857142,
+      "power": 0.3,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 5,
+      "calibration_snr": 7.857142857142857,
+      "power": 0.38333333333333336,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 6,
+      "calibration_snr": 6.071428571428571,
+      "power": 0.4666666666666667,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 7,
+      "calibration_snr": 4.285714285714285,
+      "power": 0.55,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 8,
+      "calibration_snr": 2.5,
+      "power": 1.025,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 9,
+      "calibration_snr": 0.7142857142857135,
+      "power": 1.5,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 10,
+      "calibration_snr": -1.071428571428573,
+      "power": 1.6,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 11,
+      "calibration_snr": -2.8571428571428577,
+      "power": 1.7,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 12,
+      "calibration_snr": -4.642857142857142,
+      "power": 1.8,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 13,
+      "calibration_snr": -6.428571428571431,
+      "power": 1.9333333333333333,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 14,
+      "calibration_snr": -8.214285714285715,
+      "power": 2.066666666666667,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    },
+    {
+      "level": 15,
+      "calibration_snr": -10.0,
+      "power": 2.2,
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "floor": 0.1
+    }
+  ]
+}

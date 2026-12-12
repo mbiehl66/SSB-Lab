@@ -1,0 +1,190 @@
+{
+  "asr": {
+    "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "tokenizer_sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "faster_whisper": "1.2.1",
+    "ctranslate2": "4.8.4",
+    "beam": 2,
+    "temperature": 0,
+    "vad": false,
+    "previous_text": false,
+    "sample_rate": 16000,
+    "resampling": "scipy resample_poly 2:1",
+    "language": "en",
+    "compute_type": "int8"
+  },
+  "numpy": "2.5.4",
+  "scipy": "1.17.0",
+  "anchors": [
+    15,
+    10,
+    5,
+    0,
+    -5,
+    -10
+  ],
+  "levels": [
+    1,
+    4,
+    7,
+    9,
+    12,
+    15
+  ],
+  "candidates": [
+    [
+      0.1,
+      0.15,
+      0.3
+    ],
+    [
+      0.3,
+      0.42500000000000004,
+      0.55
+    ],
+    [
+      0.55,
+      0.8,
+      1.05
+    ],
+    [
+      0.8,
+      1.05,
+      1.5
+    ],
+    [
+      1.2,
+      1.4714285714285713,
+      1.8
+    ],
+    [
+      1.8,
+      2.2,
+      2.6
+    ]
+  ],
+  "midpoints": [
+    12.5,
+    7.5,
+    2.5,
+    -2.5,
+    -7.5
+  ],
+  "midlevels": [
+    2,
+    5,
+    8,
+    11,
+    14
+  ],
+  "dev_seed": 12,
+  "frozen_seed": 0,
+  "fresh_seed": 13,
+  "dev": [
+    {
+      "id": "2412-153948-0001",
+      "speaker": "2412",
+      "clip": "dev_2412_153948_0000",
+      "ref": "IT WILL BE SEEN THAT I DID NOT SUCCEED IN MY DESIGN AND THAT HOWEVER MUCH I MAY HAVE MET WITH THAT WAS NEW AND STRANGE I HAVE BEEN UNABLE TO REAP ANY PECUNIARY ADVANTAGE",
+      "offset": 80000,
+      "source_sha256": "5ccb88abb9c3e19394e6b909e96966549bf2c6d5d6183acf673b7b45ee4e5738"
+    },
+    {
+      "id": "3000-15664-0011",
+      "speaker": "3000",
+      "clip": "dev_3000_15664_0001",
+      "ref": "SLIGHT RAINSTORMS ARE LIKELY TO BE ENCOUNTERED IN A TRIP ROUND THE MOUNTAIN BUT ONE MAY EASILY FIND SHELTER BENEATH WELL THATCHED TREES THAT SHED THE RAIN LIKE A ROOF",
+      "offset": 80000,
+      "source_sha256": "e31a5c50a83eab02ee5859e85a58f90203bb20b6306fb6ebf7f6a41c9625f448"
+    },
+    {
+      "id": "3170-137482-0006",
+      "speaker": "3170",
+      "clip": "dev_3170_137482_0001",
+      "ref": "WE DID THE SAME WITH PHYSICIANS WHOM WE OFTEN SENT HALF DRESSED TO SOME NOBLEMAN WHO WAS ENJOYING EXCELLENT HEALTH",
+      "offset": 80000,
+      "source_sha256": "f16e1cb3dcd9e928679a26feb3a14a9032ca9a737fe30329b5b2abec95d0d9b3"
+    },
+    {
+      "id": "3536-23268-0020",
+      "speaker": "3536",
+      "clip": "dev_3536_23268_0002",
+      "ref": "MISS WOODLEY DID NOT RECOLLECT HERSELF SO BUT WAS SO IN REALITY IN HER PEACE AND CHARITY WERE INSTINCTIVE VIRTUES ACCIDENT COULD NOT INCREASE THEM",
+      "offset": 80000,
+      "source_sha256": "be41a209e94e3840fd11f4636bc5d0227d8fbbf7fe35b2c86446e018af2aaedf"
+    }
+  ],
+  "frozen": [
+    {
+      "id": "121-121726-0003",
+      "speaker": "121",
+      "clip": "test_121_121726_0000",
+      "ref": "HAY FEVER A HEART TROUBLE CAUSED BY FALLING IN LOVE WITH A GRASS WIDOW",
+      "offset": 80000,
+      "source_sha256": "f95b628bf4edd09a8fe1a62d1c0ded81fca69ddfac51b4748e50f690c3432863"
+    },
+    {
+      "id": "1221-135767-0010",
+      "speaker": "1221",
+      "clip": "test_1221_135767_0001",
+      "ref": "SHE SCREAMED AND SHOUTED TOO WITH A TERRIFIC VOLUME OF SOUND WHICH DOUBTLESS CAUSED THE HEARTS OF THE FUGITIVES TO QUAKE WITHIN THEM",
+      "offset": 80000,
+      "source_sha256": "8e9a22a0ab78ecf535748400ec067e4f9b708d48c97b9c5a94f5b308666d5556"
+    },
+    {
+      "id": "1284-1181-0014",
+      "speaker": "1284",
+      "clip": "test_1284_1181_0001",
+      "ref": "HE SELECTED A SMALL GOLD BOTTLE WITH A PEPPER BOX TOP SO THAT THE POWDER MIGHT BE SPRINKLED ON ANY OBJECT THROUGH THE SMALL HOLES",
+      "offset": 80000,
+      "source_sha256": "2b64010aa6c5113be9de3126248e61df8e2df0c58e1771aff288268cce5be029"
+    },
+    {
+      "id": "1995-1837-0003",
+      "speaker": "1995",
+      "clip": "test_1995_1837_0000",
+      "ref": "THE REVELATION OF HIS LOVE LIGHTED AND BRIGHTENED SLOWLY TILL IT FLAMED LIKE A SUNRISE OVER HIM AND LEFT HIM IN BURNING WONDER",
+      "offset": 80000,
+      "source_sha256": "d69f467f686dd3c81f913389d410763dee2df236da28f038bd40807d82ed9a37"
+    }
+  ],
+  "fresh": [
+    {
+      "id": "2094-142345-0001",
+      "speaker": "2094",
+      "clip": "test-clean/2094/142345/2094-142345-0001.flac",
+      "ref": "BUT THE WINDOWS ARE PATCHED WITH WOODEN PANES AND THE DOOR I THINK IS LIKE THE GATE IT IS NEVER OPENED",
+      "offset": 80000,
+      "source_sha256": "b4fb8a76b5026b1cff5193cba298dc66156f93e228a221a06d26790c34cc049f",
+      "context_sha256": "9213c8cc25dfd622548eda4c5176e646f0bd95bd4d6092456388991df2cf5718"
+    },
+    {
+      "id": "2300-131720-0005",
+      "speaker": "2300",
+      "clip": "test-clean/2300/131720/2300-131720-0005.flac",
+      "ref": "WHY IF WE ERECT A STATION AT THE FALLS IT IS A GREAT ECONOMY TO GET IT UP TO THE CITY",
+      "offset": 80000,
+      "source_sha256": "0a754ffc8d86480e82057e7c2e4d9d6cd6d9d35e5a919b1ccd5643d7bf088280",
+      "context_sha256": "3f062ebd67fed55c04e0d0db69e94652082a06979f550797874fe8b41692cd99"
+    },
+    {
+      "id": "237-126133-0001",
+      "speaker": "237",
+      "clip": "test-clean/237/126133/237-126133-0001.flac",
+      "ref": "EVERY CHANCE SHE COULD STEAL AFTER PRACTICE HOURS WERE OVER AND AFTER THE CLAMOROUS DEMANDS OF THE BOYS UPON HER TIME WERE FULLY SATISFIED WAS SEIZED TO FLY ON THE WINGS OF THE WIND TO THE FLOWERS",
+      "offset": 80000,
+      "source_sha256": "dfde7ea9d4eb3121b32043dffe260b257aaaad3ba163a815491d5b6dad01e5d0",
+      "context_sha256": "3b761f517c120968e5f295961fefb9f6dd529acfe7f98c269ec8e5eb7467706d"
+    },
+    {
+      "id": "3575-170457-0003",
+      "speaker": "3575",
+      "clip": "test-clean/3575/170457/3575-170457-0003.flac",
+      "ref": "SURELY IT MUST BE BECAUSE WE ARE IN DANGER OF LOVING EACH OTHER TOO WELL OF LOSING SIGHT OF THE CREATOR IN IDOLATRY OF THE CREATURE",
+      "offset": 80000,
+      "source_sha256": "a9e859bb34faf71044cb5099fa717b3dab58223c51ab0990db2002d0327b447e",
+      "context_sha256": "1b98ffba475a258b5383a2b53943883a3fd258ad407e1a1b2007bf7aef650eb7"
+    }
+  ],
+  "selection": "Stationary Gaussian development: maximize correct words subject to strictly increasing anchor exponents (>=0.15 increment) and no >2 dB attenuation loss vs unchanged hybrid at each anchor (+15: >=1 dB). Tie-break fewer errors, then higher attenuation. Interpolate integer dial positions. Validate without retuning."
+}
