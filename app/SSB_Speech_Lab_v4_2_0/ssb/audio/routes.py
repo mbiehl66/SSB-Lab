@@ -40,17 +40,19 @@ def audio_stream(self, u):
         self.send_header('Connection', 'close')
         self.end_headers()
         self.close_connection = True
-        while True:
+        while not q.ended:
             try:
-                chunk = q.get(timeout=2.0)
+                chunk = q.get(timeout=0.5)
             except queue.Empty:
-                if not AUDIO.running:
+                if q.ended or not AUDIO.running:
                     break
                 continue
             self.wfile.write(b'%x\r\n' % len(chunk))
             self.wfile.write(chunk)
             self.wfile.write(b'\r\n')
             self.wfile.flush()
+        self.wfile.write(b'0\r\n\r\n')
+        self.wfile.flush()
     except (BrokenPipeError, ConnectionResetError):
         pass
     finally:
