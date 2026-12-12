@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.join(__dirname,'../app/SSB_Speech_Lab_v4_2_0');
 const source=fs.readFileSync(path.join(root,'worklets/live_worklet.js'),'utf8');
+const ui=fs.readFileSync(path.join(root,'ssb/interface/interface.html'),'utf8');
 let Processor;
 vm.runInNewContext(source,{sampleRate:48000,AudioWorkletProcessor:class{constructor(){this.port={postMessage:m=>{this.lastMeter=m;}};}},registerProcessor:(name,cls)=>{Processor=cls;}});
 
@@ -65,4 +66,26 @@ test('soft mask retains a speech-band tone in both analysis sizes',()=>{
  assert.ok(normal.ratio>.85,`regular tone retention ${(normal.ratio*100).toFixed(1)}%`);
  assert.ok(fast.ratio>.80,`low-latency tone retention ${(fast.ratio*100).toFixed(1)}%`);
  for(const node of [normal.node,fast.node])assert.ok(Number.isFinite(node.nrAttenuationDb));
+});
+
+test('1–10 levels resample the IC-7300 1–15 calibration curve and keep only the soft mask active',()=>{
+ assert.match(ui,/id="cf-spectral-level" min="1" max="10" step="1" value="3"/);
+ assert.match(ui,/id="suppression-label"[^>]*>3 \/ 10<\/output>/);
+ assert.match(ui,/id="chain-list" class="chain-list" hidden/);
+ const a=ui.indexOf('const IC7300_NR_ALPHA_15='),b=ui.indexOf('const defs=',a);
+ assert.ok(a>=0&&b>a,'IC-7300 calibration mapping exists');
+ const context={};
+ vm.runInNewContext(ui.slice(a,b)+'globalThis.levelStrength=spectralStrengthForLevel;',context);
+ assert.ok(Math.abs(context.levelStrength(1)-.05)<1e-5);
+ assert.ok(Math.abs(context.levelStrength(3)-.14444444444444443)<1e-5);
+ assert.equal(context.levelStrength(10),1);
+ const vals=Array.from({length:10},(_,i)=>context.levelStrength(i+1));
+ assert.ok(vals.every((v,i)=>i===0||v>vals[i-1]));
+ const start=ui.indexOf('function chainOrder(){'),end=ui.indexOf('const cfGatePresets=',start);
+ const elements={'cf-spectral-level':{value:'3'}};
+ const stage=vm.runInNewContext(ui.slice(start,end)+'({order:chainOrder(),enabled:chainEnabled(),strength:chainStrength()})',{ $:id=>elements[id],spectralStrengthForLevel:context.levelStrength });
+ assert.deepEqual(JSON.parse(JSON.stringify(stage.order)),['spectral']);
+ assert.deepEqual(JSON.parse(JSON.stringify(stage.enabled)),{spectral:true,mask:false,multi:false});
+ assert.ok(Math.abs(stage.strength.spectral-.14444444444444443)<1e-9);
+ assert.equal(stage.strength.mask,0);assert.equal(stage.strength.multi,0);
 });

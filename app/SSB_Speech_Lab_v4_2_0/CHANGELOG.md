@@ -1,3 +1,9 @@
+## 4.6.02 — 2026-12-12
+
+- Replace the three-stage conventional Wiener → mask → spectral chain with the soft spectral mask alone. The control is a 1–10 level; level 3 is the default. Its progression resamples the 15-level IC-7300 NR α curve (α 0.95 to 0.20) onto ten levels, normalizes its complement as `(1 - α) / 0.8`, and blends 80% of that curve with 20% linear spacing so all ten settings remain distinct despite plateaus in the IC-7300 profile. Level 3 maps to mask strength 0.14444; level 10 maps to 1.0. This borrows the measured gentle-to-strong progression only; it does not claim parity with IC-7300 NR or transfer its WRR results.
+- Keep the same 48 kHz worklet and frame sizes. The existing time-frequency mask and two-frame Wiener implementations remain hidden/inactive; `chain_order`, `chain_enabled`, and `chain_strength` sent to both local and remote processing force spectral-only operation. Existing presets restore a saved 1–10 level when available; older presets fall back to level 3.
+- Verification: add coverage for the IC-7300 curve resampling, level bounds/default, spectral-only chain payload, and existing mask operation in normal and low-latency frames. Live radio, speech WER, and listening validation for this level curve remain outstanding.
+
 ## 4.6.01 — 2026-12-12
 
 - Replace the conventional spectral subtractor with an app-integrated soft spectral mask. The mask uses a three-bin local power/noise average, logistic speech-presence curve centered at +4 dB with a 2 dB slope, 0.10 minimum gain, and an exponent mapped from slider strength as `0.5 + strength` (0.5–1.5). Gain smoothing is scaled to preserve the offline 0.6 coefficient per 8 ms at the app's existing STFT hop. The existing noise estimator, conventional chain controls, and 2048/1024-sample frame sizes remain in use; no buffering was added.

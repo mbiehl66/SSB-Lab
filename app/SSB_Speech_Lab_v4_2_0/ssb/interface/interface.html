@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SSB Speech Lab · v4.6.01</title>
+<title>SSB Speech Lab · v4.6.02</title>
 <style>
 :root {color-scheme:dark;--bg:#0d1119;--panel:#171e2a;--panel2:#1b2531;--line:#303d4f;--text:#e8eff6;--muted:#9daebf;--accent:#59b5d0;--warm:#f9be73}
 *{box-sizing:border-box}body{background:radial-gradient(circle at 10% 0%,#1a3040 0%,var(--bg) 45%);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;min-height:100vh}
@@ -448,7 +448,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 
 </style></head><body>
 <main>
-<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><label class="auto-off" title="Shut the app down after this many minutes without an active window"><span>Auto-off</span><input id="auto-off-min" type="number" min="1" max="1440" step="1" value="10" inputmode="numeric" onchange="saveAutoOff()"><span>min</span></label><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.6.01<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="status-stack"><div class="tag" id="health">● Ready</div><button type="button" id="lan-enable" class="mini" hidden onclick="toggleNetworkAccess()" aria-pressed="false" title="Toggle the fixed HTTPS address for other devices on this Wi-Fi">Network</button></div></header>
+<header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><label class="auto-off" title="Shut the app down after this many minutes without an active window"><span>Auto-off</span><input id="auto-off-min" type="number" min="1" max="1440" step="1" value="10" inputmode="numeric" onchange="saveAutoOff()"><span>min</span></label><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.6.02<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="status-stack"><div class="tag" id="health">● Ready</div><button type="button" id="lan-enable" class="mini" hidden onclick="toggleNetworkAccess()" aria-pressed="false" title="Toggle the fixed HTTPS address for other devices on this Wi-Fi">Network</button></div></header>
 <div class="layout"><div class="stack">
 <section class="panel source-compact"><div class="rowjust input-title-row"><h2>Inputs</h2><div class="source-meta"><small id="source-label" class="source-current" title="Selected audio source" aria-live="polite">No input</small><div class="delay-chip" title="Estimated total from the audio source (capture for live input, playback start for a file) to the speaker. Includes app processing/buffering and browser-reported output latency; OS, DAC, and headphone delay is not visible to the browser."><span>Input → speaker</span><strong id="input-delay">— ms</strong></div></div></div>
 <div class="live-stack input-stack">
@@ -512,18 +512,11 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
   <span class="live-label" id="cf-suppression-label">Suppression</span>
   <div class="suppression-nav" role="group" aria-labelledby="cf-suppression-label">
    <button type="button" id="suppression-less" onclick="stepSuppressionLevel(-1)" aria-label="Decrease suppression level">−</button>
-   <output id="suppression-label" class="suppression-readout" aria-live="polite" aria-label="Current suppression level">4 / 10</output>
+   <output id="suppression-label" class="suppression-readout" aria-live="polite" aria-label="Current suppression level">3 / 10</output>
    <button type="button" id="suppression-more" onclick="stepSuppressionLevel(1)" aria-label="Increase suppression level">+</button>
   </div>
  </div>
- <div class="live-row">
-  <span class="live-label" id="cf-presets-label">Presets</span>
-  <div class="suppression-nav" role="group" aria-labelledby="cf-presets-label">
-   <button type="button" class="cf-profile" id="cf-profile-mask" onclick="applyCfProfile('mask')">Mask 70</button>
-   <button type="button" class="cf-profile" id="cf-profile-spectral" onclick="applyCfProfile('spectral')">Spectral 70</button>
-  </div>
- </div>
- <div class="fine live-values" id="suppression-values">Mask 25% · Spectral 50% · Wiener 10%</div>
+ <div class="fine live-values" id="suppression-values">Soft spectral mask · level 3 / 10</div>
 
 </div>
 <div class="fine" id="neural-quick-status" role="status" hidden></div>
@@ -621,13 +614,14 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <section class="panel" id="conventional-control"><div class="rowjust"><h2><span class="sectionnum">3</span>Conventional enhancement</h2><div class="buttonrow"><button onclick="saveUserPreset()">Save settings</button><button onclick="loadUserPreset()">Restore saved</button><button onclick="preset()">Reset</button></div></div>
 <div class="control-area"><section class="controlgroup" aria-labelledby="group-03"><input type="checkbox" id="enable_nr" checked hidden>
 
-<div id="chain-list" class="chain-list">
-<div class="chain-item" data-chain="spectral"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_spectral" checked onchange="chainChanged()"> Spectral suppressor</label><div><button type="button" aria-label="Move spectral earlier" onclick="moveChain('spectral',-1)">↑</button> <button type="button" aria-label="Move spectral later" onclick="moveChain('spectral',1)">↓</button></div></div><div class="control"><div class="control-top"><label for="nr">Strength</label><output id="nr_out"></output></div><input type="range" id="nr" min="0" max="1" step="0.005" value="0.3" oninput="updateControl(this)"></div></div>
+<div class="control" id="soft-spectral-control"><div class="control-top"><label for="cf-spectral-level">Soft spectral mask level</label><output id="cf-spectral-level-out">3 / 10</output></div><input type="range" id="cf-spectral-level" min="1" max="10" step="1" value="3" aria-describedby="cf-spectral-help" oninput="updateControl(this)"><small id="cf-spectral-help">Levels follow the IC-7300 NR calibration curve: lower settings make light reductions; higher settings suppress more.</small></div>
+<div id="chain-list" class="chain-list" hidden>
+<div class="chain-item" data-chain="spectral"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_spectral" checked onchange="chainChanged()"> Soft spectral mask</label><div><button type="button" aria-label="Move spectral earlier" onclick="moveChain('spectral',-1)">↑</button> <button type="button" aria-label="Move spectral later" onclick="moveChain('spectral',1)">↓</button></div></div><div class="control"><div class="control-top"><label for="nr">Strength</label><output id="nr_out"></output></div><input type="range" id="nr" min="0" max="1" step="0.005" value="0.125" oninput="updateControl(this)"></div></div>
 <div class="chain-item" data-chain="multi"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_multi" onchange="chainChanged()"> Two-frame Wiener filter</label><div><button type="button" aria-label="Move multi-frame earlier" onclick="moveChain('multi',-1)">↑</button> <button type="button" aria-label="Move multi-frame later" onclick="moveChain('multi',1)">↓</button></div></div><div class="control"><div class="control-top"><label for="multi_strength">Strength</label><output id="multi_strength_out"></output></div><input type="range" id="multi_strength" min="0" max="1" step="0.01" value="0.3" oninput="updateControl(this)"></div></div>
 <div class="chain-item" data-chain="mask"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_mask" onchange="chainChanged()"> Time-frequency soft mask</label><div><button type="button" aria-label="Move mask earlier" onclick="moveChain('mask',-1)">↑</button> <button type="button" aria-label="Move mask later" onclick="moveChain('mask',1)">↓</button></div></div><div class="control"><div class="control-top"><label for="mask_strength">Strength</label><output id="mask_strength_out"></output></div><input type="range" id="mask_strength" min="0" max="1" step="0.01" value="0.3" oninput="updateControl(this)"></div></div>
 </div>
 <div class="control"><label class="check"><input id="adaptive_wide_noise" type="checkbox" onchange="sendLiveSettings()"> <strong>Fast fluctuating broadband-noise tracking (experimental)</strong></label><small>For wide, time-varying noise rather than the 60/120 Hz solar comb. Applies only to Conventional enhancement. Faster noise-floor updates can also weaken unvoiced consonants; A/B test on a real signal. Does not add lookahead.</small></div>
-<div class="selected" id="chain-summary">Spectral → Multi → Mask · enabled: Spectral</div>
+<div class="selected" id="chain-summary">Soft spectral mask only</div>
 </section></div></section>
 <div class="panel" id="neural-control"><h2><span class="sectionnum">4</span>Neural enhancement</h2>
 <div id="neural-perf" class="fine"></div><div id="neural-continuity" class="fine"></div><button type="button" onclick="exportNeuralDiagnostics()">Export neural diagnostics</button> <button type="button" onclick="showLastDpdfFailure()">Last DPDF error</button> <button type="button" onclick="downloadDpdfDiagnostics()">DPDF timing trace</button>
@@ -724,7 +718,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 </main>
 <script src="/solar_comb.js?v=3.34"></script>
 <script src="/furnace_comb.js?v=4"></script>
-<script src="/digital_ui.js?v=4.6.01-__UI_BUILD__"></script>
+<script src="/digital_ui.js?v=4.6.02-__UI_BUILD__"></script>
 <script src="/rx_output_ui.js?v=__UI_BUILD__"></script>
 <script src="/neural_transport_ui.js?v=__UI_BUILD__"></script>
 <script>
@@ -747,23 +741,32 @@ let suppressionEnabled=true;
 let active=false, busy=false;
 let streamInfo=null;
 const $=id=>document.getElementById(id);
-let suppressionLevel=4;
-let lastPresetLevel=4;
+let suppressionLevel=3;
+let lastPresetLevel=3;
 let applyingSuppression=false;
-// Strengths are order-independent and indexed [multi,mask,spectral] by the ladder.
-// Level 4 (0.10/0.25/0.50) and the mask>spectral>multi order were re-measured on
-// speaker-disjoint development and confirmation sets (experiments/cf3-tuning-20261108):
-// no SNR-specific strength table or noise floor beat this setting, so none is offered.
-const suppressionLadder=[[0.02,0.18,0.28],[0.04,0.2,0.34],[0.06,0.22,0.39],[0.1,0.25,0.5],[0.1,0.3,0.54],[0.1,0.34,0.58],[0.1,0.42,0.67],[0.13,0.51,0.77],[0.16,0.6,0.87],[0.28,0.6,0.95]];
-const defs={band_low:80,band_high:3000,adjacent_frequency:3100,adjacent_width:300,notch_frequency:1200,blank_threshold:11,blank_max_ms:2,notch:.95,notch_width:8,notch_threshold:14,nr:.3,mask_strength:.3,multi_strength:.3,gate_threshold:-34,gate_depth:16,gate_hold:80,gate_release:140,gain:10**(6/20)};
+// Resample the IC-7300 NR 1–15 α curve onto this app's 1–10 control. α=1 is
+// pass-through and α=.2 is the strongest calibrated anchor. The normalized
+// complement drives the soft-mask exponent; this transfers the measured gentle
+// to strong progression, not the IC-7300's internal algorithm or WER claims.
+const IC7300_NR_ALPHA_15=[.95,.93214,.91429,.9,.9,.9,.85,.725,.6,.50714,.43571,.36429,.30714,.25357,.2];
+function spectralStrengthForLevel(level){
+ const v=Math.max(1,Math.min(10,Math.round(Number(level)||3)));
+ const pos=(v-1)*14/9,lo=Math.floor(pos),hi=Math.min(14,lo+1),frac=pos-lo;
+ const alpha=IC7300_NR_ALPHA_15[lo]*(1-frac)+IC7300_NR_ALPHA_15[hi]*frac;
+ const calibrated=(1-alpha)/.8,position=(v-1)/9;
+ // A small linear component keeps all ten controls distinct across plateaus
+ // in the IC-7300 profile while retaining its light-to-strong curve.
+ return Math.max(0,Math.min(1,.8*calibrated+.2*position));
+}
+const defs={band_low:80,band_high:3000,adjacent_frequency:3100,adjacent_width:300,notch_frequency:1200,blank_threshold:11,blank_max_ms:2,notch:.95,notch_width:8,notch_threshold:14,nr:.14444444444444443,mask_strength:.3,multi_strength:.3,gate_threshold:-34,gate_depth:16,gate_hold:80,gate_release:140,gain:10**(6/20)};
 let digitalOutputGain=1;
 function fixedSsbOutput(){return !document.body.classList.contains("digital-mode");}
 function syncRxVolume(){const el=$('rx-volume');if(!el)return;const db=Math.max(-12,Math.min(12,Math.round(20*Math.log10(Math.max(.001,Number($('gain').value)))-6)));$('gain').value=String(10**((6+db)/20));el.value=String(db);$('rx-volume-out').textContent=(db>0?"+":"")+db+" dB";}
 function rxVolumeChanged(value){const db=Math.max(-12,Math.min(12,Number(value)||0));$('gain').value=String(10**((6+db)/20));syncRxVolume();sendLiveSettings();}
 const formats={band_low:v=>v+' Hz',band_high:v=>v+' Hz',adjacent_frequency:v=>v+' Hz',adjacent_width:v=>v+' Hz',notch_frequency:v=>(v/1000).toFixed(2)+' kHz',blank_threshold:v=>v==0?'Off':v+'×',blank_max_ms:v=>v+' ms',notch:v=>Math.round(v*100)+'%',notch_width:v=>v+' Hz',notch_threshold:v=>v+' dB',nr:v=>Math.round(v*100)+'%',mask_strength:v=>Math.round(v*100)+'%',multi_strength:v=>Math.round(v*100)+'%',gate_threshold:v=>v+' dBFS',gate_depth:v=>v+' dB',gate_hold:v=>v+' ms',gate_release:v=>v+' ms',gain:v=>v+'×'};
-function chainOrder(){return Array.from(document.querySelectorAll('#chain-list .chain-item')).map(x=>x.dataset.chain);}
-function chainEnabled(){return Object.fromEntries(['spectral','mask','multi'].map(x=>[x,$('chain_'+x).checked]));}
-function chainStrength(){return {spectral:Number($('nr').value),mask:Number($('mask_strength').value),multi:Number($('multi_strength').value)};}
+function chainOrder(){return ['spectral'];}
+function chainEnabled(){return {spectral:true,mask:false,multi:false};}
+function chainStrength(){return {spectral:spectralStrengthForLevel($('cf-spectral-level')?.value),mask:0,multi:0};}
 const cfGatePresets={
  off:null,
  gentle:{threshold:-35,depth:6,hold:150,release:230},
@@ -803,7 +806,7 @@ function chainChanged(){syncGateProfile();syncChainVisuals();syncCfButtons();if(
 function moveChain(name,dir){markCustomSuppression();const box=$('chain-list'),card=box.querySelector('[data-chain="'+name+'"]');if(dir<0&&card.previousElementSibling)box.insertBefore(card,card.previousElementSibling);
 else if(dir>0&&card.nextElementSibling)box.insertBefore(card.nextElementSibling,card);chainChanged();}
 
-function updateControl(el){if(el.id==='gain')syncRxVolume();if(['gate_threshold','gate_depth','gate_hold','gate_release'].includes(el.id))syncGateProfile();if(!applyingSuppression&&['multi_strength','mask_strength','nr'].includes(el.id))markCustomSuppression();$(el.id+'_out').textContent=formats[el.id](Number(el.value));if(typeof sendLiveSettings==='function')sendLiveSettings();if(el.id==='notch_frequency'&&$('notch_manual').checked)$('notch-status').textContent='Manual notch at '+(Number(el.value)/1000).toFixed(2)+' kHz';if(typeof drawSpectrum==='function')drawSpectrum();}
+function updateControl(el){if(el.id==='cf-spectral-level'&&!applyingSuppression){applySuppressionLevel(el.value,true);return;}if(el.id==='gain')syncRxVolume();if(['gate_threshold','gate_depth','gate_hold','gate_release'].includes(el.id))syncGateProfile();if(!applyingSuppression&&['multi_strength','mask_strength','nr'].includes(el.id))markCustomSuppression();const out=$(el.id+'_out');if(out)out.textContent=formats[el.id](Number(el.value));if(typeof sendLiveSettings==='function')sendLiveSettings();if(el.id==='notch_frequency'&&$('notch_manual').checked)$('notch-status').textContent='Manual notch at '+(Number(el.value)/1000).toFixed(2)+' kHz';if(typeof drawSpectrum==='function')drawSpectrum();}
 // An averaged spectrum is delivered by the local Python server after loading.
 const SPECTRUM_MAX_HZ=3500;
 let spectrumData=null,liveSpectrum=null,liveProcessedSpectrum=null,txAudioSpectrum=null,autoNotches=[];
@@ -1904,7 +1907,7 @@ function syncQuickSwitches(){
 function preset(){for(const [k,v] of Object.entries(defs)){$(k).value=v;updateControl($(k));}
   for(const id of [...stages,'enable_bandpass']){$(id).checked=true;toggleStage($(id));}
   $('notch_manual').checked=false;$('adjacent_enable').checked=false;$('band_order').value='4';if($('solar_comb'))$('solar_comb').checked=false;if($('furnace_comb'))$('furnace_comb').checked=false;manualNotchChanged();
-  $('level_match').checked=true;$('enable_gate').checked=false; for(const key of ['spectral','mask','multi'])$('chain_'+key).checked=(key==='spectral'); const list=$('chain-list'); for(const key of ['mask','spectral','multi'])list.appendChild(list.querySelector('[data-chain="'+key+'"]'));chainChanged();
+  $('level_match').checked=true;$('enable_gate').checked=false;applySuppressionLevel(3,true,false);chainChanged();
   if(typeof sendLiveSettings==='function')sendLiveSettings();}
 preset();
 function updateSuppressionButtons(){
@@ -1918,92 +1921,42 @@ function updateSuppressionButtons(){
    mirror. If the chain still equals the last ladder level, label that level
    again instead of claiming "Custom": re-applying the same values is not a
    user edit. */
-function cfProfile(){
- const en=chainEnabled(),st=chainStrength(),near=(a,b)=>Math.abs(a-b)<.006;
- if(en.multi||!near(st.multi,0))return '';
- if(en.spectral&&!en.mask&&near(st.spectral,.7)&&near(st.mask,0))return 'spectral';
- if(en.mask&&!en.spectral&&near(st.mask,.7)&&near(st.spectral,0))return 'mask';
- return '';
-}
-function syncCfButtons(){
- const p=cfProfile();for(const k of ['spectral','mask']){const b=$('cf-profile-'+k);if(b){b.classList.toggle('active',p===k);b.setAttribute('aria-pressed',String(p===k));}}
-}
-function applyCfProfile(p){
- if(!['spectral','mask'].includes(p))return;
- if(window.__ssbLiveReady&&remoteCommand({type:'cf_profile',value:p}))return;
- applyingSuppression=true;
- try{
-  const list=$('chain-list');for(const k of ['mask','spectral','multi'])list.appendChild(list.querySelector('[data-chain="'+k+'"]'));
-  for(const k of ['mask','spectral','multi'])$('chain_'+k).checked=k===p;
-  for(const [id,v] of Object.entries({nr:p==='spectral'?.7:0,mask_strength:p==='mask'?.7:0,multi_strength:0})){$(id).value=v;updateControl($(id));}
-  $('enable_nr').checked=true;toggleStage($('enable_nr'));chainChanged();
- }finally{applyingSuppression=false;}
- markCustomSuppression();sendLiveSettings();
-}
+function cfProfile(){return 'spectral';}
+function syncCfButtons(){}
+function applyCfProfile(p){if(p==='spectral')applySuppressionLevel(7);else if(p==='mask')applySuppressionLevel(3);}
 function markCustomSuppression(){
- syncCfButtons();const p=cfProfile();
- if(p){suppressionLevel=0;$('suppression-label').textContent=p==='spectral'?'S70':'M70';$('suppression-values').textContent=p==='spectral'?'Spectral 70% · Mask/Wiener off':'Mask 70% · Spectral/Wiener off';updateSuppressionButtons();return;}
- const level=lastPresetLevel||suppressionLevel||4;
- const [multi,mask,spec]=suppressionLadder[level-1];
- const near=(a,b)=>Math.abs(Number(a)-b)<.006;
- const onLadder=chainOrder().join(',')==='mask,spectral,multi' &&
-  near($('multi_strength').value,multi)&&near($('mask_strength').value,mask)&&near($('nr').value,spec);
- if(onLadder){
-  suppressionLevel=level;
-  if($('suppression-label'))$('suppression-label').textContent=level+' / 10';
-  if($('suppression-values'))$('suppression-values').textContent='Mask '+(mask>0?Math.round(mask*100)+'%':'OFF')+
-   ' · Spectral '+Math.round(spec*100)+'% · Wiener '+(multi>0?Math.round(multi*100)+'%':'OFF');
- }else{
-  suppressionLevel=0;
-  if($('suppression-label'))$('suppression-label').textContent='Custom';
-  if($('suppression-values'))$('suppression-values').textContent='Custom strengths or sequence · stepping resumes from last preset';
- }
+ const level=Math.max(1,Math.min(10,Math.round(Number($('cf-spectral-level')?.value)||3)));
+ suppressionLevel=lastPresetLevel=level;
+ if($('suppression-label'))$('suppression-label').textContent=level+' / 10';
+ if($('suppression-values'))$('suppression-values').textContent='Soft spectral mask · level '+level+' / 10';
  updateSuppressionButtons();
 }
-function applySuppressionLevel(level,quiet=false){
- if(!Number.isInteger(level)||level<1||level>10)throw Error('Level must be from 1 to 10');
+function applySuppressionLevel(level,quiet=false,send=true){
+ if(!Number.isFinite(Number(level)))throw Error('Level must be from 1 to 10');
+ level=Math.max(1,Math.min(10,Math.round(Number(level))));
  applyingSuppression=true;
- const [multi,mask,spec]=suppressionLadder[level-1];
- const list=$('chain-list');
- for(const key of ['mask','spectral','multi'])list.appendChild(list.querySelector('[data-chain="'+key+'"]'));
- for(const [key,value] of Object.entries({multi,mask,spectral:spec}))$('chain_'+key).checked=(value>0);
- for(const [id,value] of Object.entries({multi_strength:multi,mask_strength:mask,nr:spec})){
-   $(id).value=value; updateControl($(id));
- }
- $('enable_nr').checked=true;toggleStage($('enable_nr'));
- $('level_match').checked=true;
- chainChanged();
- suppressionLevel=level;
- lastPresetLevel=level;
+ $('cf-spectral-level').value=String(level);
+ $('cf-spectral-level-out').textContent=level+' / 10';
+ $('nr').value=String(spectralStrengthForLevel(level));
+ $('nr_out').textContent=Math.round(spectralStrengthForLevel(level)*100)+'%';
+ for(const [key,value] of Object.entries({spectral:true,mask:false,multi:false}))$('chain_'+key).checked=value;
+ $('enable_nr').checked=true;$('level_match').checked=true;
+ suppressionLevel=lastPresetLevel=level;
  $('suppression-label').textContent=level+' / 10';
- updateSuppressionButtons();
- $('suppression-values').textContent='Mask '+(mask>0?Math.round(mask*100)+'%':'OFF')+' · Spectral '+Math.round(spec*100)+'% · Wiener '+(multi>0?Math.round(multi*100)+'%':'OFF');
+ $('suppression-values').textContent='Soft spectral mask · level '+level+' / 10';
+ syncChainVisuals();updateSuppressionButtons();
  applyingSuppression=false;
- sendLiveSettings();
+ if(send)sendLiveSettings();
+ if(!quiet)msg('Soft spectral mask level '+level+' / 10.');
 }
 function stepSuppressionLevel(direction){
  if(remoteCommand({type:'suppress',delta:direction}))return;
- const base=suppressionLevel||lastPresetLevel;
- const target=Math.max(1,Math.min(10,base+direction));
- if(target!==base)applySuppressionLevel(target);
+ const base=suppressionLevel||lastPresetLevel||3;
+ applySuppressionLevel(Math.max(1,Math.min(10,base+direction)));
 }
-function loadP05ListeningPreset(){
- // Explicit listening preference at +5 dB SNR, not an automated SNR estimate.
- applyingSuppression=true;
- const list=$('chain-list');
- for(const stage of ['multi','mask','spectral'])list.appendChild(list.querySelector('[data-chain="'+stage+'"]'));
- for(const [key,val] of Object.entries({multi:.05,mask:.30,spectral:.65}))$('chain_'+key).checked=true;
- for(const [id,val] of Object.entries({multi_strength:.05,mask_strength:.30,nr:.65})){$(id).value=val;updateControl($(id));}
- $('enable_nr').checked=true;toggleStage($('enable_nr'));
- $('enable_gate').checked=false;syncGateProfile();$('level_match').checked=true;
- chainChanged();suppressionLevel=0;
- $('suppression-label').textContent='+5 dB listening';
- $('suppression-values').textContent='Wiener 5% → mask 30% → spectral 65% (listener-selected)';
- applyingSuppression=false;updateSuppressionButtons();sendLiveSettings();
- msg('Applied the +5 dB listening preset: W5 → T30 → S65.');
-}
-function loadWeakPreset(){applyCfProfile('mask');}
-applyCfProfile('spectral');
+function loadP05ListeningPreset(){applySuppressionLevel(7);}
+function loadWeakPreset(){applySuppressionLevel(3);}
+applySuppressionLevel(3,true,false);
 function saveUserPreset(){
  try{
   const state={rxGainVersion:1,order:chainOrder(),options:options()};
@@ -2024,20 +1977,8 @@ function applyPreset(v,quiet){
  for(const key of v.order||[]){const row=$('chain-list').querySelector('[data-chain="'+key+'"]');if(row)$('chain-list').appendChild(row);}
  for(const id of [...stages,'enable_bandpass'])toggleStage($(id));
  chainChanged();
- // Restore the level label too. A saved session stores the ladder level even
- // when the strengths were customized, so only claim a level when the chain
- // still matches that ladder; otherwise the accurate label is Custom.
- const level=Number(v.options?.suppression_level);
- const [multi,mask,spec]=level>=1&&level<=10?suppressionLadder[level-1]:[NaN,NaN,NaN];
- const near=(a,b)=>Math.abs(Number(a)-b)<.006;
- if(Number.isInteger(level)&&level>=1&&level<=10 &&
-    chainOrder().join(',')==='mask,spectral,multi' &&
-    near($('multi_strength').value,multi)&&near($('mask_strength').value,mask)&&near($('nr').value,spec)){
-  suppressionLevel=level;lastPresetLevel=level;
-  $('suppression-label').textContent=level+' / 10';
-  $('suppression-values').textContent='Mask '+(mask>0?Math.round(mask*100)+'%':'OFF')+' · Spectral '+Math.round(spec*100)+'% · Wiener '+(multi>0?Math.round(multi*100)+'%':'OFF');
-  updateSuppressionButtons();
- }else markCustomSuppression();
+ const savedLevel=Number(v.options?.cf_spectral_level??v.options?.suppression_level);
+ applySuppressionLevel(Number.isInteger(savedLevel)&&savedLevel>=1&&savedLevel<=10?savedLevel:3,true,false);
  if(!quiet)msg('Restored your saved settings.');
 }
 function loadUserPreset(){
@@ -2160,7 +2101,7 @@ function toggleFileRecord(){
  b.dataset.recording='1';b.textContent='■ Stop record';
  msg('Recording processed file playback…');
 }
-function options(){let x={};for(let k of Object.keys(defs))x[k]=Number($(k).value);x.nr_method='spectral';x.chain_order=chainOrder();x.chain_enabled=chainEnabled();x.chain_strength=chainStrength();x.adaptive_wide_noise=$('adaptive_wide_noise').checked;x.enable_gate=$('enable_gate').checked;x.ai=false;x.ai_alc=false;x.level_match=$('level_match').checked;x.suppression_level=suppressionLevel||4;
+function options(){let x={};for(let k of Object.keys(defs))x[k]=Number($(k).value);x.cf_spectral_level=Number($('cf-spectral-level').value);x.nr_method='spectral';x.chain_order=chainOrder();x.chain_enabled=chainEnabled();x.chain_strength=chainStrength();x.adaptive_wide_noise=$('adaptive_wide_noise').checked;x.enable_gate=$('enable_gate').checked;x.ai=false;x.ai_alc=false;x.level_match=$('level_match').checked;x.suppression_level=suppressionLevel||3;
 for(const id of [...stages,'enable_bandpass'])x[id]=$(id).checked;x.notch_manual=$('notch_manual').checked;x.band_order=Number($('band_order').value);x.adjacent_enable=$('adjacent_enable').checked;x.fft=4096;x.max_notches=8;return x;}
 function selectedDpdfModel(){
  const select=$('dpdf-model');let value='dpdfnet2';
@@ -2508,12 +2449,12 @@ async function checkVersion(){
   const v=await api('/api/version');
   const verified=['app.py','ssb/suppression/cf/engine.py','ssb/interface/interface.html','worklets/live_worklet.js','ssb/suppression/cf/dsp.py','ssb/suppression/cf/broadband_chain.py','ssb/suppression/cf/speech_alc.py'].every(k=>v.asset_hashes?.[k]);
   el.textContent='Running backend v'+v.version+(v.release_build?' · '+v.release_build+' · '+String(v.release_commit||'').slice(0,12):' · source checkout')+' from '+v.app_directory+' · DSP files '+(verified?'present':'INCOMPLETE');
-  if(v.version!=='4.6.01'||!verified)el.classList.add('error');
+  if(v.version!=='4.6.02'||!verified)el.classList.add('error');
   renderLanAddress(v);
   lanAudio=!!v.lan;
   if(lanAudio&&!isLocalHost())$('remote-listen').hidden=false;
   if(lanAudio){if(isLocalHost())hostBridgeStart();else remoteBridgeStart();}
- }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.6.01.';el.classList.add('error');}
+ }catch(e){el.textContent='Version check failed: this may be an older running server. Quit all SSB Speech Lab windows and launch v4.6.02.';el.classList.add('error');}
 }
 /* Network monitor: the host browser publishes its processed audio as int16 PCM;
    remote devices play that stream. Publishing needs the LAN listener, and both
@@ -2636,7 +2577,7 @@ function remoteCommand(cmd){
  fetch('/api/remote/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cmd)}).catch(()=>{});
  return true;
 }
-const REMOTE_RANGE_IDS=['band_low','band_high','notch_frequency','blank_threshold','blank_max_ms','notch','notch_width','notch_threshold','nr','multi_strength','mask_strength','gate_threshold','gate_depth','gate_hold','gate_release','gain'];
+const REMOTE_RANGE_IDS=['band_low','band_high','notch_frequency','blank_threshold','blank_max_ms','notch','notch_width','notch_threshold','gate_threshold','gate_depth','gate_hold','gate_release','gain'];
 function applyRemoteSettings(p,send=true){
  if(!p)return;
  applyingRemoteParams=true;
@@ -2660,6 +2601,7 @@ function applyRemoteSettings(p,send=true){
    const el=$('neural-wet');
    if(send||document.activeElement!==el){el.value=String(Math.max(80,Math.min(100,p.enhancement_wet*100)));updateEnhancementMixReadout();}
   }
+  if(Number.isFinite(Number(p.suppression_level)))applySuppressionLevel(p.suppression_level,true,false);
   // Output stage: loudness, speech floor and VAD live in the same worklet.
   if(typeof p.lufs_target==='boolean')$('lufs_target').checked=p.lufs_target;
   if(typeof p.audible_target_enabled==='boolean')$('audible-target-enable').checked=p.audible_target_enabled;
@@ -3655,7 +3597,7 @@ function liveParams(){return {
  notch:Number($('notch').value),
  notch_width:Number($('notch_width').value),
  notch_threshold:Number($('notch_threshold').value),
- nr:Number($('nr').value),nr_method:'spectral',chain_order:chainOrder(),chain_enabled:chainEnabled(),chain_strength:chainStrength(),adaptive_wide_noise:$('adaptive_wide_noise').checked,enable_gate:$('enable_gate').checked,gate_threshold:Number($('gate_threshold').value),gate_depth:Number($('gate_depth').value),gate_hold:Number($('gate_hold').value),gate_release:Number($('gate_release').value),gain:fixedSsbOutput()?Number($('gain').value):digitalOutputGain,level_match:$('level_match').checked,conventional_rms_mode:$('output-rms-mode').value,
+ nr:Number($('nr').value),suppression_level:suppressionLevel, nr_method:'spectral',chain_order:chainOrder(),chain_enabled:chainEnabled(),chain_strength:chainStrength(),adaptive_wide_noise:$('adaptive_wide_noise').checked,enable_gate:$('enable_gate').checked,gate_threshold:Number($('gate_threshold').value),gate_depth:Number($('gate_depth').value),gate_hold:Number($('gate_hold').value),gate_release:Number($('gate_release').value),gain:fixedSsbOutput()?Number($('gain').value):digitalOutputGain,level_match:$('level_match').checked,conventional_rms_mode:$('output-rms-mode').value,
 // Shared output stage: a remote page must be able to set these too.
 lufs_target:$('lufs_target').checked,audible_target_enabled:$('audible-target-enable').checked,
 audible_target_db:Number($('audible-target-db').value),vad_mode:$('vad-mode').value,gate_vad_mode:$('gate-vad-mode').value,gate_vad_threshold:Number($('gate-vad-threshold').value),gate_vad_hold:Number($('gate-vad-hold').value)
@@ -3870,9 +3812,9 @@ async function livePrepareAudio(){
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
  if(live.ctx.sampleRate!==48000)throw Error('Neural preview requires a browser AudioContext at 48 kHz');
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
- await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.6.01-__UI_BUILD__');
- await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.6.01-__UI_BUILD__');
- await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.6.01-__UI_BUILD__');
+ await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.6.02-__UI_BUILD__');
+ await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.6.02-__UI_BUILD__');
+ await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.6.02-__UI_BUILD__');
  // A page loaded without a gesture starts the context suspended. Keep the
  // stream running and resume playback on the first interaction.
  if(!live.gestureArmed){
@@ -3967,7 +3909,7 @@ async function neuralStart(){
  if(engine==='conventional')return;
  live.neuralDiagnostics=[];live.neuralFailure='';neuralQuickStatus('DPDF initializing…');
  $('neural-perf').textContent='Initializing '+engine+' (first use may download a model)…';
- if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.6.01-__UI_BUILD__');live.neuralModuleLoaded=true;}
+ if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.6.02-__UI_BUILD__');live.neuralModuleLoaded=true;}
  const packetMs=Number($('neural-block').value);
  const dpdfModel=engine==='dpdfnet'?selectedDpdfModel():null;
   const session=await api('/api/neural/open','POST',{engine,packet_ms:packetMs,model_variant:'pretrained',dpdf_model:dpdfModel});
@@ -4802,7 +4744,7 @@ function autoStartLiveInput(){
  // Start the conventional chain at the measured 4/10 default. A saved session
  // may contain custom strengths; those still load, but the startup state is
  // predictable and the readout cannot say "Custom" before the user touches it.
- if(fixedSsbOutput()&&!hasRadioBandMemorySettings()){for(const id of ['enable_blanker','enable_notch']){$(id).checked=true;toggleStage($(id));}$('notch_manual').checked=false;manualNotchChanged();applyCfProfile('spectral');}
+ if(fixedSsbOutput()&&!hasRadioBandMemorySettings()){for(const id of ['enable_blanker','enable_notch']){$(id).checked=true;toggleStage($(id));}$('notch_manual').checked=false;manualNotchChanged();applySuppressionLevel(3,true);}
  setDefaultBand();
  tab('usb');
 }

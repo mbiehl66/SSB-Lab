@@ -26,13 +26,13 @@ Requires Python 3 and the macOS `unzip` utility. If macOS refuses to execute the
 
 ## Repository contents
 
-- `app/SSB_Speech_Lab_v4_2_0/` — current v4.6.01 application source (the directory keeps its v4.2.0 name to preserve links), including the `ssb/` packages, generated worklets, launch scripts, requirements, and the vendored DeepCW CW models. Both VAD ONNX graphs are included; original training checkpoints are archived in `models/vad/` outside the runtime subtree.
+- `app/SSB_Speech_Lab_v4_2_0/` — current v4.6.02 application source (the directory keeps its v4.2.0 name to preserve links), including the `ssb/` packages, generated worklets, launch scripts, requirements, and the vendored DeepCW CW models. Both VAD ONNX graphs are included; original training checkpoints are archived in `models/vad/` outside the runtime subtree.
 - `tools/distribution/` — Manager source, reproducible installer builder, runtime packaging policy and standalone installer download.
 - `models/vad/` — original VAD training checkpoints, ONNX exports and validation; never installed as research artifacts.
 - `tools/asr-evaluation/` — project-level offline ASR installation, verification, and batch WER evaluation tools.
 - `tools/asr-downloader/` — ASR model download and offline bundle preparation scripts.
 
-The current application feature version is v4.6.01; build tags and SOURCE_COMMIT identify exact iterations. Historical v4.5.8 replaced the cw-dit CW wrapper with the DeepCW CNN+CTC engine. The application’s own `README.md` and `PIPELINE.md` document its installation and processing chain, and `TEST_RESULTS_4.5.8.md` documents the DeepCW integration. The ASR evaluation directory has its own usage guide.
+The current application feature version is v4.6.02; build tags and SOURCE_COMMIT identify exact iterations. Historical v4.5.8 replaced the cw-dit CW wrapper with the DeepCW CNN+CTC engine. The application’s own `README.md` and `PIPELINE.md` document its installation and processing chain, and `TEST_RESULTS_4.5.8.md` documents the DeepCW integration. The ASR evaluation directory has its own usage guide.
 
 ## Development workflow
 
@@ -44,7 +44,7 @@ The `experiments/` directories contain versioned DSP/neural evaluation scripts, 
 
 Additional archived results:
 
-- `experiments/compact-soft-mask-20261211/APP_INTEGRATION.md` — v4.6.01 soft spectral mask and per-band browser-local state integration, parameters, synthetic checks and live-radio limitations.
+- `experiments/compact-soft-mask-20261211/APP_INTEGRATION.md` — v4.6.02 single soft-mask control shaped by the IC-7300 1–15 NR mapping, per-band browser-local state, synthetic checks and live-radio limitations.
 - `experiments/furnace-solar-comb-20261115/README.md` — implementation and test evidence for the solar and furnace comb notchers: detection statistics on both furnace recordings, the 8 ms hop-coverage study, live tracker checks, app A/B-gain results, and audio-only MP4 listening excerpts.
 - `experiments/rnnoise-real-noise-20261107/REPORT.md` — stock/trained RNNoise and onset variants tested against Gaussian-free uploaded solar/furnace noise, with and without soft receiver band-pass; full report, but the original private run workspace is not bundled.
 - `experiments/rnnoise-fresh-gaussian-20261107/RESULTS.md` — a separate two-clip Gaussian holdout summary; full per-clip outputs not available at synchronization.
