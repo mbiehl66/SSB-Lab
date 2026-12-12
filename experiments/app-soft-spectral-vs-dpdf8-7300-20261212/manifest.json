@@ -90,5 +90,41 @@
     "reason": "execution safety review blocked an ONNX Runtime call to external Microsoft telemetry because payload contents could not be verified",
     "historical_separate_benchmark_reweighted_wrr_pct": 56.8,
     "historical_source": "experiments/dpdfnet-ssb-finetune-20261109/README.md"
+  },
+  "comparison_primary_metric": "weighted_WRR",
+  "existing_compound_chain": {
+    "source_commit": "16a424fdc89f2e7e54a438a2cfc8d3e019fc34ea",
+    "source_worklet_path": "app/SSB_Speech_Lab_v4_2_0/worklets/live_worklet.js",
+    "source_worklet_blob_sha": "fdc85d52924feaa83d8d57eecdc9f6335619dbb9",
+    "order": [
+      "multi",
+      "mask",
+      "spectral"
+    ],
+    "strengths": {
+      "multi": 0.1,
+      "mask": 0.25,
+      "spectral": 0.5
+    },
+    "wet_mix": 0.95,
+    "enabled_stages": [
+      "multi",
+      "mask",
+      "spectral"
+    ],
+    "disabled_front_end_stages": [
+      "bandpass",
+      "blanker",
+      "notch",
+      "gate"
+    ],
+    "weighted_wrr_pct": 46.97058823529412,
+    "per_snr_wrr_pct": {
+      "0": 62.35294117647059,
+      "5": 70.58823529411765,
+      "10": 89.41176470588235,
+      "-10": 4.705882352941177,
+      "-5": 23.529411764705884
+    }
   }
 }
