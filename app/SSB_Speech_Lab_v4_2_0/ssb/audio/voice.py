@@ -17,6 +17,7 @@ import numpy as np
 from ssb import config
 from ssb.radio import flrig
 from ssb.audio.tx_spectrum import observe_tx
+from ssb.audio.pa_lifecycle import query_devices, open_stream, close_stream
 
 SAMPLE_RATE = 48000
 BLOCK = 1024
@@ -79,7 +80,7 @@ class VoicePTT:
     @staticmethod
     def _devices():
         import sounddevice as sd
-        return list(enumerate(sd.query_devices()))
+        return list(enumerate(query_devices()))
 
     def _default_input(self):
         import sounddevice as sd
@@ -125,9 +126,9 @@ class VoicePTT:
         import sounddevice as sd
         try:
             if self.input_device is not None:
-                self.input_name = str(sd.query_devices(self.input_device)['name'])
+                self.input_name = str(query_devices(self.input_device)['name'])
             if self.output_device is not None:
-                self.output_name = str(sd.query_devices(self.output_device)['name'])
+                self.output_name = str(query_devices(self.output_device)['name'])
         except Exception:
             pass
 
@@ -211,11 +212,10 @@ class VoicePTT:
                     else:
                         self.error = text
 
-            stream = sd.Stream(device=(self.input_device, self.output_device),
+            stream = open_stream(sd.Stream, device=(self.input_device, self.output_device),
                                channels=1, samplerate=SAMPLE_RATE,
                                dtype='float32', blocksize=2048,
                                latency='high', callback=callback)
-            stream.start()
             self.stream = stream
             self.error = ''
             self.stop_event.clear()
@@ -300,8 +300,7 @@ class VoicePTT:
             pass
         if stream is not None:
             try:
-                stream.stop()
-                stream.close()
+                close_stream(stream)
             except Exception:
                 pass
         control, self.control = self.control, None
@@ -365,11 +364,10 @@ class VoicePTT:
             self._remote_rest = np.zeros(0, dtype=np.float32)
             self._remote_at = 0
             self.error = ''
-            stream = sd.OutputStream(device=self.output_device, channels=1,
+            stream = open_stream(sd.OutputStream, device=self.output_device, channels=1,
                                      samplerate=SAMPLE_RATE, dtype='float32',
                                      blocksize=self._remote_block, latency='high',
                                      callback=self._remote_callback)
-            stream.start()
             self.remote_stream = stream
             self.remote_keyed = False
             self.remote_fed = 0
@@ -440,8 +438,7 @@ class VoicePTT:
         self._remote_drain()
         if stream is not None:
             try:
-                stream.stop()
-                stream.close()
+                close_stream(stream)
             except Exception:
                 pass
         if was_keyed:

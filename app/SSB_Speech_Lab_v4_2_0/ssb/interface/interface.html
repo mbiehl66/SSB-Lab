@@ -3821,6 +3821,12 @@ function closeNeuralStream(){
  stopNeuralSession(live.neuralStream,live.neuralNode);
  live.neuralStream=null;live.neuralNode=null;
 }
+let audioStopPending=Promise.resolve();
+function requestAudioStop(){
+ audioStopPending=audioStopPending.catch(()=>{}).then(()=>api('/api/audio/stop','POST',{}));
+ audioStopPending.catch(()=>{});
+ return audioStopPending;
+}
 function liveStop(){
  stopRxOutput();
  if(live.furnaceTimer){clearInterval(live.furnaceTimer);live.furnaceTimer=null;}
@@ -3835,7 +3841,7 @@ function liveStop(){
  if(live.ifNode){try{live.ifNode.disconnect();live.ifNode.port.close();}catch(e){}live.ifNode=null;}
  live.frontMeter=null;
  live.ifMode=null;
- if(live.capture){livePcmStop();api('/api/audio/stop','POST',{}).catch(()=>{});live.capture=null;}
+ if(live.capture){livePcmStop();requestAudioStop();live.capture=null;}
  if(live.frontNode)try{live.frontNode.disconnect();}catch(e){}
  if(live.node)try{live.node.disconnect();}catch(e){}
  if(!live.preserveSolarRestart){live.solarTracker.reset();live.furnaceTracker?.reset();autoNotches=[];live.tracks=[];}
@@ -4075,7 +4081,9 @@ async function rescanAudioInputs(){
  const restart=!!live.playing;
  try{
   if(restart)liveStop();
-  try{await api('/api/audio/reset','POST',{});}catch(e){}
+  await audioStopPending;
+  await rxOutputPromise;
+  await api('/api/audio/reset','POST',{});
   const found=await usbDevices(true);
   if(restart)await usbStart();
   if(status&&!restart&&found!==null)status.textContent=found?('Audio inputs rescanned: '+found+(found===1?' device':' devices')):'No audio input devices found.';
@@ -4110,6 +4118,8 @@ async function usbStart(){
   return;
  }
  if(live.playing)liveStop();
+ await audioStopPending.catch(()=>{});
+ await rxOutputPromise.catch(()=>{});
  try{await api('/api/digital/stop','POST');}catch(e){}
  const btn=$('usb-monitor-start');if(btn)btn.disabled=true;
  let cap=null;
@@ -4182,7 +4192,7 @@ async function usbStart(){
   if(live.ctx.state==='running')liveSay('Monitoring '+$('live-engine').selectedOptions[0].text+'.');
   else {$('usb-monitor-status').textContent+=' · click the page to allow playback';liveSay('Live input is running; click anywhere on the page to allow audio playback.');}
  }catch(e){
-  if(live.capture){livePcmStop();api('/api/audio/stop','POST',{}).catch(()=>{});live.capture=null;}
+  if(live.capture){livePcmStop();requestAudioStop();live.capture=null;}
   liveStop();
   const why=(e?.name?e.name+(e?.message?': '+e.message:''):'')||e?.message||'the browser refused audio input; allow the microphone and check the radio device';
   liveSay('USB monitor failed: '+why,true);
@@ -4216,7 +4226,8 @@ async function livePcmStart(node){
    }
    tail=all.slice(usable);
   }
- }catch(e){/* aborted or the page is closing */}
+ }catch(e){if(!ac.signal.aborted)liveSay('USB audio stream interrupted: '+e.message,true);}
+ finally{if(!ac.signal.aborted&&live.capture?.abort===ac)liveSay('USB audio stream stopped. Stop and restart live listening.',true);}
 }
 function livePcmStop(){
  const c=live.capture;
