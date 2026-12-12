@@ -48,6 +48,7 @@ jobs:
           node tests/qso_transport.test.cjs
           node tests/lufs_guard.test.cjs
           node --test tests/digital_mode_blanker.test.cjs
+          node --test tests/cf_spectral_soft_mask.test.cjs tests/radio_band_memory.test.cjs
       - name: Validate ONNX VAD runtime (no PyTorch)
         run: |
           python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'onnxruntime>=1.17,<2'

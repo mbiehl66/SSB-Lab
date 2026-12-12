@@ -52,6 +52,7 @@ function initializeConventionalControls(ctx){
     ctx.stageStates={};
     for(const name of ['spectral','mask','multi'])ctx.stageStates[name]={
       noise:new Float64Array(ctx.N/2+1),smooth:new Float64Array(ctx.N/2+1),
+      power:new Float64Array(ctx.N/2+1),
       gain:new Float64Array(ctx.N/2+1).fill(1),
       covRe:new Float64Array(ctx.N/2+1),covIm:new Float64Array(ctx.N/2+1),
       p0:new Float64Array(ctx.N/2+1),p1:new Float64Array(ctx.N/2+1),
@@ -106,6 +107,47 @@ function conventionalProcessFrame(){
             neighborhood[k]=sum/(to-from+1);
           }
         }
+        if(stage==='spectral'){
+          // Calibrated soft spectral mask. Estimate all bins before changing
+          // any coefficients so the local frequency average uses one frame.
+          for(let k=0;k<=N/2;k++){
+            const p=re[k]*re[k]+im[k]*im[k]+1e-13;
+            if(state.count===0){state.noise[k]=p;state.smooth[k]=p;}
+            else {
+              const ps=state.smooth[k]=.85*state.smooth[k]+.15*p;
+              const oldn=state.noise[k],ratio=ps/Math.max(oldn,1e-12);
+              let speed=ratio<1?.035:ratio<1.6?.014:ratio<2.5?.003:(wideRise?.035:.0003);
+              const guidanceFresh=this.vadGuide &&
+                   (this.samples-this.vadLastSample)<this.fs*.35;
+              if(guidanceFresh && this.vadAgree>=.80 && ratio>1.30){
+                speed*=.35;this.vadGuidedBins++;
+              }
+              state.noise[k]=Math.max(1e-12,oldn+speed*(ps-oldn));
+            }
+            state.power[k]=state.smooth[k];
+          }
+          let attSum=0,attCount=0;
+          const radius=1;
+          const frameSeconds=this.H/this.fs;
+          const gainAlpha=1-Math.pow(.4,frameSeconds/.008);
+          const maskPower=.5+strength;
+          for(let k=0;k<=N/2;k++){
+            const from=Math.max(0,k-radius),to=Math.min(N/2,k+radius);
+            let energy=0,noisePower=0;
+            for(let j=from;j<=to;j++){energy+=state.power[j];noisePower+=state.noise[j];}
+            const bins=to-from+1;
+            const snrDb=10*Math.log10(Math.max(energy/bins,1e-12)/Math.max(noisePower/bins,1e-12));
+            const speech=1/(1+Math.exp(-Math.max(-30,Math.min(30,(snrDb-4)/2))));
+            const target=Math.max(.10,Math.pow(speech,maskPower));
+            const gain=state.gain[k]+gainAlpha*(target-state.gain[k]);
+            state.gain[k]=gain;
+            re[k]*=gain;im[k]*=gain;
+            if(k*this.fs/N>=300&&k*this.fs/N<=3000){attSum+=gain;attCount++;}
+          }
+          state.count++;
+          if(attCount)spectralDb=-20*Math.log10(Math.max(1e-5,attSum/attCount));
+          continue;
+        }
         for(let k=0;k<=N/2;k++){
           const yr=re[k],yi=im[k],p=yr*yr+yi*yi+1e-13;
           if(state.count===0){state.noise[k]=p;state.smooth[k]=p;state.p0[k]=p;state.p1[k]=p;}
@@ -125,14 +167,7 @@ function conventionalProcessFrame(){
           }
           const noise=state.noise[k];
           let rr=yr,ii=yi;
-          if(stage==='spectral'){
-            const over=5*Math.pow(strength,1.5);
-            const floor=Math.pow(10,-30*strength/20);
-            let gain=Math.max(floor,Math.sqrt(Math.max(0,1-over*noise/Math.max(state.smooth[k],1e-12))));
-            gain=state.gain[k]=.75*state.gain[k]+.25*gain;
-            rr=yr*gain;ii=yi*gain;
-            if(k*this.fs/N>=300&&k*this.fs/N<=3000){attSum+=gain;attCount++;}
-          }else if(stage==='mask'){
+          if(stage==='mask'){
             // Observed-signal soft speech-presence proxy. Not an oracle mask.
             // A short 5-bin neighbourhood detects localized spectral excess.
             const local=neighborhood[k];
