@@ -1,0 +1,226 @@
+{
+  "fixed": "attack-0.9",
+  "profile": {
+    "15": "power-0.5",
+    "10": "power-0.5",
+    "5": "attack-0.9",
+    "0": "slope-1.5",
+    "-5": "slope-1.5",
+    "-10": "slope-1.5"
+  },
+  "targets": {
+    "15": 3,
+    "10": 5,
+    "5": 8,
+    "0": 9,
+    "-5": 10,
+    "-10": 10
+  },
+  "configurations": {
+    "strong": {
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 1.5,
+      "floor": 0.1
+    },
+    "fft-128": {
+      "fft": 128,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 1.5,
+      "floor": 0.1
+    },
+    "fft-512": {
+      "fft": 512,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 1.5,
+      "floor": 0.1
+    },
+    "mid-3.0": {
+      "fft": 256,
+      "mid": 3.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 1.5,
+      "floor": 0.1
+    },
+    "mid-5.0": {
+      "fft": 256,
+      "mid": 5.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 1.5,
+      "floor": 0.1
+    },
+    "slope-1.5": {
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 1.5,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 1.5,
+      "floor": 0.1
+    },
+    "slope-2.5": {
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.5,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 1.5,
+      "floor": 0.1
+    },
+    "freq-1": {
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 1,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 1.5,
+      "floor": 0.1
+    },
+    "freq-5": {
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 5,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 1.5,
+      "floor": 0.1
+    },
+    "attack-0.9": {
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.9,
+      "release": 0.6,
+      "power": 1.5,
+      "floor": 0.1
+    },
+    "release-0.2": {
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.2,
+      "power": 1.5,
+      "floor": 0.1
+    },
+    "release-0.85": {
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.85,
+      "power": 1.5,
+      "floor": 0.1
+    },
+    "power-0.5": {
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 0.5,
+      "floor": 0.1
+    },
+    "power-1.0": {
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 1.0,
+      "floor": 0.1
+    },
+    "power-2.0": {
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 2.0,
+      "floor": 0.1
+    },
+    "floor-0.2": {
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 1.5,
+      "floor": 0.2
+    },
+    "floor-0.05": {
+      "fft": 256,
+      "mid": 4.0,
+      "slope": 2.0,
+      "freq": 3,
+      "attack": 0.6,
+      "release": 0.6,
+      "power": 1.5,
+      "floor": 0.05
+    }
+  },
+  "dev_cases": [
+    {
+      "id": "2412-153948-0001",
+      "speaker": "2412",
+      "clip": "dev_2412_153948_0000",
+      "ref": "IT WILL BE SEEN THAT I DID NOT SUCCEED IN MY DESIGN AND THAT HOWEVER MUCH I MAY HAVE MET WITH THAT WAS NEW AND STRANGE I HAVE BEEN UNABLE TO REAP ANY PECUNIARY ADVANTAGE",
+      "offset": 80000,
+      "source_sha256": "5ccb88abb9c3e19394e6b909e96966549bf2c6d5d6183acf673b7b45ee4e5738"
+    },
+    {
+      "id": "3000-15664-0011",
+      "speaker": "3000",
+      "clip": "dev_3000_15664_0001",
+      "ref": "SLIGHT RAINSTORMS ARE LIKELY TO BE ENCOUNTERED IN A TRIP ROUND THE MOUNTAIN BUT ONE MAY EASILY FIND SHELTER BENEATH WELL THATCHED TREES THAT SHED THE RAIN LIKE A ROOF",
+      "offset": 80000,
+      "source_sha256": "e31a5c50a83eab02ee5859e85a58f90203bb20b6306fb6ebf7f6a41c9625f448"
+    },
+    {
+      "id": "3170-137482-0006",
+      "speaker": "3170",
+      "clip": "dev_3170_137482_0001",
+      "ref": "WE DID THE SAME WITH PHYSICIANS WHOM WE OFTEN SENT HALF DRESSED TO SOME NOBLEMAN WHO WAS ENJOYING EXCELLENT HEALTH",
+      "offset": 80000,
+      "source_sha256": "f16e1cb3dcd9e928679a26feb3a14a9032ca9a737fe30329b5b2abec95d0d9b3"
+    },
+    {
+      "id": "3536-23268-0020",
+      "speaker": "3536",
+      "clip": "dev_3536_23268_0002",
+      "ref": "MISS WOODLEY DID NOT RECOLLECT HERSELF SO BUT WAS SO IN REALITY IN HER PEACE AND CHARITY WERE INSTINCTIVE VIRTUES ACCIDENT COULD NOT INCREASE THEM",
+      "offset": 80000,
+      "source_sha256": "be41a209e94e3840fd11f4636bc5d0227d8fbbf7fe35b2c86446e018af2aaedf"
+    }
+  ],
+  "dev_seed": 1
+}

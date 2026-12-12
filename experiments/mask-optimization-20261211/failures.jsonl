@@ -1,0 +1,4 @@
+{"dataset": "fresh", "case": "2830-3980-0005", "snr": -5, "method": "NR5-like", "error": "component sum error=1914042.7109375, max output=499801082401819.75, max weights=1019618425.2186376"}
+{"dataset": "fresh", "case": "2830-3980-0005", "snr": 0, "method": "NR5-like", "error": "component sum error=0.0009879884382826276, max output=74012.38040041036, max weights=0.3421533337433487"}
+{"dataset": "snow", "case": "2830-3980-0005", "snr": -5, "method": "NR5-like", "error": "component sum error=3.910854101335608e+55, max output=5.675998382042112e+63, max weights=1.9193161539181738e+58"}
+{"dataset": "snow", "case": "2830-3980-0005", "snr": 0, "method": "NR5-like", "error": "component sum error=7773263168.0, max output=6.354894126335793e+17, max weights=2634418992577.889"}

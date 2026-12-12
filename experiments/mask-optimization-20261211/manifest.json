@@ -1,0 +1,318 @@
+{
+  "frozen_cases": [
+    {
+      "id": "121-121726-0003",
+      "speaker": "121",
+      "clip": "test_121_121726_0000",
+      "ref": "HAY FEVER A HEART TROUBLE CAUSED BY FALLING IN LOVE WITH A GRASS WIDOW",
+      "offset": 80000,
+      "source_sha256": "f95b628bf4edd09a8fe1a62d1c0ded81fca69ddfac51b4748e50f690c3432863"
+    },
+    {
+      "id": "1221-135767-0010",
+      "speaker": "1221",
+      "clip": "test_1221_135767_0001",
+      "ref": "SHE SCREAMED AND SHOUTED TOO WITH A TERRIFIC VOLUME OF SOUND WHICH DOUBTLESS CAUSED THE HEARTS OF THE FUGITIVES TO QUAKE WITHIN THEM",
+      "offset": 80000,
+      "source_sha256": "8e9a22a0ab78ecf535748400ec067e4f9b708d48c97b9c5a94f5b308666d5556"
+    },
+    {
+      "id": "1284-1181-0014",
+      "speaker": "1284",
+      "clip": "test_1284_1181_0001",
+      "ref": "HE SELECTED A SMALL GOLD BOTTLE WITH A PEPPER BOX TOP SO THAT THE POWDER MIGHT BE SPRINKLED ON ANY OBJECT THROUGH THE SMALL HOLES",
+      "offset": 80000,
+      "source_sha256": "2b64010aa6c5113be9de3126248e61df8e2df0c58e1771aff288268cce5be029"
+    },
+    {
+      "id": "1995-1837-0003",
+      "speaker": "1995",
+      "clip": "test_1995_1837_0000",
+      "ref": "THE REVELATION OF HIS LOVE LIGHTED AND BRIGHTENED SLOWLY TILL IT FLAMED LIKE A SUNRISE OVER HIM AND LEFT HIM IN BURNING WONDER",
+      "offset": 80000,
+      "source_sha256": "d69f467f686dd3c81f913389d410763dee2df236da28f038bd40807d82ed9a37"
+    }
+  ],
+  "fresh_cases": [
+    {
+      "id": "260-123286-0002",
+      "speaker": "260",
+      "clip": "test_260_123286_0000",
+      "ref": "ALL MY DANGER AND SUFFERINGS WERE NEEDED TO STRIKE A SPARK OF HUMAN FEELING OUT OF HIM BUT NOW THAT I AM WELL HIS NATURE HAS RESUMED ITS SWAY",
+      "offset": 80000,
+      "source_sha256": "076ec3c8f1874adf3f3fa648120a5bd5432c0d58fbc25426d80e50f066f6e1da"
+    },
+    {
+      "id": "2830-3980-0005",
+      "speaker": "2830",
+      "clip": "test_2830_3980_0000",
+      "ref": "DO YOU SUPPOSE THAT GOD FOR THE SAKE OF A FEW LUTHERAN HERETICS WOULD DISOWN HIS ENTIRE CHURCH",
+      "offset": 80000,
+      "source_sha256": "6d29ddb01c61df5cafa0a7987839e1581b3032a7dcd1dce291ef1166912c48e5"
+    },
+    {
+      "id": "2961-961-0004",
+      "speaker": "2961",
+      "clip": "test_2961_961_0000",
+      "ref": "LISTEN THEN SOCRATES TO A TALE OF SOLON'S WHO BEING THE FRIEND OF DROPIDAS MY GREAT GRANDFATHER TOLD IT TO MY GRANDFATHER CRITIAS AND HE TOLD ME",
+      "offset": 80000,
+      "source_sha256": "b095779010e20753a839ddca30c1e20606e92dcdca3018b41c4b2145c1a96e06"
+    },
+    {
+      "id": "3570-5695-0002",
+      "speaker": "3570",
+      "clip": "test_3570_5695_0000",
+      "ref": "BUT AS WE DESCEND THE SOCIAL SCALE THE POINT IS PRESENTLY REACHED WHERE THE DUTIES OF VICARIOUS LEISURE AND CONSUMPTION DEVOLVE UPON THE WIFE ALONE",
+      "offset": 80000,
+      "source_sha256": "536f47d11af8ad1905d13e9576b01bba2513697556aa0413f5a12e37e308f0cc"
+    }
+  ],
+  "asr": {
+    "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "tokenizer_sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "faster_whisper": "1.2.1",
+    "ctranslate2": "4.8.4",
+    "beam": 2,
+    "temperature": 0,
+    "vad": false,
+    "previous_text": false,
+    "sample_rate": 16000,
+    "resampling": "scipy resample_poly 2:1",
+    "language": "en",
+    "compute_type": "int8"
+  },
+  "scipy": "1.17.0",
+  "numpy": "2.5.4",
+  "frozen_seed": 0,
+  "fresh_seed": 2,
+  "recorded_seed": 3,
+  "recorded_source": "RFI Samples.zip / RFI caused by snow static.mp4",
+  "recorded_decoded_sha256": "38683af426d223891392da5ec6ae1de791ce13d9be47148bd3a39d5e94df7d4d",
+  "selection": {
+    "fixed": "attack-0.9",
+    "profile": {
+      "15": "power-0.5",
+      "10": "power-0.5",
+      "5": "attack-0.9",
+      "0": "slope-1.5",
+      "-5": "slope-1.5",
+      "-10": "slope-1.5"
+    },
+    "targets": {
+      "15": 3,
+      "10": 5,
+      "5": 8,
+      "0": 9,
+      "-5": 10,
+      "-10": 10
+    },
+    "configurations": {
+      "strong": {
+        "fft": 256,
+        "mid": 4.0,
+        "slope": 2.0,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 1.5,
+        "floor": 0.1
+      },
+      "fft-128": {
+        "fft": 128,
+        "mid": 4.0,
+        "slope": 2.0,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 1.5,
+        "floor": 0.1
+      },
+      "fft-512": {
+        "fft": 512,
+        "mid": 4.0,
+        "slope": 2.0,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 1.5,
+        "floor": 0.1
+      },
+      "mid-3.0": {
+        "fft": 256,
+        "mid": 3.0,
+        "slope": 2.0,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 1.5,
+        "floor": 0.1
+      },
+      "mid-5.0": {
+        "fft": 256,
+        "mid": 5.0,
+        "slope": 2.0,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 1.5,
+        "floor": 0.1
+      },
+      "slope-1.5": {
+        "fft": 256,
+        "mid": 4.0,
+        "slope": 1.5,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 1.5,
+        "floor": 0.1
+      },
+      "slope-2.5": {
+        "fft": 256,
+        "mid": 4.0,
+        "slope": 2.5,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 1.5,
+        "floor": 0.1
+      },
+      "freq-1": {
+        "fft": 256,
+        "mid": 4.0,
+        "slope": 2.0,
+        "freq": 1,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 1.5,
+        "floor": 0.1
+      },
+      "freq-5": {
+        "fft": 256,
+        "mid": 4.0,
+        "slope": 2.0,
+        "freq": 5,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 1.5,
+        "floor": 0.1
+      },
+      "attack-0.9": {
+        "fft": 256,
+        "mid": 4.0,
+        "slope": 2.0,
+        "freq": 3,
+        "attack": 0.9,
+        "release": 0.6,
+        "power": 1.5,
+        "floor": 0.1
+      },
+      "release-0.2": {
+        "fft": 256,
+        "mid": 4.0,
+        "slope": 2.0,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.2,
+        "power": 1.5,
+        "floor": 0.1
+      },
+      "release-0.85": {
+        "fft": 256,
+        "mid": 4.0,
+        "slope": 2.0,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.85,
+        "power": 1.5,
+        "floor": 0.1
+      },
+      "power-0.5": {
+        "fft": 256,
+        "mid": 4.0,
+        "slope": 2.0,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 0.5,
+        "floor": 0.1
+      },
+      "power-1.0": {
+        "fft": 256,
+        "mid": 4.0,
+        "slope": 2.0,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 1.0,
+        "floor": 0.1
+      },
+      "power-2.0": {
+        "fft": 256,
+        "mid": 4.0,
+        "slope": 2.0,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 2.0,
+        "floor": 0.1
+      },
+      "floor-0.2": {
+        "fft": 256,
+        "mid": 4.0,
+        "slope": 2.0,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 1.5,
+        "floor": 0.2
+      },
+      "floor-0.05": {
+        "fft": 256,
+        "mid": 4.0,
+        "slope": 2.0,
+        "freq": 3,
+        "attack": 0.6,
+        "release": 0.6,
+        "power": 1.5,
+        "floor": 0.05
+      }
+    },
+    "dev_cases": [
+      {
+        "id": "2412-153948-0001",
+        "speaker": "2412",
+        "clip": "dev_2412_153948_0000",
+        "ref": "IT WILL BE SEEN THAT I DID NOT SUCCEED IN MY DESIGN AND THAT HOWEVER MUCH I MAY HAVE MET WITH THAT WAS NEW AND STRANGE I HAVE BEEN UNABLE TO REAP ANY PECUNIARY ADVANTAGE",
+        "offset": 80000,
+        "source_sha256": "5ccb88abb9c3e19394e6b909e96966549bf2c6d5d6183acf673b7b45ee4e5738"
+      },
+      {
+        "id": "3000-15664-0011",
+        "speaker": "3000",
+        "clip": "dev_3000_15664_0001",
+        "ref": "SLIGHT RAINSTORMS ARE LIKELY TO BE ENCOUNTERED IN A TRIP ROUND THE MOUNTAIN BUT ONE MAY EASILY FIND SHELTER BENEATH WELL THATCHED TREES THAT SHED THE RAIN LIKE A ROOF",
+        "offset": 80000,
+        "source_sha256": "e31a5c50a83eab02ee5859e85a58f90203bb20b6306fb6ebf7f6a41c9625f448"
+      },
+      {
+        "id": "3170-137482-0006",
+        "speaker": "3170",
+        "clip": "dev_3170_137482_0001",
+        "ref": "WE DID THE SAME WITH PHYSICIANS WHOM WE OFTEN SENT HALF DRESSED TO SOME NOBLEMAN WHO WAS ENJOYING EXCELLENT HEALTH",
+        "offset": 80000,
+        "source_sha256": "f16e1cb3dcd9e928679a26feb3a14a9032ca9a737fe30329b5b2abec95d0d9b3"
+      },
+      {
+        "id": "3536-23268-0020",
+        "speaker": "3536",
+        "clip": "dev_3536_23268_0002",
+        "ref": "MISS WOODLEY DID NOT RECOLLECT HERSELF SO BUT WAS SO IN REALITY IN HER PEACE AND CHARITY WERE INSTINCTIVE VIRTUES ACCIDENT COULD NOT INCREASE THEM",
+        "offset": 80000,
+        "source_sha256": "be41a209e94e3840fd11f4636bc5d0227d8fbbf7fe35b2c86446e018af2aaedf"
+      }
+    ],
+    "dev_seed": 1
+  },
+  "notes": "Profile uses known input SNR to calibrate settings, not automatic SNR estimation. No physical radio measurements."
+}
