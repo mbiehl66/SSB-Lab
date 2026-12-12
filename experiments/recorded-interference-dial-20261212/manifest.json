@@ -1,0 +1,435 @@
+{
+  "asr": {
+    "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "tokenizer_sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "faster_whisper": "1.2.1",
+    "ctranslate2": "4.8.4",
+    "beam": 2,
+    "temperature": 0,
+    "vad": false,
+    "previous_text": false,
+    "sample_rate": 16000,
+    "resampling": "scipy resample_poly 2:1",
+    "language": "en",
+    "compute_type": "int8"
+  },
+  "numpy": "2.5.4",
+  "scipy": "1.17.0",
+  "weights": {
+    "-10": 0.1,
+    "-5": 0.325,
+    "0": 0.325,
+    "5": 0.2,
+    "10": 0.05
+  },
+  "mapping": {
+    "15": 1,
+    "12.5": 2,
+    "10": 4,
+    "7.5": 5,
+    "5": 7,
+    "2.5": 8,
+    "0": 9,
+    "-2.5": 11,
+    "-5": 12,
+    "-7.5": 14,
+    "-10": 15
+  },
+  "candidate_levels": [
+    8,
+    9,
+    11,
+    12,
+    14,
+    15
+  ],
+  "candidate_snr": [
+    2.5,
+    0,
+    -2.5,
+    -5,
+    -7.5,
+    -10
+  ],
+  "candidates": [
+    [
+      0.8,
+      1.025,
+      1.2
+    ],
+    [
+      1.05,
+      1.25,
+      1.5
+    ],
+    [
+      1.3285714285714287,
+      1.5,
+      1.7
+    ],
+    [
+      1.4714285714285713,
+      1.8,
+      2.0
+    ],
+    [
+      1.9500000000000002,
+      2.066666666666667,
+      2.3
+    ],
+    [
+      1.8,
+      2.2,
+      2.6
+    ]
+  ],
+  "sources": {
+    "dev": [
+      {
+        "index": 0,
+        "file": "Dual Receivers - CM87tj-FN21mh websdr_recording_2017-06-25T15_34.mp3",
+        "sha256": "c69ebc86e1652bdf390094b3e89b85e643d1906aa9d85f5714ecf34aff8febaa",
+        "duration": 1457,
+        "vad_seconds": 1327,
+        "candidate_count": 7,
+        "candidates": [
+          [
+            1.0745030641555786,
+            0.5060684680938721,
+            10
+          ],
+          [
+            1.0826596021652222,
+            0.5080257058143616,
+            11
+          ],
+          [
+            1.0837539434432983,
+            0.4993484616279602,
+            9
+          ],
+          [
+            1.0837539434432983,
+            0.5047052502632141,
+            8
+          ],
+          [
+            1.0966691970825195,
+            0.4288100004196167,
+            6
+          ]
+        ],
+        "noise_sha256": "bace04e34d5bc0f4a8cbc8e415501b5873f252d97c5ddfbba2d35025ff322d6e"
+      },
+      {
+        "index": 5,
+        "file": "RFI caused by fluorescent tube with electronic starter.mp3",
+        "sha256": "4f3cdad309c88be83f9aa7cbba27fd104c6e43bcaada11c2a3b6897f3c3cf061",
+        "duration": 24,
+        "vad_seconds": 2,
+        "candidate_count": 1,
+        "candidates": [
+          [
+            1.0152580738067627,
+            2.3756229877471924,
+            2
+          ]
+        ],
+        "noise_sha256": "fd65ce884a15954d7c8007eba6f70ec537dac7496b22c56850bc7cdbfd57af36"
+      },
+      {
+        "index": 8,
+        "file": "k2wh-electric-blanket-pulse.mp3",
+        "sha256": "b4a1490058058569f8207d88875f685663be12d34b456f9dea85275b4e99a307",
+        "duration": 30,
+        "vad_seconds": 2,
+        "candidate_count": 7,
+        "candidates": [
+          [
+            0.9956492781639099,
+            1.9841126203536987,
+            2
+          ],
+          [
+            1.0252432823181152,
+            1.3835828304290771,
+            6
+          ],
+          [
+            1.0252432823181152,
+            1.4305031299591064,
+            8
+          ],
+          [
+            1.0252432823181152,
+            1.4320112466812134,
+            7
+          ],
+          [
+            1.0204708576202393,
+            1.7158355712890625,
+            5
+          ]
+        ],
+        "noise_sha256": "75afbcd248a48d9627276d75241596211de0ac1eb89f9922f262ccc8720c4008"
+      },
+      {
+        "index": 0,
+        "file": "Dual Receivers - CM87tj-FN21mh websdr_recording_2017-06-25T15_34.mp3",
+        "sha256": "c69ebc86e1652bdf390094b3e89b85e643d1906aa9d85f5714ecf34aff8febaa",
+        "duration": 1457,
+        "vad_seconds": 1327,
+        "candidate_count": 7,
+        "candidates": [
+          [
+            1.0745030641555786,
+            0.5060684680938721,
+            10
+          ],
+          [
+            1.0826596021652222,
+            0.5080257058143616,
+            11
+          ],
+          [
+            1.0837539434432983,
+            0.4993484616279602,
+            9
+          ],
+          [
+            1.0837539434432983,
+            0.5047052502632141,
+            8
+          ],
+          [
+            1.0966691970825195,
+            0.4288100004196167,
+            6
+          ]
+        ],
+        "noise_sha256": "bace04e34d5bc0f4a8cbc8e415501b5873f252d97c5ddfbba2d35025ff322d6e"
+      }
+    ],
+    "hold": [
+      {
+        "index": 6,
+        "file": "RFI source on 80 and 160m bands.mp3",
+        "sha256": "e75f0022429352e6c7952e8c5e2c225523fa3a99d303973838f59c4c94b04e58",
+        "duration": 31,
+        "vad_seconds": 0,
+        "candidate_count": 10,
+        "candidates": [
+          [
+            0.9961501955986023,
+            0.3856808841228485,
+            9
+          ],
+          [
+            0.9972976446151733,
+            0.39767107367515564,
+            8
+          ],
+          [
+            0.9972976446151733,
+            0.40953102707862854,
+            7
+          ],
+          [
+            1.0055395364761353,
+            0.407289057970047,
+            6
+          ],
+          [
+            1.0055395364761353,
+            0.4073561429977417,
+            5
+          ]
+        ],
+        "noise_sha256": "a21a319939aa1d5a5170c33335c7f36cf3e146677593e83f3667ef3ff76e2d2c"
+      },
+      {
+        "index": 7,
+        "file": "it9hyr-tv1-14mhz.mp3",
+        "sha256": "9318f8f932cf7a46b1ebf0c12544c5ea2a04ce9f9aa16b5cb1ee448cb1e37e64",
+        "duration": 30,
+        "vad_seconds": 2,
+        "candidate_count": 7,
+        "candidates": [
+          [
+            0.9208292961120605,
+            1.4994760751724243,
+            8
+          ],
+          [
+            0.9487811923027039,
+            1.5582109689712524,
+            7
+          ],
+          [
+            0.9756308197975159,
+            1.586266279220581,
+            6
+          ],
+          [
+            0.986953616142273,
+            1.4883625507354736,
+            5
+          ],
+          [
+            1.0215967893600464,
+            1.4395357370376587,
+            4
+          ]
+        ],
+        "noise_sha256": "09d4a41d328a4b9001b5844011268c01d7a900f129c87e163b0e2d9292e3e7d4"
+      },
+      {
+        "index": 9,
+        "file": "n6kj-rfi-battery-charger.mp3",
+        "sha256": "19765fa35cb64dff916209cc92ebbd7b79c848e58848516c40dc9f236c7731be",
+        "duration": 50,
+        "vad_seconds": 4,
+        "candidate_count": 25,
+        "candidates": [
+          [
+            1.0056378841400146,
+            1.4859997034072876,
+            26
+          ],
+          [
+            1.0097439289093018,
+            1.4725533723831177,
+            27
+          ],
+          [
+            0.9947484731674194,
+            1.848196029663086,
+            5
+          ],
+          [
+            0.9947484731674194,
+            1.930475115776062,
+            4
+          ],
+          [
+            0.9947484731674194,
+            2.1005241870880127,
+            6
+          ]
+        ],
+        "noise_sha256": "9aa5a7372e947e527077118ed74e3d574c7ff95c5fcbf7e355288a44b85d4b29"
+      },
+      {
+        "index": 6,
+        "file": "RFI source on 80 and 160m bands.mp3",
+        "sha256": "e75f0022429352e6c7952e8c5e2c225523fa3a99d303973838f59c4c94b04e58",
+        "duration": 31,
+        "vad_seconds": 0,
+        "candidate_count": 10,
+        "candidates": [
+          [
+            0.9961501955986023,
+            0.3856808841228485,
+            9
+          ],
+          [
+            0.9972976446151733,
+            0.39767107367515564,
+            8
+          ],
+          [
+            0.9972976446151733,
+            0.40953102707862854,
+            7
+          ],
+          [
+            1.0055395364761353,
+            0.407289057970047,
+            6
+          ],
+          [
+            1.0055395364761353,
+            0.4073561429977417,
+            5
+          ]
+        ],
+        "noise_sha256": "a21a319939aa1d5a5170c33335c7f36cf3e146677593e83f3667ef3ff76e2d2c"
+      }
+    ]
+  },
+  "speech": {
+    "dev": [
+      {
+        "id": "2412-153948-0001",
+        "speaker": "2412",
+        "clip": "dev_2412_153948_0000",
+        "ref": "IT WILL BE SEEN THAT I DID NOT SUCCEED IN MY DESIGN AND THAT HOWEVER MUCH I MAY HAVE MET WITH THAT WAS NEW AND STRANGE I HAVE BEEN UNABLE TO REAP ANY PECUNIARY ADVANTAGE",
+        "offset": 80000,
+        "source_sha256": "5ccb88abb9c3e19394e6b909e96966549bf2c6d5d6183acf673b7b45ee4e5738"
+      },
+      {
+        "id": "3000-15664-0011",
+        "speaker": "3000",
+        "clip": "dev_3000_15664_0001",
+        "ref": "SLIGHT RAINSTORMS ARE LIKELY TO BE ENCOUNTERED IN A TRIP ROUND THE MOUNTAIN BUT ONE MAY EASILY FIND SHELTER BENEATH WELL THATCHED TREES THAT SHED THE RAIN LIKE A ROOF",
+        "offset": 80000,
+        "source_sha256": "e31a5c50a83eab02ee5859e85a58f90203bb20b6306fb6ebf7f6a41c9625f448"
+      },
+      {
+        "id": "3170-137482-0006",
+        "speaker": "3170",
+        "clip": "dev_3170_137482_0001",
+        "ref": "WE DID THE SAME WITH PHYSICIANS WHOM WE OFTEN SENT HALF DRESSED TO SOME NOBLEMAN WHO WAS ENJOYING EXCELLENT HEALTH",
+        "offset": 80000,
+        "source_sha256": "f16e1cb3dcd9e928679a26feb3a14a9032ca9a737fe30329b5b2abec95d0d9b3"
+      },
+      {
+        "id": "3536-23268-0020",
+        "speaker": "3536",
+        "clip": "dev_3536_23268_0002",
+        "ref": "MISS WOODLEY DID NOT RECOLLECT HERSELF SO BUT WAS SO IN REALITY IN HER PEACE AND CHARITY WERE INSTINCTIVE VIRTUES ACCIDENT COULD NOT INCREASE THEM",
+        "offset": 80000,
+        "source_sha256": "be41a209e94e3840fd11f4636bc5d0227d8fbbf7fe35b2c86446e018af2aaedf"
+      }
+    ],
+    "hold": [
+      {
+        "id": "4507-16021-0009",
+        "speaker": "4507",
+        "clip": "test-clean/4507/16021/4507-16021-0009.flac",
+        "ref": "WHEN IT IS A QUESTION OF PROBING A WOUND A GULF A SOCIETY SINCE WHEN HAS IT BEEN CONSIDERED WRONG TO GO TOO FAR TO GO TO THE BOTTOM",
+        "offset": 80000,
+        "source_sha256": "ecd9ee63db5169d40fb45ad8aa5f084ad0f9594860d46ac13b7801086e4d926e",
+        "context_sha256": "28505503b76c8a5667638b9546146868d55fd067b163802f3c8bee24116324a9"
+      },
+      {
+        "id": "5683-32865-0004",
+        "speaker": "5683",
+        "clip": "test-clean/5683/32865/5683-32865-0004.flac",
+        "ref": "WHATEVER LORD CHELFORD SAID MISS BRANDON RECEIVED IT VERY GRACIOUSLY AND EVEN WITH A MOMENTARY SMILE",
+        "offset": 80000,
+        "source_sha256": "5911472cd5869d7b256eb28e465acbc23a9b215aa96f6cbb1714c893ccbd0a69",
+        "context_sha256": "e0f911d0b2c3f61e2b85aff3b44c318940090ae38f3c04880718b0e2f931a9d0"
+      },
+      {
+        "id": "61-70968-0005",
+        "speaker": "61",
+        "clip": "test-clean/61/70968/61-70968-0005.flac",
+        "ref": "THIS WAS SO SWEET A LADY SIR AND IN SOME MANNER I DO THINK SHE DIED",
+        "offset": 80000,
+        "source_sha256": "1022f303c108707548ff8738b7d7f512403b8fa443b9664bab94f740ef412183",
+        "context_sha256": "ca5eb7bbeca1202d243a3cd3fda50b4a99a6f7fab7bb687481b7aa06e04c045b"
+      },
+      {
+        "id": "672-122797-0004",
+        "speaker": "672",
+        "clip": "test-clean/672/122797/672-122797-0004.flac",
+        "ref": "IN WINTER WHEN THE SNOW LAY GLITTERING ON THE GROUND A HARE WOULD OFTEN COME LEAPING ALONG AND JUMP RIGHT OVER THE LITTLE TREE",
+        "offset": 80000,
+        "source_sha256": "8dcbb709d46e0630605e5d886e8510b8fab159da5de229f05536d1f8b0fd9a9e",
+        "context_sha256": "b38518e5f3f8c609fbe3aeb73c474c544e0e236793a21e683cc77a7514532ba6"
+      }
+    ]
+  },
+  "source_note": "VAD-negative contiguous 22-s recorded intervals, not human verified; mono decode, 8 kHz, 300\u20133100 Hz. One source per speech case, fixed across SNR; recording-disjoint development and holdout, one source repeated in each. RFI files are interference, not ordinary thermal noise. Source filenames and hashes in inventory."
+}
