@@ -35,7 +35,7 @@ The per-SNR pooled counts and scores are in [comparison_summary.csv](comparison_
 
 ## DPDFNet-8 context in Git
 
-The app exposes the SSB-trained 16 kHz DPDFNet-8 model, SHA-256 `cf95fcd809f406b90c1d3895099e7bc7c7bdb02a136edc39b2ac69863a180b37`. The Git fine-tuning report gives streaming WRR by SNR of 19.1, 40.5, 64.9, 80.8, and 89.5% at -10, -5, 0, +5, and +10 dB. Reweighted to the current 10/32.5/32.5/20/5 profile, that is 56.80%. It was measured on a separate seven-speaker, three-seed benchmark, so it cannot be ranked directly against this four-speaker screen. See [the DPDFNet-8 fine-tuning report](../../dpdfnet-ssb-finetune-20261109/README.md).
+The app exposes the SSB-trained 16 kHz DPDFNet-8 model, SHA-256 `cf95fcd809f406b90c1d3895099e7bc7c7bdb02a136edc39b2ac69863a180b37`. The Git fine-tuning report gives streaming WRR by SNR of 19.1, 40.5, 64.9, 80.8, and 89.5% at -10, -5, 0, +5, and +10 dB. Reweighted to the current 10/32.5/32.5/20/5 profile, that is 56.80%. It was measured on a separate seven-speaker, three-seed benchmark, so it cannot be ranked directly against this four-speaker screen. See [the DPDFNet-8 fine-tuning report](../dpdfnet-ssb-finetune-20261109/README.md).
 
 ## Limits
 
