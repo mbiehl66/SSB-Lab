@@ -1,0 +1,204 @@
+{
+  "date": "2026-12-12",
+  "git_repository": "mbiehl66/SSB-Lab",
+  "git_branch": "comparison/spectral-mask-dpdf8-7300-20261212",
+  "protocol": {
+    "source": "docs/ASR_EVALUATION_PROTOCOL.md",
+    "effective_date": "2026-11-08",
+    "snr_db": [
+      -10,
+      -5,
+      0,
+      5
+    ],
+    "qsb": false,
+    "speakers": [
+      "121",
+      "1221",
+      "1284",
+      "1995",
+      "260",
+      "2830",
+      "2961",
+      "3570"
+    ],
+    "cases": [
+      {
+        "id": "121-121726-0003",
+        "speaker": "121",
+        "clip": "test_121_121726_0000",
+        "ref": "HAY FEVER A HEART TROUBLE CAUSED BY FALLING IN LOVE WITH A GRASS WIDOW",
+        "offset": 80000,
+        "source_sha256": "f95b628bf4edd09a8fe1a62d1c0ded81fca69ddfac51b4748e50f690c3432863"
+      },
+      {
+        "id": "1221-135767-0010",
+        "speaker": "1221",
+        "clip": "test_1221_135767_0001",
+        "ref": "SHE SCREAMED AND SHOUTED TOO WITH A TERRIFIC VOLUME OF SOUND WHICH DOUBTLESS CAUSED THE HEARTS OF THE FUGITIVES TO QUAKE WITHIN THEM",
+        "offset": 80000,
+        "source_sha256": "8e9a22a0ab78ecf535748400ec067e4f9b708d48c97b9c5a94f5b308666d5556"
+      },
+      {
+        "id": "1284-1181-0014",
+        "speaker": "1284",
+        "clip": "test_1284_1181_0001",
+        "ref": "HE SELECTED A SMALL GOLD BOTTLE WITH A PEPPER BOX TOP SO THAT THE POWDER MIGHT BE SPRINKLED ON ANY OBJECT THROUGH THE SMALL HOLES",
+        "offset": 80000,
+        "source_sha256": "2b64010aa6c5113be9de3126248e61df8e2df0c58e1771aff288268cce5be029"
+      },
+      {
+        "id": "1995-1837-0003",
+        "speaker": "1995",
+        "clip": "test_1995_1837_0000",
+        "ref": "THE REVELATION OF HIS LOVE LIGHTED AND BRIGHTENED SLOWLY TILL IT FLAMED LIKE A SUNRISE OVER HIM AND LEFT HIM IN BURNING WONDER",
+        "offset": 80000,
+        "source_sha256": "d69f467f686dd3c81f913389d410763dee2df236da28f038bd40807d82ed9a37"
+      },
+      {
+        "id": "260-123286-0002",
+        "speaker": "260",
+        "clip": "test_260_123286_0000",
+        "ref": "ALL MY DANGER AND SUFFERINGS WERE NEEDED TO STRIKE A SPARK OF HUMAN FEELING OUT OF HIM BUT NOW THAT I AM WELL HIS NATURE HAS RESUMED ITS SWAY",
+        "offset": 80000,
+        "source_sha256": "076ec3c8f1874adf3f3fa648120a5bd5432c0d58fbc25426d80e50f066f6e1da"
+      },
+      {
+        "id": "2830-3980-0005",
+        "speaker": "2830",
+        "clip": "test_2830_3980_0000",
+        "ref": "DO YOU SUPPOSE THAT GOD FOR THE SAKE OF A FEW LUTHERAN HERETICS WOULD DISOWN HIS ENTIRE CHURCH",
+        "offset": 80000,
+        "source_sha256": "6d29ddb01c61df5cafa0a7987839e1581b3032a7dcd1dce291ef1166912c48e5"
+      },
+      {
+        "id": "2961-961-0004",
+        "speaker": "2961",
+        "clip": "test_2961_961_0000",
+        "ref": "LISTEN THEN SOCRATES TO A TALE OF SOLON'S WHO BEING THE FRIEND OF DROPIDAS MY GREAT GRANDFATHER TOLD IT TO MY GRANDFATHER CRITIAS AND HE TOLD ME",
+        "offset": 80000,
+        "source_sha256": "b095779010e20753a839ddca30c1e20606e92dcdca3018b41c4b2145c1a96e06"
+      },
+      {
+        "id": "3570-5695-0002",
+        "speaker": "3570",
+        "clip": "test_3570_5695_0000",
+        "ref": "BUT AS WE DESCEND THE SOCIAL SCALE THE POINT IS PRESENTLY REACHED WHERE THE DUTIES OF VICARIOUS LEISURE AND CONSUMPTION DEVOLVE UPON THE WIFE ALONE",
+        "offset": 80000,
+        "source_sha256": "536f47d11af8ad1905d13e9576b01bba2513697556aa0413f5a12e37e308f0cc"
+      }
+    ],
+    "noise_seed": 0,
+    "primary_metric": "WRR = 100*(N-S-D)/N",
+    "secondary_metrics": [
+      "WER",
+      "S/D/I",
+      "WER_i2",
+      "noise-only attenuation",
+      "noise-only burstiness"
+    ],
+    "selection": "all8, per-method worst-WER trimmed7, strict paired7 using raw worst-WER exclusion per bucket",
+    "trim_tie_rule": "highest WER; lexicographically first case_id",
+    "scoring_window": "process the full passage including context, then send only samples from case.offset onward to ASR"
+  },
+  "local_inputs": {
+    "libri_speech_archives_root": "/tmp/ssb_eval/data",
+    "offline_asr_model_root": "/tmp/ssb_asr_model",
+    "override_environment_variables": [
+      "SSB_EVAL_DATA",
+      "SSB_ASR_MODEL"
+    ]
+  },
+  "app_soft_spectral": {
+    "source_worklet": "live_worklet.js",
+    "sample_rate_hz": 48000,
+    "frame_size_samples": 2048,
+    "output_delay_removed_samples": 2048,
+    "processed_mix": 0.95,
+    "front_end": "blanker, bandpass, notch, and gate disabled",
+    "level_match": true,
+    "levels": {
+      "1": 0.050000000000000044,
+      "2": 0.09999888888888883,
+      "3": 0.14444444444444443,
+      "4": 0.16666666666666652,
+      "5": 0.2666666666666667,
+      "6": 0.48333333333333334,
+      "7": 0.6500033333333333,
+      "8": 0.7833300000000001,
+      "9": 0.8944466666666667,
+      "10": 1.0
+    },
+    "default_level": 3
+  },
+  "legacy_7300_mapped_filter": {
+    "label": "7300-mapped legacy hybrid (pre-optimization)",
+    "source_archive": "experiments/hybrid-anchor-calibration-20261212/complete_local_archive.zip",
+    "source_code": "legacy_reference/",
+    "profile": "legacy_reference/previous_profile.json",
+    "estimator": "six-block causal subwindow-minima hybrid PSD; scale=2.5, threshold=2.5",
+    "nearest_profile_dial_level_by_nominal_snr": {
+      "-10": 15,
+      "-5": 12,
+      "0": 9,
+      "5": 7
+    },
+    "physical_ic7300_measured": false
+  },
+  "dpdfnet8": {
+    "direct_score": "not run",
+    "app_model": "app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/dpdfnet8_ssb_step1000.onnx",
+    "app_model_sha256": "cf95fcd809f406b90c1d3895099e7bc7c7bdb02a136edc39b2ac69863a180b37",
+    "native_checkpoint_found_in_git_tree": false,
+    "reason": "The prior ONNX Runtime call was blocked after an unverified external telemetry request; no native DPDFNet-8 checkpoint was present in the inspected Git tree. No ONNX Runtime or alternate runtime was used in this run."
+  },
+  "asr": {
+    "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "tokenizer_sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "faster_whisper": "1.2.1",
+    "ctranslate2": "4.8.5",
+    "compute_type": "int8",
+    "beam_size": 2,
+    "temperature": 0,
+    "language": "en",
+    "vad_filter": false,
+    "condition_on_previous_text": false,
+    "sample_rate_hz": 16000
+  },
+  "software": {
+    "python": "3.12.16",
+    "node": "v24.24.0"
+  },
+  "artifacts": {
+    "per_clip": "per_clip_results.jsonl.gz",
+    "summary": "summary.csv",
+    "exclusions": "exclusions.csv",
+    "asr_cache": "asr_cache.jsonl.gz",
+    "noise_only": "noise_only_diagnostics.csv",
+    "compressed_as": "gzip; decompress the .jsonl.gz files with gzip -dk before using the plain-text runner inputs",
+    "sha256": {
+      "per_clip_results.jsonl.gz": "ffec59d8aa1d841d5cb7e97b008c15040ba70298f696dcc253009c46fcade493",
+      "asr_cache.jsonl.gz": "6b29b6df5dd2b97c7f426b5ec73c0e3214513551a24f3cfe78ec142e4f734031"
+    }
+  },
+  "run_status": {
+    "completed_methods": [
+      "7300-mapped legacy hybrid (pre-optimization)",
+      "Raw / NR off",
+      "Soft spectral level 1",
+      "Soft spectral level 10",
+      "Soft spectral level 2",
+      "Soft spectral level 3",
+      "Soft spectral level 4",
+      "Soft spectral level 5",
+      "Soft spectral level 6",
+      "Soft spectral level 7",
+      "Soft spectral level 8",
+      "Soft spectral level 9"
+    ],
+    "scored_observations": 384,
+    "noise_diagnostic_rows": 96,
+    "elapsed_seconds": 2001.77,
+    "dpdfnet8_scored": false
+  }
+}

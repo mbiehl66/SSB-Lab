@@ -1,0 +1,146 @@
+{
+  "asr": {
+    "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "tokenizer_sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "faster_whisper": "1.2.1",
+    "ctranslate2": "4.8.4",
+    "beam": 2,
+    "temperature": 0,
+    "vad": false,
+    "previous_text": false,
+    "sample_rate": 16000,
+    "resampling": "scipy resample_poly 2:1",
+    "language": "en",
+    "compute_type": "int8"
+  },
+  "dev_seed": 1,
+  "hold_seed": 3,
+  "frozen_seed": 0,
+  "dev": [
+    {
+      "id": "2412-153948-0001",
+      "speaker": "2412",
+      "clip": "dev_2412_153948_0000",
+      "ref": "IT WILL BE SEEN THAT I DID NOT SUCCEED IN MY DESIGN AND THAT HOWEVER MUCH I MAY HAVE MET WITH THAT WAS NEW AND STRANGE I HAVE BEEN UNABLE TO REAP ANY PECUNIARY ADVANTAGE",
+      "offset": 80000,
+      "source_sha256": "5ccb88abb9c3e19394e6b909e96966549bf2c6d5d6183acf673b7b45ee4e5738"
+    },
+    {
+      "id": "3000-15664-0011",
+      "speaker": "3000",
+      "clip": "dev_3000_15664_0001",
+      "ref": "SLIGHT RAINSTORMS ARE LIKELY TO BE ENCOUNTERED IN A TRIP ROUND THE MOUNTAIN BUT ONE MAY EASILY FIND SHELTER BENEATH WELL THATCHED TREES THAT SHED THE RAIN LIKE A ROOF",
+      "offset": 80000,
+      "source_sha256": "e31a5c50a83eab02ee5859e85a58f90203bb20b6306fb6ebf7f6a41c9625f448"
+    },
+    {
+      "id": "3170-137482-0006",
+      "speaker": "3170",
+      "clip": "dev_3170_137482_0001",
+      "ref": "WE DID THE SAME WITH PHYSICIANS WHOM WE OFTEN SENT HALF DRESSED TO SOME NOBLEMAN WHO WAS ENJOYING EXCELLENT HEALTH",
+      "offset": 80000,
+      "source_sha256": "f16e1cb3dcd9e928679a26feb3a14a9032ca9a737fe30329b5b2abec95d0d9b3"
+    },
+    {
+      "id": "3536-23268-0020",
+      "speaker": "3536",
+      "clip": "dev_3536_23268_0002",
+      "ref": "MISS WOODLEY DID NOT RECOLLECT HERSELF SO BUT WAS SO IN REALITY IN HER PEACE AND CHARITY WERE INSTINCTIVE VIRTUES ACCIDENT COULD NOT INCREASE THEM",
+      "offset": 80000,
+      "source_sha256": "be41a209e94e3840fd11f4636bc5d0227d8fbbf7fe35b2c86446e018af2aaedf"
+    }
+  ],
+  "hold": [
+    {
+      "id": "3729-6852-0002",
+      "speaker": "3729",
+      "clip": "test_3729_6852_0000",
+      "ref": "IN ORDER TO PLEASE HER I SPOKE TO HER OF THE ABBE CONTI AND I HAD OCCASION TO QUOTE TWO LINES OF THAT PROFOUND WRITER",
+      "offset": 80000,
+      "source_sha256": "e47166efc1c4676e7428ed2d8b09c5da09d9f685c7960eea32c5f252362c3d1a"
+    },
+    {
+      "id": "4077-13751-0002",
+      "speaker": "4077",
+      "clip": "test_4077_13751_0000",
+      "ref": "INSTEAD OF BUT SIX REGULARLY AFFILIATED MEMBERS AND AT MOST TWO SCORE OF ADHERENTS THE ORGANIZATION NUMBERS TODAY MANY HUNDRED THOUSAND SOULS",
+      "offset": 80000,
+      "source_sha256": "2f036b931cf60c73d309bfaaae325b48a89ac74918e0d600773d30da00173ce4"
+    },
+    {
+      "id": "4446-2271-0008",
+      "speaker": "4446",
+      "clip": "test_4446_2271_0000",
+      "ref": "IRENE BURGOYNE ONE OF HER FAMILY TOLD ME IN CONFIDENCE THAT THERE WAS A ROMANCE SOMEWHERE BACK IN THE BEGINNING",
+      "offset": 80000,
+      "source_sha256": "004ea27016baeb1c27e8d84b8870946623c8426581b0b9704d420135ba779e89"
+    },
+    {
+      "id": "4970-29093-0009",
+      "speaker": "4970",
+      "clip": "test_4970_29093_0001",
+      "ref": "PHILIP THEREFORE READ DILIGENTLY IN THE ASTOR LIBRARY PLANNED LITERARY WORKS THAT SHOULD COMPEL ATTENTION AND NURSED HIS GENIUS",
+      "offset": 80000,
+      "source_sha256": "f2712444f3a3374e808ac4746e824b4f0523ae606e0bfe22ac1be1bd1aaf9f2a"
+    }
+  ],
+  "candidates": {
+    "15": [
+      0.06,
+      0.15,
+      0.3
+    ],
+    "10": [
+      0.25,
+      0.425,
+      0.65
+    ],
+    "5": [
+      0.5,
+      0.8,
+      1.05
+    ],
+    "0": [
+      0.8,
+      1.05,
+      1.5
+    ],
+    "-5": [
+      1.2,
+      1.5,
+      2.0
+    ],
+    "-10": [
+      1.7,
+      2.2,
+      3.0
+    ]
+  },
+  "min_noise_db": {
+    "15": 1.0,
+    "10": 2.5,
+    "5": 4.5,
+    "0": 6.0,
+    "-5": 8.0,
+    "-10": 9.0
+  },
+  "anchors": [
+    1,
+    4,
+    7,
+    9,
+    12,
+    15
+  ],
+  "selection": "strictly increasing exponent, minimum noise targets; maximize pooled correct words, then among profiles within six words of optimum minimize insertions and maximize capped attenuation",
+  "base": {
+    "fft": 256,
+    "mid": 4.0,
+    "slope": 2.0,
+    "freq": 3,
+    "attack": 0.6,
+    "release": 0.6,
+    "power": 1.5,
+    "floor": 0.1
+  }
+}
