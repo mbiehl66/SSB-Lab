@@ -1,0 +1,120 @@
+{
+  "asr": {
+    "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "tokenizer_sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "faster_whisper": "1.2.1",
+    "ctranslate2": "4.8.4",
+    "beam": 2,
+    "temperature": 0,
+    "vad": false,
+    "previous_text": false,
+    "sample_rate": 16000,
+    "resampling": "scipy resample_poly 2:1",
+    "language": "en",
+    "compute_type": "int8"
+  },
+  "numpy": "2.5.4",
+  "scipy": "1.17.0",
+  "cases": {
+    "frozen": [
+      {
+        "id": "121-121726-0003",
+        "speaker": "121",
+        "clip": "test_121_121726_0000",
+        "ref": "HAY FEVER A HEART TROUBLE CAUSED BY FALLING IN LOVE WITH A GRASS WIDOW",
+        "offset": 80000,
+        "source_sha256": "f95b628bf4edd09a8fe1a62d1c0ded81fca69ddfac51b4748e50f690c3432863"
+      },
+      {
+        "id": "1221-135767-0010",
+        "speaker": "1221",
+        "clip": "test_1221_135767_0001",
+        "ref": "SHE SCREAMED AND SHOUTED TOO WITH A TERRIFIC VOLUME OF SOUND WHICH DOUBTLESS CAUSED THE HEARTS OF THE FUGITIVES TO QUAKE WITHIN THEM",
+        "offset": 80000,
+        "source_sha256": "8e9a22a0ab78ecf535748400ec067e4f9b708d48c97b9c5a94f5b308666d5556"
+      },
+      {
+        "id": "1284-1181-0014",
+        "speaker": "1284",
+        "clip": "test_1284_1181_0001",
+        "ref": "HE SELECTED A SMALL GOLD BOTTLE WITH A PEPPER BOX TOP SO THAT THE POWDER MIGHT BE SPRINKLED ON ANY OBJECT THROUGH THE SMALL HOLES",
+        "offset": 80000,
+        "source_sha256": "2b64010aa6c5113be9de3126248e61df8e2df0c58e1771aff288268cce5be029"
+      },
+      {
+        "id": "1995-1837-0003",
+        "speaker": "1995",
+        "clip": "test_1995_1837_0000",
+        "ref": "THE REVELATION OF HIS LOVE LIGHTED AND BRIGHTENED SLOWLY TILL IT FLAMED LIKE A SUNRISE OVER HIM AND LEFT HIM IN BURNING WONDER",
+        "offset": 80000,
+        "source_sha256": "d69f467f686dd3c81f913389d410763dee2df236da28f038bd40807d82ed9a37"
+      }
+    ],
+    "fresh": [
+      {
+        "id": "7021-85628-0002",
+        "speaker": "7021",
+        "clip": "test_7021_85628_0000",
+        "ref": "HE WAS SUCH A BIG BOY THAT HE WORE HIGH BOOTS AND CARRIED A JACK KNIFE",
+        "offset": 80000,
+        "source_sha256": "08103c1ce17ece232408d69ce56eb4e6af71e415b7d4abe06fbd981f31b29829"
+      },
+      {
+        "id": "7127-75946-0014",
+        "speaker": "7127",
+        "clip": "test_7127_75946_0001",
+        "ref": "THE QUEENS HAD TAKEN THEIR SEATS UPON A MAGNIFICENT DIAS OR PLATFORM ERECTED UPON THE BORDERS OF THE LAKE IN A THEATER OF WONDERFUL ELEGANCE OF CONSTRUCTION",
+        "offset": 80000,
+        "source_sha256": "8fc87e015e4dcc385ef664e181f85ffa0720a286a573612e0ac6e60e490206ac"
+      },
+      {
+        "id": "8455-210777-0002",
+        "speaker": "8455",
+        "clip": "test_8455_210777_0000",
+        "ref": "ON ARRIVING AT HOME AT MY OWN RESIDENCE I FOUND THAT OUR SALON WAS FILLED WITH A BRILLIANT COMPANY",
+        "offset": 80000,
+        "source_sha256": "834ba8248b76e76fa344e277eb95a11164c35b7c3877cfef3d3b1aa72a1ebd08"
+      },
+      {
+        "id": "8463-294825-0002",
+        "speaker": "8463",
+        "clip": "test_8463_294825_0000",
+        "ref": "FIRST AS A PARIS STOCKBROKER LATER AS A CELEBRATED AUTHOR AND YACHTSMAN HE WENT ON FREQUENT VOYAGES TO BRITAIN AMERICA THE MEDITERRANEAN",
+        "offset": 80000,
+        "source_sha256": "8537f5d27ef0e0e5fe05e240a1f654d7fec87b677da9e67a8897f99754faeb65"
+      }
+    ]
+  },
+  "seeds": {
+    "frozen": 0,
+    "fresh": 5
+  },
+  "snrs": [
+    5,
+    0,
+    -5,
+    -10
+  ],
+  "settings": {
+    "legacy": {
+      "kind": "baseline"
+    },
+    "min_6_2.0": {
+      "kind": "min",
+      "blocks": 6,
+      "scale": 2.0
+    },
+    "min_12_2.5": {
+      "kind": "min",
+      "blocks": 12,
+      "scale": 2.5
+    },
+    "hybrid_6_2.5": {
+      "kind": "hybrid",
+      "blocks": 6,
+      "scale": 2.5,
+      "threshold": 2.5
+    }
+  },
+  "selection": "Select matched attenuation minimum 6 blocks scale 2, lowest PSD error minimum 12 blocks scale 2.5, and lowest PSD error hybrid 6 blocks scale 2.5. Development acoustic screening only; no test tuning. Same 15-position gain profile. Stationary Gaussian. Fresh speakers indices 16\u201319 are disjoint from previous test indices 0\u201315."
+}
