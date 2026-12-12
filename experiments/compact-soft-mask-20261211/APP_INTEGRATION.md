@@ -22,6 +22,8 @@ node --test tests/cf_spectral_soft_mask.test.cjs tests/radio_band_memory.test.cj
 
 The deterministic synthetic checks cover noise-only attenuation with the broadband tracker enabled, speech-band tone retention with normal and low-latency frame sizes, output meter latency estimates, per-band frequency/mode/settings restoration, and the rule that remote pages do not write local band memory. They do not establish a WER improvement or performance on real radio recordings.
 
+For the fixed-seed 48 kHz white-noise fixture at slider strength 0.7 (bandpass disabled; RMS measured from seconds 3–5), the integrated stage attenuated the output by 0.95 dB in regular mode and 2.79 dB in low-latency mode with the broadband tracker off. With the tracker on, attenuation was 4.08 dB and 11.76 dB, respectively. On the fixed-seed mixture of the same noise and a 750 Hz tone at slider strength 0.65, tone-amplitude retention was 98.56% in regular mode and 94.04% in low-latency mode; the broadband tracker was on. The worklet's frame-length meter reported 43 ms (`N=2048`) and 21 ms (`N=1024`); these are window-length estimates, not total application latency. The automated tests passed all four cases.
+
 ## Limitations
 
 - The offline pilot used 8 kHz centered analysis and short development mixtures. The app implementation is causal/overlap-add at 48 kHz and uses the app PSD estimator, so the pilot's WRR values and noise attenuation must not be attributed to this release.
