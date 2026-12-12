@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-12",
+  "base_commit": "993a31b4132f359ee841df2e93bba69230e1cc6b",
+  "protocol": {
+    "path": "evaluation/ssb-v1/protocol.json",
+    "blob_sha": "c0d2a2254bd2c8cb4742882e738ccba8d32456db",
+    "cases": 4,
+    "words_per_snr": 85,
+    "seed": 0,
+    "snrs_db": [
+      15,
+      10,
+      5,
+      0,
+      -5,
+      -10
+    ],
+    "weighted_snr_weights_pct": {
+      "0": 32.5,
+      "5": 20,
+      "10": 5,
+      "-10": 10,
+      "-5": 32.5
+    }
+  },
+  "app_filter": {
+    "source": "app/SSB_Speech_Lab_v4_2_0/worklets/live_worklet.js",
+    "blob_sha": "d017115d74b155955ae933cf75be2c75db6605c5",
+    "sample_rate_hz": 48000,
+    "worklet_path": "regular",
+    "frame_size_samples": 2048,
+    "removed_output_delay_samples": 2048,
+    "processed_mix": 0.95,
+    "enabled_stages": [
+      "spectral"
+    ],
+    "disabled_front_end_stages": [
+      "bandpass",
+      "blanker",
+      "notch"
+    ],
+    "levels": [
+      {
+        "level": 3,
+        "strength": 0.14444444444444443,
+        "default": true
+      },
+      {
+        "level": 7,
+        "strength": 0.65
+      },
+      {
+        "level": 10,
+        "strength": 1
+      }
+    ]
+  },
+  "asr": {
+    "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "tokenizer_sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "faster_whisper": "1.2.1",
+    "ctranslate2_runtime": "4.8.5",
+    "protocol_ctranslate2": "4.8.4",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "decoder": {
+      "compute_type": "int8",
+      "beam": 2,
+      "temperature": 0,
+      "vad": false,
+      "previous_text": false
+    },
+    "raw_cache_count_match": "24/24"
+  },
+  "nr5_proxy": {
+    "name": "NR5-like 50% dry reconstruction",
+    "runner": "experiments/conventional-matched-20261211/run_conventional.py",
+    "physical_radio_verified": false,
+    "parameters": {
+      "taps": 48,
+      "delay": 8,
+      "mu": 0.16,
+      "coefficient_retention": 0.99995,
+      "dry_mix": 0.5
+    }
+  },
+  "dpdfnet8": {
+    "model_sha256": "cf95fcd809f406b90c1d3895099e7bc7c7bdb02a136edc39b2ac69863a180b37",
+    "direct_score": "not generated",
+    "reason": "execution safety review blocked an ONNX Runtime call to external Microsoft telemetry because payload contents could not be verified",
+    "historical_separate_benchmark_reweighted_wrr_pct": 56.8,
+    "historical_source": "experiments/dpdfnet-ssb-finetune-20261109/README.md"
+  }
+}
