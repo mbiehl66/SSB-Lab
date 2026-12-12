@@ -1,0 +1,38 @@
+WARNING: The directory '/home/oai/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+Looking in links: /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/numpy-2.5.4-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/faster_whisper-1.2.1-py3-none-any.whl
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/ctranslate2-4.8.4-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (from faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/huggingface_hub-2.4.0-py3-none-any.whl (from faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/tokenizers-0.23.3-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (from faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/onnxruntime-1.31.1-cp313-cp313-manylinux_2_28_x86_64.whl (from faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/av-18.1.0-cp311-abi3-manylinux_2_28_x86_64.whl (from faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/tqdm-4.70.1-py3-none-any.whl (from faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/pyyaml-6.0.3-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (from ctranslate2<5,>=4.0->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/flatbuffers-25.12.19-py2.py3-none-any.whl (from onnxruntime<2,>=1.14->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/packaging-26.3-py3-none-any.whl (from onnxruntime<2,>=1.14->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl (from onnxruntime<2,>=1.14->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/click-8.5.0-py3-none-any.whl (from huggingface-hub>=0.21->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/filelock-4.2.6-py3-none-any.whl (from huggingface-hub>=0.21->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/fsspec-2026.9.0-py3-none-any.whl (from huggingface-hub>=0.21->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/hf_xet-1.8.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (from huggingface-hub>=0.21->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/httpx2-2.16.0-py3-none-any.whl (from huggingface-hub>=0.21->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/typing_extensions-4.16.0-py3-none-any.whl (from huggingface-hub>=0.21->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/anyio-4.16.0-py3-none-any.whl (from httpx2<3,>=2.0.0->huggingface-hub>=0.21->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/httpcore2-2.16.0-py3-none-any.whl (from httpx2<3,>=2.0.0->huggingface-hub>=0.21->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/idna-3.20-py3-none-any.whl (from httpx2<3,>=2.0.0->huggingface-hub>=0.21->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/truststore-0.10.5-py3-none-any.whl (from httpx2<3,>=2.0.0->huggingface-hub>=0.21->faster-whisper==1.2.1)
+Processing /tmp/nr_dial_wheels/SSB_WER_Linux_Wheels/h11-0.16.0-py3-none-any.whl (from httpcore2==2.16.0->httpx2<3,>=2.0.0->huggingface-hub>=0.21->faster-whisper==1.2.1)
+Installing collected packages: flatbuffers, typing-extensions, truststore, tqdm, pyyaml, protobuf, packaging, numpy, idna, hf-xet, h11, fsspec, filelock, click, av, onnxruntime, httpcore2, ctranslate2, anyio, httpx2, huggingface-hub, tokenizers, faster-whisper
+
+ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+basemap 2.0.0 requires numpy<2.4,>=2.0, but you have numpy 2.5.4 which is incompatible.
+basemap 2.0.0 requires packaging<26.0,>=20.5, but you have packaging 26.3 which is incompatible.
+gtts 2.5.4 requires click<8.2,>=7.1, but you have click 8.5.0 which is incompatible.
+gradio 6.5.1 requires huggingface-hub<2.0,>=0.33.5, but you have huggingface-hub 2.4.0 which is incompatible.
+gradio-client 2.0.3 requires huggingface-hub<2.0,>=0.19.3, but you have huggingface-hub 2.4.0 which is incompatible.
+moviepy 2.2.1 requires pillow<12.0,>=9.2.0, but you have pillow 12.3.0 which is incompatible.
+numba 0.65.1 requires numpy<2.5,>=1.22, but you have numpy 2.5.4 which is incompatible.
+opentelemetry-proto 1.42.1 requires protobuf<7.0,>=5.0, but you have protobuf 7.36.2 which is incompatible.
+snowflake-connector-python 4.2.0 requires filelock<4,>=3.5, but you have filelock 4.2.6 which is incompatible.
+Successfully installed anyio-4.16.0 av-18.1.0 click-8.5.0 ctranslate2-4.8.4 faster-whisper-1.2.1 filelock-4.2.6 flatbuffers-25.12.19 fsspec-2026.9.0 h11-0.16.0 hf-xet-1.8.0 httpcore2-2.16.0 httpx2-2.16.0 huggingface-hub-2.4.0 idna-3.20 numpy-2.5.4 onnxruntime-1.31.1 packaging-26.3 protobuf-7.36.2 pyyaml-6.0.3 tokenizers-0.23.3 tqdm-4.70.1 truststore-0.10.5 typing-extensions-4.16.0

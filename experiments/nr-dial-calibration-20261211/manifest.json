@@ -1,0 +1,80 @@
+{
+  "source_archive": "SSB_mask_optimization_20261211.zip",
+  "source_sha256": "5e577a147ef48650756af8193afa43f29a283f3884835b32dd3911fd335584ef",
+  "files": {
+    "calibrate.py": "d6906112ed1bd072ef51a6231fb3c78c66c936fd4fbc308cb8dcfdc7cb1c2494",
+    "check_wrr.py": "1e4793a1d3e31ed01ab58ef8fb8f32c5e44e0816898f0458e95a9bd7584fc5c3",
+    "check_midpoints.py": "b016666be0e11cfbd00e7238537005cc73a71e8e9c11f6f570175e6d83a5cb80",
+    "optimize.py": "4fc7591d5502cfaf2666e1dd2adec3f9125639a00807a1b0def1721e72d088e0",
+    "eval_lib.py": "83c482bf90d5bc52e47a1ea0c288066a54bfb0a0186de0e75f0655ea593697bc",
+    "broadband_chain.py": "4bf3db4887df4b8261421a9602e2e8e6e59c7bb0889e2133a2295ec2a5ace342",
+    "profile.json": "5e1dda5d1323ef8e6bbc96d7c882f507e115ecfcc9e7aff22d4c0d69aae6348f",
+    "observations.csv": "313a8cb91eb6e4ac358f08ca1854fd3247f5f0f3d4c8912fe349dae81d3e29ba",
+    "summary.csv": "51d1c19648b855657d7eb42a8dd17cd1ba97808f32de8b589a52d6aa5ca06117",
+    "wrr_observations.jsonl": "3f50d6329ae5dee3e8409a06ab4ed6fb407d523a92268741b1347abbd54df90f",
+    "wrr_summary.csv": "512f3e93ec1dda9faae31697a15bf7261f481c1997bdfd628a1a3c9346126e4d",
+    "midpoint_observations.jsonl": "ee9d5fb6df2b856fd6df7da8b15ff3f6dd6e3ce44a796d400e1e0a07e5f27fe8",
+    "midpoint_summary.csv": "cfb51f5419c09785443ae0af23f45a2984cb867330802ce6237879c798554afe",
+    "new_cache.jsonl": "4a08e22b89db2002d5eda3b3004477bd6cb8919f55bbe44511a3f3c902d4bd8c",
+    "install.log": "b45c75181338b6591c94e94113dfc256e263efe089bf55273e1bc4de22c9c995",
+    "REPORT.md": "537f4a95e7596da89e795ec4f2da626b50323ae906aeb030938fe7d43776c31b"
+  },
+  "asr": {
+    "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "tokenizer_sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "faster_whisper": "1.2.1",
+    "ctranslate2": "4.8.4",
+    "beam": 2,
+    "temperature": 0,
+    "vad": false,
+    "previous_text": false,
+    "sample_rate": 16000,
+    "resampling": "scipy resample_poly 2:1",
+    "language": "en",
+    "compute_type": "int8"
+  },
+  "dev_speakers": [
+    "2412",
+    "3000",
+    "3170",
+    "3536"
+  ],
+  "test_cases": [
+    {
+      "id": "121-121726-0003",
+      "speaker": "121",
+      "clip": "test_121_121726_0000",
+      "ref": "HAY FEVER A HEART TROUBLE CAUSED BY FALLING IN LOVE WITH A GRASS WIDOW",
+      "offset": 80000,
+      "source_sha256": "f95b628bf4edd09a8fe1a62d1c0ded81fca69ddfac51b4748e50f690c3432863"
+    },
+    {
+      "id": "1221-135767-0010",
+      "speaker": "1221",
+      "clip": "test_1221_135767_0001",
+      "ref": "SHE SCREAMED AND SHOUTED TOO WITH A TERRIFIC VOLUME OF SOUND WHICH DOUBTLESS CAUSED THE HEARTS OF THE FUGITIVES TO QUAKE WITHIN THEM",
+      "offset": 80000,
+      "source_sha256": "8e9a22a0ab78ecf535748400ec067e4f9b708d48c97b9c5a94f5b308666d5556"
+    },
+    {
+      "id": "1284-1181-0014",
+      "speaker": "1284",
+      "clip": "test_1284_1181_0001",
+      "ref": "HE SELECTED A SMALL GOLD BOTTLE WITH A PEPPER BOX TOP SO THAT THE POWDER MIGHT BE SPRINKLED ON ANY OBJECT THROUGH THE SMALL HOLES",
+      "offset": 80000,
+      "source_sha256": "2b64010aa6c5113be9de3126248e61df8e2df0c58e1771aff288268cce5be029"
+    },
+    {
+      "id": "1995-1837-0003",
+      "speaker": "1995",
+      "clip": "test_1995_1837_0000",
+      "ref": "THE REVELATION OF HIS LOVE LIGHTED AND BRIGHTENED SLOWLY TILL IT FLAMED LIKE A SUNRISE OVER HIM AND LEFT HIM IN BURNING WONDER",
+      "offset": 80000,
+      "source_sha256": "d69f467f686dd3c81f913389d410763dee2df236da28f038bd40807d82ed9a37"
+    }
+  ],
+  "acoustic_rows": 420,
+  "unique_acoustic_conditions": 412,
+  "new_asr_scores": 64,
+  "cache_hits": 24
+}
