@@ -1,0 +1,33 @@
+Firmware bytes 3954089 SHA256 8cf5324a126f105cd2307c30b191b9dd8183f86b2c8bf229e61bf9a6a8c32f32
+main 0x2c 2436080 MD5 PASS
+DSP Program 0x252c2c 97862 MD5 PASS
+ expanded 163592 3093818ec5716abb00c16dd686a980c00812c88e73d0753b3c19e9f1d15429a1
+DSP Data 0x26aa82 721836 MD5 PASS
+ expanded 720648 c27f381f0355c731dacd6b4d6f27adce925900ce82efbef923329bd0f889a2cc
+FPGA 0x31ae3e 698201 MD5 PASS
+ expanded 859412 1f007133672d8c3eb038ef4ed98ad99815b371fa464422b0e6e8259d06150147
+Trailing bytes 3765
+DSP SHA256 agrees with stage3
+AIS opcode 0x58535963 (upstream assumes no args)
+AIS function 5 args 3
+AIS section 0x11800000 0x17b20
+AIS section 0x1181ee30 0x64c8
+AIS section 0x1182f2f8 0x281c
+AIS section 0x11832158 0x1a0
+AIS section 0x118322f8 0x98
+AIS section 0x11832390 0x2c
+AIS section 0x11832400 0x1a0
+AIS entry 0x118177a0 script end 0x20c80 remainder bytes 29320 tail b'31101070'
+nr_handler.dis matched 96 mismatched 0 unmapped 0
+nr_init.dis matched 375 mismatched 0 unmapped 0
+nr_processing.dis matched 489 mismatched 0 unmapped 0
+nr_xrefs.txt matched 74 mismatched 0 unmapped 0
+STAGE3 README.md 1d0d731f878a6054660e3376fe8c44d8cb049507d2fcbb11b695dd50a181efc8
+STAGE3 lms_reference.py 90235dc39036e89b003d13995499ef4af1d9b2eb44e1cf1532ccf372cda331e4
+STAGE3 nr_coefficients.csv cd26b5b3b28ce7b8b40076c0516667fdcdc9b8b45e501c6ab024db1aec06b995
+STAGE3 nr_handler.dis 610e69cd2987e9c74ce06cabc0c15960ec237fcb30b6426576f826a5060a0b83
+STAGE3 nr_init.dis 186013f4cc9c63e492167342a2c233884f1ecc8aa75e9ed37a67502a17fff2be
+STAGE3 nr_processing.dis e884b620f8a7c686b7ccc89db9988089d6df4438407075fde0730d5355cf04de
+STAGE3 nr_xrefs.txt 53214f03046834ac3891df0ddd2cbd5dcd6b4bc08fd6985e9bdf67615cd125e0
+STAGE3 sha256.txt ee55bbaee31472156dfcd129955788772e5920d2def93b5950dc4392b918321c
+STAGE3 test_results.txt 06d7c2db6765d5c11e3ad82f2831b75765a379004974bb1eb77967ffcbae7436
