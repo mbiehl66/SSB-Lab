@@ -3,7 +3,15 @@
   "date": "2026-12-13",
   "status": "incomplete_auto_review_block",
   "run_scope": "Four-speaker frozen development pilot; no final-holdout claim",
-  "stop_reason": "Automatic review stopped continuation after detecting an unexpected Microsoft telemetry endpoint connection with an unestablished request payload. No retry or telemetry-setting change was made.",
+  "stop_reason": "Automatic review stopped continuation after detecting an unexpected Microsoft telemetry connection. Read-only investigation identified ONNX Runtime 1.31.1 1DS telemetry as the likely source and found its OneCollector endpoint in the installed binary. The attempted request body was not captured. No retry or telemetry-setting change was made.",
+  "telemetry_diagnosis": {
+    "likely_source": "onnxruntime 1.31.1 bundled 1DS telemetry",
+    "endpoint_found_in_installed_binary": "https://mobile.events.data.microsoft.com/OneCollector/1.0/",
+    "official_opt_out_documented": "ORT_DISABLE_TELEMETRY=1 before ONNX Runtime initializes",
+    "opt_out_applied": false,
+    "payload_captured": false,
+    "details_path": "TELEMETRY_DIAGNOSIS.md"
+  },
   "repository": "mbiehl66/SSB-Lab",
   "app_change_commit": "12df20d9a5a16816ecdddcba108d16ed41bff228",
   "app_prechange_commit": "3285fab683148603723044d74c5a40c11e40371c",

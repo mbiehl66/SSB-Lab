@@ -35,6 +35,8 @@ At −10 dB for speaker 121, the prior app startup spectral-only state scored N=
 
 The Whisper model and tokenizer hashes match the frozen protocol, and CTranslate2 was brought to the protocol’s 4.8.4 version. The local SciPy version was 1.18.1; the historical experiment manifest records 1.17.0. The frozen NR-off audio keys matched the existing cache, but the processed comparison did not complete. Model, source archive, worklet, and protocol hashes are in `manifest.json`.
 
+The Microsoft connection has since been identified as most likely coming from ONNX Runtime 1.31.1's bundled 1DS telemetry. Its installed binary contains the OneCollector endpoint, and the installed privacy document says official Linux builds send runtime trace events by default. The automatic review did not expose the attempted request body, so its exact fields remain unknown. See `TELEMETRY_DIAGNOSIS.md`.
+
 ## Next step
 
-The matched run remains blocked pending authorization to allow the local evaluation’s unexpected Microsoft telemetry connection, or a reviewed execution context where the exact request and payload can be established safely. No score should be inferred from this incomplete artifact.
+ONNX Runtime documents the pre-initialization opt-out `ORT_DISABLE_TELEMETRY=1`. I have not applied it or restarted the experiment after the automatic review blocked continuation. No score should be inferred from this incomplete artifact.
