@@ -1,0 +1,10 @@
+PASS 25 original ARM instruction/literal checks
+Boot expectations [b'3.11', b'2.00', b'3.16'] blank alternative b'    '
+Transfer bases ['0x0', '0x50000', '0x100000']
+Stock tags b'31101070' b'20001000' b'31601130' DSP compiled strings at 0x1dfe4
+program pages 640 last-page pad 248 write end exclusive 0x28000
+data pages 2816 last-page pad 248 write end exclusive 0x100000
+fpga pages 3358 last-page pad 236 write end exclusive 0x1d1e00
+PASS 6814 modeled valid page checks, single-bit corruption tests and wrong-address tests
+PASS demonstrated byte-sum collision in synthetic page (not a flash test)
+No executable modifications, firmware output, hardware connection or WRR test.
