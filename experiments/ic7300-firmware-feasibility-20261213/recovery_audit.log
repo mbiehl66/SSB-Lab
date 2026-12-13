@@ -1,0 +1,10 @@
+PASS synthetic matching stock regions and duplicate reads
+PASS synthetic alternate main slot
+PASS rejected wrong capacity
+PASS rejected different read
+PASS rejected uniform dump
+PASS detected repeatable corruption in DSP program
+PASS detected repeatable corruption in DSP data
+PASS detected repeatable corruption in FPGA
+PASS unknown-region change reflected in full hash, not a known-region mismatch
+9 synthetic checks passed; no actual hardware backup or restore tested
