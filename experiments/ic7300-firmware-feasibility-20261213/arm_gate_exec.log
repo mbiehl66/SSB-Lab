@@ -1,0 +1,11 @@
+3.11 -> 3.11 flags (0, 0, 0) matched boot match old DSP boot match
+3.11 -> 9.01 flags (1, 0, 0) matched boot match old DSP boot flag(0)
+3.11 -> 9.02 flags (1, 0, 0) matched boot match old DSP boot flag(0)
+9.01 -> 3.11 flags (1, 0, 0) matched boot match old DSP boot flag(0)
+9.01 -> 9.01 flags (0, 0, 0) matched boot match old DSP boot match
+9.01 -> 9.02 flags (1, 0, 0) matched boot match old DSP boot flag(0)
+9.02 -> 3.11 flags (1, 0, 0) matched boot match old DSP boot flag(0)
+9.02 -> 9.01 flags (1, 0, 0) matched boot match old DSP boot flag(0)
+9.02 -> 9.02 flags (0, 0, 0) matched boot match old DSP boot match
+PASS 9 paired transitions, 9 incompatible cases, 2 other-component selections, 3 blank-program cases; 5841 instructions stepped (including conditional skips).
+Bounded execution only: no SD, MD5 routine, flash, DSP CPU, version handshake, or full firmware boot.
