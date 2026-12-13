@@ -39,4 +39,4 @@ The Microsoft connection has since been identified as most likely coming from ON
 
 ## Next step
 
-ONNX Runtime documents the pre-initialization opt-out `ORT_DISABLE_TELEMETRY=1`. I have not applied it or restarted the experiment after the automatic review blocked continuation. No score should be inferred from this incomplete artifact.
+The application neural backend and evaluation runner now set ONNX Runtime's documented pre-initialization opt-out, `ORT_DISABLE_TELEMETRY=1`. The interrupted evaluation has not been restarted. No score should be inferred from this incomplete artifact.

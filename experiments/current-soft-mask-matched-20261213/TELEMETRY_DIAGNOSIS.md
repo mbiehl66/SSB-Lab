@@ -16,7 +16,7 @@ The automatic review blocked the connection before exposing its request body. Th
 
 ## Official opt-out
 
-The installed ORT privacy document and Microsoft's current ORT documentation both specify `ORT_DISABLE_TELEMETRY=1` **before ONNX Runtime initializes**. The document says this prevents creation of the 1DS uploader, events, and persistent device identifier for that process. I have not set this variable or restarted the experiment; the previous automatic review explicitly blocked continuing the run.
+The installed ORT privacy document and Microsoft's current ORT documentation both specify `ORT_DISABLE_TELEMETRY=1` **before ONNX Runtime initializes**. The document says this prevents creation of the 1DS uploader, events, and persistent device identifier for that process. The application neural backend and the saved evaluation runner now set this variable before importing DPDFNet or ONNX Runtime. The interrupted evaluation has not been restarted.
 
 ## Evidence and references
 

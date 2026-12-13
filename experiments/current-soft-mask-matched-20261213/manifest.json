@@ -8,7 +8,8 @@
     "likely_source": "onnxruntime 1.31.1 bundled 1DS telemetry",
     "endpoint_found_in_installed_binary": "https://mobile.events.data.microsoft.com/OneCollector/1.0/",
     "official_opt_out_documented": "ORT_DISABLE_TELEMETRY=1 before ONNX Runtime initializes",
-    "opt_out_applied": false,
+    "opt_out_set_by_application_and_runner_before_import": true,
+    "evaluation_restarted_after_opt_out": false,
     "payload_captured": false,
     "details_path": "TELEMETRY_DIAGNOSIS.md"
   },
