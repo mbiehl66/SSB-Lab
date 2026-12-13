@@ -1,0 +1,9 @@
+AIS 0x20c80 0x118177a0 padding 29312 tag 31101070
+Opcodes: 0x58535963,0x5853590d,0x58535901,0x58535901,0x58535901,0x58535901,0x58535901,0x58535901,0x58535901,0x58535906
+Loaded bytes 134152
+PASS exact stock container roundtrip
+PASS stock_reencoded compressed 97927 container 3954154 decoded_changed_bytes 0 all 4 MD5 valid, other components byte-identical, AIS unchanged
+PASS DSP payload corruption rejected
+PASS padding_probe compressed 97930 container 3954157 decoded_changed_bytes 1 all 4 MD5 valid, other components byte-identical, AIS unchanged
+PASS DSP payload corruption rejected
+No output firmware written; no execution, updater or physical test.
