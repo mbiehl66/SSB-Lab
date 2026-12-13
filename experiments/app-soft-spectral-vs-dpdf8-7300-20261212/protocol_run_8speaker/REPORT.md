@@ -28,6 +28,12 @@ For each SNR, I selected the soft level with the highest WRR across levels 1–1
 
 The same mapped profile gives paired-seven WRR of 40.87% versus 41.48% for the legacy profile. The selected settings and counts are in [`snr_mapped_soft_profile.csv`](snr_mapped_soft_profile.csv). Because the SNR-specific levels were selected using the same test set, these numbers are a development result, not an unbiased head-to-head estimate. A prespecified map should be evaluated on new speakers and noise realizations before making a replacement decision.
 
+## Relationship to earlier spectral-filter results
+
+The archived compact soft-mask pilot reports WRR of 77.65% (`SoftMask-256-p1`) and 81.18% (`SoftMask-256-p1.5`) at +5 dB, but its six-SNR mean for the stronger mask is 58.63%, not a mid-70% overall result. The older app-level screen reports 45.38% weighted WRR for soft level 7. I did not find a stored all-SNR overall WRR in the mid-70s; a mid-70s figure in the archived results is a per-SNR result or belongs to a different run.
+
+Those offline pilot scores are not a direct baseline for this app run. The pilot used centered 8 kHz processing with `N=256`, `H=64`; the app integration uses causal 48 kHz processing with `N=2048`, `H=512`, the app noise estimator, and 95% processed mix. The [integration note](../../../experiments/compact-soft-mask-20261211/APP_INTEGRATION.md) explicitly warns that the offline pilot WRR does not transfer to the live app implementation. The current test also uses eight speakers, four SNRs (−10/−5/0/+5 dB), and one Gaussian-noise seed; its 40.76% is pooled over all four SNRs, while the +5 dB cell of the mapped soft profile is 70.11%.
+
 ## All eight speakers: fixed soft level WRR by SNR
 
 The same eight speakers, passages, and Gaussian noise waveforms were used for all methods. Each SNR bucket contains 184 reference words.
