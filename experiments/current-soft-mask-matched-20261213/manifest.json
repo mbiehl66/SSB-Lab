@@ -1,0 +1,90 @@
+{
+  "title": "Matched soft-mask, DPDFNet-8 and prior-filter pilot",
+  "date": "2026-12-13",
+  "status": "incomplete_auto_review_block",
+  "run_scope": "Four-speaker frozen development pilot; no final-holdout claim",
+  "stop_reason": "Automatic review stopped continuation after detecting an unexpected Microsoft telemetry endpoint connection with an unestablished request payload. No retry or telemetry-setting change was made.",
+  "repository": "mbiehl66/SSB-Lab",
+  "app_change_commit": "12df20d9a5a16816ecdddcba108d16ed41bff228",
+  "app_prechange_commit": "3285fab683148603723044d74c5a40c11e40371c",
+  "protocol": {
+    "path": "evaluation/ssb-v1",
+    "eval_lib_blob_sha": "a4f12674ac8e9fd6fe8917c814fe8fa9243b97b6",
+    "protocol_json_blob_sha": "c0d2a2254bd2c8cb4742882e738ccba8d32456db",
+    "weighted_metrics_blob_sha": "7810cb0c0a7818e3062acaeb464f9095e0837422",
+    "pilot_speakers": ["121", "1221", "1284", "1995"],
+    "snrs_db": [-10, -5, 0, 5, 10],
+    "noise_seed": 0,
+    "words_per_snr": 85,
+    "primary_metric": "weighted-WRR-v2",
+    "weights": {"-10": 0.1, "-5": 0.325, "0": 0.325, "5": 0.2, "10": 0.05},
+    "raw_nr_off_cache_keys_verified": 20
+  },
+  "planned_methods": [
+    {
+      "name": "NR off",
+      "source": "evaluation/ssb-v1/baseline_cache.jsonl",
+      "result": "One row written from an exact cache hit; all 20 required raw keys matched before scoring began."
+    },
+    {
+      "name": "Prior app init · spectral .30",
+      "configuration": {"spectral_strength": 0.3, "mask": false, "two_frame_wiener": false, "gate": false},
+      "result": "One newly transcribed partial row at −10 dB, speaker 121."
+    },
+    {
+      "name": "Prior app ladder L4 · compound",
+      "configuration": {"mask_strength": 0.25, "spectral_strength": 0.5, "two_frame_wiener_strength": 0.1, "order": ["mask", "spectral", "multi"]}
+    },
+    {
+      "name": "Soft mask · app default L3",
+      "configuration": {"strength": 0.14444444444444443, "sample_rate_hz": 48000, "fft": 2048, "hop": 512, "wet": 0.95}
+    },
+    {
+      "name": "DPDFNet-8 · SSB step 1000",
+      "configuration": {"sample_rate_hz": 16000, "adapter": "app StatefulDpdfStream; 48 kHz packets of 20 ms"}
+    }
+  ],
+  "filters": {
+    "worklet_blob_sha": "d017115d74b155955ae933cf75be2c75db6605c5",
+    "worklet_path": "app/SSB_Speech_Lab_v4_2_0/worklets/live_worklet.js",
+    "dpdf_stream_blob_sha": "336a28277ca3f9c06db4c94a99655dcb462d1183",
+    "dpdf_stream_path": "app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/neural_stream.py",
+    "dpdf_model_path": "app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/dpdfnet8_ssb_step1000.onnx",
+    "dpdf_model_git_blob_sha": "e0ca594ecd3b9ff7908e0359da5a1ec3eb484bfa",
+    "dpdf_model_size_bytes": 14562555,
+    "dpdf_model_sha256": "cf95fcd809f406b90c1d3895099e7bc7c7bdb02a136edc39b2ac69863a180b37"
+  },
+  "source_archives": {
+    "17-SSB_LibriSpeech_FLAC_part_01.zip": "e90cbbc08fd4727be97263ad2d4438378a82b9bea9d781b12179c4aee0163018",
+    "18-SSB_LibriSpeech_FLAC_part_02.zip": "2d5012950de89c0e6f66c450c606d7ea22596867666a60a575288ad9bdc5d1b5",
+    "19-SSB_LibriSpeech_FLAC_part_03.zip": "58a43048fc4ff0c5ac571b1a938c049b77ebeb366b0d7f785c683e0dce96f0b2",
+    "20-SSB_LibriSpeech_FLAC_part_04.zip": "1db6231e27816b5dd79cda3e82ed70b2880cfe60e543eeea68e8a83daf81c624"
+  },
+  "asr": {
+    "model": "base.en",
+    "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "tokenizer_sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "faster_whisper": "1.2.1",
+    "ctranslate2": "4.8.4",
+    "beam": 2,
+    "temperature": 0,
+    "vad": false,
+    "previous_text": false,
+    "sample_rate_hz": 16000,
+    "resampling": "scipy resample_poly 2:1",
+    "language": "en",
+    "compute_type": "int8",
+    "cpu_threads": 3
+  },
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "dpdfnet": "0.6.0",
+    "onnxruntime": "1.31.1",
+    "node": "v24.24.0",
+    "historical_scipy": "1.17.0"
+  },
+  "partial_observations": 2,
+  "weighted_summary_status": "not_computed_for_incomplete_run"
+}
