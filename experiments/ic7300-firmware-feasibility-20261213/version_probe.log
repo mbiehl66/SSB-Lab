@@ -1,0 +1,14 @@
+PASS stock preflight character bitmap permits 3.11 9.01 9.02
+PASS 9.01 main compressed 1467618 DSP compressed 97926 container 3954153 changed main bytes 2 DSP bytes 4 SHA256 61975c306502fda1b0b92364f869c648ba086bcc0b11105e11f2f8c2b5b7622d
+PASS 9.02 main compressed 1467619 DSP compressed 97926 container 3954153 changed main bytes 3 DSP bytes 6 SHA256 b77854a6aaa87d8f645f67014e3d20140bae2d8e9ab2a20ea1910435f3149c14
+MODEL 3.11 -> 3.11 flags (0, 0, 0) target boot pair PASS
+MODEL 3.11 -> 9.01 flags (1, 0, 0) target boot pair PASS
+MODEL 3.11 -> 9.02 flags (1, 0, 0) target boot pair PASS
+MODEL 9.01 -> 3.11 flags (1, 0, 0) target boot pair PASS
+MODEL 9.01 -> 9.01 flags (0, 0, 0) target boot pair PASS
+MODEL 9.01 -> 9.02 flags (1, 0, 0) target boot pair PASS
+MODEL 9.02 -> 3.11 flags (1, 0, 0) target boot pair PASS
+MODEL 9.02 -> 9.01 flags (1, 0, 0) target boot pair PASS
+MODEL 9.02 -> 9.02 flags (0, 0, 0) target boot pair PASS
+PASS 9 modeled transitions, 9 incompatible boot cases, 2 actual container roundtrips
+No .dat written; no firmware execution, physical update, rollback or WRR measured.
