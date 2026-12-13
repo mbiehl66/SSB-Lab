@@ -22,7 +22,7 @@ LEGACY = HERE / "legacy_reference"
 sys.path.insert(0, str(LEGACY))
 from eval_lib import Cache, build_cases, digest, mixture, pooled  # noqa: E402
 from adaptive import adaptive  # noqa: E402
-from psd import apply as legacy_apply, features  # noqa: E402
+from psd import apply as legacy_apply, estimate as psd_estimate, features  # noqa: E402
 from weighted_metrics import WEIGHTS, weighted_summary  # noqa: E402
 
 DATA_ROOT = Path(os.environ.get("SSB_EVAL_DATA", "/tmp/ssb_eval/data"))
@@ -225,6 +225,7 @@ def weighted_outputs(observations, exclusions):
     """Write v2 weighted WRR and the post-hoc SNR-mapped soft profile."""
     methods = sorted({r["method"] for r in observations})
     exclusion_by_key = {(int(r["snr_db"]), r["method"]): r for r in exclusions}
+    optimized_method = "7300 optimized development profile"
 
     def bucket(method, snr, evaluation_set):
         selected = [r for r in observations
@@ -276,8 +277,10 @@ def weighted_outputs(observations, exclusions):
                       for snr in WEIGHTS]
         legacy_cells = [bucket("7300-mapped legacy hybrid (pre-optimization)", snr, evaluation_set)
                         for snr in WEIGHTS]
+        optimized_cells = [bucket(optimized_method, snr, evaluation_set) for snr in WEIGHTS]
         soft_weighted = weighted_summary(soft_cells)
         legacy_weighted = weighted_summary(legacy_cells)
+        optimized_weighted = weighted_summary(optimized_cells)
         profile_label = "Post-hoc SNR-mapped soft profile"
         weighted_rows.append({
             "evaluation_set": evaluation_set,
@@ -287,9 +290,12 @@ def weighted_outputs(observations, exclusions):
             "snr_weights": ";".join(f"{snr}:{weight}" for snr, weight in WEIGHTS.items()),
             "profile_levels": ";".join(f"{snr}:{profile[snr]}" for snr in WEIGHTS),
         })
-        for snr, soft_cell, legacy_cell in zip(WEIGHTS, soft_cells, legacy_cells):
+        for snr, soft_cell, legacy_cell, optimized_cell in zip(WEIGHTS, soft_cells, legacy_cells, optimized_cells):
             soft_counts = {k: soft_cell[k] for k in ("N", "S", "D", "I")}
             legacy_counts = {k: legacy_cell[k] for k in ("N", "S", "D", "I")}
+            optimized_counts = {k: optimized_cell[k] for k in ("N", "S", "D", "I")}
+            optimized_observation = next(r for r in observations
+                                         if r["method"] == optimized_method and int(r["snr_db"]) == snr)
             profile_rows.append({
                 "evaluation_set": evaluation_set,
                 "snr_db": snr,
@@ -304,8 +310,15 @@ def weighted_outputs(observations, exclusions):
                 "legacy_WRR_pct": 100.0 * (legacy_counts["N"] - legacy_counts["S"] - legacy_counts["D"]) / legacy_counts["N"],
                 "legacy_WER_pct": 100.0 * (legacy_counts["S"] + legacy_counts["D"] + legacy_counts["I"]) / legacy_counts["N"],
                 "legacy_WER_i2_pct": 100.0 * (legacy_counts["S"] + legacy_counts["D"] + 2 * legacy_counts["I"]) / legacy_counts["N"],
+                "optimized_profile_level": optimized_observation["optimized_profile_level"],
+                "optimized_power": optimized_observation["optimized_power"],
+                **{f"optimized_{k}": v for k, v in optimized_counts.items()},
+                "optimized_WRR_pct": 100.0 * (optimized_counts["N"] - optimized_counts["S"] - optimized_counts["D"]) / optimized_counts["N"],
+                "optimized_WER_pct": 100.0 * (optimized_counts["S"] + optimized_counts["D"] + optimized_counts["I"]) / optimized_counts["N"],
+                "optimized_WER_i2_pct": 100.0 * (optimized_counts["S"] + optimized_counts["D"] + 2 * optimized_counts["I"]) / optimized_counts["N"],
                 "weighted_WRR_pct": "", "weighted_WER_pct": "",
                 "legacy_weighted_WRR_pct": "", "legacy_weighted_WER_pct": "",
+                "optimized_weighted_WRR_pct": "", "optimized_weighted_WER_pct": "",
             })
         profile_rows.append({
             "evaluation_set": evaluation_set,
@@ -315,6 +328,8 @@ def weighted_outputs(observations, exclusions):
             "weighted_WER_pct": soft_weighted["weighted_WER_pct"],
             "legacy_weighted_WRR_pct": legacy_weighted["weighted_WRR_pct"],
             "legacy_weighted_WER_pct": legacy_weighted["weighted_WER_pct"],
+            "optimized_weighted_WRR_pct": optimized_weighted["weighted_WRR_pct"],
+            "optimized_weighted_WER_pct": optimized_weighted["weighted_WER_pct"],
         })
 
     write_csv(WEIGHTED, weighted_rows)
@@ -401,6 +416,7 @@ def main():
     if len(cases) != 8 or len(set(speakers)) != 8:
         raise RuntimeError(f"protocol requires 8 independent speakers; got {speakers}")
     profile = json.loads((LEGACY / "previous_profile.json").read_text())
+    optimized_profile = json.loads((HERE / "optimized_7300_profile.json").read_text())
     node = get_node()
     model = WhisperModel(str(ASR_ROOT), device="cpu", compute_type="int8", cpu_threads=3,
                          num_workers=1, local_files_only=True)
@@ -470,6 +486,26 @@ def main():
             },
             "physical_ic7300_measured": False,
         },
+        "optimized_7300_development_profile": {
+            "label": "7300 optimized development profile",
+            "source_archive": "experiments/hybrid-anchor-calibration-20261212/complete_local_archive.zip",
+            "source_profile": "experiments/hybrid-anchor-calibration-20261212/profile.json",
+            "local_profile_copy": "optimized_7300_profile.json",
+            "source_profile_git_blob_sha": "8278472f4e7f8ef050c7857ac47b28d1c25cec64",
+            "local_profile_sha256": sha((HERE / "optimized_7300_profile.json").read_bytes()),
+            "status": optimized_profile.get("status"),
+            "anchor_snr_db": optimized_profile.get("anchors"),
+            "anchor_dial_levels": optimized_profile.get("anchor_levels"),
+            "anchor_powers": optimized_profile.get("anchor_powers"),
+            "nearest_profile_dial_level_by_nominal_snr": {
+                str(snr): choose_legacy_profile(optimized_profile, snr)["level"] for snr in SNRS
+            },
+            "profile_power_by_nominal_snr": {
+                str(snr): choose_legacy_profile(optimized_profile, snr)["power"] for snr in SNRS
+            },
+            "estimator": "development calibration six-block hybrid PSD estimator; blocks=6, scale=2.5, threshold=2.5",
+            "physical_ic7300_measured": False,
+        },
         "dpdfnet8": {
             "direct_score": "not run",
             "app_model": "app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/dpdfnet8_ssb_step1000.onnx",
@@ -486,6 +522,7 @@ def main():
             "weighted_wrr": "weighted_wrr.csv",
             "snr_mapped_profile": "snr_mapped_soft_profile.csv",
             "weighted_metric_helper": "weighted_metrics.py",
+            "optimized_7300_profile": "optimized_7300_profile.json",
         },
     }
     MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
@@ -493,7 +530,8 @@ def main():
     start_time = time.time()
     for case in cases:
         for snr in SNRS:
-            needed = ["Raw / NR off", "7300-mapped legacy hybrid (pre-optimization)"] + [f"Soft spectral level {l}" for l in LEVELS]
+            needed = ["Raw / NR off", "7300-mapped legacy hybrid (pre-optimization)",
+                      "7300 optimized development profile"] + [f"Soft spectral level {l}" for l in LEVELS]
             missing = [m for m in needed if (case["id"], snr, m) not in done]
             if not missing:
                 continue
@@ -511,6 +549,14 @@ def main():
                     s, n, profile_level, (zs, zn, p, ds)
                 )
                 outputs8["7300-mapped legacy hybrid (pre-optimization)"] = speech_out + noise_out
+
+            optimized_method = "7300 optimized development profile"
+            optimized_profile_level = choose_legacy_profile(optimized_profile, snr)
+            if optimized_method in missing:
+                zs, zn, p = features(s, n)
+                ds = psd_estimate(p, kind="hybrid", blocks=6, scale=2.5, threshold=2.5)
+                speech_out, noise_out = legacy_apply(s, n, optimized_profile_level, (zs, zn, p, ds))
+                outputs8[optimized_method] = speech_out + noise_out
 
             soft_methods = [m for m in missing if m.startswith("Soft spectral level ")]
             if soft_methods:
@@ -543,9 +589,12 @@ def main():
                     "wet_mix": WET if method.startswith("Soft spectral") else (1.0 if method.startswith("7300") else 0.0),
                     "soft_level": int(method.rsplit(" ", 1)[1]) if method.startswith("Soft spectral") else "",
                     "soft_strength": mapping[str(int(method.rsplit(" ", 1)[1]))] if method.startswith("Soft spectral") else "",
-                    "legacy_profile_level": profile_level["level"] if method.startswith("7300") else "",
-                    "legacy_calibration_snr_db": profile_level["calibration_snr"] if method.startswith("7300") else "",
-                    "legacy_power": profile_level["power"] if method.startswith("7300") else "",
+                    "legacy_profile_level": profile_level["level"] if method == "7300-mapped legacy hybrid (pre-optimization)" else "",
+                    "legacy_calibration_snr_db": profile_level["calibration_snr"] if method == "7300-mapped legacy hybrid (pre-optimization)" else "",
+                    "legacy_power": profile_level["power"] if method == "7300-mapped legacy hybrid (pre-optimization)" else "",
+                    "optimized_profile_level": optimized_profile_level["level"] if method == optimized_method else "",
+                    "optimized_calibration_snr_db": optimized_profile_level["calibration_snr"] if method == optimized_method else "",
+                    "optimized_power": optimized_profile_level["power"] if method == optimized_method else "",
                     "asr_cache_key": cache_key, "asr_cache_hit": cache_hit,
                     "hypothesis": scored["hyp"], "N": scored["N"],
                     "S": scored["S"], "D": scored["D"], "I": scored["I"],

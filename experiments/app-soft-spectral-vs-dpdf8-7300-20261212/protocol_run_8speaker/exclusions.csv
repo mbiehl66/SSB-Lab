@@ -1,4 +1,5 @@
 snr_db,method,method_worst_wer_case_excluded,method_worst_wer_ties,paired_raw_worst_wer_case_excluded,paired_raw_worst_wer_ties,tie_rule
+-10,7300 optimized development profile,121-121726-0003,121-121726-0003,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
 -10,7300-mapped legacy hybrid (pre-optimization),121-121726-0003,121-121726-0003,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
 -10,Raw / NR off,121-121726-0003,121-121726-0003,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
 -10,Soft spectral level 1,1221-135767-0010,1221-135767-0010,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
@@ -11,6 +12,7 @@ snr_db,method,method_worst_wer_case_excluded,method_worst_wer_ties,paired_raw_wo
 -10,Soft spectral level 7,121-121726-0003,121-121726-0003,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
 -10,Soft spectral level 8,121-121726-0003,121-121726-0003,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
 -10,Soft spectral level 9,121-121726-0003,121-121726-0003,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
+-5,7300 optimized development profile,121-121726-0003,121-121726-0003,2830-3980-0005,2830-3980-0005,highest WER; lexicographically first case_id
 -5,7300-mapped legacy hybrid (pre-optimization),2961-961-0004,2961-961-0004,2830-3980-0005,2830-3980-0005,highest WER; lexicographically first case_id
 -5,Raw / NR off,2830-3980-0005,2830-3980-0005,2830-3980-0005,2830-3980-0005,highest WER; lexicographically first case_id
 -5,Soft spectral level 1,121-121726-0003,121-121726-0003,2830-3980-0005,2830-3980-0005,highest WER; lexicographically first case_id
@@ -23,6 +25,7 @@ snr_db,method,method_worst_wer_case_excluded,method_worst_wer_ties,paired_raw_wo
 -5,Soft spectral level 7,121-121726-0003,121-121726-0003,2830-3980-0005,2830-3980-0005,highest WER; lexicographically first case_id
 -5,Soft spectral level 8,121-121726-0003,121-121726-0003,2830-3980-0005,2830-3980-0005,highest WER; lexicographically first case_id
 -5,Soft spectral level 9,121-121726-0003,121-121726-0003,2830-3980-0005,2830-3980-0005,highest WER; lexicographically first case_id
+0,7300 optimized development profile,3570-5695-0002,3570-5695-0002,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
 0,7300-mapped legacy hybrid (pre-optimization),121-121726-0003,121-121726-0003,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
 0,Raw / NR off,121-121726-0003,121-121726-0003,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
 0,Soft spectral level 1,2830-3980-0005,2830-3980-0005,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
@@ -35,6 +38,7 @@ snr_db,method,method_worst_wer_case_excluded,method_worst_wer_ties,paired_raw_wo
 0,Soft spectral level 7,121-121726-0003,121-121726-0003,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
 0,Soft spectral level 8,121-121726-0003,121-121726-0003,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
 0,Soft spectral level 9,2830-3980-0005,2830-3980-0005,121-121726-0003,121-121726-0003,highest WER; lexicographically first case_id
+5,7300 optimized development profile,2830-3980-0005,2830-3980-0005,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
 5,7300-mapped legacy hybrid (pre-optimization),2830-3980-0005,2830-3980-0005,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
 5,Raw / NR off,2961-961-0004,2961-961-0004,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
 5,Soft spectral level 1,121-121726-0003,121-121726-0003,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
@@ -47,6 +51,7 @@ snr_db,method,method_worst_wer_case_excluded,method_worst_wer_ties,paired_raw_wo
 5,Soft spectral level 7,121-121726-0003,121-121726-0003,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
 5,Soft spectral level 8,2830-3980-0005,2830-3980-0005,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
 5,Soft spectral level 9,121-121726-0003,121-121726-0003,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
+10,7300 optimized development profile,2961-961-0004,2961-961-0004,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
 10,7300-mapped legacy hybrid (pre-optimization),2961-961-0004,2961-961-0004,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
 10,Raw / NR off,2961-961-0004,2961-961-0004,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
 10,Soft spectral level 1,121-121726-0003,121-121726-0003,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id

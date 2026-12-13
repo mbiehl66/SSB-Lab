@@ -12,6 +12,16 @@
       5,
       10
     ],
+    "weighted_metric_source": "evaluation/ssb-v1/weighted_metrics.py",
+    "weighted_metric_source_sha256": "7810cb0c0a7818e3062acaeb464f9095e0837422",
+    "weighted_snr_weights": {
+      "-10": 0.1,
+      "-5": 0.325,
+      "0": 0.325,
+      "5": 0.2,
+      "10": 0.05
+    },
+    "grid_note": "The prose protocol lists four primary SNRs; the v2 weighted helper requires -10, -5, 0, +5, and +10 dB. This comparison includes +10 dB to calculate the complete weighted metric.",
     "qsb": false,
     "speakers": [
       "121",
@@ -100,18 +110,7 @@
     ],
     "selection": "all8, per-method worst-WER trimmed7, strict paired7 using raw worst-WER exclusion per bucket",
     "trim_tie_rule": "highest WER; lexicographically first case_id",
-    "scoring_window": "process the full passage including context, then send only samples from case.offset onward to ASR",
-    "weighted_metric_source": "evaluation/ssb-v1/weighted_metrics.py",
-    "weighted_snr_weights": {
-      "-10": 0.1,
-      "-5": 0.325,
-      "0": 0.325,
-      "5": 0.2,
-      "10": 0.05
-    },
-    "grid_note": "The prose protocol lists four primary SNRs; the v2 weighted helper requires -10, -5, 0, +5, and +10 dB. This comparison includes +10 dB to calculate the complete weighted metric.",
-    "weighted_metric_source_git_blob_sha": "7810cb0c0a7818e3062acaeb464f9095e0837422",
-    "local_weighted_helper_sha256": "bce9794464e94113cd1c8223985e82f573ddef2fc5f30caed3ba78f61a3dc1fb"
+    "scoring_window": "process the full passage including context, then send only samples from case.offset onward to ASR"
   },
   "local_inputs": {
     "libri_speech_archives_root": "/tmp/ssb_weighted_run/data",
@@ -158,6 +157,55 @@
     },
     "physical_ic7300_measured": false
   },
+  "optimized_7300_development_profile": {
+    "label": "7300 optimized development profile",
+    "source_archive": "experiments/hybrid-anchor-calibration-20261212/complete_local_archive.zip",
+    "source_profile": "experiments/hybrid-anchor-calibration-20261212/profile.json",
+    "local_profile_copy": "optimized_7300_profile.json",
+    "source_profile_git_blob_sha": "8278472f4e7f8ef050c7857ac47b28d1c25cec64",
+    "local_profile_sha256": "22bdcb4f0b6d9d1d9f4b163a839104e6692d40557174db5420d4bcc674ccd6a0",
+    "status": "candidate; no firmware changes",
+    "anchor_snr_db": [
+      15,
+      10,
+      5,
+      0,
+      -5,
+      -10
+    ],
+    "anchor_dial_levels": [
+      1,
+      4,
+      7,
+      9,
+      12,
+      15
+    ],
+    "anchor_powers": [
+      0.15,
+      0.3,
+      0.55,
+      1.5,
+      1.8,
+      2.2
+    ],
+    "nearest_profile_dial_level_by_nominal_snr": {
+      "-10": 15,
+      "-5": 12,
+      "0": 9,
+      "5": 7,
+      "10": 4
+    },
+    "profile_power_by_nominal_snr": {
+      "-10": 2.2,
+      "-5": 1.8,
+      "0": 1.5,
+      "5": 0.55,
+      "10": 0.3
+    },
+    "estimator": "development calibration six-block hybrid PSD estimator; blocks=6, scale=2.5, threshold=2.5",
+    "physical_ic7300_measured": false
+  },
   "dpdfnet8": {
     "direct_score": "not run",
     "app_model": "app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/dpdfnet8_ssb_step1000.onnx",
@@ -191,11 +239,11 @@
     "weighted_wrr": "weighted_wrr.csv",
     "snr_mapped_profile": "snr_mapped_soft_profile.csv",
     "weighted_metric_helper": "weighted_metrics.py",
-    "per_clip_gzip": "per_clip_results.jsonl.gz",
-    "asr_cache_gzip": "asr_cache.jsonl.gz"
+    "optimized_7300_profile": "optimized_7300_profile.json"
   },
   "run_status": {
     "completed_methods": [
+      "7300 optimized development profile",
       "7300-mapped legacy hybrid (pre-optimization)",
       "Raw / NR off",
       "Soft spectral level 1",
@@ -209,9 +257,9 @@
       "Soft spectral level 8",
       "Soft spectral level 9"
     ],
-    "scored_observations": 480,
+    "scored_observations": 520,
     "noise_diagnostic_rows": 96,
-    "elapsed_seconds": 463.38,
+    "elapsed_seconds": 0.01,
     "dpdfnet8_scored": false
   }
 }
