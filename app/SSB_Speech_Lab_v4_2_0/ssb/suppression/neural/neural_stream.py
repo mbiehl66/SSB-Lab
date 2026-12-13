@@ -10,6 +10,7 @@ import os
 # The official ONNX Runtime builds enable Microsoft 1DS telemetry by default.
 # Set this before dpdfnet imports ONNX Runtime; see ONNX Runtime's Privacy.md.
 os.environ['ORT_DISABLE_TELEMETRY'] = '1'
+os.environ['HF_HUB_DISABLE_TELEMETRY'] = '1'
 from pathlib import Path
 import numpy as np
 
