@@ -9,7 +9,8 @@
       -10,
       -5,
       0,
-      5
+      5,
+      10
     ],
     "qsb": false,
     "speakers": [
@@ -99,11 +100,22 @@
     ],
     "selection": "all8, per-method worst-WER trimmed7, strict paired7 using raw worst-WER exclusion per bucket",
     "trim_tie_rule": "highest WER; lexicographically first case_id",
-    "scoring_window": "process the full passage including context, then send only samples from case.offset onward to ASR"
+    "scoring_window": "process the full passage including context, then send only samples from case.offset onward to ASR",
+    "weighted_metric_source": "evaluation/ssb-v1/weighted_metrics.py",
+    "weighted_snr_weights": {
+      "-10": 0.1,
+      "-5": 0.325,
+      "0": 0.325,
+      "5": 0.2,
+      "10": 0.05
+    },
+    "grid_note": "The prose protocol lists four primary SNRs; the v2 weighted helper requires -10, -5, 0, +5, and +10 dB. This comparison includes +10 dB to calculate the complete weighted metric.",
+    "weighted_metric_source_git_blob_sha": "7810cb0c0a7818e3062acaeb464f9095e0837422",
+    "local_weighted_helper_sha256": "bce9794464e94113cd1c8223985e82f573ddef2fc5f30caed3ba78f61a3dc1fb"
   },
   "local_inputs": {
-    "libri_speech_archives_root": "/tmp/ssb_eval/data",
-    "offline_asr_model_root": "/tmp/ssb_asr_model",
+    "libri_speech_archives_root": "/tmp/ssb_weighted_run/data",
+    "offline_asr_model_root": "/tmp/ssb_weighted_run/asr_model",
     "override_environment_variables": [
       "SSB_EVAL_DATA",
       "SSB_ASR_MODEL"
@@ -141,7 +153,8 @@
       "-10": 15,
       "-5": 12,
       "0": 9,
-      "5": 7
+      "5": 7,
+      "10": 4
     },
     "physical_ic7300_measured": false
   },
@@ -150,7 +163,7 @@
     "app_model": "app/SSB_Speech_Lab_v4_2_0/ssb/suppression/neural/models/dpdfnet8_ssb_step1000.onnx",
     "app_model_sha256": "cf95fcd809f406b90c1d3895099e7bc7c7bdb02a136edc39b2ac69863a180b37",
     "native_checkpoint_found_in_git_tree": false,
-    "reason": "The prior ONNX Runtime call was blocked after an unverified external telemetry request. The comparison branch and inspected DPDF experiment branches contain the ONNX app model and source definitions but no native non-ONNX DPDFNet-8 checkpoint. No ONNX Runtime or alternate runtime was used in this run."
+    "reason": "The prior ONNX Runtime call was blocked after an unverified external telemetry request; no native DPDFNet-8 checkpoint was present in the inspected Git tree. No ONNX Runtime or alternate runtime was used in this run."
   },
   "asr": {
     "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
@@ -170,18 +183,16 @@
     "node": "v24.24.0"
   },
   "artifacts": {
-    "per_clip": "per_clip_results.jsonl.gz",
+    "per_clip": "per_clip_results.jsonl",
     "summary": "summary.csv",
     "exclusions": "exclusions.csv",
-    "asr_cache": "asr_cache.jsonl.gz",
+    "asr_cache": "asr_cache.jsonl",
     "noise_only": "noise_only_diagnostics.csv",
-    "compressed_as": "gzip; decompress the .jsonl.gz files with gzip -dk before using the plain-text runner inputs",
-    "sha256": {
-      "per_clip_results.jsonl.gz": "ffec59d8aa1d841d5cb7e97b008c15040ba70298f696dcc253009c46fcade493",
-      "asr_cache.jsonl.gz": "6b29b6df5dd2b97c7f426b5ec73c0e3214513551a24f3cfe78ec142e4f734031",
-      "snr_mapped_soft_profile.csv": "8b144ace7e485c2e2c9db6713cd7b0db61b4ad25f8d54908c708a0cd8ee30ffb"
-    },
-    "snr_mapped_soft_profile": "snr_mapped_soft_profile.csv"
+    "weighted_wrr": "weighted_wrr.csv",
+    "snr_mapped_profile": "snr_mapped_soft_profile.csv",
+    "weighted_metric_helper": "weighted_metrics.py",
+    "per_clip_gzip": "per_clip_results.jsonl.gz",
+    "asr_cache_gzip": "asr_cache.jsonl.gz"
   },
   "run_status": {
     "completed_methods": [
@@ -198,24 +209,9 @@
       "Soft spectral level 8",
       "Soft spectral level 9"
     ],
-    "scored_observations": 384,
+    "scored_observations": 480,
     "noise_diagnostic_rows": 96,
-    "elapsed_seconds": 2001.77,
+    "elapsed_seconds": 463.38,
     "dpdfnet8_scored": false
-  },
-  "posthoc_snr_mapped_soft_profile": {
-    "levels_by_snr_db": {
-      "-10": 9,
-      "-5": 8,
-      "0": 9,
-      "5": 4
-    },
-    "selection": "highest all-eight WRR per SNR across levels 1-10; exact ties broken by lower WER_i2",
-    "selection_and_evaluation_use_same_data": true,
-    "all8_wrr_pct": 40.76086956521739,
-    "legacy_all8_wrr_pct": 40.89673913043478,
-    "paired7_wrr_pct": 40.874811463046754,
-    "legacy_paired7_wrr_pct": 41.47812971342383,
-    "interpretation": "post-hoc development result; requires independent validation"
   }
 }

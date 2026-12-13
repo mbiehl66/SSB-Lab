@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the current Git eight-speaker, four-SNR SSB WRR protocol locally."""
+"""Run the eight-speaker SSB WRR comparison and its five-SNR weighted summary."""
 import csv
 import hashlib
 import json
@@ -23,6 +23,7 @@ sys.path.insert(0, str(LEGACY))
 from eval_lib import Cache, build_cases, digest, mixture, pooled  # noqa: E402
 from adaptive import adaptive  # noqa: E402
 from psd import apply as legacy_apply, features  # noqa: E402
+from weighted_metrics import WEIGHTS, weighted_summary  # noqa: E402
 
 DATA_ROOT = Path(os.environ.get("SSB_EVAL_DATA", "/tmp/ssb_eval/data"))
 ASR_ROOT = Path(os.environ.get("SSB_ASR_MODEL", "/tmp/ssb_asr_model"))
@@ -33,8 +34,11 @@ NOISE_RESULTS = HERE / "noise_only_diagnostics.csv"
 SUMMARY = HERE / "summary.csv"
 EXCLUSIONS = HERE / "exclusions.csv"
 MANIFEST = HERE / "manifest.json"
+WEIGHTED = HERE / "weighted_wrr.csv"
+PROFILE = HERE / "snr_mapped_soft_profile.csv"
 SEED = 0
-SNRS = [-10, -5, 0, 5]
+# Complete the project's five-SNR weighted WRR grid, including +10 dB.
+SNRS = [-10, -5, 0, 5, 10]
 LEVELS = list(range(1, 11))
 WET = 0.95
 
@@ -217,6 +221,106 @@ def summarize(observations):
     return summaries, exclusions
 
 
+def weighted_outputs(observations, exclusions):
+    """Write v2 weighted WRR and the post-hoc SNR-mapped soft profile."""
+    methods = sorted({r["method"] for r in observations})
+    exclusion_by_key = {(int(r["snr_db"]), r["method"]): r for r in exclusions}
+
+    def bucket(method, snr, evaluation_set):
+        selected = [r for r in observations
+                    if r["method"] == method and int(r["snr_db"]) == snr]
+        exclusion = exclusion_by_key[(snr, method)]
+        if evaluation_set == "method_trimmed7":
+            drop = exclusion["method_worst_wer_case_excluded"]
+        elif evaluation_set == "paired7_raw_exclusion":
+            drop = exclusion["paired_raw_worst_wer_case_excluded"]
+        else:
+            drop = None
+        if drop is not None:
+            selected = [r for r in selected if r["case_id"] != drop]
+        return {
+            "snr": snr,
+            **{k: sum(int(r[k]) for r in selected) for k in ("N", "S", "D", "I")},
+        }
+
+    # Select each soft level on all-eight WRR, with lower WER_i2 as the tie-break.
+    profile = {}
+    for snr in WEIGHTS:
+        options = []
+        for level in LEVELS:
+            method = f"Soft spectral level {level}"
+            cell = bucket(method, snr, "all8")
+            n, s, d, i = (cell[k] for k in ("N", "S", "D", "I"))
+            wrr = 100.0 * (n - s - d) / n
+            wer_i2 = 100.0 * (s + d + 2 * i) / n
+            options.append((wrr, -wer_i2, level))
+        profile[snr] = max(options)[2]
+
+    weighted_rows = []
+    profile_rows = []
+    for evaluation_set in ("all8", "method_trimmed7", "paired7_raw_exclusion"):
+        per_method = methods
+        for method in per_method:
+            cells = [bucket(method, snr, evaluation_set) for snr in WEIGHTS]
+            result = weighted_summary(cells)
+            weighted_rows.append({
+                "evaluation_set": evaluation_set,
+                "method": method,
+                "weighted_WRR_pct": result["weighted_WRR_pct"],
+                "weighted_WER_pct": result["weighted_WER_pct"],
+                "snr_weights": ";".join(f"{snr}:{weight}" for snr, weight in WEIGHTS.items()),
+                "profile_levels": "",
+            })
+
+        soft_cells = [bucket(f"Soft spectral level {profile[snr]}", snr, evaluation_set)
+                      for snr in WEIGHTS]
+        legacy_cells = [bucket("7300-mapped legacy hybrid (pre-optimization)", snr, evaluation_set)
+                        for snr in WEIGHTS]
+        soft_weighted = weighted_summary(soft_cells)
+        legacy_weighted = weighted_summary(legacy_cells)
+        profile_label = "Post-hoc SNR-mapped soft profile"
+        weighted_rows.append({
+            "evaluation_set": evaluation_set,
+            "method": profile_label,
+            "weighted_WRR_pct": soft_weighted["weighted_WRR_pct"],
+            "weighted_WER_pct": soft_weighted["weighted_WER_pct"],
+            "snr_weights": ";".join(f"{snr}:{weight}" for snr, weight in WEIGHTS.items()),
+            "profile_levels": ";".join(f"{snr}:{profile[snr]}" for snr in WEIGHTS),
+        })
+        for snr, soft_cell, legacy_cell in zip(WEIGHTS, soft_cells, legacy_cells):
+            soft_counts = {k: soft_cell[k] for k in ("N", "S", "D", "I")}
+            legacy_counts = {k: legacy_cell[k] for k in ("N", "S", "D", "I")}
+            profile_rows.append({
+                "evaluation_set": evaluation_set,
+                "snr_db": snr,
+                "soft_level": profile[snr],
+                **{f"soft_{k}": v for k, v in soft_counts.items()},
+                "soft_WRR_pct": 100.0 * (soft_counts["N"] - soft_counts["S"] - soft_counts["D"]) / soft_counts["N"],
+                "soft_WER_pct": 100.0 * (soft_counts["S"] + soft_counts["D"] + soft_counts["I"]) / soft_counts["N"],
+                "soft_WER_i2_pct": 100.0 * (soft_counts["S"] + soft_counts["D"] + 2 * soft_counts["I"]) / soft_counts["N"],
+                "legacy_profile_level": next(int(r["legacy_profile_level"]) for r in observations
+                                               if r["method"].startswith("7300-mapped") and int(r["snr_db"]) == snr),
+                **{f"legacy_{k}": v for k, v in legacy_counts.items()},
+                "legacy_WRR_pct": 100.0 * (legacy_counts["N"] - legacy_counts["S"] - legacy_counts["D"]) / legacy_counts["N"],
+                "legacy_WER_pct": 100.0 * (legacy_counts["S"] + legacy_counts["D"] + legacy_counts["I"]) / legacy_counts["N"],
+                "legacy_WER_i2_pct": 100.0 * (legacy_counts["S"] + legacy_counts["D"] + 2 * legacy_counts["I"]) / legacy_counts["N"],
+                "weighted_WRR_pct": "", "weighted_WER_pct": "",
+                "legacy_weighted_WRR_pct": "", "legacy_weighted_WER_pct": "",
+            })
+        profile_rows.append({
+            "evaluation_set": evaluation_set,
+            "snr_db": "WEIGHTED",
+            "soft_level": ";".join(str(profile[snr]) for snr in WEIGHTS),
+            "weighted_WRR_pct": soft_weighted["weighted_WRR_pct"],
+            "weighted_WER_pct": soft_weighted["weighted_WER_pct"],
+            "legacy_weighted_WRR_pct": legacy_weighted["weighted_WRR_pct"],
+            "legacy_weighted_WER_pct": legacy_weighted["weighted_WER_pct"],
+        })
+
+    write_csv(WEIGHTED, weighted_rows)
+    write_csv(PROFILE, profile_rows)
+
+
 def frame_burstiness(x, frame=800):
     x = np.asarray(x, dtype=np.float64)
     nframes = len(x) // frame
@@ -331,6 +435,10 @@ def main():
         "protocol": {
             "source": "docs/ASR_EVALUATION_PROTOCOL.md",
             "effective_date": "2026-11-08", "snr_db": SNRS,
+            "weighted_metric_source": "evaluation/ssb-v1/weighted_metrics.py",
+            "weighted_metric_source_sha256": "7810cb0c0a7818e3062acaeb464f9095e0837422",
+            "weighted_snr_weights": {str(k): v for k, v in WEIGHTS.items()},
+            "grid_note": "The prose protocol lists four primary SNRs; the v2 weighted helper requires -10, -5, 0, +5, and +10 dB. This comparison includes +10 dB to calculate the complete weighted metric.",
             "qsb": False, "speakers": speakers, "cases": cases_manifest,
             "noise_seed": SEED, "primary_metric": "WRR = 100*(N-S-D)/N",
             "secondary_metrics": ["WER", "S/D/I", "WER_i2", "noise-only attenuation", "noise-only burstiness"],
@@ -375,6 +483,9 @@ def main():
             "per_clip": "per_clip_results.jsonl", "summary": "summary.csv",
             "exclusions": "exclusions.csv", "asr_cache": "asr_cache.jsonl",
             "noise_only": "noise_only_diagnostics.csv",
+            "weighted_wrr": "weighted_wrr.csv",
+            "snr_mapped_profile": "snr_mapped_soft_profile.csv",
+            "weighted_metric_helper": "weighted_metrics.py",
         },
     }
     MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
@@ -457,6 +568,7 @@ def main():
     summaries, exclusions = summarize(observations)
     write_csv(SUMMARY, summaries)
     write_csv(EXCLUSIONS, exclusions)
+    weighted_outputs(observations, exclusions)
     manifest["run_status"] = {
         "completed_methods": sorted({r["method"] for r in observations}),
         "scored_observations": len(observations),

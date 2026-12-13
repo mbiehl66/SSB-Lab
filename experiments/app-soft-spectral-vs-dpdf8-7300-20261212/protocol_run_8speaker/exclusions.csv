@@ -47,3 +47,15 @@ snr_db,method,method_worst_wer_case_excluded,method_worst_wer_ties,paired_raw_wo
 5,Soft spectral level 7,121-121726-0003,121-121726-0003,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
 5,Soft spectral level 8,2830-3980-0005,2830-3980-0005,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
 5,Soft spectral level 9,121-121726-0003,121-121726-0003,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
+10,7300-mapped legacy hybrid (pre-optimization),2961-961-0004,2961-961-0004,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
+10,Raw / NR off,2961-961-0004,2961-961-0004,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
+10,Soft spectral level 1,121-121726-0003,121-121726-0003,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
+10,Soft spectral level 10,121-121726-0003,121-121726-0003,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
+10,Soft spectral level 2,121-121726-0003,121-121726-0003,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
+10,Soft spectral level 3,121-121726-0003,121-121726-0003,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
+10,Soft spectral level 4,2961-961-0004,2961-961-0004,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
+10,Soft spectral level 5,2961-961-0004,2961-961-0004,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
+10,Soft spectral level 6,3570-5695-0002,3570-5695-0002,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
+10,Soft spectral level 7,2961-961-0004,2961-961-0004,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
+10,Soft spectral level 8,2830-3980-0005,2830-3980-0005,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
+10,Soft spectral level 9,121-121726-0003,121-121726-0003,2961-961-0004,2961-961-0004,highest WER; lexicographically first case_id
