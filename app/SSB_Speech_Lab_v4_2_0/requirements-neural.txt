@@ -1,4 +1,4 @@
 # Neural engine installed automatically on first launch and retryable with
-# --retry-neural. RNNoise support has been removed.
+# --retry-neural. Trained listening models are bundled; no stock download.
 dpdfnet>=0.6.0,<0.7
 webrtcvad-wheels>=2.0,<3

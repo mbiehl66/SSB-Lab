@@ -103,7 +103,7 @@ def install_neural() -> list[str]:
     errors = []
     if not python_is_local():
         raise RuntimeError('Refusing to install outside the application environment')
-    for label, package, module in [('DPDFNet-8', 'dpdfnet>=0.6.0,<0.7', 'dpdfnet'),
+    for label, package, module in [('DPDFNet', 'dpdfnet>=0.6.0,<0.7', 'dpdfnet'),
                                    ('Optional WebRTC VAD', 'webrtcvad-wheels>=2.0,<3', 'webrtcvad')]:
         if verify((module,)):
             print(f'{label}: installed in local environment', flush=True)
@@ -114,14 +114,13 @@ def install_neural() -> list[str]:
                 raise RuntimeError('installed distribution does not expose expected module')
         except (subprocess.CalledProcessError, RuntimeError) as exc:
             errors.append(f'{label}: {exc}')
-    # Model download is a separate operation: a missing network connection
-    # should not disable conventional processing or local VAD.
-    if verify(('dpdfnet',)):
-        try:
-            run(VENV_PYTHON, '-c',
-                'import dpdfnet; dpdfnet.download("dpdfnet8")')
-        except subprocess.CalledProcessError as exc:
-            errors.append(f'DPDFNet-8 16 kHz weights: {exc}')
+    # Both listening models are managed runtime assets. Do not fetch stock
+    # weights or write to the user's shared DPDFNet model cache.
+    models = ROOT / 'ssb' / 'suppression' / 'neural' / 'models'
+    for name in ('dpdfnet2_highrange_step25.onnx', 'dpdfnet8_ssb_step1000.onnx'):
+        path = models / name
+        if not path.is_file() or path.stat().st_size == 0:
+            errors.append(f'Bundled DPDFNet model missing or empty: {name}; update Speech Lab')
     return errors
 
 

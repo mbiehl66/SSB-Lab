@@ -1,3 +1,10 @@
+## Runtime cleanup — 2026-12-13
+
+- Keep ONNX Runtime as the shared production inference engine; no PyTorch reintroduction or weight changes. Remove the redundant automatic stock DPDFNet-8 download from bootstrap; validate the two managed trained listening model files instead. Existing shared caches and custom files are not deleted.
+- Audible enhancement defaults to the trained DPDFNet-2 high-range 16 kHz model; trained DPDFNet-8 16 kHz remains selectable. Legacy auto resolves to -2, 16k/16k-ssb resolve to trained -8, and missing weights or 8 kHz listening requests fail explicitly rather than silently downloading or falling back. Explicit local custom graphs remain supported with a 16 kHz/20 ms geometry guard.
+- Do not change the independent 8 kHz QSO evidence path, its calibrated delay, VAD, DeepCW, DSP settings or worklets. QSO still requires its existing separately cached or explicitly supplied analysis model; this is not a listening fallback.
+- Verification: local isolated selection checks passed (both models, aliases, environment override, custom path, missing/empty weights, rejection of 8 kHz); regression coverage added for bootstrap/model selection. Full repository CI, model inference and macOS/live-radio validation not yet verified.
+
 ## 4.6.02 — 2026-12-12
 
 - Replace the three-stage conventional Wiener → mask → spectral chain with the soft spectral mask alone. The control is a 1–10 level; level 3 is the default. Its progression resamples the 15-level IC-7300 NR α curve (α 0.95 to 0.20) onto ten levels, normalizes its complement as `(1 - α) / 0.8`, and blends 80% of that curve with 20% linear spacing so all ten settings remain distinct despite plateaus in the IC-7300 profile. Level 3 maps to mask strength 0.14444; level 10 maps to 1.0. This borrows the measured gentle-to-strong progression only; it does not claim parity with IC-7300 NR or transfer its WRR results.
