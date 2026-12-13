@@ -178,8 +178,10 @@
     "compressed_as": "gzip; decompress the .jsonl.gz files with gzip -dk before using the plain-text runner inputs",
     "sha256": {
       "per_clip_results.jsonl.gz": "ffec59d8aa1d841d5cb7e97b008c15040ba70298f696dcc253009c46fcade493",
-      "asr_cache.jsonl.gz": "6b29b6df5dd2b97c7f426b5ec73c0e3214513551a24f3cfe78ec142e4f734031"
-    }
+      "asr_cache.jsonl.gz": "6b29b6df5dd2b97c7f426b5ec73c0e3214513551a24f3cfe78ec142e4f734031",
+      "snr_mapped_soft_profile.csv": "8b144ace7e485c2e2c9db6713cd7b0db61b4ad25f8d54908c708a0cd8ee30ffb"
+    },
+    "snr_mapped_soft_profile": "snr_mapped_soft_profile.csv"
   },
   "run_status": {
     "completed_methods": [
@@ -200,5 +202,20 @@
     "noise_diagnostic_rows": 96,
     "elapsed_seconds": 2001.77,
     "dpdfnet8_scored": false
+  },
+  "posthoc_snr_mapped_soft_profile": {
+    "levels_by_snr_db": {
+      "-10": 9,
+      "-5": 8,
+      "0": 9,
+      "5": 4
+    },
+    "selection": "highest all-eight WRR per SNR across levels 1-10; exact ties broken by lower WER_i2",
+    "selection_and_evaluation_use_same_data": true,
+    "all8_wrr_pct": 40.76086956521739,
+    "legacy_all8_wrr_pct": 40.89673913043478,
+    "paired7_wrr_pct": 40.874811463046754,
+    "legacy_paired7_wrr_pct": 41.47812971342383,
+    "interpretation": "post-hoc development result; requires independent validation"
   }
 }

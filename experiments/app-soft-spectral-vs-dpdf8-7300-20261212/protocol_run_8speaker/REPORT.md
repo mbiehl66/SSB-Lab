@@ -6,15 +6,29 @@
 
 ## Result
 
-The app-default soft spectral setting (level 3) did not improve WRR over the prior 7300-mapped hybrid profile. Across all eight speakers and all four SNRs, token-pooled WRR was 38.45% at level 3 and 40.90% for the hybrid profile. In the strict paired-seven comparison, the results were 38.61% and 41.48%.
+The earlier fixed-level comparison did not test an SNR-specific soft spectral profile, so it cannot establish that the optimized spectral filter is worse. The legacy comparator already used different 7300-mapped settings at each SNR. The exhaustive soft-filter sweep can be post-hoc mapped to SNR as described below; that profile scores 40.76% pooled WRR, versus 40.90% for the legacy profile. In the strict paired-seven check, the same mapped soft profile scores 40.87%, versus 41.48% for the legacy profile.
 
-Level 9 was the closest soft setting in the all-eight pooled WRR summary at 40.08%, 0.82 percentage points below the hybrid profile at 40.90%. In the strict paired-seven comparison, level 9 scored 39.97% versus 41.48% for the hybrid. The soft filter beat the hybrid on some −5 and 0 dB cells, but every soft setting scored below it at +5 dB. No setting improved WRR consistently across the grid. The method-specific trimmed-seven and paired-seven summaries also favored the legacy profile overall.
+The per-SNR soft profile was selected from the same eight-speaker test outcomes used to score it, so its WRR is optimistic and requires independent validation. The single fixed app default (level 3) did score below the legacy profile: 38.45% versus 40.90% pooled WRR. That fixed-setting result is not a test of the mapped configuration.
 
-The app filter reduced speech-free Gaussian noise much less than the legacy profile: 2.23 dB at the default level 3 and 3.34 dB at level 8, compared with 9.85 dB for the hybrid profile. The comparator is a repository software profile mapped to the IC-7300 dial, not a measurement of the physical radio.
+The app filter reduced speech-free Gaussian noise less than the legacy profile: 2.23 dB at default level 3 and 3.48 dB at level 9, compared with 9.85 dB for the hybrid profile. The comparator is a repository software profile mapped to the IC-7300 dial, not a measurement of the physical radio.
 
-**Replacement judgment:** these results do not support replacing the legacy filter with the soft spectral filter as the default. Level 9 came closest on pooled WRR (40.08% versus 40.90%), but still scored lower; the level-by-SNR results also conflict. A direct comparison with DPDFNet-8 was not possible in this run, so the requested three-way comparison remains incomplete.
+**Corrected interpretation:** this run does not show that an SNR-mapped soft spectral profile is meaningfully worse than the legacy software profile; the post-hoc pooled WRR values are nearly tied. It also does not establish superiority, because the soft map was selected and evaluated on the same passages. No conclusion about the physical IC-7300's built-in NR is possible from these software results. A direct DPDFNet-8 comparison remains incomplete.
 
-## All eight speakers: WRR by SNR
+## Per-SNR soft profile derived from the sweep
+
+For each SNR, I selected the soft level with the highest WRR across levels 1–10. Exact WRR ties were broken by lower insertion-weighted WER_i2. This gives a post-hoc profile of level 9 at −10 dB, level 8 at −5 dB, level 9 at 0 dB, and level 4 at +5 dB. The legacy profile uses levels 15, 12, 9, and 7 at those same SNRs.
+
+| SNR | Soft level | Soft WRR | Legacy 15-step level | Legacy WRR |
+|---|---:|---:|---:|---:|
+| −10 dB | 9 | 10.33% | 15 | 10.87% |
+| −5 dB | 8 | **25.00%** | 12 | 23.37% |
+| 0 dB | 9 | **57.61%** | 9 | 54.35% |
+| +5 dB | 4 | 70.11% | 7 | **75.00%** |
+| All four SNRs pooled | 9 / 8 / 9 / 4 | 40.76% | 15 / 12 / 9 / 7 | **40.90%** |
+
+The same mapped profile gives paired-seven WRR of 40.87% versus 41.48% for the legacy profile. The selected settings and counts are in [`snr_mapped_soft_profile.csv`](snr_mapped_soft_profile.csv). Because the SNR-specific levels were selected using the same test set, these numbers are a development result, not an unbiased head-to-head estimate. A prespecified map should be evaluated on new speakers and noise realizations before making a replacement decision.
+
+## All eight speakers: fixed soft level WRR by SNR
 
 The same eight speakers, passages, and Gaussian noise waveforms were used for all methods. Each SNR bucket contains 184 reference words.
 
@@ -49,6 +63,7 @@ The strict paired-seven set drops the same raw worst-WER passage in each SNR buc
 | Soft spectral level 8 | 10.00% | **25.30%** | 58.24% | 68.79% | 40.12% |
 | Soft spectral level 9 | 10.00% | 24.70% | **58.82%** | 68.15% | 39.97% |
 | Soft spectral level 10 | 9.41% | 22.29% | **58.82%** | 69.43% | 39.52% |
+| Post-hoc mapped soft profile (9 / 8 / 9 / 4) | 10.00% | **25.30%** | **58.82%** | 71.34% | 40.87% |
 
 For completeness, the next table pools each protocol set across SNR. In the method-trimmed column, each method independently excludes its worst-WER clip per bucket. The paired-seven column uses the same raw-selected exclusion for every method.
 
@@ -96,6 +111,7 @@ Git's historical DPDFNet-8 report gives a five-SNR reweighted WRR of 56.80% from
 ## Reproducibility files
 
 - [`per_clip_results.jsonl.gz`](per_clip_results.jsonl.gz): passage hypotheses, S/D/I counts, references, speaker IDs, nominal/measured SNRs, and input/output hashes. Decompress with `gzip -dk per_clip_results.jsonl.gz` for the plain JSONL file.
+- [`snr_mapped_soft_profile.csv`](snr_mapped_soft_profile.csv): post-hoc per-SNR soft level selection and matched legacy-profile counts, including the strict paired-seven check.
 - [`asr_cache.jsonl.gz`](asr_cache.jsonl.gz): cached ASR outputs used by the runner. Decompress with `gzip -dk asr_cache.jsonl.gz` before rerunning if you want the runner to reuse these transcriptions.
 - [`summary.csv`](summary.csv): all-eight, method-trimmed-seven, and paired-seven results by SNR and pooled over SNR.
 - [`exclusions.csv`](exclusions.csv): worst-WER clip IDs, tie cases, and common raw-worst exclusions. Ties are resolved by lexicographically first case ID.
