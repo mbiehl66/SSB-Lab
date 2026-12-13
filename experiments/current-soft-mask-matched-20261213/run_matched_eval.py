@@ -7,6 +7,7 @@ import json
 import os
 # Keep ONNX Runtime's Microsoft 1DS uploader disabled before any model imports.
 os.environ["ORT_DISABLE_TELEMETRY"] = "1"
+os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 import subprocess
 import sys
 import time
