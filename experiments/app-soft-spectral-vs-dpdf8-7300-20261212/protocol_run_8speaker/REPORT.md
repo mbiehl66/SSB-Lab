@@ -1,6 +1,6 @@
 # Soft spectral filter vs. the pre-optimization 7300-mapped filter
 
-**Run date:** 2026-12-12; +10 dB extension completed 2026-12-13  
+**Run date:** 2026-12-12; +10 dB extension completed the same day  
 **Git branch:** `comparison/spectral-mask-dpdf8-7300-20261212`  
 **Primary score:** version 2 weighted WRR from [`evaluation/ssb-v1/weighted_metrics.py`](https://github.com/mbiehl66/SSB-Lab/blob/main/evaluation/ssb-v1/weighted_metrics.py)
 
