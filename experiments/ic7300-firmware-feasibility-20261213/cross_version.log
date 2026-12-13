@@ -1,0 +1,15 @@
+141 container 3954089 SHA256 f0aacde50a02cb1f9c5a237deab5555ff124813787b0eef7dbc273e073132fbb header b'3wfU3.112.003.16' main expanded 3738388 consumed 1678355 all MD5 PASS
+142 container 3954089 SHA256 8cf5324a126f105cd2307c30b191b9dd8183f86b2c8bf229e61bf9a6a8c32f32 header b'3wfU3.112.003.16' main expanded 3738392 consumed 1676645 all MD5 PASS
+DSP Program stored and expanded identical 3093818ec5716abb00c16dd686a980c00812c88e73d0753b3c19e9f1d15429a1
+DSP Data stored and expanded identical c27f381f0355c731dacd6b4d6f27adce925900ce82efbef923329bd0f889a2cc
+FPGA stored and expanded identical 1f007133672d8c3eb038ef4ed98ad99815b371fa464422b0e6e8259d06150147
+Bootloader and main resources identical; main body differs; marker b'SX3765 V1.00-003'
+141 -> 141 DSP flags (0, 0, 0) target boot gate match
+141 -> 142 DSP flags (0, 0, 0) target boot gate match
+142 -> 141 DSP flags (0, 0, 0) target boot gate match
+142 -> 142 DSP flags (0, 0, 0) target boot gate match
+9.01 -> 141 DSP flags (1, 0, 0) target boot gate match
+9.02 -> 141 DSP flags (1, 0, 0) target boot gate match
+9.01 -> 142 DSP flags (1, 0, 0) target boot gate match
+9.02 -> 142 DSP flags (1, 0, 0) target boot gate match
+PASS 8 bounded transitions; 2236 instruction steps; no complete updater or actual flash
