@@ -1,0 +1,47 @@
+112 3960355 4426ff85530d0e201294397e9aeffb1643cdd474be2b48825c34bd151ca0d9cf b'3wfU3.102.003.14' body 3738328 consumed 1780995 MD5 4/4
+140 3954089 f71d7b0bca7cf2480e3324dbf35d74824a1a6f777f035a31c9957b809e20fc79 b'3wfU3.112.003.16' body 3738388 consumed 1681717 MD5 4/4
+141 3954089 f0aacde50a02cb1f9c5a237deab5555ff124813787b0eef7dbc273e073132fbb b'3wfU3.112.003.16' body 3738388 consumed 1678355 MD5 4/4
+142 3954089 8cf5324a126f105cd2307c30b191b9dd8183f86b2c8bf229e61bf9a6a8c32f32 b'3wfU3.112.003.16' body 3738392 consumed 1676645 MD5 4/4
+143 3954089 4d84a2a6065e3ee93233c4b2381e6ee2c8079ed9cb6a4e6314dd8e73a5c81b3d b'3wfU3.112.003.16' body 3738392 consumed 1676542 MD5 4/4
+DSP Program stored equal False decoded equal False 163592 7b991ba2a186881ba8d051dd19ef42d09cb35ebb95bc62f3ad3eeeeb884481e8
+DSP Data stored equal True decoded equal True 720648 c27f381f0355c731dacd6b4d6f27adce925900ce82efbef923329bd0f889a2cc
+FPGA stored equal False decoded equal False 853193 1403acb5960b5158cfbc32ecc2ce026413f74922f4d553baaccb1c36ad722b83
+Tags b'31001060' b'20001000' b'31401110'
+Bootloader equal True resources equal False
+112 -> 112 flags (0, 0, 0) target boot match stale boot match
+112 -> 140 flags (1, 0, 1) target boot match stale boot flag(0)
+112 -> 141 flags (1, 0, 1) target boot match stale boot flag(0)
+112 -> 142 flags (1, 0, 1) target boot match stale boot flag(0)
+112 -> 143 flags (1, 0, 1) target boot match stale boot flag(0)
+140 -> 112 flags (1, 0, 1) target boot match stale boot flag(0)
+140 -> 140 flags (0, 0, 0) target boot match stale boot match
+140 -> 141 flags (0, 0, 0) target boot match stale boot match
+140 -> 142 flags (0, 0, 0) target boot match stale boot match
+140 -> 143 flags (0, 0, 0) target boot match stale boot match
+141 -> 112 flags (1, 0, 1) target boot match stale boot flag(0)
+141 -> 140 flags (0, 0, 0) target boot match stale boot match
+141 -> 141 flags (0, 0, 0) target boot match stale boot match
+141 -> 142 flags (0, 0, 0) target boot match stale boot match
+141 -> 143 flags (0, 0, 0) target boot match stale boot match
+142 -> 112 flags (1, 0, 1) target boot match stale boot flag(0)
+142 -> 140 flags (0, 0, 0) target boot match stale boot match
+142 -> 141 flags (0, 0, 0) target boot match stale boot match
+142 -> 142 flags (0, 0, 0) target boot match stale boot match
+142 -> 143 flags (0, 0, 0) target boot match stale boot match
+143 -> 112 flags (1, 0, 1) target boot match stale boot flag(0)
+143 -> 140 flags (0, 0, 0) target boot match stale boot match
+143 -> 141 flags (0, 0, 0) target boot match stale boot match
+143 -> 142 flags (0, 0, 0) target boot match stale boot match
+143 -> 143 flags (0, 0, 0) target boot match stale boot match
+9.01 -> 112 flags (1, 0, 1) target boot match
+9.02 -> 112 flags (1, 0, 1) target boot match
+9.01 -> 140 flags (1, 0, 0) target boot match
+9.02 -> 140 flags (1, 0, 0) target boot match
+9.01 -> 141 flags (1, 0, 0) target boot match
+9.02 -> 141 flags (1, 0, 0) target boot match
+9.01 -> 142 flags (1, 0, 0) target boot match
+9.02 -> 142 flags (1, 0, 0) target boot match
+9.01 -> 143 flags (1, 0, 0) target boot match
+9.02 -> 143 flags (1, 0, 0) target boot match
+PASS 25 official transitions, 10 custom restore selections; 13574 instruction steps including conditional skips
+Injected identities; no complete updater, flash or hardware execution.
