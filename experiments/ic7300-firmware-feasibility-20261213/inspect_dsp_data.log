@@ -1,0 +1,17 @@
+Data SHA256 c27f381f0355c731dacd6b4d6f27adce925900ce82efbef923329bd0f889a2cc
+7300_112.zip identical DSP Data; four MD5 valid
+7300_140.zip identical DSP Data; four MD5 valid
+7300_141.zip identical DSP Data; four MD5 valid
+7300_143.zip identical DSP Data; four MD5 valid
+Directory bytes 6208 entries 776 populated 279 empty 497 payload 653930 padding 60502 tag 20001000
+Populated by group position [98, 98, 0, 83]
+Populated group indices 0 188
+Length relation exact for 775 adjacent entries
+Step table (7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767)
+Index table (-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8)
+Nibble order (0, 1, 2, 3) median SD, clip fraction, signed DC/SD, 100–3400 Hz fraction, lag1 [4361.790477, 0.0, -0.010583, 0.998855, 0.881728]
+Nibble order (1, 0, 3, 2) median SD, clip fraction, signed DC/SD, 100–3400 Hz fraction, lag1 [8307.852316, 0.001274, 0.557912, 0.884632, 0.96712]
+Nibble order (2, 3, 0, 1) median SD, clip fraction, signed DC/SD, 100–3400 Hz fraction, lag1 [10838.226295, 0.009229, 1.1554, 0.705374, 0.982839]
+Nibble order (3, 2, 1, 0) median SD, clip fraction, signed DC/SD, 100–3400 Hz fraction, lag1 [11147.329959, 0.012139, 1.216205, 0.693302, 0.984531]
+Decoded samples total 1307860 min/median/max 292 4548 11372 seconds at assumed 8kHz 163.4825
+No DSP execution, physical radio, ASR identification, confirmed sample rate, firmware modification, or WRR test.
