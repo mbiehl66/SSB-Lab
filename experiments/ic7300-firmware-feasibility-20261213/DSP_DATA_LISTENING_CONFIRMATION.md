@@ -1,0 +1,5 @@
+# DSP Data listening confirmation — 2026-12-13
+
+Following the ADPCM decoding investigation (commit c17497b8faa04297307b5d1dd49e5efdc1a3e275), the user listened to the position-3 WAV excerpt and identified recognizable voice announcements of modulation types, including FM and AM. This is direct human listening evidence supporting the interpretation of the DSP Data image as a stored speech-announcement library. It confirms intelligible audio decoding for this excerpt, not the language or function of every block, exact playback sample rate, or actual firmware playback code path.
+
+Design decision: exclude DSP Data from NR modifications and preserve its original bytes. No evidence presently indicates that it contains NR coefficients or processing code. Preserve FPGA and bootloader as well. Concentrate NR changes in DSP Program and paired version compatibility metadata in the main CPU image. No new computational experiments, hardware tests, or firmware changes performed for this confirmation.
