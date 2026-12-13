@@ -1,0 +1,33 @@
+140 SHA256 f71d7b0bca7cf2480e3324dbf35d74824a1a6f777f035a31c9957b809e20fc79 length 3954089 body 3738388 compressed body 1681717 MD5 4/4
+141 SHA256 f0aacde50a02cb1f9c5a237deab5555ff124813787b0eef7dbc273e073132fbb length 3954089 body 3738388 compressed body 1678355 MD5 4/4
+142 SHA256 8cf5324a126f105cd2307c30b191b9dd8183f86b2c8bf229e61bf9a6a8c32f32 length 3954089 body 3738392 compressed body 1676645 MD5 4/4
+143 SHA256 4d84a2a6065e3ee93233c4b2381e6ee2c8079ed9cb6a4e6314dd8e73a5c81b3d length 3954089 body 3738392 compressed body 1676542 MD5 4/4
+PASS bootloader, resources, marker and all DSP/FPGA payloads identical
+140 -> 140 flags (0, 0, 0) boot gate match
+140 -> 141 flags (0, 0, 0) boot gate match
+140 -> 142 flags (0, 0, 0) boot gate match
+140 -> 143 flags (0, 0, 0) boot gate match
+141 -> 140 flags (0, 0, 0) boot gate match
+141 -> 141 flags (0, 0, 0) boot gate match
+141 -> 142 flags (0, 0, 0) boot gate match
+141 -> 143 flags (0, 0, 0) boot gate match
+142 -> 140 flags (0, 0, 0) boot gate match
+142 -> 141 flags (0, 0, 0) boot gate match
+142 -> 142 flags (0, 0, 0) boot gate match
+142 -> 143 flags (0, 0, 0) boot gate match
+143 -> 140 flags (0, 0, 0) boot gate match
+143 -> 141 flags (0, 0, 0) boot gate match
+143 -> 142 flags (0, 0, 0) boot gate match
+143 -> 143 flags (0, 0, 0) boot gate match
+9.01 -> 140 flags (1, 0, 0) boot gate match
+9.02 -> 140 flags (1, 0, 0) boot gate match
+9.01 -> 141 flags (1, 0, 0) boot gate match
+9.02 -> 141 flags (1, 0, 0) boot gate match
+9.01 -> 142 flags (1, 0, 0) boot gate match
+9.02 -> 142 flags (1, 0, 0) boot gate match
+9.01 -> 143 flags (1, 0, 0) boot gate match
+9.02 -> 143 flags (1, 0, 0) boot gate match
+143 -> 9.01 flags (1, 0, 0) unmodified 143 boot gate flag(0)
+143 -> 9.02 flags (1, 0, 0) unmodified 143 boot gate flag(0)
+PASS 24 stock/restore transitions; 2 custom selection/rejection tests; 7332 instruction steps (including conditional skips).
+Bounded execution only; injected identities; no full update, flash, DSP boot or physical radio.
