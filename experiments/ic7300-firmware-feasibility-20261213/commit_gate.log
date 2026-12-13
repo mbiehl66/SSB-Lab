@@ -1,0 +1,9 @@
+7300_112.zip 4 MD5 valid; boot SHA256 b2ceddd6d7ead39b7e20645dd1ef168482ba5fcf19b0ed53d47b70fe5628252a
+7300_140.zip 4 MD5 valid; boot SHA256 b2ceddd6d7ead39b7e20645dd1ef168482ba5fcf19b0ed53d47b70fe5628252a
+7300_141.zip 4 MD5 valid; boot SHA256 b2ceddd6d7ead39b7e20645dd1ef168482ba5fcf19b0ed53d47b70fe5628252a
+7300_142.zip 4 MD5 valid; boot SHA256 b2ceddd6d7ead39b7e20645dd1ef168482ba5fcf19b0ed53d47b70fe5628252a
+PASS 17 static words; 16 bounded gate cases; 222 instruction steps
+7300_143.zip 4 MD5 valid; boot SHA256 b2ceddd6d7ead39b7e20645dd1ef168482ba5fcf19b0ed53d47b70fe5628252a
+PASS 16 static words; 16 bounded gate cases; 222 instruction steps
+PASS all five bootloader regions identical
+No flash calls executed; no complete updater or hardware test.
