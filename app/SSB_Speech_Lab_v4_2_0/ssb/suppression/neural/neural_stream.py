@@ -8,7 +8,7 @@ import importlib.util
 from importlib import metadata
 import os
 # The official ONNX Runtime builds enable Microsoft 1DS telemetry by default.
-# Set this before dpdfnet imports ONNX Runtime; see ONNX Runtime's Privacy.md.
+# Set this before any neural backend imports ONNX Runtime.
 os.environ['ORT_DISABLE_TELEMETRY'] = '1'
 os.environ['HF_HUB_DISABLE_TELEMETRY'] = '1'
 from pathlib import Path
@@ -25,7 +25,7 @@ def packet_samples(packet_ms):
         raise ValueError('Neural block duration must be 20, 30, or 40 ms')
     return SAMPLE_RATE * packet_ms // 1000
 ENGINE_PACKAGES = {
-    'dpdfnet': ('dpdfnet', 'dpdfnet'),
+    'dpdfnet': ('onnxruntime', 'onnxruntime'),
     'rnnoise': ('pyrnnoise', 'pyrnnoise'),
 }
 
@@ -38,6 +38,10 @@ def installed_models():
             ver = metadata.version(package)
         except metadata.PackageNotFoundError:
             ver = None
+        if engine == 'dpdfnet':
+            from .dpdf_native import VERSION
+            ready = ready and all(row['available'] for row in dpdf_model_status().values())
+            ver = VERSION if ready else None
         status[engine] = {'installed': ready, 'version': ver,
                           'install': f'python -m pip install {package}'}
     return status
@@ -126,11 +130,10 @@ class StatefulDpdfStream:
     performs no resampling of its own.
     """
     def __init__(self, model_name, onnx_path=None):
-        import dpdfnet
-        kwargs = {'model': model_name}
-        if onnx_path is not None:
-            kwargs['onnx_path'] = str(onnx_path)
-        self.model = dpdfnet.StreamEnhancer(**kwargs)
+        from .dpdf_native import NativeStream, local_model_path
+        # Preserve explicit local legacy callers without any model download.
+        sr = 8000 if model_name.endswith('_8khz') else 16000
+        self.model = NativeStream(local_model_path(model_name + '.onnx', onnx_path), sr)
         self.native_sr = int(getattr(self.model, '_model_sr'))
         if onnx_path is not None:
             self.model_name = 'DPDFNet-8 · SSB-trained (16 kHz)'

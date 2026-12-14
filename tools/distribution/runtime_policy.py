@@ -2,7 +2,7 @@
 from pathlib import PurePosixPath
 
 ROOT_FILES = frozenset({
-    'app.py', 'VERSION', 'README.md', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md',
+    'app.py', 'VERSION', 'README.md', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md', 'DPDFNET_LICENSE',
     'bootstrap_environment.py', 'build_worklets.py', 'release_update.py',
     'requirements-core.txt', 'requirements-neural.txt', 'python_for_bootstrap.zsh',
     'Run.command', 'Update.command', 'Rollback.command',

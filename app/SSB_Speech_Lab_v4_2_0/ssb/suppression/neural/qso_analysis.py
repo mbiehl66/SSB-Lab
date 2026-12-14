@@ -85,14 +85,12 @@ class Power:
 class QsoAnalysis:
     def __init__(self, vad_path=None, dpdf_path=None):
         from .vad_inference import VADInference, V7_PATH
-        from dpdfnet import StreamEnhancer
-        from dpdfnet.models import resolve_model
+        from .dpdf_native import NativeStream, local_model_path
         models=Path(__file__).resolve().parent/'models'
         vad_path=Path(vad_path or V7_PATH)
         explicit=dpdf_path or os.environ.get('SSB_LAB_QSO_DPDF_MODEL')
         if not explicit and (models/'dpdfnet2_8khz.onnx').is_file():explicit=models/'dpdfnet2_8khz.onnx'
-        resolved=resolve_model(model=MODEL,onnx_path=explicit,auto_download=False)
-        self.df=StreamEnhancer(model=MODEL,onnx_path=str(resolved.onnx_path));self.df_skip=DF_DELAY
+        self.df=NativeStream(local_model_path(MODEL+'.onnx',explicit),8000);self.df_skip=DF_DELAY
         if self.df._model_sr!=8000 or self.df._win_len!=160:raise ValueError('QSO analysis requires the DPDFNet-2 8 kHz 20 ms model')
         self.net=VADInference(vad_path)
         self.rawrate=Decimator();self.audrate=Decimator();self.cf=CFProbe()

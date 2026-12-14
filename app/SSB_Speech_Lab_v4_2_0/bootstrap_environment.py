@@ -99,12 +99,11 @@ def install_requirements(filename: Path) -> None:
 
 
 def install_neural() -> list[str]:
-    """Install DPDFNet and optional WebRTC VAD; report failures accurately."""
+    """Install optional WebRTC VAD; bundled DPDFNet uses core ONNX Runtime."""
     errors = []
     if not python_is_local():
         raise RuntimeError('Refusing to install outside the application environment')
-    for label, package, module in [('DPDFNet', 'dpdfnet>=0.6.0,<0.7', 'dpdfnet'),
-                                   ('Optional WebRTC VAD', 'webrtcvad-wheels>=2.0,<3', 'webrtcvad')]:
+    for label, package, module in [('Optional WebRTC VAD', 'webrtcvad-wheels>=2.0,<3', 'webrtcvad')]:
         if verify((module,)):
             print(f'{label}: installed in local environment', flush=True)
             continue
@@ -145,6 +144,46 @@ def verify_vad_and_remove_torch(state, core_hash):
         save_state(state)
 
 
+def prune_legacy_dpdf():
+    """Remove only obsolete packages in the verified app-local environment.
+
+    Retain them if any other installed package declares an active dependency.
+    Never change shared caches, global environments or research installations.
+    """
+    if not python_is_local():
+        raise RuntimeError('Refusing to modify a non-local Python environment')
+    code = """
+import importlib.metadata as md
+from pip._vendor.packaging.requirements import Requirement
+from pip._vendor.packaging.utils import canonicalize_name
+import json
+obsolete = {'dpdfnet','librosa','numba','llvmlite'}
+packages = {canonicalize_name(d.metadata['Name']):d for d in md.distributions() if d.metadata.get('Name')}
+remove = obsolete.intersection(packages)
+# Iterate because retaining one legacy distribution can require another.
+while True:
+    needed = set()
+    for name, dist in packages.items():
+        if name in remove:
+            continue
+        for raw in dist.requires or ():
+            req = Requirement(raw)
+            if req.marker is None or req.marker.evaluate({'extra':''}):
+                needed.add(canonicalize_name(req.name))
+    remaining = remove - needed
+    if remaining == remove:
+        break
+    remove = remaining
+print(json.dumps(sorted(remove)))
+"""
+    removable = json.loads(subprocess.check_output([str(VENV_PYTHON), '-c', code], text=True))
+    if not removable:
+        return
+    run(VENV_PYTHON, '-c', 'from ssb.suppression.neural.dpdf_native import verify_listening_models; verify_listening_models()')
+    run(VENV_PYTHON, '-m', 'pip', 'uninstall', '-y', *removable)
+    run(VENV_PYTHON, '-m', 'pip', 'check')
+
+
 def setup(mode: str) -> int:
     ensure_venv()
     state = load_state()
@@ -174,6 +213,7 @@ def setup(mode: str) -> int:
             state['neural_errors'] = errors
             save_state(state)
     verify_vad_and_remove_torch(state, core_hash)
+    prune_legacy_dpdf()
     print(f'Using this release\'s Python: {VENV_PYTHON}', flush=True)
     if errors:
         print('WARNING: some optional audio/VAD components are unavailable:', flush=True)
