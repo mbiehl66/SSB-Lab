@@ -1,0 +1,16 @@
+PASS 20 reference MD5s; identical bootloaders; 15 slot-rule words verified per reference
+PASS slot A selected and matches
+PASS slot B selected and matches
+PASS only inactive B matches
+PASS only inactive A matches
+PASS one-byte marker difference selects A
+PASS repeatable active-slot corruption
+PASS unknown bootloader blocks slot inference
+PASS repeatable DSP program corruption
+PASS repeatable DSP data corruption
+PASS repeatable DSP fpga corruption
+PASS unknown-region change alters hash only
+PASS rejected wrong size
+PASS rejected different reads
+PASS rejected uniform dump
+14 synthetic checks passed; no physical read, write or restore performed
