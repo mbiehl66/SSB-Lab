@@ -1,3 +1,9 @@
+## Native DPDFNet runtime cleanup — 2026-12-13
+
+- Adapt the Apache-2.0 DPDFNet 0.6.0 native streaming path into the app: same FFT, Vorbis window, recurrent metadata state, ORT CPU options and overlap-add; the existing FIR rate conversion and packet alignment remain unchanged. No external dpdfnet, librosa, Numba or llvmlite requirement. Both bundled trained 16 kHz models remain unchanged, and the independent 8 kHz QSO path retains its exact cache resolution, model geometry and calibrated delay.
+- Existing app-local environments remove the four obsolete distributions only after real bundled-model smoke tests and a reverse-dependency guard; retain them if other installed packages need them. No deletion of shared caches or research packages. No wider transitive-dependency pruning.
+- Release CI adds native-only model packet tests and a separate upstream 0.6.0 numerical comparison on both actual bundled models. Test results are in Actions; no new measured WRR or macOS footprint claimed.
+
 ## Runtime cleanup — 2026-12-13
 
 - Keep ONNX Runtime as the shared production inference engine; no PyTorch reintroduction or weight changes. Remove the redundant automatic stock DPDFNet-8 download from bootstrap; validate the two managed trained listening model files instead. Existing shared caches and custom files are not deleted.

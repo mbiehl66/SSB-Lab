@@ -34,9 +34,10 @@ def credits():
         ('SoundFile','soundfile','https://github.com/bastibe/python-soundfile','Audio file I/O.'),
         ('python-sounddevice','sounddevice','https://github.com/spatialaudio/python-sounddevice','Native audio capture and playback.'),
         ('ONNX Runtime','onnxruntime','https://github.com/microsoft/onnxruntime','DeepCW, DPDFNet and application-trained CNN-GRU VAD model inference.'),
-        ('WebRTC VAD wheels','webrtcvad-wheels','https://pypi.org/project/webrtcvad-wheels/','Optional legacy detector.'),
-        ('DPDFNet','dpdfnet','https://github.com/ceva-ip/DPDFNet','Upstream speech enhancement; we implemented continuous FIR rate conversion, shared front end, wet control and an SSB-specific DPDFNet-8 16 kHz fine-tune (step 1000); 8 kHz fallback.')
+        ('WebRTC VAD wheels','webrtcvad-wheels','https://pypi.org/project/webrtcvad-wheels/','Optional legacy detector.')
     ]: add(display,package_version(pkg),url,role)
+    from ssb.suppression.neural.dpdf_native import VERSION
+    add('DPDFNet',VERSION,'https://github.com/ceva-ip/DPDFNet','Apache-2.0 native-rate streaming port; trained 16 kHz -2/-8 listening models and independent 8 kHz QSO evidence. Continuous FIR rate conversion.')
     try:
         import sounddevice as sd
         add('PortAudio',sd.get_portaudio_version()[1],'https://github.com/PortAudio/portaudio','Native audio library.')
