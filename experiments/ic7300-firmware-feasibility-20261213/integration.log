@@ -1,0 +1,7 @@
+3wfU3.112.003.16 -> 3wfU3.102.003.14 active=0 fault=none: rc=0x00000000 instructions=2621 transfers=[0, 2] marker=True reload=True sync=1
+3wfU3.112.003.16 -> 3wfU3.102.003.14 active=1 fault=none: rc=0x00000000 instructions=2621 transfers=[0, 2] marker=True reload=True sync=1
+3wfU3.112.003.16 -> 3wfU3.112.003.16 active=0 fault=none: rc=0x00000000 instructions=2503 transfers=[] marker=True reload=False sync=0
+3wfU3.112.003.16 -> 3wfU3.102.003.14 active=0 fault=bad-main: rc=0xfffffff2 instructions=2325 transfers=[] marker=False reload=False sync=0
+3wfU3.112.003.16 -> 3wfU3.102.003.14 active=0 fault=bad-dsp: rc=0xfffffff2 instructions=2505 transfers=[] marker=False reload=False sync=1
+3wfU3.112.003.16 -> 3wfU3.102.003.14 active=0 fault=dsp-fail: rc=0xffffffff instructions=2512 transfers=[0] marker=False reload=False sync=1
+PASS six 1.42 orchestrator scenarios; simulated peripherals, no physical recovery or DSP execution
