@@ -1,10 +1,10 @@
-"""One continuous USB input for the browser and raw recorder."""
+"""Pre-survey receive capture path, with guarded close and shared recording."""
 from __future__ import annotations
 import queue
 import time
 from threading import RLock
 import numpy as np
-from ssb.audio.pa_lifecycle import query_devices, open_stream, close_stream
+from ssb.audio.pa_lifecycle import PA_LOCK, query_devices
 
 
 class Subscriber(queue.Queue):
@@ -68,7 +68,14 @@ class AudioFeed:
             for q in self.subscribers.values():
                 q.ended = True
             self.subscribers.clear()
-        close_stream(stream)
+        if stream is not None:
+            # The pre-survey receive stream used a normal stop, not abort.
+            # Never hold the callback lock while PortAudio waits for it.
+            with PA_LOCK:
+                try:
+                    stream.stop()
+                finally:
+                    stream.close()
 
     def _resolve_device(self, sd, devices, device, name):
         ids = [d['id'] for d in devices]
@@ -112,37 +119,53 @@ class AudioFeed:
                 self.opened_at = time.monotonic()
 
             def callback(indata, frames, time_info, status):
-                block = np.ascontiguousarray(indata[:, 0] if indata.ndim > 1 else indata, dtype=np.float32)
+                # Restore the pre-survey receive callback: calculate signal
+                # levels and immutable PCM, snapshot subscribers briefly, then
+                # deliver PCM without holding the capture-state lock.
+                block = np.ascontiguousarray(indata[:, 0] if indata.ndim > 1 else indata,
+                                             dtype=np.float32)
+                level = float(np.max(np.abs(block))) if block.size else 0.0
+                rms = float(np.sqrt(np.mean(block * block))) if block.size else 0.0
                 payload = block.tobytes()
                 with self.lock:
                     if generation != self.generation:
                         return
                     self.last_sample_at = time.monotonic()
                     self.frames += int(block.size)
-                    level = float(np.max(np.abs(block))) if block.size else 0.0
                     self.peak = max(self.peak * .9, level)
-                    self.rms = float(np.sqrt(np.mean(block*block))) if block.size else 0.0
+                    self.rms = rms
                     if status:
                         self.error = str(status)
-                    for q in self.subscribers.values():
-                        if status and getattr(status, 'input_overflow', False):
-                            q.dropped_frames += int(block.size)  # lower bound, hardware lost count unknown
+                    queues = list(self.subscribers.values())
+                for q in queues:
+                    if q.ended:
+                        continue
+                    if status and getattr(status, 'input_overflow', False):
+                        q.dropped_frames += int(block.size)
+                    try:
+                        q.put_nowait(payload)
+                    except queue.Full:
                         try:
+                            stale = q.get_nowait()
+                            lost = len(stale) // 4
+                            q.dropped_frames += lost
+                            self.dropped += lost
                             q.put_nowait(payload)
-                        except queue.Full:
-                            try:
-                                stale = q.get_nowait()
-                                lost = len(stale)//4
-                                q.dropped_frames += lost
-                                self.dropped += lost
-                                q.put_nowait(payload)
-                            except (queue.Empty, queue.Full):
-                                q.dropped_frames += int(block.size)
-                                self.dropped += int(block.size)
+                        except (queue.Empty, queue.Full):
+                            q.dropped_frames += int(block.size)
+                            self.dropped += int(block.size)
             try:
-                stream = open_stream(sd.InputStream, device=resolved, channels=1,
-                                     samplerate=48000, blocksize=self.BLOCK,
-                                     dtype='float32', callback=callback)
+                # Historical native input construction/start, retaining only
+                # serialization with other native control operations.
+                with PA_LOCK:
+                    stream = sd.InputStream(device=resolved, channels=1,
+                                            samplerate=48000, blocksize=self.BLOCK,
+                                            dtype='float32', callback=callback)
+                    try:
+                        stream.start()
+                    except BaseException:
+                        stream.close()
+                        raise
             except Exception as exc:
                 with self.lock:
                     self.opened_at = self.last_sample_at = None
