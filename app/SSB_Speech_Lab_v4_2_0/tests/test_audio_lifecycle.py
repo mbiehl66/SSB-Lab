@@ -3,7 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 import numpy as np
-from ssb.audio import feed, recorder
+from ssb.audio import feed, recorder, rx_output
 from ssb.audio.pa_lifecycle import PA_LOCK
 
 class FakeStream:
@@ -16,13 +16,17 @@ class FakeStream:
         # Simulate PortAudio waiting on a callback. The feed lock must be free.
         t=threading.Thread(target=self.push,daemon=True); t.start(); t.join(.5)
         if t.is_alive(): raise AssertionError('callback deadlocked during native abort')
+    def stop(self): self.abort()
     def close(self): self.closed=True; self.owner.closes+=1
 class FakeSD:
     def __init__(self): self.opens=self.closes=0; self.default=SimpleNamespace(device=[0,1])
     def query_devices(self, dev=None, kind=None):
-        ds=[{'name':'USB Audio CODEC','max_input_channels':2,'default_samplerate':48000}, {'name':'Other input','max_input_channels':1,'default_samplerate':48000}]
+        ds=[{'name':'USB Audio CODEC','max_input_channels':2,'max_output_channels':2,'default_samplerate':48000}, {'name':'Other input','max_input_channels':1,'max_output_channels':0,'default_samplerate':48000}, {'name':'MacBook Pro Speakers','max_input_channels':0,'max_output_channels':2,'default_samplerate':48000}]
         return ds if dev is None else ds[dev]
     def InputStream(self, **kw): return FakeStream(self,**kw)
+    def OutputStream(self, **kw): return FakeStream(self,**kw)
+    def check_output_settings(self,**kw): raise AssertionError('unnecessary native output probe')
+    def check_input_settings(self,**kw): raise AssertionError('unnecessary native input probe')
     def _initialize(self): raise AssertionError('unsafe PortAudio initialization')
     def _terminate(self): raise AssertionError('unsafe PortAudio termination')
 
@@ -64,6 +68,24 @@ class Tests(unittest.TestCase):
         with wave.open(str(self.path)) as f:self.assertEqual(f.getnframes(),1024)
     def test_queue_drops_are_individual(self):
         self.a.start(0);_,q=self.a.subscribe(maxsize=1);_,q2=self.a.subscribe(maxsize=6);self.a.stream.push();self.a.stream.push();self.assertEqual(q.dropped_frames,1024);self.assertEqual(q2.dropped_frames,0)
+    def test_queue_delivery_outside_feed_lock(self):
+        self.a.start(0);_,q=self.a.subscribe()
+        original=q.put_nowait
+        def put(payload):
+            done=threading.Event()
+            t=threading.Thread(target=lambda:(self.a.state(),done.set()),daemon=True)
+            t.start();self.assertTrue(done.wait(.5),'queue delivery held feed lock');t.join()
+            original(payload)
+        q.put_nowait=put;self.a.stream.push();self.assertEqual(q.qsize(),1)
+    def test_receive_output_reopen_while_capture_active(self):
+        self.a.start(0);out=rx_output.ReceiverOutputs()
+        try:
+            first=out.configure('MacBook Pro Speakers');self.assertEqual(self.sd.opens,2)
+            out.feed(first['token'],np.zeros(2048,dtype=np.float32).tobytes(),muted=True)
+            second=out.configure('MacBook Pro Speakers');self.assertEqual(self.sd.opens,3)
+            self.assertNotEqual(first['token'],second['token']);self.assertTrue(self.a.running)
+            self.assertEqual([d['name'] for d in rx_output.output_devices()],['MacBook Pro Speakers'])
+        finally:out.stop()
     def test_native_lifecycle_lock(self):
         self.a.start(0);done=threading.Event()
         with PA_LOCK:

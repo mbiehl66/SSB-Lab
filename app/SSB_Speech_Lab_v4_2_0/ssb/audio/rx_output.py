@@ -4,7 +4,7 @@ import queue
 import re
 from threading import RLock
 import numpy as np
-from ssb.audio.pa_lifecycle import query_devices, open_stream, close_stream
+from ssb.audio.pa_lifecycle import PA_LOCK
 
 RADIO = re.compile(r'usb\s+audio\s+codec|usb\s+pnp|ic[- ]?\d{3,4}|icom|elecraft|kenwood|yaesu|transceiver|\bradio\b', re.I)
 RATE = 48000
@@ -12,8 +12,10 @@ RATE = 48000
 def output_devices(sd=None):
     if sd is None:
         import sounddevice as sd
+    with PA_LOCK:
+        devices=sd.query_devices()
     return [{'id':i, 'name':str(d['name']), 'channels':int(d['max_output_channels'])}
-            for i,d in enumerate(query_devices())
+            for i,d in enumerate(devices)
             if int(d['max_output_channels'])>0 and not RADIO.search(str(d['name']))]
 
 class RxSink:
@@ -21,8 +23,14 @@ class RxSink:
         self.name=device['name']; self.queue=queue.Queue(maxsize=4)
         self.current=None; self.offset=0; self.dropped=0; self.underruns=0
         channels=min(2, device['channels'])
-        self.stream=open_stream(sd.OutputStream,device=device['id'],channels=channels,samplerate=RATE,
-                                blocksize=1024,dtype='float32',callback=self.callback)
+        # Historical receive sink, without the extra native format-probe stream.
+        with PA_LOCK:
+            self.stream=sd.OutputStream(device=device['id'],channels=channels,samplerate=RATE,
+                                        blocksize=1024,dtype='float32',callback=self.callback)
+            try: self.stream.start()
+            except BaseException:
+                self.stream.close()
+                raise
 
     def callback(self,outdata,frames,time_info,status):
         outdata.fill(0); pos=0
@@ -44,7 +52,9 @@ class RxSink:
             except (queue.Empty,queue.Full): self.dropped+=len(x)
 
     def close(self):
-        close_stream(self.stream)
+        with PA_LOCK:
+            try: self.stream.abort()
+            finally: self.stream.close()
 
 class ReceiverOutputs:
     def __init__(self):
