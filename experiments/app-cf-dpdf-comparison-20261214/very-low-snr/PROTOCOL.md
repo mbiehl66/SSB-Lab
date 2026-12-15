@@ -1,0 +1,12 @@
+# Very-low-SNR CF experiment (−10 and −15 dB)
+
+Objective: improve intelligibility at −10 dB; use −15 dB as a stress test to investigate limitations, not an extra weighted-WRR cell. Test the exact production v4.6.02 worklet (blob d017115d74b155955ae933cf75be2c75db6605c5), 48 kHz, 2048 FFT, 512 hop, 95% wet, other receiver/gate stages disabled. Existing CF level 9 at −10 dB, held at level 9 at −15 dB because no previous −15 calibration exists. No automatic SNR oracle in the DSP.
+
+Variants:
+- baseline: unchanged production worklet.
+- dd: faster initial noise estimation (first 40 hops, update .12), instantaneous rather than smoothed power for the local mask estimate, decision-directed prior SNR (.85 previous enhanced posterior power + .15 instantaneous excess posterior), amplitude gain max(.10,(prior/(1+prior))^.65).
+- harmonic: faster initial noise estimation, otherwise original soft mask. Causal normalized autocorrelation on existing frame decimated by 6 to 8 kHz; lag 20–100 samples; correlation smoothing .55 previous + .45 current; local maximum with small lag penalty; confidence clip((score-.10)/.25,0,1). Harmonic Gaussian proximity width 1.15 FFT bins, confidence-weighted +.65 harmonic gain preservation and -.35 interharmonic gain reduction in 250–2950 Hz.
+- dd_harmonic: combine both changes.
+All variants operate on available mixture only, no oracle clean speech, no additional frame buffering. DD deliberately replaces level-dependent mask exponent; it is a prototype, not a new dial calibration.
+
+Use the same clip selection, Gaussian noise bandpass, exact SNR scaling, four-second noise preamble/six-second preceding speech/full target/one-second tail and ASR settings as uploaded-model-headless/PROTOCOL.md. Development speakers 121/1221/1284/1995; confirmation speakers 4992/5105/5142/5639, disjoint from preceding 12 speakers. Same noise seeds as original comparison for development, new seeds 81263–81266 for confirmation. Test raw and current CF plus all three variants at −15 development; at −10 reuse the prior raw/current CF/warm/DPDF observations, add the three variants. Confirmation: raw, current CF, harmonic, dd_harmonic at both SNRs. No tuning on confirmation speakers. Pool word counts within each SNR; report WRR and WER, noise-only preamble attenuation and target SI-SDR. −15 has zero weight in current five-SNR weighted WRR v2. No production changes. A duplicate-worker launch was stopped and affected confirmation files discarded; clean reruns use separate directories.
