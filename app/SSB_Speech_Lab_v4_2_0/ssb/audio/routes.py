@@ -65,7 +65,8 @@ def audio_start(self, u):
     dev = obj.get('device')
     name = obj.get('name')
     return self._respond_json(AUDIO.start(None if dev in (None, '') else int(dev),
-                                          name=str(name) if name else None))
+                                          name=str(name) if name else None,
+                                          strict_name=obj.get("strict_name") is True))
 
 
 @ROUTER.post('/api/audio/stop')

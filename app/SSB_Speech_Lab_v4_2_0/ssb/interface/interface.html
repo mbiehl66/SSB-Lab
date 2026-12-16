@@ -446,6 +446,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 #voice-advanced .voice-mic-select select{width:100%}
 #rig-rx-controls{margin-top:7px}
 
+.message-panel{min-height:105px}.message-content{min-height:39px;overflow-wrap:anywhere}.message-content .status{margin-top:6px}
 </style></head><body>
 <main>
 <header><div class="logo"><button type="button" class="glyph" id="quit-app" onclick="quitApp()" title="Quit the local application">Quit</button><label class="auto-off" title="Shut the app down after this many minutes without an active window"><span>Auto-off</span><input id="auto-off-min" type="number" min="1" max="1440" step="1" value="10" inputmode="numeric" onchange="saveAutoOff()"><span>min</span></label><div><h1>SSB Speech Lab</h1></div></div><div class="header-note">HF voice enhancement · v4.6.02<br>shared receiver filters → selectable enhancement → output</div><div class="mode-switch" role="group" aria-label="Receiver mode"><button type="button" id="mode-ssb" class="active" onclick="setAppMode('ssb')">SSB</button><button type="button" id="mode-digital" onclick="setAppMode('digital')">Digital</button></div><div class="status-stack"><div class="tag" id="health">● Ready</div><button type="button" id="lan-enable" class="mini" hidden onclick="toggleNetworkAccess()" aria-pressed="false" title="Toggle the fixed HTTPS address for other devices on this Wi-Fi">Network</button></div></header>
@@ -467,7 +468,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <div id="pane-usb" class="hidden"><div class="live-row"><span class="live-label">Input</span><div class="input-line">
 <span id="usb-auto-label">Select an audio input device</span>
 <details class="advanced" id="usb-device-details"><summary>Change device</summary><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select><button type="button" id="usb-rescan" onclick="rescanAudioInputs()" title="Re-scan the capture devices reported by the server">Rescan</button><button type="button" onclick="applyUsbDevice()">OK</button></details>
-<button type="button" id="if-mode-btn" data-mode="if" onclick="toggleIfMode()" title="Click to switch between IF and AF">IF</button>
+<button type="button" id="if-mode-btn" data-mode="if" onclick="toggleIfMode(event)" title="Click to switch between IF and AF. Shift-click to return to automatic detection.">IF</button>
 <button type="button" id="if-carrier-toggle" onclick="toggleIfCarrier()" title="Set the IF carrier">Set IF</button>
 <button type="button" id="if-sideband-btn" onclick="cycleIfSideband()" title="Sideband (click to cycle)">SSB</button>
 </div></div>
@@ -478,15 +479,13 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <div class="buttonrow compact"><button onclick="devices()">Refresh</button><button class="primary" onclick="recordStart()" id="startrec">● Record</button><button class="warn" onclick="recordStop()" id="stoprec" disabled>■ Stop</button></div>
 <div class="meter"><div id="meterfill"></div></div><div class="metric"><span id="duration">00:00</span><span id="peak">Input peak: —</span></div>
 </details>
-<div class="fine" id="usb-monitor-status"></div></div>
+</div>
 
 <div class="control control-inline gone" id="if-carrier-box" style="margin:6px 0 0"><label for="if-carrier"><strong>IF carrier</strong></label><input type="number" id="if-carrier" value="12000" min="8000" max="15500" step="100"> Hz <button type="button" onclick="setIfCarrier()">Save</button></div>
 </div>
 </div>
-<div class="live-row"><label for="rx-output" class="live-label">Output</label><div class="input-line"><select id="rx-output" onchange="rxOutputChanged()"><option value="">System default (direct)</option></select><button type="button" onclick="scanRxOutputs().catch(e=>rxOutputNotice(e.message))">Rescan</button></div></div>
 <div class="voice-line voice-dual" id="rig-rx-controls"><span class="voice-slider" title="Radio squelch level, not the software gate"><label for="rig-sql" class="fine">SQL</label><input id="rig-sql" type="range" min="0" max="255" step="1" value="0" disabled oninput="showRigSql(this.value)" onchange="setRigRxControl('squelch',Number(this.value))" aria-label="Radio squelch"><output id="rig-sql-out">—</output></span><button type="button" id="rig-rx-gain" class="mini" disabled onclick="cycleRigRxGain()" title="Cycle receiver gain: OFF, P.AMP 1, P.AMP 2, ATT −20 dB" aria-label="Receiver preamp or attenuator" style="min-width:108px;white-space:nowrap">Gain —</button></div>
-<div id="rx-output-status" class="fine" role="status" hidden></div>
-<div class="status hidden" id="message"></div><div class="fine" id="live-status" aria-live="polite" hidden></div></section>
+</section>
 <section class="panel" id="live-section">
 <div class="rowjust"><h2>Noise filters</h2><label id="rx-volume-control" title="Relative to calibrated +6 dB; double-click to reset" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px"><span aria-hidden="true">🔊</span><input id="rx-volume" aria-label="Receive volume relative to calibrated default" type="range" min="-12" max="12" step="1" value="0" style="width:105px;margin:0" oninput="rxVolumeChanged(this.value)" ondblclick="rxVolumeChanged(0)"><output id="rx-volume-out" style="min-width:43px;text-align:right">0 dB</output></label></div>
 
@@ -519,7 +518,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
  <div class="fine live-values" id="suppression-values">Soft spectral mask · level 3 / 10</div>
 
 </div>
-<div class="fine" id="neural-quick-status" role="status" hidden></div>
+
 <div id="neural-quick" class="live-group" aria-label="Enhancement mix">
  <div class="live-row neural">
   <label for="neural-wet" class="live-label">Wet</label>
@@ -539,7 +538,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
  </div>
 </div>
 <div class="rms-meters" role="status" aria-label="Live level measurements">
-<div class="rms-row" id="input-af-cell"><span title="Demodulated AF in selected passband, excluding raw IF">Input AF (demod.)</span><strong id="rms-demod">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-demod-bar"></div></div></div>
+<div class="rms-row" id="input-af-cell"><span title="Receiver AF in the selected passband after shared interference filtering">Input AF (demod.)</span><strong id="rms-demod">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-demod-bar"></div></div></div>
 <div class="rms-row" id="output-af-cell"><span>Output AF (pre-gain)</span><strong id="rms-speaker">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-speaker-bar"></div></div></div>
 </div><div class="selected" id="rms-activity">RMS: waiting · active speech: — · compensation: —</div>
 <div class="fine live-foot" id="live-impulses">Blanked transients: — · Spectral attenuation: — · Multi-frame: — · Gate attenuation: —</div>
@@ -562,7 +561,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <select id="band_order" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="4" selected>Standard</option><option value="8">Sharp</option></select>
 <div class="spectrum-wrap"><div class="rowjust"><strong>Audio input and output spectrum</strong><small id="spectrum-kind">Waiting for audio</small><button type="button" id="remote-listen" class="mini" hidden onclick="remoteListenToggle()" title="Play the audio processed on the host machine here">Hear audio</button></div>
 <canvas id="spectrum" width="760" height="235" role="img" aria-label="Audio frequency spectrum with bandpass edges and automatic or manual notch markers. Drag the highlighted passband to shift it."></canvas>
-<div class="spectrum-legend"><span data-rx-legend style="color:#a0dcec">━ Receiver AF (before filters)</span><span data-rx-legend style="color:#83d3a1">━ Filtered AF (pre-gain)</span><span id="tx-spectrum-legend" hidden style="color:#f4a45d">━ Outgoing TX audio</span><span data-rx-legend class="legend-notch">Notch</span></div>
+<div class="spectrum-legend"><span data-rx-legend style="color:#a0dcec">━ Receiver AF (after interference filtering)</span><span data-rx-legend style="color:#83d3a1">━ Enhanced AF (pre-gain)</span><span id="tx-spectrum-legend" hidden style="color:#f4a45d">━ Outgoing TX audio</span><span data-rx-legend class="legend-notch">Notch</span></div>
 <div class="scope-bar">
 <div class="wf-switch" role="group" aria-label="Waterfall source">
 <button type="button" id="wf-band" onclick="setWaterfallView('scope')">Band scope</button>
@@ -584,10 +583,10 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 </div>
 </div>
 <div class="meters-row" role="group" aria-label="Demodulated AF and SNR">
- <div class="meter-cell" id="input-snr-cell"><div class="rowjust"><span>Input S/N (est.)</span><strong id="input-snr-text">— dB</strong></div><div class="snr-track" role="progressbar" id="input-snr-track" aria-label="Estimated input SNR" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="-30"><div id="input-snr-bar"></div></div></div>
+ <div class="meter-cell" id="input-snr-cell"><div class="rowjust"><span>Input S/N (est.)</span><strong id="input-snr-text">— dB</strong></div><div class="snr-track" role="progressbar" id="input-snr-track" aria-label="Estimated input SNR from recent quiet intervals" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="-30"><div id="input-snr-bar"></div></div></div>
  <div class="meter-cell" id="output-snr-cell">
   <div class="rowjust"><span id="snr-label">Output S/N (est.)</span><strong id="snr-text" aria-live="off">— dB</strong></div>
-  <div class="snr-track" role="progressbar" id="snr-track" aria-label="Estimated in-band signal-to-noise ratio" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="-30"><div id="snr-bar"></div></div>
+  <div class="snr-track" role="progressbar" id="snr-track" aria-label="Estimated output SNR from recent quiet intervals" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="-30"><div id="snr-bar"></div></div>
  </div>
 </div></div>
 
@@ -611,41 +610,58 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 </div>
 <div id="notch-status" class="selected">Automatic tracking enabled</div>
 </section></div></section>
-<section class="panel" id="conventional-control"><div class="rowjust"><h2><span class="sectionnum">3</span>Conventional enhancement</h2><div class="buttonrow"><button onclick="saveUserPreset()">Save settings</button><button onclick="loadUserPreset()">Restore saved</button><button onclick="preset()">Reset</button></div></div>
-<div class="control-area"><section class="controlgroup" aria-labelledby="group-03"><input type="checkbox" id="enable_nr" checked hidden>
+<section class="panel message-panel" id="message-panel" aria-labelledby="message-panel-title">
+<h2 id="message-panel-title">Messages</h2>
+<div class="message-content" aria-live="polite">
+<div class="status hidden" id="message"></div>
+<div class="fine" id="live-status" hidden></div>
+<div class="fine" id="usb-monitor-status"></div>
+<div class="fine" id="rx-output-status" hidden></div>
+<div class="fine" id="neural-quick-status" hidden></div>
+</div>
+</section>
+<section class="panel" id="conventional-control"><div class="rowjust"><h2><span class="sectionnum">3</span>Conventional enhancement</h2><button type="button" onclick="resetConventionalSettings()">Reset filter</button></div>
+<div class="control-area"><section class="controlgroup" aria-label="Conventional filter settings"><input type="checkbox" id="enable_nr" checked hidden>
 
-<div class="control" id="soft-spectral-control"><div class="control-top"><label for="cf-spectral-level">Soft spectral mask level</label><output id="cf-spectral-level-out">3 / 10</output></div><input type="range" id="cf-spectral-level" min="1" max="10" step="1" value="3" aria-describedby="cf-spectral-help" oninput="updateControl(this)"><small id="cf-spectral-help">Levels follow the IC-7300 NR calibration curve: lower settings make light reductions; higher settings suppress more.</small></div>
+<div class="control" id="soft-spectral-control"><div class="control-top"><label for="cf-spectral-level">Spectral suppression</label><output id="cf-spectral-level-out">3 / 10</output></div><input type="range" id="cf-spectral-level" min="1" max="10" step="1" value="3" aria-describedby="cf-spectral-help" oninput="updateControl(this)"><small id="cf-spectral-help">Sets the strength of the conventional spectral mask. Lower levels preserve more background sound; higher levels apply stronger suppression.</small></div>
 <div id="chain-list" class="chain-list" hidden>
 <div class="chain-item" data-chain="spectral"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_spectral" checked onchange="chainChanged()"> Soft spectral mask</label><div><button type="button" aria-label="Move spectral earlier" onclick="moveChain('spectral',-1)">↑</button> <button type="button" aria-label="Move spectral later" onclick="moveChain('spectral',1)">↓</button></div></div><div class="control"><div class="control-top"><label for="nr">Strength</label><output id="nr_out"></output></div><input type="range" id="nr" min="0" max="1" step="0.005" value="0.125" oninput="updateControl(this)"></div></div>
 <div class="chain-item" data-chain="multi"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_multi" onchange="chainChanged()"> Two-frame Wiener filter</label><div><button type="button" aria-label="Move multi-frame earlier" onclick="moveChain('multi',-1)">↑</button> <button type="button" aria-label="Move multi-frame later" onclick="moveChain('multi',1)">↓</button></div></div><div class="control"><div class="control-top"><label for="multi_strength">Strength</label><output id="multi_strength_out"></output></div><input type="range" id="multi_strength" min="0" max="1" step="0.01" value="0.3" oninput="updateControl(this)"></div></div>
 <div class="chain-item" data-chain="mask"><div class="chain-title"><label class="check"><input type="checkbox" id="chain_mask" onchange="chainChanged()"> Time-frequency soft mask</label><div><button type="button" aria-label="Move mask earlier" onclick="moveChain('mask',-1)">↑</button> <button type="button" aria-label="Move mask later" onclick="moveChain('mask',1)">↓</button></div></div><div class="control"><div class="control-top"><label for="mask_strength">Strength</label><output id="mask_strength_out"></output></div><input type="range" id="mask_strength" min="0" max="1" step="0.01" value="0.3" oninput="updateControl(this)"></div></div>
 </div>
-<div class="control"><label class="check"><input id="adaptive_wide_noise" type="checkbox" onchange="sendLiveSettings()"> <strong>Fast fluctuating broadband-noise tracking (experimental)</strong></label><small>For wide, time-varying noise rather than the 60/120 Hz solar comb. Applies only to Conventional enhancement. Faster noise-floor updates can also weaken unvoiced consonants; A/B test on a real signal. Does not add lookahead.</small></div>
+<div class="control"><label class="check"><input id="adaptive_wide_noise" type="checkbox" onchange="sendLiveSettings()"> <strong>Track rapidly changing broadband noise</strong></label><small>Updates the noise estimate faster for changing broadband noise. May weaken unvoiced consonants. Solar comb filtering is controlled separately.</small></div>
 <div class="selected" id="chain-summary">Soft spectral mask only</div>
 </section></div></section>
 <div class="panel" id="neural-control"><h2><span class="sectionnum">4</span>Neural enhancement</h2>
-<div id="neural-perf" class="fine"></div><div id="neural-continuity" class="fine"></div><button type="button" onclick="exportNeuralDiagnostics()">Export neural diagnostics</button> <button type="button" onclick="showLastDpdfFailure()">Last DPDF error</button> <button type="button" onclick="downloadDpdfDiagnostics()">DPDF timing trace</button>
-<p class="fine" id="neural-health">Checking installed models…</p>
+
 <div class="neural-always">
 <div class="neural-settings-grid">
 <div class="control"><label for="dpdf-model"><strong>DPDFNet model</strong></label><select id="dpdf-model" onchange="changeDpdfModel()"><option value="dpdfnet2" selected>DPDFNet-2 · high-range (16 kHz, default)</option><option value="dpdfnet8">DPDFNet-8 · SSB-trained (16 kHz)</option></select><small>Only the selected model runs. This choice is saved on this device.</small></div>
-<div class="control"><label class="check"><input type="checkbox" id="dpdf-input-guard" onchange="neuralSettings()"> DPDFNet input peak conditioner (experimental, default OFF)</label><div class="fine" id="dpdf-guard-status" hidden>Input peak conditioner: off</div></div>
-<div class="control"><label id="neural-artifact-label"><strong>Neural frequency softening</strong></label>
+
+<div class="control"><label id="neural-artifact-label"><strong>High-frequency softening</strong></label><small>Blends a low-pass copy into the enhanced signal to reduce high-frequency artifacts.</small>
  <select id="neural-artifact" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="off">Off</option><option value="mild" selected>Mild</option><option value="strong">Strong</option></select>
  <div class="neural-option-buttons" role="group" aria-labelledby="neural-artifact-label">
  <button type="button" data-setting="neural-artifact" data-value="off" onclick="chooseNeuralSetting('neural-artifact','off')" title="Use the model's full output band">Off</button>
  <button type="button" data-setting="neural-artifact" data-value="mild" onclick="chooseNeuralSetting('neural-artifact','mild')" title="Blend a 2.75 kHz low-passed copy into the model output">Mild</button>
  <button type="button" data-setting="neural-artifact" data-value="strong" onclick="chooseNeuralSetting('neural-artifact','strong')" title="Blend a 2.35 kHz low-passed copy into the model output">Strong</button></div></div>
-<div class="control"><label id="neural-block-label"><strong>Neural streaming block</strong></label>
+</div>
+<details class="advanced"><summary>Advanced processing and diagnostics</summary>
+<div class="neural-settings-grid">
+<div class="control"><label class="check"><input type="checkbox" id="dpdf-input-guard" onchange="neuralSettings()"> Experimental input peak conditioner</label><div class="fine" id="dpdf-guard-status" hidden>Input peak conditioner: off</div></div>
+<div class="control"><label id="neural-block-label"><strong>Inference block duration</strong></label><small>Changes how much audio is sent to the model per request.</small>
  <select id="neural-block" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="20">20 ms</option><option value="30">30 ms</option><option value="40" selected>40 ms</option></select>
  <div class="neural-option-buttons" role="group" aria-labelledby="neural-block-label">
  <button type="button" data-setting="neural-block" data-value="20" onclick="chooseNeuralSetting('neural-block','20')">20 ms</button>
  <button type="button" data-setting="neural-block" data-value="30" onclick="chooseNeuralSetting('neural-block','30')">30 ms</button>
  <button type="button" data-setting="neural-block" data-value="40" onclick="chooseNeuralSetting('neural-block','40')">40 ms</button></div></div>
-<div class="control"><label for="neural-buffer"><strong>Neural A/B stream buffer</strong></label>
+<div class="control"><label for="neural-buffer"><strong>Playback buffer</strong></label><small>More buffering allows extra time for inference and increases listening delay.</small>
  <select id="neural-buffer" onchange="changeNeuralBuffer()">
  <option value="40">40 ms · lowest</option><option value="60">60 ms</option><option value="80">80 ms</option><option value="120">120 ms</option><option value="240" selected>240 ms</option><option value="500">500 ms</option><option value="1200">1200 ms</option></select></div>
 </div>
+<p class="fine" id="neural-health">Checking installed models…</p>
+<div id="neural-perf" class="fine"></div><div id="neural-continuity" class="fine"></div>
+<div class="buttonrow"><button type="button" onclick="exportNeuralDiagnostics()">Export diagnostics</button><button type="button" onclick="showLastDpdfFailure()">Last DPDF error</button><button type="button" onclick="downloadDpdfDiagnostics()">Timing trace</button></div>
+</details>
 </div>
 </div>
 <section class="panel" id="final-output-control"><h2><span class="sectionnum">5</span>Shared final output</h2>
@@ -1947,7 +1963,10 @@ function applySuppressionLevel(level,quiet=false,send=true){
  syncChainVisuals();updateSuppressionButtons();
  applyingSuppression=false;
  if(send)sendLiveSettings();
- if(!quiet)msg('Soft spectral mask level '+level+' / 10.');
+}
+function resetConventionalSettings(){
+ $('adaptive_wide_noise').checked=false;
+ applySuppressionLevel(3);
 }
 function stepSuppressionLevel(direction){
  if(remoteCommand({type:'suppress',delta:direction}))return;
@@ -2255,6 +2274,8 @@ function refreshProcessingPanels(){
  $('ssb-vad-controls').hidden=!fixedSsbOutput();$('legacy-output-settings').hidden=fixedSsbOutput();$('fixed-output-note').hidden=!fixedSsbOutput();syncGateEngine();
  $('neural-control').classList.toggle('inactive-engine',!on||!isNeural);
  $('conventional-control').classList.toggle('inactive-engine',!on||isNeural);
+ $('conventional-control').hidden=isNeural;
+ $('neural-control').hidden=!isNeural;
 
  syncEngineButtons();
 
@@ -2312,9 +2333,23 @@ function unlinkProcessingBranch(input,node){
   try{live.node?.disconnect(live.outputNode);}catch(e){}
  }
 }
+function bindInputCurve(node,neural=false){
+ if(!live.inputCurveAnalyser||!node)return;
+ if(live.inputCurveSource)try{live.inputCurveSource.disconnect(live.inputCurveTarget);}catch(e){}
+ if(live.inputCurveSplitter)try{live.inputCurveSplitter.disconnect();}catch(e){}
+ live.inputCurveSource=node;live.inputCurveSplitter=null;
+ if(neural){
+  const splitter=live.ctx.createChannelSplitter(2);
+  node.connect(splitter);splitter.connect(live.inputCurveAnalyser,1);
+  live.inputCurveSplitter=splitter;live.inputCurveTarget=splitter;
+ }else{
+  node.connect(live.inputCurveAnalyser);live.inputCurveTarget=live.inputCurveAnalyser;
+ }
+}
 function linkConventionalBranch(input){
  if(!input||!live.frontNode||!live.node||!live.outputNode)throw Error('Conventional audio graph unavailable');
  input.connect(live.frontNode);live.frontNode.connect(live.node);live.node.connect(live.outputNode);
+ bindInputCurve(live.frontNode);
 }
 // Live capture and file playback must enter the receiver through exactly the
 // same graph.  Keeping this here means the furnace/solar analysers always tap
@@ -2323,7 +2358,7 @@ function linkConventionalBranch(input){
 // test of the live chain.
 function attachProcessingSource(source){
  if(!source)throw Error('No audio source to process');
- if(live.neuralNode)source.connect(live.neuralNode);
+ if(live.neuralNode){source.connect(live.neuralNode);bindInputCurve(live.neuralNode,true);}
  else linkConventionalBranch(source);
  source.connect(live.analyser);source.connect(live.notchAnalyser);source.connect(live.combAnalyser);source.connect(live.furnaceAnalyser);
 }
@@ -2349,7 +2384,7 @@ async function switchLiveEnhancement(){
    linkConventionalBranch(input);
   }else{
    if(!newNode)throw Error('Neural audio graph unavailable');
-   input.connect(newNode);newNode.port.postMessage({type:'activate'});
+   input.connect(newNode);bindInputCurve(newNode,true);newNode.port.postMessage({type:'activate'});
   }
   live.activeEngine=target;if(target==='conventional')neuralQuickStatus();
   if(live.qsoActive){stopVad();live.vadError=false;}
@@ -2374,6 +2409,12 @@ async function switchLiveEnhancement(){
  }
 }
 async function neuralEngineChanged(){
+ if($('live-engine').value==='conventional'){
+  if(live.neuralStream)live.neuralStream.stopping=true;
+  live.neuralFailure='';
+  neuralQuickStatus();
+  if($('live-status').textContent.startsWith('DPDF'))liveSay('');
+ }
  syncNeuralButtons();
  if(!live.playing){return;}
  if(engineSwitching){engineSwitchPending=true;return;}
@@ -3454,7 +3495,7 @@ function setupWorkspace(){
    </div>
   </div>
  </div><div id="suppression-summary" hidden aria-hidden="true"></div>`;
- left.append(source,voice,digitalTx,switches,liveSection);
+ left.append(source,voice,digitalTx,switches,liveSection,$('message-panel'));
  upper.append(bandPanel);
  bandSpectrum.append(upper,middle,lower);
  display.append(bandSpectrum);
@@ -3754,7 +3795,7 @@ function resetBlankerOnNewInput(){
 }
 function stopNeuralSession(ss,node){
  if(ss){
-  ss.stopped=true;ss.worker?.terminate();
+  ss.stopping=true;ss.stopped=true;ss.worker?.terminate();
   fetch('/api/neural/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:ss.id})}).catch(()=>{});
  }
  if(node){try{node.disconnect();node.port.close();}catch(e){}}
@@ -3782,7 +3823,7 @@ function liveStop(){
  if(live.usbSource){try{live.usbSource.disconnect();live.usbSource.port.close();}catch(e){} live.usbSource=null;}live.pcmQueuedSamples=null;live.pcmUnderruns=0;live.pcmDropped=0;
  if(live.ifNode){try{live.ifNode.disconnect();live.ifNode.port.close();}catch(e){}live.ifNode=null;}
  live.frontMeter=null;
- live.ifMode=null;
+ live.ifMode=null;updateIfStatus();
  if(live.capture){livePcmStop();requestAudioStop();live.capture=null;}
  if(live.frontNode)try{live.frontNode.disconnect();}catch(e){}
  if(live.node)try{live.node.disconnect();}catch(e){}
@@ -3857,6 +3898,9 @@ async function livePrepareAudio(){
  live.analyser=live.ctx.createAnalyser();live.analyser.fftSize=16384;live.analyser.smoothingTimeConstant=.78;
  live.silent=live.ctx.createGain();live.silent.gain.value=0;
  live.analyser.connect(live.silent).connect(live.ctx.destination);
+ live.inputCurveAnalyser=live.ctx.createAnalyser();
+ live.inputCurveAnalyser.fftSize=16384;live.inputCurveAnalyser.smoothingTimeConstant=.78;
+ live.inputCurveAnalyser.connect(live.silent);
  live.notchAnalyser=live.ctx.createAnalyser();live.notchAnalyser.fftSize=8192;live.notchAnalyser.smoothingTimeConstant=.25;live.notchAnalyser.connect(live.silent);
  live.combAnalyser=live.ctx.createAnalyser();live.combAnalyser.fftSize=32768;live.combAnalyser.smoothingTimeConstant=.55;live.combAnalyser.connect(live.silent);
  live.furnaceAnalyser=live.ctx.createAnalyser();live.furnaceAnalyser.fftSize=4096;live.furnaceAnalyser.smoothingTimeConstant=.2;live.furnaceAnalyser.connect(live.silent);
@@ -3866,7 +3910,7 @@ async function livePrepareAudio(){
  // Tap the worklet output without playing it twice. This does not buffer audio.
  live.procAnalyser.connect(live.silent);
  live.preGainAnalyser=live.ctx.createAnalyser();live.preGainAnalyser.fftSize=16384;live.preGainAnalyser.smoothingTimeConstant=.78;live.outputNode.connect(live.preGainAnalyser,1,0);live.preGainAnalyser.connect(live.silent);
- live.afInputMeter=createAfMeterTap(live.analyser);live.afOutputMeter=createAfMeterTap(live.preGainAnalyser);
+ live.afInputMeter=createAfMeterTap(live.inputCurveAnalyser);live.afOutputMeter=createAfMeterTap(live.preGainAnalyser);
  live.bandHP=live.ctx.createBiquadFilter();live.bandHP.type='highpass';live.bandHP.Q.value=0.7071;
  live.bandLP=live.ctx.createBiquadFilter();live.bandLP.type='lowpass';live.bandLP.Q.value=0.7071;
  live.bandAnalyser=live.ctx.createAnalyser();live.bandAnalyser.fftSize=2048;
@@ -3890,7 +3934,7 @@ function neuralQuickStatus(message=''){
  const failure=live.neuralFailure||'';el.textContent=failure||message;el.hidden=!(failure||message);el.classList.toggle('error',!!failure);if(failure)console.warn(failure);
 }
 function failNeural(ss,node,reason){
- if(ss.stopped||live.neuralStream!==ss)return;
+ if(ss.stopped||ss.stopping||live.neuralStream!==ss)return;
  saveDpdfFailureTrace(ss,reason);
  ss.stopped=true;ss.worker?.terminate();
  fetch('/api/neural/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:ss.id})}).catch(()=>{});
@@ -3988,11 +4032,11 @@ function usbManualChoice(){
  usbManualDevice=!!$('usb-monitor-device').value;
  const el=$('usb-monitor-device'),name=el.selectedOptions[0]?.text||'';
  if(usbManualDevice){localStorage.setItem('ssbLastInputDevice',el.value);if(name)localStorage.setItem('ssbLastInputDeviceName',name);}
+ else{localStorage.removeItem('ssbLastInputDevice');localStorage.removeItem('ssbLastInputDeviceName');}
  $('usb-auto-label').textContent=name||'system default';
  if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(name));
 }
 async function usbAutomaticChoice(){usbManualDevice=false;$('usb-monitor-device').value='';localStorage.removeItem('ssbLastInputDevice');localStorage.removeItem('ssbLastInputDeviceName');await usbDevices();}
-function preferredRadio(items){return items.find(d=>/\bUSB Audio CODEC\b/i.test(d.name)) || items.find(d=>/IC[- ]?7300/i.test(d.name)) || items.find(d=>/USB PnP/i.test(d.name));}
 // Input devices come from the Python side; capture never touches the browser.
 async function usbDevices(force=false){
  const el=$('usb-monitor-device');
@@ -4001,15 +4045,12 @@ async function usbDevices(force=false){
  try{
   const r=await api('/api/audio/devices');
   const items=r.devices||[];
-  el.innerHTML='';el.add(new Option('Auto-detect USB audio / system default',''));
+  el.innerHTML='';el.add(new Option('System default input',''));
   for(const d of items)el.add(new Option(d.name,String(d.id)));
-  const radio=preferredRadio(items);
-  const savedName=localStorage.getItem('ssbLastInputDeviceName');
-  const savedItem=savedName?items.find(d=>d.name===savedName):null;
   const has=id=>items.some(d=>String(d.id)===String(id));
   if(usbManualDevice && has(previous))el.value=previous;
   else {if(usbManualDevice && !has(previous))usbManualDevice=false;
-   el.value=savedItem?String(savedItem.id):String(radio?radio.id:'');
+   el.value='';
   }
   $('usb-auto-label').textContent=el.selectedOptions[0]?.text||'system default';if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(el.selectedOptions[0]?.text));
   usbDevicesAt=Date.now();
@@ -4023,7 +4064,7 @@ async function rescanAudioInputs(){
  const restart=!!live.playing;
  try{
   if(restart)liveStop();
-  await audioStopPending;
+  await audioStopPending.catch(()=>{});
   await rxOutputPromise;
   await api('/api/audio/reset','POST',{});
   const found=await usbDevices(true);
@@ -4033,8 +4074,8 @@ async function rescanAudioInputs(){
  finally{if(btn)btn.disabled=false;}
 }
 async function applyUsbDevice(){
- usbManualDevice=true;
  const sel=$('usb-monitor-device');
+ usbManualDevice=!!sel.value;
  const id=sel.value;
  const name=sel.selectedOptions[0]?.text||'';
  const details=$('usb-device-details');if(details)details.open=false;
@@ -4046,8 +4087,7 @@ async function applyUsbDevice(){
   liveSay('Asking the host to capture from '+(name||'the system default')+'…');
   return;
  }
- if(id)localStorage.setItem('ssbLastInputDevice',id);
- if(name)localStorage.setItem('ssbLastInputDeviceName',name);
+ usbManualChoice();
  if(live.playing){liveStop();await usbStart();}
  else usbManualChoice();
 }
@@ -4068,7 +4108,7 @@ async function usbStart(){
  try{
   const selectedName=$('usb-monitor-device').selectedOptions[0]?.text||'';
   let requested=usbManualDevice?$('usb-monitor-device').value:'';
-  let requestedName=usbManualDevice?selectedName:(localStorage.getItem('ssbLastInputDeviceName')||'');
+  let requestedName=usbManualDevice?selectedName:'';
   $('usb-monitor-status').textContent='Starting audio input…';
   try{
    cap=await api('/api/audio/start','POST',{device:requested===''?null:Number(requested),name:requestedName||null});
@@ -4086,16 +4126,14 @@ async function usbStart(){
   await live.ctx.audioWorklet.addModule('/pcm_source_worklet.js?v=__UI_BUILD__');
   live.usbSource=new AudioWorkletNode(live.ctx,'pcm-source',{numberOfInputs:0,outputChannelCount:[1],processorOptions:{contest:listeningMode==='contest'}});
   live.usbSource.port.onmessage=e=>{if(e.data?.type==='state'){live.pcmQueuedSamples=e.data.queuedSamples;live.pcmUnderruns=e.data.underruns;live.pcmDropped=e.data.droppedSamples;}};
-  live.capture={device:cap.device,name:cap.name,abort:null};
+  live.capture={device:cap.device,name:cap.name,abort:null,retries:0};
   livePcmStart(live.usbSource);
-  await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=3.35');
+  await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=auto-1-__UI_BUILD__');
   live.ifNode=new AudioWorkletNode(live.ctx,'ssb-if-auto',{outputChannelCount:[1]});
   if(live.ifCarrier)try{live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});}catch(e){}
   live.ifAutoSide=null;
   try{live.ifNode.port.postMessage({type:'sideband',side:effectiveIfSide()});}catch(e){}
-  live.ifMode=live.preserveSolarRestart?(live.restartIfMode||'detecting'):'detecting';
-  const forcedIf=$('if-mode-btn')?.dataset.mode==='af'?'af':'if';
-  setIfMode(forcedIf);
+  setIfMode(ifModePreference);
   live.ifNode.port.onmessage=e=>{
     const d=e.data;
     if(d.type!=='input-mode' || live.sourceMode!=='usb')return;
@@ -4117,14 +4155,12 @@ async function usbStart(){
   live.usbSource.connect(live.ifNode);
   attachProcessingSource(live.ifNode);
   if(live.neuralNode)live.neuralNode.port.postMessage({type:'activate'});
-  live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;shareStart();syncFurnaceTimer();scanRxOutputs().then(syncRxOutput).catch(e=>rxOutputNotice(e.message));
+  live.started=live.ctx.currentTime;live.position=0;live.playing=true;live.sourceMode='usb';live.activeEngine=$('live-engine').value;shareStart();syncFurnaceTimer();syncRxOutput();
   live.timer=setInterval(liveUpdateClock,100);live.scanTimer=setInterval(liveScan,100);live.notchTimer=setInterval(runAutoNotchScan,50);
   if($('usb-monitor-stop'))$('usb-monitor-stop').disabled=false;stream=null;
   sendLiveSettings();
   if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,combEnabled());
   live.preserveSolarRestart=false;live.restartIfMode=null;
-  if(cap.device!=null)localStorage.setItem('ssbLastInputDevice',String(cap.device));
-  if(cap.name)localStorage.setItem('ssbLastInputDeviceName',String(cap.name));
   const label=cap.name||$('usb-monitor-device').selectedOptions[0]?.text||'Default input';currentLiveLabel=inputDeviceLabel(label);sourceLabel(currentLiveLabel);
   $('usb-monitor-status').textContent='Monitoring '+label+' · AF/IF detection active. Use wired headphones.';
   if(appMode==='digital'){if(fldigiMode($('digital-mode').value))digitalStart(true);else digitalFeedStart(true);}
@@ -4147,13 +4183,12 @@ async function livePcmStart(node){
  livePcmStop();
  const ac=new AbortController();
  if(live.capture)live.capture.abort=ac;
- let resp;
- try{resp=await fetch('/api/audio/stream',{signal:ac.signal,cache:'no-store'});}
- catch(e){if(!ac.signal.aborted)msg('Capture stream failed: '+e.message,true);return;}
- if(!resp.ok||!resp.body){msg('Capture stream failed: HTTP '+resp.status,true);return;}
- const reader=resp.body.getReader();
+ const started=performance.now();
  let tail=new Uint8Array(0);
  try{
+  const resp=await fetch('/api/audio/stream',{signal:ac.signal,cache:'no-store'});
+  if(!resp.ok||!resp.body)throw Error('HTTP '+resp.status);
+  const reader=resp.body.getReader();
   for(;;){
    const chunk=await reader.read();
    if(chunk.done)break;
@@ -4168,8 +4203,27 @@ async function livePcmStart(node){
    }
    tail=all.slice(usable);
   }
- }catch(e){if(!ac.signal.aborted)liveSay('USB audio stream interrupted: '+e.message,true);}
- finally{if(!ac.signal.aborted&&live.capture?.abort===ac)liveSay('USB audio stream stopped. Stop and restart live listening.',true);}
+ }catch(e){if(!ac.signal.aborted)console.warn('USB audio stream interrupted',e);}
+ const capture=live.capture;
+ if(ac.signal.aborted||capture?.abort!==ac)return;
+ if(performance.now()-started>15000)capture.retries=0;
+ while(capture.retries<3){
+  capture.retries++;
+  liveSay('USB audio stopped. Reconnecting to '+capture.name+'…',true);
+  await new Promise(resolve=>setTimeout(resolve,750));
+  if(ac.signal.aborted||live.capture!==capture)return;
+  try{
+   const reopening=api('/api/audio/start','POST',{name:capture.name,strict_name:true});
+   audioStopPending=reopening;
+   const state=await reopening;
+   if(ac.signal.aborted||live.capture!==capture)return;
+   if(!state.stream_open)throw Error('Input did not reopen');
+   liveSay('');
+   void livePcmStart(node);
+   return;
+  }catch(e){if(!ac.signal.aborted)console.warn('USB audio reconnect failed',e);}
+ }
+ if(!ac.signal.aborted&&live.capture===capture)liveSay('USB audio could not reconnect. Check the input connection and restart listening.',true);
 }
 function livePcmStop(){
  const c=live.capture;
@@ -4245,7 +4299,7 @@ async function livePlay(){
   resetBlankerOnNewInput();
   live.source=live.ctx.createBufferSource();live.source.buffer=live.buffer;
   attachProcessingSource(live.source);
-  live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;shareStart();syncFurnaceTimer();scanRxOutputs().then(syncRxOutput).catch(e=>rxOutputNotice(e.message));
+  live.started=live.ctx.currentTime;live.playing=true;live.sourceMode='file';live.activeEngine=$('live-engine').value;live.requestedStop=false;shareStart();syncFurnaceTimer();syncRxOutput();
   let source=live.source;
   source.onended=()=>{if(live.source!==source)return;
    const manual=live.requestedStop;
@@ -4355,67 +4409,49 @@ function renderSnr(value,path){
 function clearSnrMeter(path){
  if(!path){clearSnrMeter('input');clearSnrMeter('output');return;}
  const state=snrState(path),id=snrId(path);
- state.snrHist=null;state.snrValue=null;state.snrShown=null;state.snrLastAt=null;
+ state.powers=null;state.snrValue=null;state.snrShown=null;state.snrLastAt=null;
  const txt=$(id+'-text'),bar=$(id+'-bar'),track=$(id+'-track');
  if(txt)txt.textContent='— dB';
  if(bar){bar.style.width='0%';bar.dataset.level='idle';}
  if(track)track.setAttribute('aria-valuenow','-30');
 
 }
-function updateSnrMeter(d,bins,fftHz,path='output'){
- const state=snrState(path),id=snrId(path);
- if(!d){clearSnrMeter(path);return;}
- const low=Math.max(120,Number($('band_low').value)),high=processingHighHz();
- const k0=Math.max(1,Math.ceil(low/fftHz)),k1=Math.min(bins-2,Math.floor(high/fftHz));
- if(k1<=k0){clearSnrMeter(path);return;}
- const bandKey=low+'|'+high;
+// Estimate the noise floor from quiet intervals in the same passband.
+function estimateAfSnr(powers){
+ if(powers.length<10)return null;
+ const sorted=powers.slice().sort((a,b)=>a-b);
+ const noise=sorted[Math.floor((sorted.length-1)*.2)];
+ const recent=powers.slice(-3).sort((a,b)=>a-b);
+ const excess=recent[1]/noise-1;
+ return excess>.05?10*Math.log10(excess):null;
+}
+function updateSnrMeter(db,path,bandKey){
+ let state=snrState(path);
  if(state.snrBandKey!==bandKey){
-  state.snrBandKey=bandKey;state.snrHist=null;state.snrValue=null;
-  state.snrShown=null;state.snrLastAt=null;
-  const txt=$(id+'-text');if(txt)txt.textContent='— dB';
+  clearSnrMeter(path);state.snrBandKey=bandKey;
  }
- // In-band bin powers from the processed analyser, so the estimate follows
- // the signal after blanking, bandpass, notches and enhancement.
- const powers=[];
- let P=0;
- for(let k=k0;k<=k1;k++){
-  const v=d[k];
-  if(!Number.isFinite(v))continue;
-  const p=Math.pow(10,v/10);
-  powers.push(p);P+=p;
+ if(!Number.isFinite(db)||db<-115){clearSnrMeter(path);return null;}
+ const powers=state.powers||(state.powers=[]);
+ powers.push(10**(db/10));
+ if(powers.length>80)powers.shift();
+ const estimate=estimateAfSnr(powers);
+ if(estimate===null){
+  if(state.snrShown!=null){
+   const id=snrId(path);
+   $(id+'-text').textContent='— dB';
+   $(id+'-bar').style.width='0%';$(id+'-bar').dataset.level='idle';
+   $(id+'-track').setAttribute('aria-valuenow','-30');
+   state.snrShown=null;state.snrValue=null;state.snrLastAt=null;
+  }
+  return null;
  }
- if(powers.length<8||!(P>0)){clearSnrMeter(path);return;}
- const meanDb=10*Math.log10(P/powers.length);
- if(meanDb<-100){clearSnrMeter(path);return;}
- // Noise density from the lower quartile. Speech and tones occupy a minority
- // of the passband, so the lower quartile stays on the noise distribution even
- // when the total in-band level is high. 4.4 is the measured mean/quartile
- // ratio of the analyser's smoothed 16384-point periodogram for broadband
- // noise. Clamping to the mean prevents a rising signal from inflating the
- // noise estimate, so noise-only audio sits at the -30 dB floor while a
- // genuine -5 dB S/N still reads about -5.
- powers.sort((a,b)=>a-b);
- const quartile=powers[Math.floor((powers.length-1)*0.25)];
- const mean=P/powers.length;
- const nf=Math.min(mean,quartile*4.4);
- if(!(nf>0)){clearSnrMeter(path);return;}
- const noise=nf*powers.length;
- const ratio=P/Math.max(noise,1e-30);
- const frameSnr=Math.max(-30,10*Math.log10(Math.max(ratio-1,0.001)));
- state.snrHist=state.snrHist||[];
- state.snrHist.push(frameSnr);
- if(state.snrHist.length>3)state.snrHist.shift();
- if(state.snrHist.length<2)return;
- const sorted=state.snrHist.slice().sort((a,b)=>a-b);
- const smoothSnr=sorted[Math.floor((sorted.length-1)*0.5)];
- // Fast time-based smoothing: about a 0.22 s time constant at the 100 ms scan.
- // Three-frame median rejects a single bad FFT frame without adding lag.
  const now=performance.now();
  const dt=state.snrLastAt==null?.1:Math.max(.02,Math.min(.3,(now-state.snrLastAt)/1000));
  state.snrLastAt=now;
- const alpha=1-Math.exp(-dt/0.22);
- state.snrValue=state.snrValue==null?smoothSnr:state.snrValue+(smoothSnr-state.snrValue)*alpha;
+ const alpha=1-Math.exp(-dt/.22);
+ state.snrValue=state.snrValue==null?estimate:state.snrValue+(estimate-state.snrValue)*alpha;
  renderSnr(state.snrValue,path);
+ return state.snrValue;
 }
 function estimateIfCarrier(){
  const an=live.ifAnalyser;if(!an||!live.ctx)return null;
@@ -4452,22 +4488,23 @@ function estimateIfCarrier(){
  if(Math.abs(fc-snap(fc))<=60)fc=snap(fc);
  return fc>=8000&&fc<=15500?{hz:fc,side}:null;
 }
-function setIfMode(mode,post=true){
- const m=mode==='af'?'af':'if';
- live.ifMode=m;
- const btn=$('if-mode-btn');
- if(btn){btn.dataset.mode=m;btn.textContent=m==='if'?'IF':'AF';}
- if(post)try{live.ifNode?.port.postMessage({type:'mode',mode:m});}catch(e){}
+let ifModePreference='auto';
+function setIfMode(mode){
+ ifModePreference=mode;
+ live.ifNode?.port.postMessage({type:'mode',mode});
  updateIfStatus();
 }
-function toggleIfMode(){
- const btn=$('if-mode-btn');
- setIfMode(btn?.dataset.mode==='af'?'if':'af');
+function toggleIfMode(event){
+ if(event.shiftKey){setIfMode('auto');return;}
+ setIfMode($('if-mode-btn').dataset.mode==='af'?'if':'af');
 }
 function updateIfStatus(){
- const m=live.ifMode;
- const btn=$('if-mode-btn');
- if(btn&&(m==='if'||m==='af')){btn.dataset.mode=m;btn.textContent=m==='if'?'IF':'AF';}
+ const button=$('if-mode-btn');
+ const mode=ifModePreference==='auto'?live.ifMode:ifModePreference;
+ if(mode==='af'||mode==='if'){
+  button.dataset.mode=mode;
+  button.textContent=mode.toUpperCase();
+ }
 }
 function toggleIfCarrier(){
  const box=$('if-carrier-box');
@@ -4588,32 +4625,49 @@ function afMeterDb(tap,low,high){
 }
 function showAfMeterPair(){
  const lo=Number($('band_low').value),hi=processingHighHz();
- for(const [tap,id] of [[live.afInputMeter,'rms-demod'],[live.afOutputMeter,'rms-speaker']]){
-  const db=afMeterDb(tap,lo,hi);$(id).textContent=Number.isFinite(db)?db.toFixed(1)+' dBFS':'— dBFS';setLevelBar(id+'-bar',db);
+ const input=afMeterDb(live.afInputMeter,lo,hi),output=afMeterDb(live.afOutputMeter,lo,hi);
+ for(const [db,id] of [[input,'rms-demod'],[output,'rms-speaker']]){
+  $(id).textContent=Number.isFinite(db)?db.toFixed(1)+' dBFS':'— dBFS';
+  setLevelBar(id+'-bar',db);
  }
+ const bandKey=lo+'|'+hi;
+ const inputSnr=updateSnrMeter(input,'input',bandKey);
+ if(!suppressionOn()){
+  // Bypass feeds the receiver reference to output. Compare the same estimate,
+  // independent of the buffering delay in the selected enhancement engine.
+  if(snrState('output').snrBandKey!=='bypass'){
+   clearSnrMeter('output');snrState('output').snrBandKey='bypass';
+  }
+  if(inputSnr===null)clearSnrMeter('output');
+  else renderSnr(inputSnr,'output');
+ }else updateSnrMeter(output,'output',bandKey+'|'+live.activeEngine+'|'+$('enable_gate').checked);
+}
+function displaySpectrum(an){
+ const data=new Float32Array(an.frequencyBinCount);
+ an.getFloatFrequencyData(data);
+ const binHz=live.ctx.sampleRate/an.fftSize;
+ return Array.from({length:SPECTRUM_MAX_HZ/2+1},(_,i)=>{
+  const bin=Math.min(data.length-1,i*2/binHz);
+  const lo=Math.floor(bin),hi=Math.min(data.length-1,lo+1);
+  const a=Number.isFinite(data[lo])?data[lo]:-160;
+  const b=Number.isFinite(data[hi])?data[hi]:-160;
+  return a+(b-a)*(bin-lo);
+ });
 }
 function liveScan(){
- if(!live.playing||!live.analyser||!live.frontNode){liveProcessedSpectrum=null;updateSnrMeter(null);return;}
- if(live.sourceMode==='usb'&&live.ifNode&&((live.ifModeTick=(live.ifModeTick||0)+1)%10===0)){
-  const forced=$('if-mode-btn')?.dataset.mode==='af'?'af':'if';
-  try{live.ifNode.port.postMessage({type:'mode',mode:forced});}catch(e){}
- }
+ if(!live.playing||!live.analyser||!live.frontNode){liveProcessedSpectrum=null;clearSnrMeter();return;}
  checkOutputBoost();
- const an=live.analyser,N=an.fftSize,bins=an.frequencyBinCount,fftHz=live.ctx.sampleRate/N;
- const d=new Float32Array(bins);an.getFloatFrequencyData(d);
- liveSpectrum=Array.from({length:SPECTRUM_MAX_HZ/10+1},(_,i)=>d[Math.min(bins-1,Math.round((i*10)/fftHz))]);
+ const an=live.analyser;
+ liveSpectrum=displaySpectrum(live.inputCurveAnalyser||an);
  // The audio waterfall is the demodulated audio band (AF, or IF after the
  // decoder), not the raw capture: 0-3 kHz is what the operator listens to.
- wfSource={points:liveSpectrum,spanHz:3000,binHz:10};
+ wfSource={points:liveSpectrum,spanHz:SPECTRUM_MAX_HZ,binHz:2};
  if(live.sourceMode==='usb'&&live.ifMode==='if'&&live.ifNode){
  const est=estimateIfCarrier();
  if(est&&$('usb-if-status'))$('usb-if-status').title='IF '+(live.ifCarrier/1000).toFixed(1)+' kHz · '+est.side.toUpperCase();
  }
- let out=null;
  if(live.preGainAnalyser){
-  out=new Float32Array(live.preGainAnalyser.frequencyBinCount);
-  live.preGainAnalyser.getFloatFrequencyData(out);
-  liveProcessedSpectrum=Array.from({length:SPECTRUM_MAX_HZ/10+1},(_,i)=>out[Math.min(out.length-1,Math.round((i*10)/fftHz))]);
+  liveProcessedSpectrum=displaySpectrum(live.preGainAnalyser);
   // The temporal monitor follows what reaches the speaker; the static graph
   // above still shows the input curve for tuning and diagnostics.
   if(live.bandAnalyser){
@@ -4625,10 +4679,7 @@ function liveScan(){
    live.passbandSpeakerDb=10*Math.log10(s/b.length+1e-20);
   }
  }
- // S/N of the filtered signal: blanking, bandpass, notches and enhancement
- // are already applied on the path feeding procAnalyser.
- showAfMeterPair();updateSnrMeter(d,bins,fftHz,'input');
- if(out&&out.length===bins)updateSnrMeter(out,bins,fftHz,'output');else clearSnrMeter('output');
+ showAfMeterPair();
  if(!txDisplayActive())$('spectrum-kind').textContent='Live · input / filtered AF (pre-gain) · '+$('live-engine').selectedOptions[0].text;
  drawSpectrum();
  const solarOn=$('solar_comb').checked,furnaceOn=$('furnace_comb').checked;
@@ -4748,7 +4799,6 @@ function autoStartLiveInput(){
  setDefaultBand();
  tab('usb');
 }
-scanRxOutputs().catch(e=>rxOutputNotice(e.message));
 autoStartLiveInput();
 
 const CALL_RE=/\b[A-Z]{1,3}[0-9][A-Z]{1,3}[A-Z]?(?:\/[A-Z0-9]{1,3})?\b/g;

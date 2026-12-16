@@ -1,3 +1,11 @@
+## Receive audio and meter fixes — 2026-12-16
+
+- Receive playback follows the macOS output route. The Yeti can remain assigned to TX without Speech Lab restoring its headphone output for RX. The app defaults to the macOS input, and the radio remains selectable as USB Audio CODEC. An interrupted PCM stream can retry its original capture device up to three times with 750 ms between attempts.
+- Detect regular AF and real 12 kHz IF from the USB samples. The AF/IF button shows the detected format and supports manual override. Shift-click resumes detection.
+- Show the receiver spectrum after interference filtering and the enhanced spectrum before output gain. Estimate S/N from the twentieth percentile of the latest 80 in-band power samples (about eight seconds at the normal scan interval). Bypass shows the same estimate for input and output.
+- Place temporary notices below Noise filters. Omit routine CF level confirmations and intentional DPDF shutdown alerts, and group the current CF and DPDF controls in their respective panels.
+- Local checks covered mocked native audio lifecycle, the JavaScript suite, AF and IF detection with generated tones, and S/N estimates with known power ratios. Live IC-7300 capture sustained with the Yeti attached after changing the playback path. Automatic recovery from a physical USB reset and S/N accuracy on real speech remain unverified.
+
 ## Receive audio rollback — 2026-12-15
 
 - Restore the ordinary RX input callback and native stream start/stop sequence from the pre-HF-survey baseline `4d1a26295875607e0f91e0f872dc8a6b739eb4c6` (immediately before audio lifecycle refactor `3285fab683148603723044d74c5a40c11e40371c`). Signal-level calculations and PCM queue delivery again occur outside the short capture-state lock. Native receive capture closes with the historical normal stop/close sequence rather than abort/close. Restore the historical RX sink construction and teardown, excluding its redundant native format-probe stream.
