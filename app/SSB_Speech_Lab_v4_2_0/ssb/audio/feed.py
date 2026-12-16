@@ -84,8 +84,15 @@ class AudioFeed:
             with PA_LOCK:
                 try:
                     stream.stop()
+                except Exception:
+                    LOG.warning('input stop failed during cleanup', exc_info=True)
                 finally:
-                    stream.close()
+                    try:
+                        stream.close()
+                    except Exception:
+                        if not stream.closed:
+                            raise
+                        LOG.warning('input close reported an error after closing', exc_info=True)
             LOG.warning('input close end generation=%s', self.generation)
 
     def _resolve_device(self, sd, devices, device, name):
@@ -97,21 +104,22 @@ class AudioFeed:
         elif name:
             device = None
         if device not in ids:
-            radio = next((d['id'] for d in devices if 'USB Audio CODEC' in d['name']), None)
-            if radio in ids:
-                device = radio
-            else:
-                try: device = int(sd.default.device[0])
-                except Exception: device = ids[0]
-                if device not in ids: device = ids[0]
+            try:
+                device = int(sd.default.device[0])
+            except Exception:
+                device = None
+            if device not in ids:
+                device = ids[0]
         return device
 
-    def start(self, device=None, name=None):
+    def start(self, device=None, name=None, strict_name=False):
         import sounddevice as sd
         with self.start_lock:
             devices = self.devices()
             if not devices:
                 raise RuntimeError('No audio input devices are available on this computer')
+            if strict_name and (not name or not any(d['name'] == name for d in devices)):
+                raise RuntimeError('The previous audio input is unavailable')
             resolved = self._resolve_device(sd, devices, device, name)
             with self.lock:
                 if self._healthy_locked() and self.device == resolved:
