@@ -1,10 +1,14 @@
 """Pre-survey receive capture path, with guarded close and shared recording."""
 from __future__ import annotations
+import logging
 import queue
 import time
 from threading import RLock
 import numpy as np
 from ssb.audio.pa_lifecycle import PA_LOCK, query_devices
+
+
+LOG = logging.getLogger('ssb.audio.native')
 
 
 class Subscriber(queue.Queue):
@@ -31,6 +35,8 @@ class AudioFeed:
         self.last_sample_at = None
         self.opened_at = None
         self.generation = 0
+        self.finished_generation = None
+        self.reported_finished_generation = None
         self.subscribers = {}
         self.next_id = 0
         self.error = ''
@@ -48,6 +54,9 @@ class AudioFeed:
     def state(self):
         with self.lock:
             running = self._healthy_locked()
+            if self.finished_generation == self.generation and self.reported_finished_generation != self.generation:
+                self.reported_finished_generation = self.generation
+                LOG.warning('input finished generation=%s frames=%s warning=%r', self.generation, self.frames, self.error)
             return {'running': running, 'device': self.device, 'name': self.name,
                     'rate': self.rate, 'peak': round(self.peak, 4), 'rms': round(self.rms, 5),
                     'dropped': self.dropped, 'clients': len(self.subscribers),
@@ -69,6 +78,7 @@ class AudioFeed:
                 q.ended = True
             self.subscribers.clear()
         if stream is not None:
+            LOG.warning('input close begin generation=%s frames=%s warning=%r', self.generation, self.frames, self.error)
             # The pre-survey receive stream used a normal stop, not abort.
             # Never hold the callback lock while PortAudio waits for it.
             with PA_LOCK:
@@ -76,6 +86,7 @@ class AudioFeed:
                     stream.stop()
                 finally:
                     stream.close()
+            LOG.warning('input close end generation=%s', self.generation)
 
     def _resolve_device(self, sd, devices, device, name):
         ids = [d['id'] for d in devices]
@@ -154,25 +165,32 @@ class AudioFeed:
                         except (queue.Empty, queue.Full):
                             q.dropped_frames += int(block.size)
                             self.dropped += int(block.size)
+            def finished():
+                # Native callback: record a flag only, no logging or device calls.
+                self.finished_generation = generation
+
+            LOG.warning('input open begin generation=%s device=%s name=%r rate=48000 block=%s', generation, resolved, self.name, self.BLOCK)
             try:
                 # Historical native input construction/start, retaining only
                 # serialization with other native control operations.
                 with PA_LOCK:
                     stream = sd.InputStream(device=resolved, channels=1,
                                             samplerate=48000, blocksize=self.BLOCK,
-                                            dtype='float32', callback=callback)
+                                            dtype='float32', callback=callback, finished_callback=finished)
                     try:
                         stream.start()
                     except BaseException:
                         stream.close()
                         raise
             except Exception as exc:
+                LOG.exception('input open failed generation=%s', generation)
                 with self.lock:
                     self.opened_at = self.last_sample_at = None
                     self.error = str(exc)
                 raise RuntimeError('Unable to open USB audio; restart Speech Lab if the device was reconnected: '+str(exc)) from exc
             with self.lock:
                 self.stream = stream
+            LOG.warning('input open end generation=%s', generation)
             return self.state()
 
     def reset(self):
