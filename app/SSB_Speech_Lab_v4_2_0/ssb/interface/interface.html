@@ -538,7 +538,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
  </div>
 </div>
 <div class="rms-meters" role="status" aria-label="Live level measurements">
-<div class="rms-row" id="input-af-cell"><span title="Demodulated AF in selected passband, excluding raw IF">Input AF (demod.)</span><strong id="rms-demod">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-demod-bar"></div></div></div>
+<div class="rms-row" id="input-af-cell"><span title="Receiver AF in the selected passband after shared interference filtering">Input AF (demod.)</span><strong id="rms-demod">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-demod-bar"></div></div></div>
 <div class="rms-row" id="output-af-cell"><span>Output AF (pre-gain)</span><strong id="rms-speaker">— dBFS</strong><div class="level-track"><div class="level-bar" id="rms-speaker-bar"></div></div></div>
 </div><div class="selected" id="rms-activity">RMS: waiting · active speech: — · compensation: —</div>
 <div class="fine live-foot" id="live-impulses">Blanked transients: — · Spectral attenuation: — · Multi-frame: — · Gate attenuation: —</div>
@@ -583,10 +583,10 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 </div>
 </div>
 <div class="meters-row" role="group" aria-label="Demodulated AF and SNR">
- <div class="meter-cell" id="input-snr-cell"><div class="rowjust"><span>Input S/N (est.)</span><strong id="input-snr-text">— dB</strong></div><div class="snr-track" role="progressbar" id="input-snr-track" aria-label="Estimated input SNR" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="-30"><div id="input-snr-bar"></div></div></div>
+ <div class="meter-cell" id="input-snr-cell"><div class="rowjust"><span>Input S/N (est.)</span><strong id="input-snr-text">— dB</strong></div><div class="snr-track" role="progressbar" id="input-snr-track" aria-label="Estimated input SNR from recent quiet intervals" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="-30"><div id="input-snr-bar"></div></div></div>
  <div class="meter-cell" id="output-snr-cell">
   <div class="rowjust"><span id="snr-label">Output S/N (est.)</span><strong id="snr-text" aria-live="off">— dB</strong></div>
-  <div class="snr-track" role="progressbar" id="snr-track" aria-label="Estimated in-band signal-to-noise ratio" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="-30"><div id="snr-bar"></div></div>
+  <div class="snr-track" role="progressbar" id="snr-track" aria-label="Estimated output SNR from recent quiet intervals" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="-30"><div id="snr-bar"></div></div>
  </div>
 </div></div>
 
@@ -3910,7 +3910,7 @@ async function livePrepareAudio(){
  // Tap the worklet output without playing it twice. This does not buffer audio.
  live.procAnalyser.connect(live.silent);
  live.preGainAnalyser=live.ctx.createAnalyser();live.preGainAnalyser.fftSize=16384;live.preGainAnalyser.smoothingTimeConstant=.78;live.outputNode.connect(live.preGainAnalyser,1,0);live.preGainAnalyser.connect(live.silent);
- live.afInputMeter=createAfMeterTap(live.analyser);live.afOutputMeter=createAfMeterTap(live.preGainAnalyser);
+ live.afInputMeter=createAfMeterTap(live.inputCurveAnalyser);live.afOutputMeter=createAfMeterTap(live.preGainAnalyser);
  live.bandHP=live.ctx.createBiquadFilter();live.bandHP.type='highpass';live.bandHP.Q.value=0.7071;
  live.bandLP=live.ctx.createBiquadFilter();live.bandLP.type='lowpass';live.bandLP.Q.value=0.7071;
  live.bandAnalyser=live.ctx.createAnalyser();live.bandAnalyser.fftSize=2048;
@@ -4409,67 +4409,49 @@ function renderSnr(value,path){
 function clearSnrMeter(path){
  if(!path){clearSnrMeter('input');clearSnrMeter('output');return;}
  const state=snrState(path),id=snrId(path);
- state.snrHist=null;state.snrValue=null;state.snrShown=null;state.snrLastAt=null;
+ state.powers=null;state.snrValue=null;state.snrShown=null;state.snrLastAt=null;
  const txt=$(id+'-text'),bar=$(id+'-bar'),track=$(id+'-track');
  if(txt)txt.textContent='— dB';
  if(bar){bar.style.width='0%';bar.dataset.level='idle';}
  if(track)track.setAttribute('aria-valuenow','-30');
 
 }
-function updateSnrMeter(d,bins,fftHz,path='output'){
- const state=snrState(path),id=snrId(path);
- if(!d){clearSnrMeter(path);return;}
- const low=Math.max(120,Number($('band_low').value)),high=processingHighHz();
- const k0=Math.max(1,Math.ceil(low/fftHz)),k1=Math.min(bins-2,Math.floor(high/fftHz));
- if(k1<=k0){clearSnrMeter(path);return;}
- const bandKey=low+'|'+high;
+// Estimate the noise floor from quiet intervals in the same passband.
+function estimateAfSnr(powers){
+ if(powers.length<10)return null;
+ const sorted=powers.slice().sort((a,b)=>a-b);
+ const noise=sorted[Math.floor((sorted.length-1)*.2)];
+ const recent=powers.slice(-3).sort((a,b)=>a-b);
+ const excess=recent[1]/noise-1;
+ return excess>.05?10*Math.log10(excess):null;
+}
+function updateSnrMeter(db,path,bandKey){
+ let state=snrState(path);
  if(state.snrBandKey!==bandKey){
-  state.snrBandKey=bandKey;state.snrHist=null;state.snrValue=null;
-  state.snrShown=null;state.snrLastAt=null;
-  const txt=$(id+'-text');if(txt)txt.textContent='— dB';
+  clearSnrMeter(path);state.snrBandKey=bandKey;
  }
- // In-band bin powers from the processed analyser, so the estimate follows
- // the signal after blanking, bandpass, notches and enhancement.
- const powers=[];
- let P=0;
- for(let k=k0;k<=k1;k++){
-  const v=d[k];
-  if(!Number.isFinite(v))continue;
-  const p=Math.pow(10,v/10);
-  powers.push(p);P+=p;
+ if(!Number.isFinite(db)||db<-115){clearSnrMeter(path);return null;}
+ const powers=state.powers||(state.powers=[]);
+ powers.push(10**(db/10));
+ if(powers.length>80)powers.shift();
+ const estimate=estimateAfSnr(powers);
+ if(estimate===null){
+  if(state.snrShown!=null){
+   const id=snrId(path);
+   $(id+'-text').textContent='— dB';
+   $(id+'-bar').style.width='0%';$(id+'-bar').dataset.level='idle';
+   $(id+'-track').setAttribute('aria-valuenow','-30');
+   state.snrShown=null;state.snrValue=null;state.snrLastAt=null;
+  }
+  return null;
  }
- if(powers.length<8||!(P>0)){clearSnrMeter(path);return;}
- const meanDb=10*Math.log10(P/powers.length);
- if(meanDb<-100){clearSnrMeter(path);return;}
- // Noise density from the lower quartile. Speech and tones occupy a minority
- // of the passband, so the lower quartile stays on the noise distribution even
- // when the total in-band level is high. 4.4 is the measured mean/quartile
- // ratio of the analyser's smoothed 16384-point periodogram for broadband
- // noise. Clamping to the mean prevents a rising signal from inflating the
- // noise estimate, so noise-only audio sits at the -30 dB floor while a
- // genuine -5 dB S/N still reads about -5.
- powers.sort((a,b)=>a-b);
- const quartile=powers[Math.floor((powers.length-1)*0.25)];
- const mean=P/powers.length;
- const nf=Math.min(mean,quartile*4.4);
- if(!(nf>0)){clearSnrMeter(path);return;}
- const noise=nf*powers.length;
- const ratio=P/Math.max(noise,1e-30);
- const frameSnr=Math.max(-30,10*Math.log10(Math.max(ratio-1,0.001)));
- state.snrHist=state.snrHist||[];
- state.snrHist.push(frameSnr);
- if(state.snrHist.length>3)state.snrHist.shift();
- if(state.snrHist.length<2)return;
- const sorted=state.snrHist.slice().sort((a,b)=>a-b);
- const smoothSnr=sorted[Math.floor((sorted.length-1)*0.5)];
- // Fast time-based smoothing: about a 0.22 s time constant at the 100 ms scan.
- // Three-frame median rejects a single bad FFT frame without adding lag.
  const now=performance.now();
  const dt=state.snrLastAt==null?.1:Math.max(.02,Math.min(.3,(now-state.snrLastAt)/1000));
  state.snrLastAt=now;
- const alpha=1-Math.exp(-dt/0.22);
- state.snrValue=state.snrValue==null?smoothSnr:state.snrValue+(smoothSnr-state.snrValue)*alpha;
+ const alpha=1-Math.exp(-dt/.22);
+ state.snrValue=state.snrValue==null?estimate:state.snrValue+(estimate-state.snrValue)*alpha;
  renderSnr(state.snrValue,path);
+ return state.snrValue;
 }
 function estimateIfCarrier(){
  const an=live.ifAnalyser;if(!an||!live.ctx)return null;
@@ -4638,9 +4620,22 @@ function afMeterDb(tap,low,high){
 }
 function showAfMeterPair(){
  const lo=Number($('band_low').value),hi=processingHighHz();
- for(const [tap,id] of [[live.afInputMeter,'rms-demod'],[live.afOutputMeter,'rms-speaker']]){
-  const db=afMeterDb(tap,lo,hi);$(id).textContent=Number.isFinite(db)?db.toFixed(1)+' dBFS':'— dBFS';setLevelBar(id+'-bar',db);
+ const input=afMeterDb(live.afInputMeter,lo,hi),output=afMeterDb(live.afOutputMeter,lo,hi);
+ for(const [db,id] of [[input,'rms-demod'],[output,'rms-speaker']]){
+  $(id).textContent=Number.isFinite(db)?db.toFixed(1)+' dBFS':'— dBFS';
+  setLevelBar(id+'-bar',db);
  }
+ const bandKey=lo+'|'+hi;
+ const inputSnr=updateSnrMeter(input,'input',bandKey);
+ if(!suppressionOn()){
+  // Bypass feeds the receiver reference to output. Compare the same estimate,
+  // independent of the buffering delay in the selected enhancement engine.
+  if(snrState('output').snrBandKey!=='bypass'){
+   clearSnrMeter('output');snrState('output').snrBandKey='bypass';
+  }
+  if(inputSnr===null)clearSnrMeter('output');
+  else renderSnr(inputSnr,'output');
+ }else updateSnrMeter(output,'output',bandKey+'|'+live.activeEngine+'|'+$('enable_gate').checked);
 }
 function displaySpectrum(an){
  const data=new Float32Array(an.frequencyBinCount);
@@ -4655,10 +4650,9 @@ function displaySpectrum(an){
  });
 }
 function liveScan(){
- if(!live.playing||!live.analyser||!live.frontNode){liveProcessedSpectrum=null;updateSnrMeter(null);return;}
+ if(!live.playing||!live.analyser||!live.frontNode){liveProcessedSpectrum=null;clearSnrMeter();return;}
  checkOutputBoost();
- const an=live.analyser,N=an.fftSize,bins=an.frequencyBinCount,fftHz=live.ctx.sampleRate/N;
- const d=new Float32Array(bins);an.getFloatFrequencyData(d);
+ const an=live.analyser;
  liveSpectrum=displaySpectrum(live.inputCurveAnalyser||an);
  // The audio waterfall is the demodulated audio band (AF, or IF after the
  // decoder), not the raw capture: 0-3 kHz is what the operator listens to.
@@ -4667,10 +4661,7 @@ function liveScan(){
  const est=estimateIfCarrier();
  if(est&&$('usb-if-status'))$('usb-if-status').title='IF '+(live.ifCarrier/1000).toFixed(1)+' kHz · '+est.side.toUpperCase();
  }
- let out=null;
  if(live.preGainAnalyser){
-  out=new Float32Array(live.preGainAnalyser.frequencyBinCount);
-  live.preGainAnalyser.getFloatFrequencyData(out);
   liveProcessedSpectrum=displaySpectrum(live.preGainAnalyser);
   // The temporal monitor follows what reaches the speaker; the static graph
   // above still shows the input curve for tuning and diagnostics.
@@ -4683,10 +4674,7 @@ function liveScan(){
    live.passbandSpeakerDb=10*Math.log10(s/b.length+1e-20);
   }
  }
- // S/N of the filtered signal: blanking, bandpass, notches and enhancement
- // are already applied on the path feeding procAnalyser.
- showAfMeterPair();updateSnrMeter(d,bins,fftHz,'input');
- if(out&&out.length===bins)updateSnrMeter(out,bins,fftHz,'output');else clearSnrMeter('output');
+ showAfMeterPair();
  if(!txDisplayActive())$('spectrum-kind').textContent='Live · input / filtered AF (pre-gain) · '+$('live-engine').selectedOptions[0].text;
  drawSpectrum();
  const solarOn=$('solar_comb').checked,furnaceOn=$('furnace_comb').checked;
