@@ -48,7 +48,7 @@ class IfAutoClassifier {
     let changed=false;
     if(this.mode==='detecting'){
       if(this.votes>=2){this.mode=proposed;changed=true;}
-      else if(this.samples>=Math.round(this.fs*.75) && !loud){this.mode='af';changed=true;}
+      else if(this.samples>=Math.round(this.fs*.75)){this.mode='af';changed=true;}
     }else if(proposed && proposed!==this.mode && this.votes>=7 && Math.abs(this.db)>18){
       this.mode=proposed;changed=true;
     }
@@ -79,7 +79,6 @@ class SsbIfAuto extends AudioWorkletProcessor {
     super();
     if(sampleRate!==48000)throw Error('SSB IF decoder requires 48 kHz AudioContext');
     this.fs=sampleRate;this.detect=new IfAutoClassifier(this.fs);
-    this.detect.manual='if';this.detect.mode='if';
     const qs6=[0.51763809,0.70710678,1.93185165];
     const qs4=[0.5411961001,1.3065629649];
     // After 12 kHz mixing, reject the 24 kHz image before producing baseband.
@@ -98,8 +97,12 @@ class SsbIfAuto extends AudioWorkletProcessor {
       else if(d?.type==='carrier'&&Number.isFinite(d.hz)){this.carrier=Math.max(8000,Math.min(16000,d.hz));this.omega=2*Math.PI*this.carrier/this.fs;}
       else if(d?.type==='sideband'&&['usb','lsb','auto'].includes(d.side)){this.side=d.side==='auto'?'usb':d.side;}
       else if(d?.type==='mode'&&['auto','if','af'].includes(d.mode)){
-        this.detect.manual=d.mode==='auto'?null:d.mode;
-        if(d.mode!=='auto')this.detect.mode=d.mode;
+        if(d.mode==='auto'){
+          if(this.detect.manual)this.detect=new IfAutoClassifier(this.fs);
+        }else{
+          this.detect.manual=d.mode;
+          this.detect.mode=d.mode;
+        }
       }
     };
   }

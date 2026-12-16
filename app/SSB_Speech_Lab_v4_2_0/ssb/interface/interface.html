@@ -468,7 +468,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <div id="pane-usb" class="hidden"><div class="live-row"><span class="live-label">Input</span><div class="input-line">
 <span id="usb-auto-label">Select an audio input device</span>
 <details class="advanced" id="usb-device-details"><summary>Change device</summary><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select><button type="button" id="usb-rescan" onclick="rescanAudioInputs()" title="Re-scan the capture devices reported by the server">Rescan</button><button type="button" onclick="applyUsbDevice()">OK</button></details>
-<button type="button" id="if-mode-btn" data-mode="if" onclick="toggleIfMode()" title="Click to switch between IF and AF">IF</button>
+<label class="sr-only" for="if-mode">USB audio format</label><select id="if-mode" onchange="setIfMode(this.value)" title="Auto detects regular AF or 12 kHz IF. Select AF or IF to override." style="width:auto"><option value="auto" selected>Auto AF/IF</option><option value="af">AF</option><option value="if">IF</option></select>
 <button type="button" id="if-carrier-toggle" onclick="toggleIfCarrier()" title="Set the IF carrier">Set IF</button>
 <button type="button" id="if-sideband-btn" onclick="cycleIfSideband()" title="Sideband (click to cycle)">SSB</button>
 </div></div>
@@ -3823,7 +3823,7 @@ function liveStop(){
  if(live.usbSource){try{live.usbSource.disconnect();live.usbSource.port.close();}catch(e){} live.usbSource=null;}live.pcmQueuedSamples=null;live.pcmUnderruns=0;live.pcmDropped=0;
  if(live.ifNode){try{live.ifNode.disconnect();live.ifNode.port.close();}catch(e){}live.ifNode=null;}
  live.frontMeter=null;
- live.ifMode=null;
+ live.ifMode=null;updateIfStatus();
  if(live.capture){livePcmStop();requestAudioStop();live.capture=null;}
  if(live.frontNode)try{live.frontNode.disconnect();}catch(e){}
  if(live.node)try{live.node.disconnect();}catch(e){}
@@ -4128,14 +4128,12 @@ async function usbStart(){
   live.usbSource.port.onmessage=e=>{if(e.data?.type==='state'){live.pcmQueuedSamples=e.data.queuedSamples;live.pcmUnderruns=e.data.underruns;live.pcmDropped=e.data.droppedSamples;}};
   live.capture={device:cap.device,name:cap.name,abort:null,retries:0};
   livePcmStart(live.usbSource);
-  await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=3.35');
+  await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=auto-1-__UI_BUILD__');
   live.ifNode=new AudioWorkletNode(live.ctx,'ssb-if-auto',{outputChannelCount:[1]});
   if(live.ifCarrier)try{live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});}catch(e){}
   live.ifAutoSide=null;
   try{live.ifNode.port.postMessage({type:'sideband',side:effectiveIfSide()});}catch(e){}
-  live.ifMode=live.preserveSolarRestart?(live.restartIfMode||'detecting'):'detecting';
-  const forcedIf=$('if-mode-btn')?.dataset.mode==='af'?'af':'if';
-  setIfMode(forcedIf);
+  setIfMode($('if-mode').value);
   live.ifNode.port.onmessage=e=>{
     const d=e.data;
     if(d.type!=='input-mode' || live.sourceMode!=='usb')return;
@@ -4508,22 +4506,18 @@ function estimateIfCarrier(){
  if(Math.abs(fc-snap(fc))<=60)fc=snap(fc);
  return fc>=8000&&fc<=15500?{hz:fc,side}:null;
 }
-function setIfMode(mode,post=true){
- const m=mode==='af'?'af':'if';
- live.ifMode=m;
- const btn=$('if-mode-btn');
- if(btn){btn.dataset.mode=m;btn.textContent=m==='if'?'IF':'AF';}
- if(post)try{live.ifNode?.port.postMessage({type:'mode',mode:m});}catch(e){}
+function setIfMode(mode){
+ live.ifNode?.port.postMessage({type:'mode',mode});
+ // Keep the last detected format until the worklet reports its next decision,
+ // so changing format still resets the interference trackers.
+ if(!live.ifMode)live.ifMode='detecting';
  updateIfStatus();
 }
-function toggleIfMode(){
- const btn=$('if-mode-btn');
- setIfMode(btn?.dataset.mode==='af'?'if':'af');
-}
 function updateIfStatus(){
- const m=live.ifMode;
- const btn=$('if-mode-btn');
- if(btn&&(m==='if'||m==='af')){btn.dataset.mode=m;btn.textContent=m==='if'?'IF':'AF';}
+ const select=$('if-mode'),auto=select.options[0];
+ const mode=live.ifMode;
+ auto.text=select.value==='auto'&&(mode==='af'||mode==='if')
+  ? 'Auto · '+mode.toUpperCase() : 'Auto AF/IF';
 }
 function toggleIfCarrier(){
  const box=$('if-carrier-box');
@@ -4662,10 +4656,6 @@ function displaySpectrum(an){
 }
 function liveScan(){
  if(!live.playing||!live.analyser||!live.frontNode){liveProcessedSpectrum=null;updateSnrMeter(null);return;}
- if(live.sourceMode==='usb'&&live.ifNode&&((live.ifModeTick=(live.ifModeTick||0)+1)%10===0)){
-  const forced=$('if-mode-btn')?.dataset.mode==='af'?'af':'if';
-  try{live.ifNode.port.postMessage({type:'mode',mode:forced});}catch(e){}
- }
  checkOutputBoost();
  const an=live.analyser,N=an.fftSize,bins=an.frequencyBinCount,fftHz=live.ctx.sampleRate/N;
  const d=new Float32Array(bins);an.getFloatFrequencyData(d);
