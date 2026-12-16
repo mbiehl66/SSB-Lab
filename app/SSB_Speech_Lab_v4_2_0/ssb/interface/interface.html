@@ -468,7 +468,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <div id="pane-usb" class="hidden"><div class="live-row"><span class="live-label">Input</span><div class="input-line">
 <span id="usb-auto-label">Select an audio input device</span>
 <details class="advanced" id="usb-device-details"><summary>Change device</summary><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select><button type="button" id="usb-rescan" onclick="rescanAudioInputs()" title="Re-scan the capture devices reported by the server">Rescan</button><button type="button" onclick="applyUsbDevice()">OK</button></details>
-<label class="sr-only" for="if-mode">USB audio format</label><select id="if-mode" onchange="setIfMode(this.value)" title="Auto detects regular AF or 12 kHz IF. Select AF or IF to override." style="width:auto"><option value="auto" selected>Auto AF/IF</option><option value="af">AF</option><option value="if">IF</option></select>
+<button type="button" id="if-mode-btn" data-mode="if" onclick="toggleIfMode(event)" title="Click to switch between IF and AF. Shift-click to return to automatic detection.">IF</button>
 <button type="button" id="if-carrier-toggle" onclick="toggleIfCarrier()" title="Set the IF carrier">Set IF</button>
 <button type="button" id="if-sideband-btn" onclick="cycleIfSideband()" title="Sideband (click to cycle)">SSB</button>
 </div></div>
@@ -4133,7 +4133,7 @@ async function usbStart(){
   if(live.ifCarrier)try{live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});}catch(e){}
   live.ifAutoSide=null;
   try{live.ifNode.port.postMessage({type:'sideband',side:effectiveIfSide()});}catch(e){}
-  setIfMode($('if-mode').value);
+  setIfMode(ifModePreference);
   live.ifNode.port.onmessage=e=>{
     const d=e.data;
     if(d.type!=='input-mode' || live.sourceMode!=='usb')return;
@@ -4488,18 +4488,23 @@ function estimateIfCarrier(){
  if(Math.abs(fc-snap(fc))<=60)fc=snap(fc);
  return fc>=8000&&fc<=15500?{hz:fc,side}:null;
 }
+let ifModePreference='auto';
 function setIfMode(mode){
+ ifModePreference=mode;
  live.ifNode?.port.postMessage({type:'mode',mode});
- // Keep the last detected format until the worklet reports its next decision,
- // so changing format still resets the interference trackers.
- if(!live.ifMode)live.ifMode='detecting';
  updateIfStatus();
 }
+function toggleIfMode(event){
+ if(event.shiftKey){setIfMode('auto');return;}
+ setIfMode($('if-mode-btn').dataset.mode==='af'?'if':'af');
+}
 function updateIfStatus(){
- const select=$('if-mode'),auto=select.options[0];
- const mode=live.ifMode;
- auto.text=select.value==='auto'&&(mode==='af'||mode==='if')
-  ? 'Auto · '+mode.toUpperCase() : 'Auto AF/IF';
+ const button=$('if-mode-btn');
+ const mode=ifModePreference==='auto'?live.ifMode:ifModePreference;
+ if(mode==='af'||mode==='if'){
+  button.dataset.mode=mode;
+  button.textContent=mode.toUpperCase();
+ }
 }
 function toggleIfCarrier(){
  const box=$('if-carrier-box');
