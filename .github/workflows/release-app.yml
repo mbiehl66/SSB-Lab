@@ -14,6 +14,7 @@ on:
       - 'tests/digital_mode_blanker.test.cjs'
       - 'tests/qso*.test.cjs'
       - 'tests/lufs_guard.test.cjs'
+      - 'tests/cf_mvdr_candidate.test.cjs'
       - '.github/workflows/release-app.yml'
   workflow_dispatch:
 
@@ -49,7 +50,7 @@ jobs:
           node tests/qso_transport.test.cjs
           node tests/lufs_guard.test.cjs
           node --test tests/digital_mode_blanker.test.cjs
-          node --test tests/cf_spectral_soft_mask.test.cjs tests/radio_band_memory.test.cjs
+          node --test tests/cf_spectral_soft_mask.test.cjs tests/radio_band_memory.test.cjs tests/cf_mvdr_candidate.test.cjs
           node --test tests/receive_format_and_snr.test.cjs
       - name: Validate ONNX VAD runtime (no PyTorch)
         run: |
