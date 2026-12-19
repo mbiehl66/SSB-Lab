@@ -499,6 +499,102 @@ class RealFFT {
 }
 
 
+
+// Three-frame regularized MVDR candidate, derived from IC-7300 nr_mvdr.c
+// (1dd31eb72892764f821b64dc713292de034c24fb). Same causal Hann STFT as
+// the live receiver; time constants and frequency limits are in physical units.
+// The half-window lag preserves the Hann noise correlation (+/-1/6).
+const CF_MVDR_EXPONENTS=[.28,.54,.8,.9,1,1.14,1.32,1.5,1.62,1.74,1.88,2.04,2.2,2.28,2.36];
+function cfMvdrExponent(level){
+  if(level===0)return 0;
+  const pos=(Math.max(1,Math.min(10,Number(level)||3))-1)*14/9;
+  const lo=Math.floor(pos),hi=Math.min(14,lo+1),f=pos-lo;
+  return CF_MVDR_EXPONENTS[lo]*(1-f)+CF_MVDR_EXPONENTS[hi]*f;
+}
+class CfMvdrState {
+  constructor(N,H,fs){
+    this.N=N;this.bins=N/2+1;this.fs=fs;
+    const dt=H/fs,vec=()=>new Float64Array(this.bins);
+    this.alpha=Math.exp(-dt/.024);
+    this.psAlpha=Math.pow(.85,dt/.008);
+    this.gainAlpha=Math.pow(.4,dt/.008);
+    this.blockLength=Math.max(1,Math.round(1/dt));
+    this.lo=Math.ceil(312.5*N/fs);
+    this.hi=Math.min(N/2-1,Math.floor(3093.75*N/fs));
+    this.hr=Array.from({length:4},vec);this.hiHist=Array.from({length:4},vec);
+    this.c0=vec();this.c1r=vec();this.c1i=vec();this.c2r=vec();this.c2i=vec();
+    this.power=vec();this.gain=vec();this.initial=vec();this.block=vec();
+    this.floor=vec();this.blocks=Array.from({length:6},vec);
+    this.t=0;this.inBlock=0;this.blockPos=0;this.blockUsed=0;
+  }
+  process(re,im,level){
+    const n=this.bins,t=this.t,slot=t%4,slot2=(t+2)%4;
+    const scale=2/this.N,a=this.alpha,one=1-a,pa=this.psAlpha,ga=this.gainAlpha;
+    const exp=cfMvdrExponent(level);
+    if(this.inBlock===this.blockLength){
+      const dest=this.blocks[this.blockPos];
+      for(let k=0;k<n;k++)dest[k]=this.block[k]/this.blockLength;
+      this.block.fill(0);this.inBlock=0;this.blockPos=(this.blockPos+1)%6;
+      this.blockUsed=Math.min(6,this.blockUsed+1);
+    }
+    for(let k=0;k<n;k++){
+      const yr=re[k]*scale,yi=im[k]*scale,p=yr*yr+yi*yi;
+      if(!t)this.initial[k]=p;
+      this.block[k]+=p;
+      this.power[k]=pa*this.power[k]+(1-pa)*p;
+      let d=this.blockUsed?this.blocks[0][k]:this.initial[k];
+      for(let j=1;j<this.blockUsed;j++)d=Math.min(d,this.blocks[j][k]);
+      this.floor[k]=Math.max(d,1e-12);
+    }
+    let att=0,count=0;
+    for(let k=0;k<n;k++){
+      const yr=re[k]*scale,yi=im[k]*scale;
+      const r1=t>=2?this.hr[slot2][k]:0,i1=t>=2?this.hiHist[slot2][k]:0;
+      const r2=t>=4?this.hr[slot][k]:0,i2=t>=4?this.hiHist[slot][k]:0;
+      this.hr[slot][k]=yr;this.hiHist[slot][k]=yi;
+      this.c0[k]=a*this.c0[k]+one*(yr*yr+yi*yi);
+      const c1r=this.c1r[k]=a*this.c1r[k]+one*(r1*yr+i1*yi);
+      const c1i=this.c1i[k]=a*this.c1i[k]+one*(i1*yr-r1*yi);
+      const c2r=this.c2r[k]=a*this.c2r[k]+one*(r2*yr+i2*yi);
+      const c2i=this.c2i[k]=a*this.c2i[k]+one*(i2*yr-r2*yi);
+      const lo=Math.max(0,k-1),hi=Math.min(n-1,k+1);
+      const d=(this.floor[lo]+this.floor[k]+this.floor[hi])/3;
+      const p=(this.power[lo]+this.power[k]+this.power[hi])/3;
+      const ev=1/(1+Math.exp(-(10*Math.log10(Math.max(p/d,1e-15))-4)/2));
+      const target=level===0?1:Math.max(.1,Math.pow(ev,exp));
+      const g=this.gain[k]=ga*this.gain[k]+(1-ga)*target;
+      if(level===0)continue;
+      let rr=yr*g,ii=yi*g;
+      if(t>=4&&k>=this.lo&&k<=this.hi){
+        const sign=k&1?-1:1,rho=sign/6;
+        const sp=Math.max(this.c0[k]-d,1e-12),conf=Math.max(0,Math.min(1,sp/(d+1e-12)));
+        let ar=(c1r-d*rho)/sp,ai=c1i/sp,br=c2r/sp,bi=c2i/sp;
+        const capA=conf*Math.min(1,1.1/Math.max(Math.hypot(ar,ai),1e-12));
+        const capB=conf*Math.min(1,1.1/Math.max(Math.hypot(br,bi),1e-12));
+        ar*=capA;ai*=capA;br*=capB;bi*=capB;
+        const diag0=.752385776753,diag1=.764030812765,off=-.094324791699*sign,cross=.011645036012;
+        const u0r=diag0+off*ar+cross*br,u0i=off*ai+cross*bi;
+        const u1r=off+diag1*ar+off*br,u1i=diag1*ai+off*bi;
+        const u2r=cross+off*ar+diag0*br,u2i=off*ai+diag0*bi;
+        const den=Math.max(u0r+ar*u1r+ai*u1i+br*u2r+bi*u2i,1e-12);
+        const z=g/den;
+        const w0r=Math.max(0,Math.min(1.5,u0r*z)),w0i=Math.max(-.15,Math.min(.15,u0i*z));
+        let w1r=u1r*z,w1i=u1i*z,w2r=u2r*z,w2i=u2i*z;
+        const cap=Math.min(1,.5/Math.max(Math.hypot(w1r,w1i)+Math.hypot(w2r,w2i),1e-12));
+        w1r*=cap;w1i*=cap;w2r*=cap;w2i*=cap;
+        rr=.5*(rr+w0r*yr+w0i*yi+w1r*r1+w1i*i1+w2r*r2+w2i*i2);
+        ii=.5*(ii+w0r*yi-w0i*yr+w1r*i1-w1i*r1+w2r*i2-w2i*r2);
+      }
+      re[k]=rr/scale;im[k]=ii/scale;
+      if(k>=this.lo&&k<=this.hi){
+        att+=Math.min(10,Math.hypot(rr,ii)/Math.max(Math.hypot(yr,yi),1e-12));count++;
+      }
+    }
+    this.t++;this.inBlock++;
+    return count?-20*Math.log10(Math.max(1e-5,att/count)):0;
+  }
+}
+
 function initializeConventionalState(ctx, frameSize=2048){
   const self=ctx;
     ctx.N=frameSize;ctx.H=frameSize>>2;ctx.mask=ctx.N-1;
@@ -520,6 +616,7 @@ function initializeConventionalControls(ctx){
     ctx.vadGuide=false;ctx.vadAgree=0;ctx.vadLastSample=-1e9;
     ctx.vadGuidedBins=0;
     ctx.frames=0;ctx.impulses=0;ctx.nrAttenuationDb=0;ctx.multiAttenuationDb=0;ctx.wideFrames=0;ctx.wideConfidence=0;
+    ctx.mvdrState=new CfMvdrState(ctx.N,ctx.H,ctx.fs);
     ctx.stageStates={};
     for(const name of ['spectral','mask','multi'])ctx.stageStates[name]={
       noise:new Float64Array(ctx.N/2+1),smooth:new Float64Array(ctx.N/2+1),
@@ -545,6 +642,10 @@ function conventionalProcessFrame(){
         const strength=Math.max(0,Math.min(1,Number(strengths[stage]||0)));
         if(!strength)continue;
         const state=this.stageStates[stage];
+        if(stage==='spectral'&&this.params.mvdr_candidate){
+          spectralDb=this.mvdrState.process(re,im,Math.max(1,Math.min(10,Number(this.params.mvdr_level)||3)));
+          continue;
+        }
         // An optional detector for a diffuse rise across the *whole* speech
         // band. Narrow tones and most voiced speech cannot trigger it alone.
         // Faster upward adaptation is deliberately bounded and disabled by
@@ -714,7 +815,7 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
     this.params={blank_threshold:11,blank_max_ms:2,notch:0.7,notch_width:8,notch_threshold:14,nr:.3,gain:1,
       enable_blanker:true,blanker_mode:'classic',enable_notch:true,enable_nr:true,fast_path:false,low_latency:false,enable_bandpass:true, band_low:250,band_high:2950,notch_manual:false,notch_frequency:1200, nr_method:'spectral',
       chain_order:['spectral','multi','mask'],chain_enabled:{spectral:true,mask:false,multi:false},
-      chain_strength:{spectral:.3,mask:.3,multi:.3},adaptive_wide_noise:false,level_match:true,enable_gate:false, gate_threshold:-34,gate_depth:16,gate_hold:80,gate_release:140};
+      chain_strength:{spectral:.3,mask:.3,multi:.3},mvdr_candidate:false,mvdr_level:3,adaptive_wide_noise:false,level_match:true,enable_gate:false, gate_threshold:-34,gate_depth:16,gate_hold:80,gate_release:140};
     initializeConventionalControls(this);
     // A short-time downward expander with hysteresis and hold. The envelope
     // follows input RMS and opens quickly; closing uses a smoothed gain.
@@ -741,7 +842,7 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
       const oldLow=!!this.params.low_latency;
       const newFast=Object.prototype.hasOwnProperty.call(m.params||{},'fast_path')?!!m.params.fast_path:oldFast;
       const newLow=Object.prototype.hasOwnProperty.call(m.params||{},'low_latency')?!!m.params.low_latency:oldLow;
-      const oldKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled]);
+      const oldKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled,this.params.mvdr_candidate,this.params.enable_nr]);
       const oldBlanker=this.params.blanker_mode,oldBlankEnabled=this.params.enable_blanker;
       Object.assign(this.params,m.params);
       if(oldLow!==newLow){
@@ -757,8 +858,9 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
         initializeConventionalControls(this);
       }
       if((oldBlanker!==this.params.blanker_mode || oldBlankEnabled!==this.params.enable_blanker) && this.fs===48000)this.v3Blanker=new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12});
-      const newKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled]);
+      const newKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled,this.params.mvdr_candidate,this.params.enable_nr]);
       if(oldKey!==newKey){this.wideConfidence=0;
+        this.mvdrState=new CfMvdrState(this.N,this.H,this.fs);
         for(const st of Object.values(this.stageStates)){
           st.count=0;st.gain.fill(1);st.noise.fill(0);st.smooth.fill(0);
           st.p0.fill(0);st.p1.fill(0);st.covRe.fill(0);st.covIm.fill(0);
