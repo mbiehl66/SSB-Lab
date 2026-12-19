@@ -14,7 +14,7 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
     this.params={blank_threshold:11,blank_max_ms:2,notch:0.7,notch_width:8,notch_threshold:14,nr:.3,gain:1,
       enable_blanker:true,blanker_mode:'classic',enable_notch:true,enable_nr:true,fast_path:false,low_latency:false,enable_bandpass:true, band_low:250,band_high:2950,notch_manual:false,notch_frequency:1200, nr_method:'spectral',
       chain_order:['spectral','multi','mask'],chain_enabled:{spectral:true,mask:false,multi:false},
-      chain_strength:{spectral:.3,mask:.3,multi:.3},adaptive_wide_noise:false,level_match:true,enable_gate:false, gate_threshold:-34,gate_depth:16,gate_hold:80,gate_release:140};
+      chain_strength:{spectral:.3,mask:.3,multi:.3},mvdr_candidate:false,mvdr_level:3,adaptive_wide_noise:false,level_match:true,enable_gate:false, gate_threshold:-34,gate_depth:16,gate_hold:80,gate_release:140};
     initializeConventionalControls(this);
     // A short-time downward expander with hysteresis and hold. The envelope
     // follows input RMS and opens quickly; closing uses a smoothed gain.
@@ -41,7 +41,7 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
       const oldLow=!!this.params.low_latency;
       const newFast=Object.prototype.hasOwnProperty.call(m.params||{},'fast_path')?!!m.params.fast_path:oldFast;
       const newLow=Object.prototype.hasOwnProperty.call(m.params||{},'low_latency')?!!m.params.low_latency:oldLow;
-      const oldKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled]);
+      const oldKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled,this.params.mvdr_candidate,this.params.enable_nr]);
       const oldBlanker=this.params.blanker_mode,oldBlankEnabled=this.params.enable_blanker;
       Object.assign(this.params,m.params);
       if(oldLow!==newLow){
@@ -57,8 +57,9 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
         initializeConventionalControls(this);
       }
       if((oldBlanker!==this.params.blanker_mode || oldBlankEnabled!==this.params.enable_blanker) && this.fs===48000)this.v3Blanker=new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12});
-      const newKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled]);
+      const newKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled,this.params.mvdr_candidate,this.params.enable_nr]);
       if(oldKey!==newKey){this.wideConfidence=0;
+        this.mvdrState=new CfMvdrState(this.N,this.H,this.fs);
         for(const st of Object.values(this.stageStates)){
           st.count=0;st.gain.fill(1);st.noise.fill(0);st.smooth.fill(0);
           st.p0.fill(0);st.p1.fill(0);st.covRe.fill(0);st.covIm.fill(0);
