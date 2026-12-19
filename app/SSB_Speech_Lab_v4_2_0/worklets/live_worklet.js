@@ -504,6 +504,15 @@ class RealFFT {
 // (1dd31eb72892764f821b64dc713292de034c24fb). Same causal Hann STFT as
 // the live receiver; time constants and frequency limits are in physical units.
 // The half-window lag preserves the Hann noise correlation (+/-1/6).
+// Outer blend is separate from the fixed 50% internal MVDR blend.
+// Measured manual-dial calibration: spectral at 1–5, gradually introduce
+// MVDR at 6–10. No SNR estimation or algorithm switch on dial movement.
+const CF_MVDR_MIX=[0,0,0,0,0,.10,.35,.60,.80,1];
+function cfMvdrMixForLevel(level){
+  const p=Math.max(1,Math.min(10,Number(level)||3))-1;
+  const lo=Math.floor(p),hi=Math.min(9,lo+1),f=p-lo;
+  return CF_MVDR_MIX[lo]*(1-f)+CF_MVDR_MIX[hi]*f;
+}
 const CF_MVDR_EXPONENTS=[.28,.54,.8,.9,1,1.14,1.32,1.5,1.62,1.74,1.88,2.04,2.2,2.28,2.36];
 function cfMvdrExponent(level){
   if(level===0)return 0;
@@ -617,6 +626,8 @@ function initializeConventionalControls(ctx){
     ctx.vadGuidedBins=0;
     ctx.frames=0;ctx.impulses=0;ctx.nrAttenuationDb=0;ctx.multiAttenuationDb=0;ctx.wideFrames=0;ctx.wideConfidence=0;
     ctx.mvdrState=new CfMvdrState(ctx.N,ctx.H,ctx.fs);
+    ctx.mvdrRe=new Float64Array(ctx.N/2+1);ctx.mvdrIm=new Float64Array(ctx.N/2+1);
+    ctx.mvdrMix=0;
     ctx.stageStates={};
     for(const name of ['spectral','mask','multi'])ctx.stageStates[name]={
       noise:new Float64Array(ctx.N/2+1),smooth:new Float64Array(ctx.N/2+1),
@@ -642,9 +653,20 @@ function conventionalProcessFrame(){
         const strength=Math.max(0,Math.min(1,Number(strengths[stage]||0)));
         if(!strength)continue;
         const state=this.stageStates[stage];
-        if(stage==='spectral'&&this.params.mvdr_candidate){
-          spectralDb=this.mvdrState.process(re,im,Math.max(1,Math.min(10,Number(this.params.mvdr_level)||3)));
-          continue;
+        // Both estimators see the identical unmodified spectrum. Keep both
+        // warm at every candidate dial level; the only extra work is the
+        // MVDR kernel, not another FFT or another overlap-add buffer.
+        const hybrid=stage==='spectral'&&!!this.params.mvdr_candidate;
+        let mix=0;
+        if(hybrid){
+          const level=Math.max(1,Math.min(10,Number(this.params.mvdr_level)||3));
+          const target=cfMvdrMixForLevel(level);
+          this.mvdrMix+=(target-this.mvdrMix)*(1-Math.exp(-this.H/(this.fs*.050)));
+          if(Math.abs(target-this.mvdrMix)<1e-6)this.mvdrMix=target;
+          mix=this.mvdrMix;
+          const mr=this.mvdrRe,mi=this.mvdrIm;
+          for(let k=0;k<=N/2;k++){mr[k]=re[k];mi[k]=im[k];}
+          this.mvdrState.process(mr,mi,level);
         }
         // An optional detector for a diffuse rise across the *whole* speech
         // band. Narrow tones and most voiced speech cannot trigger it alone.
@@ -713,8 +735,15 @@ function conventionalProcessFrame(){
             const target=Math.max(.10,Math.pow(speech,maskPower));
             const gain=state.gain[k]+gainAlpha*(target-state.gain[k]);
             state.gain[k]=gain;
-            re[k]*=gain;im[k]*=gain;
-            if(k*this.fs/N>=300&&k*this.fs/N<=3000){attSum+=gain;attCount++;}
+            const yr=re[k],yi=im[k];
+            if(hybrid&&mix>0){
+              re[k]=(1-mix)*yr*gain+mix*this.mvdrRe[k];
+              im[k]=(1-mix)*yi*gain+mix*this.mvdrIm[k];
+            }else{re[k]*=gain;im[k]*=gain;}
+            if(k*this.fs/N>=300&&k*this.fs/N<=3000){
+              attSum+=hybrid&&mix>0?Math.min(10,Math.hypot(re[k],im[k])/Math.max(Math.hypot(yr,yi),1e-12)):gain;
+              attCount++;
+            }
           }
           state.count++;
           if(attCount)spectralDb=-20*Math.log10(Math.max(1e-5,attSum/attCount));
@@ -860,7 +889,7 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
       if((oldBlanker!==this.params.blanker_mode || oldBlankEnabled!==this.params.enable_blanker) && this.fs===48000)this.v3Blanker=new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12});
       const newKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled,this.params.mvdr_candidate,this.params.enable_nr]);
       if(oldKey!==newKey){this.wideConfidence=0;
-        this.mvdrState=new CfMvdrState(this.N,this.H,this.fs);
+        this.mvdrState=new CfMvdrState(this.N,this.H,this.fs);this.mvdrMix=0;
         for(const st of Object.values(this.stageStates)){
           st.count=0;st.gain.fill(1);st.noise.fill(0);st.smooth.fill(0);
           st.p0.fill(0);st.p1.fill(0);st.covRe.fill(0);st.covIm.fill(0);
