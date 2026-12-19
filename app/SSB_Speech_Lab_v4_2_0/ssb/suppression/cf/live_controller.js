@@ -59,7 +59,7 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
       if((oldBlanker!==this.params.blanker_mode || oldBlankEnabled!==this.params.enable_blanker) && this.fs===48000)this.v3Blanker=new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12});
       const newKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled,this.params.mvdr_candidate,this.params.enable_nr]);
       if(oldKey!==newKey){this.wideConfidence=0;
-        this.mvdrState=new CfMvdrState(this.N,this.H,this.fs);
+        this.mvdrState=new CfMvdrState(this.N,this.H,this.fs);this.mvdrMix=0;
         for(const st of Object.values(this.stageStates)){
           st.count=0;st.gain.fill(1);st.noise.fill(0);st.smooth.fill(0);
           st.p0.fill(0);st.p1.fill(0);st.covRe.fill(0);st.covIm.fill(0);
