@@ -3,7 +3,7 @@
 #include <string.h>
 /* Manual NR 1..15: target SNR +14 to -14 dB in 2 dB steps.
    NR8 = 0 dB. Targets are calibration labels, not switching thresholds. */
-static const float exponents[15]={.28f,.54f,.8f,.9f,1.f,1.14f,1.32f,1.5f,1.62f,1.74f,1.88f,2.04f,2.2f,2.28f,2.36f};
+static const float exponents[15]={.280f,.494f,.694f,.873f,1.037f,1.195f,1.350f,1.500f,1.639f,1.772f,1.903f,2.030f,2.149f,2.258f,2.360f};
 static float clamp(float x,float l,float h){return fminf(fmaxf(x,l),h);}
 static nr_complex mul(nr_complex a,nr_complex b){return (nr_complex){a.r*b.r-a.i*b.i,a.r*b.i+a.i*b.r};}
 static nr_complex cconj(nr_complex a){return (nr_complex){a.r,-a.i};}

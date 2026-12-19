@@ -6,7 +6,7 @@
 int main(void){
     nr_mvdr_state s,copy; nr_complex in[NR_BINS],out[NR_BINS];
     nr_mvdr_init(&s);
-    const float expected[15]={.28f,.54f,.8f,.9f,1.f,1.14f,1.32f,1.5f,1.62f,1.74f,1.88f,2.04f,2.2f,2.28f,2.36f};
+    const float expected[15]={.280f,.494f,.694f,.873f,1.037f,1.195f,1.350f,1.500f,1.639f,1.772f,1.903f,2.030f,2.149f,2.258f,2.360f};
     for(unsigned l=1;l<=15;l++)assert(nr_mvdr_exponent(l)==expected[l-1]);
     assert(nr_mvdr_exponent(0)==0.f && nr_mvdr_exponent(16)==0.f);
     for(unsigned l=2;l<=15;l++)assert(nr_mvdr_exponent(l)>nr_mvdr_exponent(l-1));
