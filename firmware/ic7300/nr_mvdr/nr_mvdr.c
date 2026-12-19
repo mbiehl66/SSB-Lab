@@ -1,7 +1,9 @@
 #include "nr_mvdr.h"
 #include <math.h>
 #include <string.h>
-static const float exponents[15]={.15f,.3667f,.5833f,.8f,.8833f,.9667f,1.05f,1.275f,1.5f,1.6f,1.7f,1.8f,1.9333f,2.0667f,2.2f};
+/* Manual NR 1..15: target SNR +14 to -14 dB in 2 dB steps.
+   NR8 = 0 dB. Targets are calibration labels, not switching thresholds. */
+static const float exponents[15]={.28f,.54f,.8f,.9f,1.f,1.14f,1.32f,1.5f,1.62f,1.74f,1.88f,2.04f,2.2f,2.28f,2.36f};
 static float clamp(float x,float l,float h){return fminf(fmaxf(x,l),h);}
 static nr_complex mul(nr_complex a,nr_complex b){return (nr_complex){a.r*b.r-a.i*b.i,a.r*b.i+a.i*b.r};}
 static nr_complex cconj(nr_complex a){return (nr_complex){a.r,-a.i};}
