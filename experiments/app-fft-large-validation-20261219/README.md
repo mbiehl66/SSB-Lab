@@ -1,0 +1,21 @@
+# Independent larger-sample validation — FFT length × spectral adaptation
+
+Completed 320 new ASR evaluations: 16 fresh LibriSpeech test-clean speakers (8F/8M), four speakers per synthetic noise stratum, five SNR anchors, four paired configurations. 356 words across 16 unique utterances, 1780 words per configuration summed over anchors. 80 matched inputs verified by SHA256, no reused recognition, duplicate rows, or missing speaker blocks. Speakers selected and assigned with random seed 20261230 before evaluation. Balanced incomplete block: each speaker assigned one noise type, crossed with all SNRs and configurations. Assignment Gaussian 121/2830/1580/8455, pink 5142/8224/1221/6930, QSB 8555/1089/4970/672, interference 3575/2300/237/1320. First sorted 6–10s utterance per speaker, new noise seed 20261230+speaker+100000*mode_index. Prior two-speaker dev-clean pilot not pooled.
+
+DSP blob 226bd2c64bfadb9a82ede1a30758b67de112793f, app hybrid commit 7df89a8623caa7f2cc2fc7533ca5c22e46bc464a. Same local 48kHz frame harness, 250–2950 Hz bandpass, six-second noise lead and three-second tail, 95% wet blend, fixed outer MVDR mix 0/0/0/0/0/.10/.35/.60/.80/1. Front-end, gate, VAD, level matching, neural stages disabled. Normal slow N2048 exponent 1; normal fast N2048 exponent 2; low slow N1024 exponent .5; low fast N1024 exponent 1. Spectral power retention .85^exponent and PSD update 1-(1-speed)^exponent; other settings fixed. MVDR time constants unchanged. Optimization reused identical MVDR output across adaptation rates within FFT size; byte-identical outputs verified for all four configs at level 9 on a deterministic input. Supplied Whisper base.en SHA256 2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef, faster-whisper 1.2.1/CT2 4.8.4 CPU int8 beam2 temperature0 no VAD or previous text, four single-thread workers. SNR -10/-5/0/+5/+10 at levels 9/7/5/4/2, WRR weights .10/.325/.325/.20/.05. WRR=(N-S-D)/N; word counts pooled within each SNR/noise stratum before weighting, equal noise-type mean (descriptive). Pause attenuation measured 0.25–3 s after speech. HF metrics on 2–2.95 kHz band, not direct phoneme-level sibilant tests.
+
+| Config | Weighted WRR % | Pause attenuation dB | SI-SDR dB | HF speech attenuation dB |
+|---|---:|---:|---:|---:|
+| Normal slow | 48.3047 | 9.8195 | 2.3361 | 2.9738 |
+| Normal fast | 48.6662 | 9.1341 | 4.6151 | 4.0251 |
+| Low slow | 45.3413 | 10.9094 | 1.9660 | 3.2987 |
+| Low fast | 46.9217 | 11.2034 | 4.6730 | 5.3332 |
+| Normal dial | 48.2635 | 9.4057 | 3.6634 | 3.3789 |
+| Low dial | 46.5220 | 10.9835 | 3.5291 | 4.0986 |
+| FFT dial | 47.2025 | 10.5519 | 3.8005 | 3.8408 |
+
+Prespecified profiles normal-dial and low-dial use slow at -10/-5 and fast at 0/+5/+10; FFT-dial normal slow at -10/-5 and low fast at 0/+5/+10. These are fixed-state recombinations of measured results, not live transitions. Fast versus slow normal +0.3615 pp (approximate paired speaker-stratified percentile bootstrap 95% CI -1.9132,+2.8281); low +1.5804 (+0.2244,+2.9131). Average fast effect +0.9709 (-0.3741,+2.2129); average short FFT effect -2.3540 (-3.6579,-1.2008); interaction +1.2189 (-1.7202,+3.8282). 10,000 replicates, resample speakers within noise type, seed 42198. Exploratory per-SNR intervals unadjusted; only four speakers per stratum, no formal statistical noninferiority or significance claim.
+
+Original dial-dependent profiles do not outperform fixed fast at the respective FFT size. Fast normal benefits +5/+10 but underperforms slow at 0 dB. Post-hoc profile normal fast at +5/+10, slow at 0 and below yields 49.1895% in-sample WRR, not independently validated. Retain both FFT modes, keep low-fast path, no automatic FFT or adaptation switching based on this study. Consider separate validation of a smooth high-SNR adaptation taper with midpoints. No production changes. Synthetic noise, isolated DSP, no real RF, full browser, neural filter or live FFT switching test. Noise types use different speakers; noise-specific results descriptive.
+
+All counts and interval CSVs on this branch match local Git blob hashes. Complete raw ASR hypotheses, waveform hashes, protocol, scripts, logs and results also retained in local experimental Git bundle ssb_fft_large_validation_20261219.bundle and ZIP ssb_fft_large_validation_20261219.zip.
