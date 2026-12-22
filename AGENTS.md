@@ -11,6 +11,10 @@ When the project owner accepts a new method, algorithm, filter sequence, paramet
 - Use small, descriptive commits; push to the appropriate branch and verify the resulting remote commit. Report the commit link, changed modules, settings, test outcomes and whether the change is active, staged, or documentation only. Never claim a commit, upload, test or deployment succeeded without verification.
 - Treat GitHub as the durable project record. If access or transfer fails, report the precise blocker and preserve available work without claiming synchronization. Do not overwrite newer code or merge unrelated experimental branches simply to archive results.
 
+## Cross-project research access
+
+Maintain [docs/CROSS_PROJECT_INDEX.md](docs/CROSS_PROJECT_INDEX.md) on main in the same session whenever an experiment, dataset or accepted software decision is recorded. Add the exact branch/ref, report and result-table paths, metric/protocol, archive locations and checksums where available. Use explicit GitHub refs for retrieval; preserve large or restricted data in the private personal Library when appropriate and record limitations. Do not merge experimental branches or make the repository public simply to share results. Never claim receiving-project access or binary materialization without verifying it in that context.
+
 ## Project constraints
 
 Prioritize speech intelligibility (WER/WRR and listening tests), not noise suppression alone. Preserve low latency in Contest mode. Keep receiver, suppression, VAD, output control and digital-mode modules separate. Document the distinction between offline experiments, synthetic regression tests and live application validation.
