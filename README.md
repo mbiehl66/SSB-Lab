@@ -40,6 +40,8 @@ Accepted methods and settings must be captured in GitHub in the same working ses
 
 ## Research and experimental results
 
+**[Cross-project research and data index](docs/CROSS_PROJECT_INDEX.md)** — shared entry point for SSB Lab and IC-7300 ChatGPT projects, including exact Git branches, result paths, dataset archives and personal Library locations. Use explicit refs rather than relying on code search.
+
 The `experiments/` directories contain versioned DSP/neural evaluation scripts, tests, documented ASR WER results, and small audit tables for DPDFNet-2, RNNoise, Radio RNN and WDSP. **These are exploratory studies, not changes to the live v4.2.0 processor.** Start with each experiment's `REPORT.md` and `README.md`.
 
 Additional archived results:
