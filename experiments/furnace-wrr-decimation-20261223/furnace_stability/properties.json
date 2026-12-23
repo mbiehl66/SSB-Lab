@@ -1,0 +1,16 @@
+{
+  "source_sha256": "345ee029b7e579152fdb4766e81c8859c01f7fde89aac5d4f81c1a8874d411d4",
+  "duration_s": 17.955,
+  "frames": 2120,
+  "mean_teeth": 16.09433962264151,
+  "median_teeth": 16.0,
+  "p10_teeth": 13.0,
+  "p90_teeth": 19.0,
+  "median_width_hz": 50.875,
+  "width_at_80_pct": 22.145369284876907,
+  "median_depth": 0.9323004314671639,
+  "depth_at_one_pct": 44.52813599062134,
+  "half_occupancy_corr": 0.9868397501845957,
+  "max_fixed_occupancy": 0.6415094339622641,
+  "median_fixed_occupancy": 0.24410377358490565
+}
