@@ -183,7 +183,7 @@ class SolarCombTracker {
       return Math.min(r,lock.spacing-r)<=5;
     });
     const active=qualifying.filter(t=>t.missed<=3).length;
-    const notches=qualifying.sort((a,b)=>a.freq-b.freq).slice(0,48).map(t=>{
+    const notches=qualifying.sort((a,b)=>b.score-a.score).slice(0,60).sort((a,b)=>a.freq-b.freq).map(t=>{
       // Snap the notch onto the peak actually measured now. A track's smoothed
       // frequency can sit several Hz off the line, and a 4-5 Hz notch placed
       // there removes almost nothing.
@@ -203,8 +203,8 @@ class SolarCombTracker {
       const driftWidth=Math.max(8,Math.min(18,lock.spacing*0.25));
       return {
         freq:Math.round(freq*100)/100,
-        width:Math.max(driftWidth,Math.min(22,t.width+2.5+2*t.jitter+this.marginHz)),
-        depth:Math.max(.2,Math.min(1,t.score/10))*Math.max(.35,1-.024*t.missed)
+        width:Math.max(8,8+this.marginHz),
+        depth:1
       };
     });
     const held=qualifying.length-active;
