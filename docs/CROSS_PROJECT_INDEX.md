@@ -13,6 +13,8 @@ Updated 2026-12-23. Private repository: `mbiehl66/SSB-Lab`. Shared discovery ent
 
 [Application changelog](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/CHANGELOG.md), [UI source](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/ssb/interface/interface.html), [routing regression](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/tests/spectrum_taps.test.cjs). The input spectrum now taps raw demodulated AF before all filtering; output remains pre-gain filtered AF. The post-front-end meter reference and filter processing are unchanged. Regression tested locally (two tests); live-radio and release validation separate.
 
+See additionally pinned commit `32cdf8a6fb57c7bc547daa64297caa4af15f16a3`: [acoustic validation](https://github.com/mbiehl66/SSB-Lab/tree/experiment/spectrum-tap-validation-20261223/experiments/spectrum-tap-validation-20261223) and its [results.json](https://github.com/mbiehl66/SSB-Lab/blob/32cdf8a6fb57c7bc547daa64297caa4af15f16a3/experiments/spectrum-tap-validation-20261223/results.json). Solar 2a repeated noise-only analysis with exact trained 16 kHz weights: median input tooth prominence 15.25 dB, solar only -2.84 dB, DPDF-2 only 12.31 dB, DPDF-8 only 14.40 dB. No WRR claim; this isolates spectral display behavior.
+
 The previously indexed solar attenuation and solar–furnace interaction reports expressly record no production promotion: the source modules in main are not the newer experimental algorithms. Preserve experimental results, do not describe research indexing as deployment.
 
 ## Receiver noise recordings — 2026-12-23
