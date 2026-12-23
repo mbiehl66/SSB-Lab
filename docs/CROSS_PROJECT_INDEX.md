@@ -446,6 +446,10 @@ Paths below were discovered via branch comparisons with main, not a complete rec
 
 Cross-project interpretation: desktop retirement and radio selected-notch limits are distinct optimizations; their combination is untested. Radio comb+MVDR furnace WRR 69.67% versus MVDR alone 71.40%; solar comb+MVDR 69.38% versus MVDR alone 59.96%, with combined solar insertion outliers. Investigate cascade-strength interaction and preserve separate controls. Desktop and radio absolute WRR levels are not directly comparable (different clips and CT2 versions). Keep Furnace 2 classified as unidentified RFI. No software promotion.
 
+### Additional December 23 furnace results
+
+- [Radio furnace full-passband and early retirement WRR pilot](https://github.com/mbiehl66/SSB-Lab/blob/experiment/ic7300-furnace-solar-8k-20261223/experiments/ic7300-furnace-fullband-20261223/README.md) — commit 50be8ac4c79c7af4f1121a28132bc6216e30b503; 140 fresh ASR evaluations, four additional speakers, 250–3250 Hz receiver passband. Off 60.32%, 800 Hz lower bound/.05 retirement 58.56%, 500 Hz/.05 53.20%, 250 Hz/.05 49.86%. Keep 800 Hz protection and independently selectable furnace suppression; .05 retirement candidate, not validated equivalence. Maximum 48 selected teeth, 101 total including retiring slots. Local complete bundle SHA256 c682a30052614b69522cfaa549952f23a5575300a226c46f3e619a353ff13327, commit cde283a687e97e5d0e92dcceb70d14affcaa80b8.
+
 ## Branch directory
 
 - [`app-only`](https://github.com/mbiehl66/SSB-Lab/tree/app-only)
