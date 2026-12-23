@@ -1,0 +1,56 @@
+{
+  "source": "15-Solar-noise-2a.mp4",
+  "source_sha256": "9bb453c355e3dc64269a309b7091dc723604a6a7b0e1eb39154986e29b7363b5",
+  "tracker": {
+    "max_notches": 46,
+    "locked_scans": 191
+  },
+  "model_blob_sha": {
+    "dpdfnet2": "e52271a4568712ca1cd726f54c2d8c2d1641836a",
+    "dpdfnet8": "e0ca594ecd3b9ff7908e0359da5a1ec3eb484bfa"
+  },
+  "frequencies_hz": [
+    342.77,
+    401.37,
+    462.89,
+    521.48,
+    583.01,
+    1300.78,
+    1420.9,
+    1482.42,
+    1842.77,
+    1986.33,
+    2083.01,
+    2106.45
+  ],
+  "results": [
+    {
+      "mode": "input",
+      "band_attenuation_db": 0.0,
+      "median_tooth_attenuation_db": 0.0,
+      "median_tooth_prominence_db": 15.25,
+      "teeth_prominent_ge_6db": 12
+    },
+    {
+      "mode": "solar_only",
+      "band_attenuation_db": 5.4,
+      "median_tooth_attenuation_db": 19.77,
+      "median_tooth_prominence_db": -2.84,
+      "teeth_prominent_ge_6db": 2
+    },
+    {
+      "mode": "dpdfnet2",
+      "band_attenuation_db": 14.88,
+      "median_tooth_attenuation_db": 18.3,
+      "median_tooth_prominence_db": 12.31,
+      "teeth_prominent_ge_6db": 10
+    },
+    {
+      "mode": "dpdfnet8",
+      "band_attenuation_db": 16.68,
+      "median_tooth_attenuation_db": 19.47,
+      "median_tooth_prominence_db": 14.4,
+      "teeth_prominent_ge_6db": 10
+    }
+  ]
+}
