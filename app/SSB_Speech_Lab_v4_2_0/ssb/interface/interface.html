@@ -561,7 +561,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <select id="band_order" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="4" selected>Standard</option><option value="8">Sharp</option></select>
 <div class="spectrum-wrap"><div class="rowjust"><strong>Audio input and output spectrum</strong><small id="spectrum-kind">Waiting for audio</small><button type="button" id="remote-listen" class="mini" hidden onclick="remoteListenToggle()" title="Play the audio processed on the host machine here">Hear audio</button></div>
 <canvas id="spectrum" width="760" height="235" role="img" aria-label="Audio frequency spectrum with bandpass edges and automatic or manual notch markers. Drag the highlighted passband to shift it."></canvas>
-<div class="spectrum-legend"><span data-rx-legend style="color:#a0dcec">━ Receiver AF (after interference filtering)</span><span data-rx-legend style="color:#83d3a1">━ Enhanced AF (pre-gain)</span><span id="tx-spectrum-legend" hidden style="color:#f4a45d">━ Outgoing TX audio</span><span data-rx-legend class="legend-notch">Notch</span></div>
+<div class="spectrum-legend"><span data-rx-legend style="color:#a0dcec">━ Input AF (before interference filtering)</span><span data-rx-legend style="color:#83d3a1">━ Enhanced AF (pre-gain)</span><span id="tx-spectrum-legend" hidden style="color:#f4a45d">━ Outgoing TX audio</span><span data-rx-legend class="legend-notch">Notch</span></div>
 <div class="scope-bar">
 <div class="wf-switch" role="group" aria-label="Waterfall source">
 <button type="button" id="wf-band" onclick="setWaterfallView('scope')">Band scope</button>
@@ -1617,7 +1617,7 @@ async function pollTxSpectrum(){
    syncWaterfallSource();drawSpectrum();
   }else if(was||displayWasTx!==txDisplayActive()){
    syncWaterfallSource();
-   const el=$('spectrum-kind');if(el)el.textContent=live.playing?'Live · input / filtered AF (pre-gain)':'Waiting for audio';
+   const el=$('spectrum-kind');if(el)el.textContent=live.playing?'Live · raw input AF / filtered AF (pre-gain)':'Waiting for audio';
    drawSpectrum();
   }
  }catch(e){if(txAudioSpectrum||displayWasTx!==txDisplayActive()){txAudioSpectrum=null;txAudioSource=null;syncWaterfallSource();drawSpectrum();}}
@@ -2335,6 +2335,7 @@ function unlinkProcessingBranch(input,node){
   try{live.node?.disconnect(live.outputNode);}catch(e){}
  }
 }
+// Reference for the existing AF level/SNR meters; never used for the blue spectrum.
 function bindInputCurve(node,neural=false){
  if(!live.inputCurveAnalyser||!node)return;
  if(live.inputCurveSource)try{live.inputCurveSource.disconnect(live.inputCurveTarget);}catch(e){}
@@ -4660,7 +4661,9 @@ function liveScan(){
  if(!live.playing||!live.analyser||!live.frontNode){liveProcessedSpectrum=null;clearSnrMeter();return;}
  checkOutputBoost();
  const an=live.analyser;
- liveSpectrum=displaySpectrum(live.inputCurveAnalyser||an);
+ // Raw demodulated AF before blanking, bandpass, AFN, solar/furnace or NR.
+ // The post-front-end reference remains separate for the existing SNR/level meters.
+ liveSpectrum=displaySpectrum(an);
  // The audio waterfall is the demodulated audio band (AF, or IF after the
  // decoder), not the raw capture: 0-3 kHz is what the operator listens to.
  wfSource={points:liveSpectrum,spanHz:SPECTRUM_MAX_HZ,binHz:2};
@@ -4682,7 +4685,7 @@ function liveScan(){
   }
  }
  showAfMeterPair();
- if(!txDisplayActive())$('spectrum-kind').textContent='Live · input / filtered AF (pre-gain) · '+$('live-engine').selectedOptions[0].text;
+ if(!txDisplayActive())$('spectrum-kind').textContent='Live · raw input AF / filtered AF (pre-gain) · '+$('live-engine').selectedOptions[0].text;
  drawSpectrum();
  const solarOn=$('solar_comb').checked,furnaceOn=$('furnace_comb').checked;
  if(solarOn||furnaceOn){
