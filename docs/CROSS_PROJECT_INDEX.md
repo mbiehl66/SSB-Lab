@@ -1,6 +1,6 @@
 # Cross-project research and data index
 
-Updated 2026-12-22. Private repository: `mbiehl66/SSB-Lab`. Shared discovery entry point for IF Audio Processing / SSB Lab and IC-7300 NR Replacement. GitHub remains the authoritative record. Do not merge experimental branches into production simply to share results.
+Updated 2026-12-23. Private repository: `mbiehl66/SSB-Lab`. Shared discovery entry point for IF Audio Processing / SSB Lab and IC-7300 NR Replacement. GitHub remains the authoritative record. Do not merge experimental branches into production simply to share results.
 
 ## Retrieval instructions for ChatGPT projects
 
@@ -433,6 +433,11 @@ Paths below were discovered via branch comparisons with main, not a complete rec
 - [`firmware/ic7300/nr_mvdr/state_size.c`](https://github.com/mbiehl66/SSB-Lab/blob/software/ic7300-nr-mvdr/firmware/ic7300/nr_mvdr/state_size.c)
 - [`firmware/ic7300/nr_mvdr/test_nr_mvdr.c`](https://github.com/mbiehl66/SSB-Lab/blob/software/ic7300-nr-mvdr/firmware/ic7300/nr_mvdr/test_nr_mvdr.c)
 
+### [experiment/ic7300-furnace-solar-8k-20261223](https://github.com/mbiehl66/SSB-Lab/tree/experiment/ic7300-furnace-solar-8k-20261223)
+
+- [8 kHz furnace detector and real solar acquisition](https://github.com/mbiehl66/SSB-Lab/blob/experiment/ic7300-furnace-solar-8k-20261223/experiments/ic7300-furnace-solar-8k-20261223/README.md) — remote commit fe961eca9e7ae7b3984e67d215d479d774e1d8b1; matched 100 WRR evaluations and real noise lock checks.
+- [Solar fixed-bank, furnace notch cap and exact C MVDR joint evaluation](https://github.com/mbiehl66/SSB-Lab/blob/experiment/ic7300-furnace-solar-8k-20261223/experiments/ic7300-comb-joint-20261223/README.md) — remote commit b75a3c55c0acc8036f7cd649184218e43f428615; 260 fresh recognition evaluations and 60 negative controls. Pooled H/N per SNR, weights .10/.325/.325/.20/.05; solar FFT4096 K60 65.77% weighted WRR, solar+MVDR 69.38% (insertion outliers), furnace cap16 61.43%, cap48 61.76%, furnace MVDR only 71.40%, combined cap48 69.67%. Local full bundle SHA256 bbcd4b8bc55b1850d0d921946aa6ed3297622e857c96963b2b72ff27f12935d8, commit 8dee7950029886d9fec9549db91233f1603cb30a. No software promotion; no independent interference sessions or hardware timing.
+
 ## Branch directory
 
 - [`app-only`](https://github.com/mbiehl66/SSB-Lab/tree/app-only)
@@ -455,6 +460,7 @@ Paths below were discovered via branch comparisons with main, not a complete rec
 - [`experiment/hf-eval-v1-20261220`](https://github.com/mbiehl66/SSB-Lab/tree/experiment/hf-eval-v1-20261220)
 - [`experiment/hf-eval-v1-benchmark-20261220`](https://github.com/mbiehl66/SSB-Lab/tree/experiment/hf-eval-v1-benchmark-20261220)
 - [`experiment/ic7300-firmware-feasibility-20261213`](https://github.com/mbiehl66/SSB-Lab/tree/experiment/ic7300-firmware-feasibility-20261213)
+- [`experiment/ic7300-furnace-solar-8k-20261223`](https://github.com/mbiehl66/SSB-Lab/tree/experiment/ic7300-furnace-solar-8k-20261223)
 - [`experiment/ic7300-solar-8k-20261221`](https://github.com/mbiehl66/SSB-Lab/tree/experiment/ic7300-solar-8k-20261221)
 - [`experiment/local-speech-evidence-20261216`](https://github.com/mbiehl66/SSB-Lab/tree/experiment/local-speech-evidence-20261216)
 - [`experiment/multiframe-wiener-20261217`](https://github.com/mbiehl66/SSB-Lab/tree/experiment/multiframe-wiener-20261217)
