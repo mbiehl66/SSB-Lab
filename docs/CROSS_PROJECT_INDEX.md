@@ -9,6 +9,16 @@ Updated 2026-12-23. Private repository: `mbiehl66/SSB-Lab`. Shared discovery ent
 - For large archives use authenticated GitHub download when committed, or the personal ChatGPT Library paths below. Attach/import Library files into the receiving project if necessary; verify SHA-256 against source records. GitHub text access does not establish binary runtime access.
 - Record repository, ref, commit SHA and exact path when citing results. All links require existing authorization.
 
+## Receiver noise recordings — 2026-12-23
+
+[Data branch](https://github.com/mbiehl66/SSB-Lab/tree/data/receiver-noise-20261223), pinned commit `c1eae0b3847ff5f03062ba63008234ab4067d641`. [Usage and limitations](https://github.com/mbiehl66/SSB-Lab/blob/c1eae0b3847ff5f03062ba63008234ab4067d641/datasets/receiver-noise-20261223/README.md), [clip manifest](https://github.com/mbiehl66/SSB-Lab/blob/c1eae0b3847ff5f03062ba63008234ab4067d641/datasets/receiver-noise-20261223/manifest.csv), [detailed measurements](https://github.com/mbiehl66/SSB-Lab/blob/c1eae0b3847ff5f03062ba63008234ab4067d641/datasets/receiver-noise-20261223/manifest.json), [mixing script](https://github.com/mbiehl66/SSB-Lab/blob/c1eae0b3847ff5f03062ba63008234ab4067d641/datasets/receiver-noise-20261223/mix_noise.py).
+
+- [Furnace-labelled](https://github.com/mbiehl66/SSB-Lab/blob/c1eae0b3847ff5f03062ba63008234ab4067d641/datasets/receiver-noise-20261223/af_furnace.zip) — 103.744 s, 11 excerpts. SHA-256 `d3f62dafd674c2b1b4e498354688b6a56773e7d4cd8ec87f09db7ffd81704db0`.
+- [Unspecified AF noise](https://github.com/mbiehl66/SSB-Lab/blob/c1eae0b3847ff5f03062ba63008234ab4067d641/datasets/receiver-noise-20261223/af_noise.zip) — 27.520 s, 6 excerpts. SHA-256 `965b9979e0a72a82cd6a3c32b19d6ffb9e7182f95da8ec172d80654f7a67b0ca`.
+- [40 m solar/furnace/voice-labelled mix](https://github.com/mbiehl66/SSB-Lab/blob/c1eae0b3847ff5f03062ba63008234ab4067d641/datasets/receiver-noise-20261223/af_40m_mixed.zip) — 62.699 s, 7 excerpts. SHA-256 `6156f54fa9cf7a36af74f84b1ed8cce2202ad8d96b4257a0856b1e334cae78b3`.
+
+Original PCM and non-overlapping excerpts are included. Labels are provisional, and speech-free status is unverified. Use the mixed recording for real-mixture listening or stress tests. For controlled WRR, select verified noise-only material and independent clean speech. The mixer uses whole-interval RMS SNR and a shared peak scale. All excerpts from a source are correlated; keep them together across splits. GitHub hashes and archive integrity were checked locally and against the remote tree. No filter performance or software change was evaluated.
+
 ## Shared data
 
 | Dataset | Location | Scope and limitations |
