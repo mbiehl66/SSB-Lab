@@ -574,3 +574,10 @@ Operator cautions against limiting selected notches. Retain existing selection c
 ## Maintenance
 
 Update this index on main whenever a new experiment, dataset or accepted software decision is recorded. Record exact ref and paths, protocols, result tables, archive locations and hashes. Keep experimental and software changes on their appropriate branches. Distinguish GitHub-hosted data from Library/local artifacts; do not redistribute unauthorized recordings. Preserve existing evidence and metric definitions.
+
+## 2026-12-23 interference update
+
+- [AFN / furnace / solar order: 260 WRR and 114 acoustic comparisons](https://github.com/mbiehl66/SSB-Lab/tree/bbadb901c03092a63c0f9a88a34ffc1f7063e25d/experiments/afn-comb-order-20261223). Preferred residual order furnace → solar → AFN; independent switches. Integration pending.
+- [Furnace experiment branch](https://github.com/mbiehl66/SSB-Lab/tree/bbadb901c03092a63c0f9a88a34ffc1f7063e25d) includes retirement, decimation, joint strength and interaction experiments.
+- [Solar collective evidence](https://github.com/mbiehl66/SSB-Lab/tree/724b7c3ad1e050f7a9200d438dd7d143c35b2fdb/experiments/solar-collective-20261221).
+- Production solar incremental update: strongest 60 verified teeth, nominal 8 Hz plus user margin, full requested depth; existing acquisition and shared bank retained. Shared merge ceiling raised to 60; downstream limits and global wet strength remain. Not the complete collective detector; no new browser or WRR validation. Sequential integration branch remains pending.
