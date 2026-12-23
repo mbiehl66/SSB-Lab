@@ -1,0 +1,3 @@
+# Combined solar candidate
+
+Two-family 60/24 Hz collective search, 0.5 Hz phase grid, three consistent scans, 35% supported teeth, four subbands, mean clipped prominence 4.5 dB, strongest 60 observed teeth, 8 Hz nominal width. Fixed bank, release after eight unsupported or five displaced scans; existing fast generic tracker fallback. This is a new JavaScript port, not exact experimental parity: uses interpolated analyser dB rather than experimental FFT magnitude and flank estimator. No tuning-event API, gradual drift correction, or 150 ms worklet fade change. Requires synthetic and real recording validation, browser regression and WRR before production promotion.

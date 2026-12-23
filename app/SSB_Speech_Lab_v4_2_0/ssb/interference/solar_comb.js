@@ -7,9 +7,45 @@
 'use strict';
 class SolarCombTracker {
   constructor(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.marginHz=0;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.scanMs=100;this.offset=null;this.spacing=null;this.energyHist=[];this.pending=null;}
-  reset(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.energyHist=[];this.offset=null;this.spacing=null;this.pending=null;}
+  reset(){this.collectiveState=null;this.tracks=[];this.scans=0;this.lastSpacing=null;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.energyHist=[];this.offset=null;this.spacing=null;this.pending=null;}
+  // Collective two-family acquisition; fixed bank with bounded common drift.
+  collective(db,hz,low,high){
+    const lo=Math.max(300,low),hi=Math.min(2700,high);
+    const sample=f=>{const k=f/hz,i=Math.floor(k),a=k-i;return db[i]*(1-a)+db[i+1]*a;};
+    const evaluate=phase=>{
+      const teeth=[],bands=new Set();let total=0,n=0;
+      for(const family of [0,24])for(let f=phase+family+60*Math.ceil((lo-phase-family)/60);f<=hi;f+=60){
+        let peak=-Infinity,center=f;
+        for(let d=-2;d<=2;d+=.5){const v=sample(f+d);if(v>peak){peak=v;center=f+d;}}
+        const flank=[-12,-9,-6,6,9,12].map(d=>sample(f+d)).filter(Number.isFinite).sort((a,b)=>a-b);
+        if(flank.length<6||!Number.isFinite(peak))continue;
+        const prom=peak-(flank[2]+flank[3])/2;n++;total+=Math.max(0,Math.min(15,prom));
+        if(prom>=7&&peak>-110){teeth.push({freq:center,score:prom});bands.add(Math.min(4,Math.floor(5*(f-lo)/Math.max(1,hi-lo))));}
+      }
+      return {phase,teeth,score:n?total/n:0,valid:n>=12&&teeth.length/n>=.35&&bands.size>=4&&total/n>=4.5};
+    };
+    let best=null;
+    for(let phase=0;phase<60;phase+=.5){const q=evaluate(phase);if(q.valid&&(!best||q.score>best.score))best=q;}
+    const c=this.collectiveState||(this.collectiveState={pending:null,bank:null,miss:0,drift:0});
+    const distance=(a,b)=>((a-b+90)%60)-30;
+    if(c.bank){
+      const q=evaluate(c.phase);
+      if(!q.valid||q.teeth.length<c.bank.length*.4)c.miss++;else c.miss=0;
+      if(best&&Math.abs(distance(best.phase,c.phase))>1.25)c.drift++;else c.drift=0;
+      if(c.miss>=8||c.drift>=5){c.bank=null;c.pending=null;c.miss=0;c.drift=0;this.events.expired++;this.lastLock=null;return {notches:[],status:'Collective lock released',spacing:null,lines:0,mode:'learning',held:0,events:{...this.events}};}
+      return {notches:c.bank.map(t=>({...t,width:Math.max(8,8+this.marginHz),depth:1})),spacing:60,lines:c.bank.length,mode:c.miss?'hold':'locked',held:c.miss?c.bank.length:0,events:{...this.events},status:'Collective solar lock: '+c.bank.length+' lines'};
+    }
+    if(best){
+      const prev=c.pending;
+      c.pending={phase:best.phase,count:prev&&Math.abs(distance(best.phase,prev.phase))<=1?prev.count+1:1};
+      if(c.pending.count>=3){c.phase=best.phase;c.bank=best.teeth.sort((a,b)=>b.score-a.score).slice(0,60).sort((a,b)=>a.freq-b.freq).map(t=>({freq:Math.round(t.freq*100)/100}));this.events.locks++;this.lastLock=null;return {notches:c.bank.map(t=>({...t,width:Math.max(8,8+this.marginHz),depth:1})),spacing:60,lines:c.bank.length,mode:'locked',held:0,events:{...this.events},status:'Collective solar lock: '+c.bank.length+' lines'};}
+    }else c.pending=null;
+    return null;
+  }
   update(db,hz,low,high,threshold=14){
     this.scans++;
+    const collective=this.collective(db,hz,low,high);
+    if(collective)return collective;
     const peaks=[];
     const left=Math.max(3,Math.ceil(Math.max(200,low)/hz));
     const right=Math.min(db.length-33,Math.floor(Math.min(high,3500)/hz));
