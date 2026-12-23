@@ -457,6 +457,10 @@ Cross-project interpretation: desktop retirement and radio selected-notch limits
 
 - [Radio speech preservation/restoration and weaker MVDR](https://github.com/mbiehl66/SSB-Lab/blob/experiment/ic7300-furnace-solar-8k-20261223/experiments/ic7300-restoration-20261223/README.md) — commit e77b81375fd0a9d9f4e0bfdf288032fdec49fb69; 140 fresh paired ASR results. Furnace same capacity .002/.05 retirement 59.19/58.56% weighted WRR, 25.35% section-operation reduction; partial low-frequency depth .15/.35 58.56/56.73%; restoration256 59.08%. Solar comb 65.77%, restoration256/1024 60.55/61.40%; weaker combined MVDR 67.39% vs nominal 69.38%, IR 3.75% vs 106.76%. Local bundle SHA256 31eb6c1b262b3b47963e3ba251df3c2ac6922ba6cc46c902df6ee4b90be9209e, commit 1db73b2c9bb59851a8c3cb9f010927199830ab72. No production promotion, hardware timing or independent validation.
 
+### Furnace capacity decision — 2026-12-23
+
+Operator cautions against limiting selected notches. Retain existing selection capacity; do not promote cap12/cap16 from the restricted-band pilot. Prioritize detector decimation and early retirement, which already yielded 72.8% lower offline total processing time. For future full-passband radio work provision 64 selected slots plus separately budgeted retiring states, subject to target memory and cycle measurements; this is design guidance, not a proven capacity guarantee or implemented change. Preserve the ability to suppress significant teeth throughout the tuned passband. Evidence: [combined timing and cap experiment](https://github.com/mbiehl66/SSB-Lab/blob/e3bd33cd24b04869dcef8566f51c7f18a56e41c0/experiments/furnace-joint-strength-20261223/CAP_RESULTS.md), [radio coverage experiment](https://github.com/mbiehl66/SSB-Lab/blob/a6fababda8ee1a99e528c03003d6302ca5c2461b/experiments/ic7300-furnace-coverage-20261223/README.md). No production change.
+
 ## Branch directory
 
 - [`app-only`](https://github.com/mbiehl66/SSB-Lab/tree/app-only)
