@@ -52,6 +52,7 @@ jobs:
           node --test tests/digital_mode_blanker.test.cjs
           node --test tests/cf_spectral_soft_mask.test.cjs tests/radio_band_memory.test.cjs tests/cf_mvdr_candidate.test.cjs
           node --test tests/receive_format_and_snr.test.cjs
+          node --test app/SSB_Speech_Lab_v4_2_0/tests/spectrum_taps.test.cjs
       - name: Validate ONNX VAD runtime (no PyTorch)
         run: |
           python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'onnxruntime>=1.17,<2'

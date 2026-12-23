@@ -9,6 +9,12 @@ Updated 2026-12-23. Private repository: `mbiehl66/SSB-Lab`. Shared discovery ent
 - For large archives use authenticated GitHub download when committed, or the personal ChatGPT Library paths below. Attach/import Library files into the receiving project if necessary; verify SHA-256 against source records. GitHub text access does not establish binary runtime access.
 - Record repository, ref, commit SHA and exact path when citing results. All links require existing authorization.
 
+## SSB Lab receive spectrum — 2026-12-23
+
+[Application changelog](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/CHANGELOG.md), [UI source](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/ssb/interface/interface.html), [routing regression](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/tests/spectrum_taps.test.cjs). The input spectrum now taps raw demodulated AF before all filtering; output remains pre-gain filtered AF. The post-front-end meter reference and filter processing are unchanged. Regression tested locally (two tests); live-radio and release validation separate.
+
+The previously indexed solar attenuation and solar–furnace interaction reports expressly record no production promotion: the source modules in main are not the newer experimental algorithms. Preserve experimental results, do not describe research indexing as deployment.
+
 ## Receiver noise recordings — 2026-12-23
 
 [Data branch](https://github.com/mbiehl66/SSB-Lab/tree/data/receiver-noise-20261223), pinned commit `c1eae0b3847ff5f03062ba63008234ab4067d641`. [Usage and limitations](https://github.com/mbiehl66/SSB-Lab/blob/c1eae0b3847ff5f03062ba63008234ab4067d641/datasets/receiver-noise-20261223/README.md), [clip manifest](https://github.com/mbiehl66/SSB-Lab/blob/c1eae0b3847ff5f03062ba63008234ab4067d641/datasets/receiver-noise-20261223/manifest.csv), [detailed measurements](https://github.com/mbiehl66/SSB-Lab/blob/c1eae0b3847ff5f03062ba63008234ab4067d641/datasets/receiver-noise-20261223/manifest.json), [mixing script](https://github.com/mbiehl66/SSB-Lab/blob/c1eae0b3847ff5f03062ba63008234ab4067d641/datasets/receiver-noise-20261223/mix_noise.py).

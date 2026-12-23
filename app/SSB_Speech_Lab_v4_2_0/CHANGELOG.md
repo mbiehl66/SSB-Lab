@@ -1,3 +1,9 @@
+## Receive spectrum tap correction — 2026-12-23
+
+- Blue input AF spectrum and AF waterfall now read the unchanged demodulated source before blanking, bandpass, AFN, solar/furnace combs and speech NR; green remains measurement-only output port 1 before listener gain/limiting. This applies to file, AF and IF receive, conventional and neural engines, and the remote spectrum snapshot. The existing post-front-end reference and AF/SNR meters are deliberately unchanged.
+- Added regression checks for the four filter combinations, raw source routing and the pre-gain output port, and wired them into release CI. Both checks passed locally; all five generated worklets verified current. No filter coefficients, model weights, DSP routing or latency changed. Live device confirmation remains outstanding.
+- Solar/furnace research candidates in experiment branches are not thereby deployed. See the cross-project index and the original quantitative reports.
+
 ## Receive audio and meter fixes — 2026-12-16
 
 - Receive playback follows the macOS output route. The Yeti can remain assigned to TX without Speech Lab restoring its headphone output for RX. The app defaults to the macOS input, and the radio remains selectable as USB Audio CODEC. An interrupted PCM stream can retry its original capture device up to three times with 750 ms between attempts.
