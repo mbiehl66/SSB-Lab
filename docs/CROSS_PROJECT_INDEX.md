@@ -581,3 +581,5 @@ Update this index on main whenever a new experiment, dataset or accepted softwar
 - [Furnace experiment branch](https://github.com/mbiehl66/SSB-Lab/tree/bbadb901c03092a63c0f9a88a34ffc1f7063e25d) includes retirement, decimation, joint strength and interaction experiments.
 - [Solar collective evidence](https://github.com/mbiehl66/SSB-Lab/tree/724b7c3ad1e050f7a9200d438dd7d143c35b2fdb/experiments/solar-collective-20261221).
 - Production solar incremental update: strongest 60 verified teeth, nominal 8 Hz plus user margin, full requested depth; existing acquisition and shared bank retained. Shared merge ceiling raised to 60; downstream limits and global wet strength remain. Not the complete collective detector; no new browser or WRR validation. Sequential integration branch remains pending.
+
+- Solar fast acquisition production port: 8 hits, 25% lattice energy, at least 12 selected lines, four consecutive scans with 75% track overlap, 12-scan expiry; conservative solo fallback retained. This is a partial port of the fast-acquisition report, not the fixed-bank/tuning-aware or dual-family collective prototype. No new runtime or WRR validation.

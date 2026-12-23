@@ -1,5 +1,5 @@
 /* Stable multi-tone interference tracker for received SSB AF, v3.19.
- * The analyser measures ORIGINAL audio (not enhanced). Peaks must be stable for ~2 seconds and align to a comb lattice;
+ * The analyser measures ORIGINAL audio (not enhanced). Peaks must pass fast persistence and four consistent lattice scans and align to a comb lattice;
  * weaker interleaved 60 Hz components can be retained when verified.
  * No notches are extrapolated to frequencies lacking observed persistent peaks.
  * This module makes no claims about RF suppression or source identification.
@@ -79,7 +79,7 @@ class SolarCombTracker {
     // A solar comb is a set of steady lines: measured drift is under 0.2 Hz.
     // Broadband noise throws narrow-looking peaks too, but they wander by
     // 0.5-2 Hz, so stability is what separates a comb from noise.
-    const ready=this.tracks.filter(t=>t.hits>=18 && t.missed<=3 && (t.quietHits||0)>=4 &&
+    const ready=this.tracks.filter(t=>t.hits>=8 && t.missed<=3 &&
       t.jitter<1.2 && (t.verified || t.hits/Math.max(1,t.age)>=.60))
       .sort((a,b)=>a.freq-b.freq);
     const strong=ready.filter(t=>t.missed===0 && t.score>=Math.max(8.5,Number(threshold)-5));
@@ -98,7 +98,7 @@ class SolarCombTracker {
         for(let off=0;off<sp;off+=2){
           const selected=ready.filter(t=>{const r=((t.freq-off)%sp+sp)%sp;return Math.min(r,sp-r)<=4.5;});
           const nStrong=selected.filter(t=>t.missed===0&&t.score>=Math.max(8.5,Number(threshold)-5)).length;
-          if(nStrong<6)continue;
+          if(nStrong<6||selected.length<12)continue;
           // A real comb carries most of the in-band energy on its lines. Broadband
           // noise offers plenty of stable-looking peaks but almost no energy in
           // them, so a lattice that explains <20% of the band is not a comb.
@@ -107,7 +107,7 @@ class SolarCombTracker {
             for(let j=-1;j<=1;j++){const v=db[k+j];if(Number.isFinite(v))s+=Math.pow(10,v/10);}
             return acc+s;
           },0);
-          if(!(energy>0)||lineEnergy/energy<0.08)continue;
+          if(!(energy>0)||lineEnergy/energy<0.25)continue;
           const score=selected.length + selected.reduce((acc,t)=>acc+Math.min(2,t.score/20),0)*.01;
           const hysteresis=this.lastSpacing!==null && Math.abs(sp-this.lastSpacing)<2 ? .30:0;
           let priorBonus=0;
@@ -133,9 +133,11 @@ class SolarCombTracker {
       const sp=best.spacing;
       let confirmed=!!this.lastLock;
       if(!confirmed){
-        if(!this.pending||Math.abs(this.pending.spacing-sp)>3)this.pending={spacing:sp,count:1};
-        else this.pending.count++;
-        confirmed=this.pending.count>=2;
+        const ids=new Set(best.selected.map(t=>t.id));
+        const overlap=this.pending?.ids?[...ids].filter(id=>this.pending.ids.has(id)).length/Math.max(ids.size,this.pending.ids.size):0;
+        if(!this.pending||this.pending.scan!==this.scans-1||Math.abs(this.pending.spacing-sp)>3||overlap<.75)this.pending={spacing:sp,count:1,ids,scan:this.scans};
+        else this.pending={spacing:sp,count:this.pending.count+1,ids,scan:this.scans};
+        confirmed=this.pending.count>=4;
       }
       if(confirmed){
       const previouslyHeld=this.lastLock && this.scans-this.lastLock.seen>3;
@@ -158,7 +160,7 @@ class SolarCombTracker {
     const lock=this.lastLock;
     if(!lock){
       // No comb lattice: still notch individual persistent narrow tones.
-      const solo=ready.filter(t=>t.missed===0&&t.score>=Math.max(8.5,Number(threshold)-5));
+      const solo=ready.filter(t=>t.hits>=18&&(t.quietHits||0)>=4&&t.missed===0&&t.score>=Math.max(8.5,Number(threshold)-5));
       if(solo.length){
         const notches=solo.slice(0,8).map(t=>({
           freq:Math.round(t.freq*100)/100,
@@ -170,7 +172,7 @@ class SolarCombTracker {
       return {notches:[],status:`Learning persistent tones (${strong.length}/4 strong, ${ready.length} stable)`,spacing:null,lines:ready.length,mode:'learning',held:0,events:{...this.events}};
     }
     const elapsed=this.scans-lock.seen;
-    if(elapsed>28){
+    if(elapsed>12){
       this.lastLock=null;
       this.events.expired++;
       return {notches:[],status:'Solar comb lock expired; reacquiring verified tones',spacing:null,lines:0,mode:'learning',held:0,events:{...this.events}};
@@ -178,7 +180,7 @@ class SolarCombTracker {
     // Retain only frequencies previously measured and verified. Never create
     // a notch merely because the lattice predicts another harmonic.
     const qualifying=this.tracks.filter(t=>{
-      if(!(t.verified && t.missed<=28))return false;
+      if(!(t.verified && t.missed<=12))return false;
       const r=((t.freq-lock.anchor)%lock.spacing+lock.spacing)%lock.spacing;
       return Math.min(r,lock.spacing-r)<=5;
     });
