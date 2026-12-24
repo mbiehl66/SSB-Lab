@@ -161,7 +161,11 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
     const adaptiveTarget=this.blendRawPower>1e-8?
       Math.max(.85,Math.min(.95,manualBase+.05-.10*lossFraction)):manualBase;
     for (let i=0;i<out.length;i++) {
-      const x = this.front.tick(input ? input[i] : 0);
+      const raw=input?input[i]:0;
+      const x=this.front.tick(raw);
+      if(outputs[1]?.[0])outputs[1][0][i]=this.front.bank.afterFurnace;
+      if(outputs[2]?.[0])outputs[2][0][i]=this.front.bank.afterSolar;
+      if(this.front.furnaceSpectrum?.push(raw))this.port.postMessage({type:'furnaceSpectrum',db:this.front.furnaceSpectrum.db,hz:12000/1024});
       const now = this.samples++;
       this.inputPeak = Math.max(Math.abs(x), this.inputPeak * .99985);
       this.raw[now & this.mask] = x;

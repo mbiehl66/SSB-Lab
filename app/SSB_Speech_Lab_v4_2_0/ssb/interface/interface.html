@@ -2356,10 +2356,21 @@ function bindInputCurve(node,neural=false){
   node.connect(live.inputCurveAnalyser);live.inputCurveTarget=live.inputCurveAnalyser;
  }
 }
+function bindResidualAnalysers(node){
+ if(live.residualNode){
+  try{live.residualNode.disconnect(live.combAnalyser,1);}catch(e){}
+  try{live.residualNode.disconnect(live.notchAnalyser,2);}catch(e){}
+ }
+ live.residualNode=node;
+ if(node){
+  node.connect(live.combAnalyser,1,0);
+  node.connect(live.notchAnalyser,2,0);
+ }
+}
 function linkConventionalBranch(input){
  if(!input||!live.frontNode||!live.node||!live.outputNode)throw Error('Conventional audio graph unavailable');
  input.connect(live.frontNode);live.frontNode.connect(live.node);live.node.connect(live.outputNode);
- bindInputCurve(live.frontNode);
+ bindInputCurve(live.frontNode);bindResidualAnalysers(live.frontNode);
 }
 // Live capture and file playback must enter the receiver through exactly the
 // same graph.  Keeping this here means the furnace/solar analysers always tap
@@ -2368,9 +2379,9 @@ function linkConventionalBranch(input){
 // test of the live chain.
 function attachProcessingSource(source){
  if(!source)throw Error('No audio source to process');
- if(live.neuralNode){source.connect(live.neuralNode);bindInputCurve(live.neuralNode,true);}
+ if(live.neuralNode){source.connect(live.neuralNode);bindInputCurve(live.neuralNode,true);bindResidualAnalysers(live.neuralNode);}
  else linkConventionalBranch(source);
- source.connect(live.analyser);source.connect(live.notchAnalyser);source.connect(live.combAnalyser);source.connect(live.furnaceAnalyser);
+ source.connect(live.analyser);source.connect(live.furnaceAnalyser);
 }
 async function switchLiveEnhancement(){
  ++bypassRevision; // cancel pending bypass A/B transition
@@ -2394,7 +2405,7 @@ async function switchLiveEnhancement(){
    linkConventionalBranch(input);
   }else{
    if(!newNode)throw Error('Neural audio graph unavailable');
-   input.connect(newNode);bindInputCurve(newNode,true);newNode.port.postMessage({type:'activate'});
+   input.connect(newNode);bindInputCurve(newNode,true);bindResidualAnalysers(newNode);newNode.port.postMessage({type:'activate'});
   }
   live.activeEngine=target;if(target==='conventional')neuralQuickStatus();
   if(live.qsoActive){stopVad();live.vadError=false;}
@@ -3654,7 +3665,7 @@ lufs_target:$('lufs_target').checked,audible_target_enabled:$('audible-target-en
 audible_target_db:Number($('audible-target-db').value),vad_mode:$('vad-mode').value,gate_vad_mode:$('gate-vad-mode').value,gate_vad_threshold:Number($('gate-vad-threshold').value),gate_vad_hold:Number($('gate-vad-hold').value)
 };}
 function processingHighHz(){return Number($('band_high').value);}
-function frontEndParams(){return {...liveParams(),enable_notch:$('enable_notch').checked||combEnabled()||$('adjacent_enable').checked};}
+function frontEndParams(){return {...liveParams(),furnace_detector:!!$('furnace_comb').checked,enable_notch:$('enable_notch').checked||combEnabled()||$('adjacent_enable').checked};}
 async function blankerAlgorithmChanged(){
  if(live.playing){fadeLiveOutput(0,28);await new Promise(resolve=>setTimeout(resolve,45));}
  sendLiveSettings();
@@ -3894,8 +3905,11 @@ async function livePrepareAudio(){
  // Mute sits after the monitor tap so the laptop can be silent while remote
  // listeners still receive the processed audio.
  live.finalAnalyser.connect(live.muteGain);live.browserOutputGain=live.ctx.createGain();live.muteGain.connect(live.browserOutputGain);live.browserOutputGain.connect(live.ctx.destination);
- live.frontNode=new AudioWorkletNode(live.ctx,'ssb-front-end',{outputChannelCount:[1]});
- live.frontNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.frontMeter=e.data;}};
+ live.frontNode=new AudioWorkletNode(live.ctx,'ssb-front-end',{numberOfOutputs:3,outputChannelCount:[1,1,1]});
+ live.frontNode.port.onmessage=e=>{
+  if(e.data?.type==='meter')live.frontMeter=e.data;
+  else if(e.data?.type==='furnaceSpectrum'&&live.residualNode===live.frontNode)runFurnaceScan(e.data.db,e.data.hz);
+ };
  // Restore verified solar notches when a worklet is recreated by changing enhancement engine.
  if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,combEnabled());
  // The conventional processor is connected only when it is the selected engine.
@@ -3968,7 +3982,7 @@ async function neuralStart(){
  const dpdfModel=engine==='dpdfnet'?selectedDpdfModel():null;
   const session=await api('/api/neural/open','POST',{engine,packet_ms:packetMs,model_variant:'pretrained',dpdf_model:dpdfModel});
  const node=new AudioWorkletNode(live.ctx,'ssb-neural-monitor',{
-   outputChannelCount:[2],processorOptions:{bufferMs:Number($('neural-buffer').value),packetMs,engine}});
+   numberOfOutputs:3,outputChannelCount:[2,1,1],processorOptions:{bufferMs:Number($('neural-buffer').value),packetMs,engine}});
  const ss={id:session.id,engine,modelVariant:'pretrained',packetMs,packetSamples:session.packet_samples,queueDepth:0,stopped:false,times:[],roundtrips:[],misses:0};
  live.neuralNode=node;live.neuralStream=ss;
  node.connect(live.outputNode);
@@ -3977,6 +3991,7 @@ async function neuralStart(){
  };
  node.port.onmessage=e=>{
   const msg=e.data;
+  if(msg.type==='furnaceSpectrum'&&live.residualNode===node){runFurnaceScan(msg.db,msg.hz);return;}
   if(msg.type==='monitor'){
    if(live.neuralNode!==node||ss.stopped)return;
    live.neuralNode.lastMeter=msg;showLiveMeters(msg,true);
@@ -4586,13 +4601,13 @@ function applyCombNotches(){
  if(!window.__ssbLiveReady)return [];
  const solarOn=$('solar_comb').checked,furnaceOn=$('furnace_comb').checked,list=[];
  if($('enable_notch').checked&&!$('notch_manual').checked)list.push(...(live.generalNotches||[]));
- if(solarOn)list.push(...(live.solarNotches||[]));
- if(furnaceOn)list.push(...(live.furnaceNotches||[]));
+ if(solarOn)list.push(...(live.solarNotches||[]).map(n=>({...n,kind:'solar'})));
+ if(furnaceOn)list.push(...(live.furnaceNotches||[]).map(n=>({...n,kind:'furnace'})));
  autoNotches=mergeCombNotches(list);setReceiverNotches(autoNotches,solarOn||furnaceOn);return autoNotches;
 }
 function syncFurnaceTimer(){
  if(!window.__ssbLiveReady)return;
- const on=!!($('furnace_comb')?.checked&&live.playing);
+ const on=!!($('furnace_comb')?.checked&&live.playing&&live.ctx?.sampleRate!==48000);
  if(on&&!live.furnaceTimer)live.furnaceTimer=setInterval(runFurnaceScan,8);
  else if(!on&&live.furnaceTimer){clearInterval(live.furnaceTimer);live.furnaceTimer=null;}
 }
@@ -4601,10 +4616,11 @@ function furnaceFloorHz(){
  if($('furnace_filter_low')?.checked)return FURNACE_MODE_LOW_HZ[appMode==='digital'?'digital':'ssb'];
  return 800;
 }
-function runFurnaceScan(){
+function runFurnaceScan(spectrum=null,hz=null){
  if(!live.playing||!live.furnaceAnalyser||!$('furnace_comb').checked)return;
- const ca=live.furnaceAnalyser,hd=new Float32Array(ca.frequencyBinCount);ca.getFloatFrequencyData(hd);
- const result=live.furnaceTracker.update(hd,live.ctx.sampleRate/ca.fftSize,furnaceFloorHz(),processingHighHz());
+ const ca=live.furnaceAnalyser,hd=spectrum||new Float32Array(ca.frequencyBinCount);
+ if(!spectrum)ca.getFloatFrequencyData(hd);
+ const result=live.furnaceTracker.update(hd,hz||live.ctx.sampleRate/ca.fftSize,furnaceFloorHz(),processingHighHz());
  live.furnaceNotches=result.notches;live.furnaceStatus=result.status;
  applyCombNotches();
  if((++live.furnaceUiTick%12)===0){
@@ -4615,10 +4631,11 @@ function runFurnaceScan(){
  }
 }
 function mergeCombNotches(list){
+ // Deduplicate within each detector only. Capacity is assigned per stage in
+ // ReceiverNotchBank, including separate manual and adjacent controls.
  const out=[];
  for(const n of list.slice().sort((a,b)=>(b.depth||0)-(a.depth||0))){
-  if(out.every(x=>Math.abs(x.freq-n.freq)>Math.max(6,Math.min(20,Math.min(x.width||8,n.width||8)*0.6))))out.push(n);
-  if(out.length>=60)break;
+  if(out.every(x=>x.kind!==n.kind||Math.abs(x.freq-n.freq)>Math.max(6,Math.min(20,Math.min(x.width||8,n.width||8)*.6))))out.push(n);
  }
  return out;
 }
