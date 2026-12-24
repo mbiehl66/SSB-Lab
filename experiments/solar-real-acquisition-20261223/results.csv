@@ -1,0 +1,6 @@
+recording,duration_s,first_lock_s,locks,max_teeth,active_scans,total_scans,python_ms_scan
+Furnace Noise 1.mp4,18.16,,0,0,0,181,5.53
+Furnace noise 2a.mp4,14.81,,0,0,0,148,6.53
+Solar noise 1a.mp4,30.93,,0,0,0,309,6.12
+Solar noise 2a.mp4,4.27,0.5,1,60,38,42,7.87
+Gaussian control,10,,0,0,0,100,6.78
