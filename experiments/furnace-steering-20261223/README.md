@@ -1,0 +1,7 @@
+Local commit 61960a69cf3639d797ea0e443bf37f8c63749f57, verified complete furnace_steering.bundle. 50 matched scores, speakers 260/7021, 36 words per anchor, weights .10/.325/.325/.20/.05. Same furnace recording and mixture protocol as covariance experiment. Three frames, 8k FFT256 hop64; adaptive phase uses causal complex cross-product smoothing .35 and residual phase clipped +/-pi/4 relative to bin center; diagonal loading .1 or 1 times mean covariance diagonal. Shared mixture-derived weights applied to speech/noise components. Recalibrated PSD template for each arm. Results method,WRR,noise_att,speech_loss,SNR_gain,pause_att:
+ref,80.763889,12.950968,3.085536,9.865432,20.813875
+fixed,80.763889,14.995044,5.061886,9.933158,22.787538
+adaptive,74.791667,14.271670,3.849298,10.422372,21.315478
+regularized,72.986111,14.228773,3.885638,10.343135,21.396886
+adaptive_full,66.736111,15.310029,4.476264,10.833765,21.388980
+Hits /36: ref 9/27/34/33/35; fixed 7/27/34/34/35; adaptive 7/26/29/33/35; regularized 7/22/31/33/35; adaptive_full 6/18/29/32/35. Listening WAV speech-component RMS compensated, common peak adjustment. No promotion. Same two reused speakers and one noise recording, initial noise-only calibration, no hardware timing. Frequency-dependent blend and joint PSD optimization not tested. Reference and fixed replicate prior covariance experiment.
