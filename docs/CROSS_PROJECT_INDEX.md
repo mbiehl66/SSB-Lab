@@ -9,6 +9,10 @@ Updated 2026-12-23. Private repository: `mbiehl66/SSB-Lab`. Shared discovery ent
 - For large archives use authenticated GitHub download when committed, or the personal ChatGPT Library paths below. Attach/import Library files into the receiving project if necessary; verify SHA-256 against source records. GitHub text access does not establish binary runtime access.
 - Record repository, ref, commit SHA and exact path when citing results. All links require existing authorization.
 
+## SSB Lab radio RF gain — 2026-12-24
+
+[Application changelog](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/CHANGELOG.md) and [CI-V regression tests](https://github.com/mbiehl66/SSB-Lab/blob/main/tests/test_civ_meters.py) document separate RF gain (14 02) and squelch (14 03) controls. Hardware behavior remains unverified.
+
 ## SSB Lab receive spectrum — 2026-12-23
 
 [Application changelog](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/CHANGELOG.md), [UI source](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/ssb/interface/interface.html), [routing regression](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/tests/spectrum_taps.test.cjs). The input spectrum now taps raw demodulated AF before all filtering; output remains pre-gain filtered AF. The post-front-end meter reference and filter processing are unchanged. Regression tested locally (two tests); live-radio and release validation separate.

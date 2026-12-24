@@ -44,6 +44,7 @@ jobs:
           python tools/distribution/build_manager.py --check
           python -m unittest discover -s tests -p test_distribution.py -v
           python -m unittest discover -s tests -p test_civ_meters.py -v
+          node app/SSB_Speech_Lab_v4_2_0/tests/rig_rf_gain.test.cjs
           node --test tests/swr_scale.test.cjs
           node tests/qso_output_regulator.test.cjs
           node tests/qso_buffered_output.test.cjs

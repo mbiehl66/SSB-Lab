@@ -1,3 +1,9 @@
+## Radio RF gain control — 2026-12-24
+
+- Added a separate IC-7300 RF gain slider using CI-V 14 02, with readback and a 0–255 radio scale displayed as a percentage. The existing SQL slider remains on 14 03 and the preamp/attenuator selector remains independent.
+- RF gain changes receiver sensitivity. It can reduce background noise and weak signals together. It does not separate speech from noise or implement software automatic gain control. Behavior depends on the radio's RF/SQL configuration and AGC settings.
+- Added CI-V encoding, readback and invalid-value regression coverage. Live radio verification remains outstanding.
+
 ## Receive spectrum tap correction — 2026-12-23
 
 - Blue input AF spectrum and AF waterfall now read the unchanged demodulated source before blanking, bandpass, AFN, solar/furnace combs and speech NR; green remains measurement-only output port 1 before listener gain/limiting. This applies to file, AF and IF receive, conventional and neural engines, and the remote spectrum snapshot. The existing post-front-end reference and AF/SNR meters are deliberately unchanged.

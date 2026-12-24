@@ -139,7 +139,7 @@ def rig_mode_post(self, u):
 @ROUTER.get('/api/rig/rx-controls')
 def rig_rx_controls(self, u):
     if not CIV.available:
-        return self._respond_json({'squelch': None, 'preamp': None, 'att': None})
+        return self._respond_json({'rf_gain': None, 'squelch': None, 'preamp': None, 'att': None})
     return self._respond_json(CIV.get_rx_controls())
 
 
@@ -154,7 +154,7 @@ def rig_rx_controls_set(self, u):
                 else CIV.set_rx_control(name, value))
     if not accepted:
         raise RuntimeError('The radio did not acknowledge the receiver setting')
-    # Re-read all three, because enabling ATT may change the preamp or vice versa.
+    # Re-read controls, because enabling ATT may change the preamp or vice versa.
     state = CIV.get_rx_controls()
     if name == 'gain_mode':
         expected = {'off': (0, False), 'pre1': (1, False),
