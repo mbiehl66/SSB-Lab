@@ -97,9 +97,18 @@ def main():
     model=WhisperModel(str(args.model.resolve()),device="cpu",compute_type="int8",cpu_threads=4,num_workers=1)
     tok=Tokenizer(model.hf_tokenizer,model.model.is_multilingual,task="transcribe",language="en")
     prompt=model.get_prompt(tok,[],without_timestamps=True)
+    previous={}
+    if (out/"counts.csv").exists():
+        with (out/"counts.csv").open(newline="") as f:
+            for row in csv.DictReader(f):
+                for k in ["snr","N","H","S","D","I"]:row[k]=int(row[k])
+                previous[(row["utterance"],row["snr"],row["method"])]=row
     rows=[]
     for j,method,p in rendered:
         x=np.fromfile(p,dtype="<f4");speech=x[3*FS:3*FS+j["speech_samples"]]
+        cached=previous.get((j["utterance"],j["snr"],method))
+        if cached and cached["input_sha256"]==j["input_sha256"] and cached["output_sha256"]==digest(x):
+            rows.append(cached);continue
         wav=signal.resample_poly(speech,1,3).astype("float32")
         # Same short-context, beam-2, 64-token procedure as the earlier pilot.
         features=model.feature_extractor(wav,padding=0);enc=model.encode(features)

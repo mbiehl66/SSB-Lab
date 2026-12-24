@@ -1,0 +1,38 @@
+{
+  "sources": [
+    {
+      "file": "06-test-clean.tar.gz",
+      "sha256": "39fde525e59672dc6d1551919b1478f724438a95aa55f874b576be21967e6c23"
+    },
+    {
+      "file": "13-Furnace-Noise-1.mp4",
+      "sha256": "345ee029b7e579152fdb4766e81c8859c01f7fde89aac5d4f81c1a8874d411d4"
+    },
+    {
+      "file": "15-Solar-noise-2a.mp4",
+      "sha256": "9bb453c355e3dc64269a309b7091dc723604a6a7b0e1eb39154986e29b7363b5"
+    },
+    {
+      "file": "base.en/model.bin",
+      "sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef"
+    }
+  ],
+  "baseline": "5963ff46e868fc3aa1e2e66556a3f9580c122e21",
+  "maintained": "742af1388540a7d390c75a43233cf25d3f95de5b",
+  "narrow": "f0b8fa8551a5c3a5acdd509cea06b4dc787086ca",
+  "collective_source": "331ab3a2e2b41c55705e8cc80cfbf46622d0ad2b",
+  "snr_db": [
+    -10,
+    -5,
+    0,
+    5,
+    10
+  ],
+  "weights": [
+    0.1,
+    0.325,
+    0.325,
+    0.2,
+    0.05
+  ]
+}
