@@ -1,0 +1,72 @@
+[
+  {
+    "name": "candidate",
+    "rate": 0,
+    "first": 2,
+    "gaps": 0,
+    "locks": 1
+  },
+  {
+    "name": "candidate",
+    "rate": 0.6,
+    "first": 2,
+    "gaps": 9,
+    "locks": 4
+  },
+  {
+    "name": "candidate",
+    "rate": 2,
+    "first": 2,
+    "gaps": 18,
+    "locks": 7
+  },
+  {
+    "name": "candidate",
+    "rate": 4,
+    "first": 2,
+    "gaps": 27,
+    "locks": 10
+  },
+  {
+    "name": "candidate",
+    "rate": 8,
+    "first": 2,
+    "gaps": 30,
+    "locks": 10
+  },
+  {
+    "name": "drift",
+    "rate": 0,
+    "first": 2,
+    "gaps": 0,
+    "locks": 1
+  },
+  {
+    "name": "drift",
+    "rate": 0.6,
+    "first": 2,
+    "gaps": 0,
+    "locks": 1
+  },
+  {
+    "name": "drift",
+    "rate": 2,
+    "first": 2,
+    "gaps": 0,
+    "locks": 1
+  },
+  {
+    "name": "drift",
+    "rate": 4,
+    "first": 2,
+    "gaps": 15,
+    "locks": 6
+  },
+  {
+    "name": "drift",
+    "rate": 8,
+    "first": 2,
+    "gaps": 22,
+    "locks": 8
+  }
+]
