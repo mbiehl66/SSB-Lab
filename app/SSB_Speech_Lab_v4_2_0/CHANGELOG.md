@@ -1,3 +1,9 @@
+## IC-7300 hybrid calibration correction — 2026-12-24
+
+- Match the hybrid MVDR exponent table to the revised 15-level radio candidate and rebuild the live worklet. The app retains its 10-level control and existing blend schedule.
+- Add C-generated kernel checkpoints and calibration checks. The isolated 8 kHz kernel comparison passed. The 48 kHz app path and live radio have not been shown to have identical WRR.
+- See [the common filter audit](../../docs/IC7300_COMMON_FILTER_AUDIT_20261224.md) for routing, gain and remaining differences.
+
 ## Radio RF gain control — 2026-12-24
 
 - Added a separate IC-7300 RF gain slider using CI-V 14 02, with readback and a 0–255 radio scale displayed as a percentage. The existing SQL slider remains on 14 03 and the preamp/attenuator selector remains independent.

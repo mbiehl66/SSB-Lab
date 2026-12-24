@@ -2,6 +2,10 @@
 
 Updated 2026-12-23. Private repository: `mbiehl66/SSB-Lab`. Shared discovery entry point for IF Audio Processing / SSB Lab and IC-7300 NR Replacement. GitHub remains the authoritative record. Do not merge experimental branches into production simply to share results.
 
+## IC-7300 common filter audit — 2026-12-24
+
+[Audit and limitations](IC7300_COMMON_FILTER_AUDIT_20261224.md) · [calibration regression](../app/SSB_Speech_Lab_v4_2_0/tests/ic7300_mvdr_calibration.test.cjs) · [radio candidate reference](https://github.com/mbiehl66/SSB-Lab/commit/1511f2714fa371e8c4ceddabaf5dadc12956242c). The app hybrid table now matches the revised radio exponent anchors. The app and radio use different analysis geometry and blend schedules. No new WRR measurement or radio installation is claimed.
+
 ## Retrieval instructions for ChatGPT projects
 
 - Use the connected GitHub account, fetch by exact repository path and branch/ref below. Code search is not currently indexed and normally covers only the default branch. Missing search hits do not imply missing data.
