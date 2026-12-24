@@ -13,9 +13,9 @@ Updated 2026-12-23. Private repository: `mbiehl66/SSB-Lab`. Shared discovery ent
 - For large archives use authenticated GitHub download when committed, or the personal ChatGPT Library paths below. Attach/import Library files into the receiving project if necessary; verify SHA-256 against source records. GitHub text access does not establish binary runtime access.
 - Record repository, ref, commit SHA and exact path when citing results. All links require existing authorization.
 
-## SSB Lab combined RF/SQL control — 2026-12-24
+## SSB Lab radio RF gain — 2026-12-24
 
-[Application changelog](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/CHANGELOG.md) and [CI-V tests](https://github.com/mbiehl66/SSB-Lab/blob/main/tests/test_civ_meters.py) document the centered RF/SQL slider and radio write order. Simulated tests cover the endpoints, center and write failures. Live-radio validation remains outstanding.
+[Application changelog](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/CHANGELOG.md) and [CI-V tests](https://github.com/mbiehl66/SSB-Lab/blob/main/tests/test_civ_meters.py) document the standalone RF gain slider. Hardware squelch is left unchanged by the app. Live-radio verification remains outstanding.
 
 ## SSB Lab radio RF gain — 2026-12-24
 

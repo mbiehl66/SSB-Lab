@@ -139,7 +139,7 @@ def rig_mode_post(self, u):
 @ROUTER.get('/api/rig/rx-controls')
 def rig_rx_controls(self, u):
     if not CIV.available:
-        return self._respond_json({'rf_gain': None, 'squelch': None, 'preamp': None, 'att': None})
+        return self._respond_json({'rf_gain': None, 'preamp': None, 'att': None})
     return self._respond_json(CIV.get_rx_controls())
 
 
@@ -150,13 +150,6 @@ def rig_rx_controls_set(self, u):
         raise RuntimeError('Receiver controls require the native IC-7300 CI-V connection')
     name = obj.get('name')
     value = obj.get('value')
-    if name == 'rf_sql':
-        accepted = CIV.set_rf_sql(value)
-        state = CIV.get_rx_controls()
-        expected = (255 + min(0, value), max(0, value))
-        if not accepted or (state.get('rf_gain'), state.get('squelch')) != expected:
-            state['error'] = 'The radio did not confirm both RF/SQL settings'
-        return self._respond_json(state)
     accepted = (CIV.set_rx_gain_mode(value) if name == 'gain_mode'
                 else CIV.set_rx_control(name, value))
     if not accepted:

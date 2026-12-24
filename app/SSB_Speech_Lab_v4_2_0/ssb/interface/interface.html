@@ -484,15 +484,13 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <div class="control control-inline gone" id="if-carrier-box" style="margin:6px 0 0"><label for="if-carrier"><strong>IF carrier</strong></label><input type="number" id="if-carrier" value="12000" min="8000" max="15500" step="100"> Hz <button type="button" onclick="setIfCarrier()">Save</button></div>
 </div>
 </div>
-<div id="rig-rx-controls">
-<div class="voice-line voice-dual">
- <span class="voice-slider" style="flex-wrap:wrap" title="Left reduces RF gain. Right raises squelch. Center sets maximum RF gain and opens squelch.">
-  <span class="fine" style="width:100%;display:flex;justify-content:space-between"><label for="rig-rf-sql">RF</label><span>SQL</span></span>
-  <input id="rig-rf-sql" type="range" min="-255" max="255" step="1" value="0" disabled oninput="showRigRfSql(Number(this.value))" onchange="setRigRxControl('rf_sql',Number(this.value))" aria-label="Radio RF gain and squelch">
-  <output id="rig-rf-sql-out" style="min-width:65px">—</output>
+<div class="voice-line voice-dual" id="rig-rx-controls">
+ <span class="voice-slider" title="Radio RF gain controls receiver sensitivity. Lower settings can reduce noise and weak signals.">
+  <label for="rig-rf-gain" class="fine">RF gain</label>
+  <input id="rig-rf-gain" type="range" min="0" max="255" step="1" value="255" disabled oninput="showRigRfGain(this.value)" onchange="setRigRxControl('rf_gain',Number(this.value))" aria-label="Radio RF gain">
+  <output id="rig-rf-gain-out">—</output>
  </span>
  <button type="button" id="rig-rx-gain" class="mini" disabled onclick="cycleRigRxGain()" title="Cycle front-end preamp or attenuator: OFF, P.AMP 1, P.AMP 2, ATT −20 dB" aria-label="Receiver preamp or attenuator" style="min-width:108px;white-space:nowrap">PreAmp —</button>
-</div>
 </div>
 </section>
 <section class="panel" id="live-section">
@@ -1368,31 +1366,19 @@ async function setRadioOwner(owner){
 }
 // Read-only synchronization until the operator explicitly changes a radio control.
 let rxControlBusy=false,rxControlGeneration=0,rxControlWriting=false,rxLevelEditing=false,rxGainMode=null;
-function showRigRfSql(position){
- const label=position<0?'RF '+Math.round(100*(255+position)/255)+'%':
-  position>0?'SQL '+Math.round(100*position/255)+'%':'RF 100% · SQL open';
- $('rig-rf-sql-out').textContent=label;
- $('rig-rf-sql').setAttribute('aria-valuetext',label);
+function showRigRfGain(value){
+ const label=Math.round(Number(value)*100/255)+'%';
+ $('rig-rf-gain-out').textContent=label;
+ $('rig-rf-gain').setAttribute('aria-valuetext',label);
 }
 function paintRigRxControls(state){
- const gain=$('rig-rx-gain'),slider=$('rig-rf-sql');
+ const gain=$('rig-rx-gain'),slider=$('rig-rf-gain');
  if(!gain||!slider)return;
- const validLevel=v=>Number.isInteger(v)&&v>=0&&v<=255;
- const valid=validLevel(state?.rf_gain)&&validLevel(state?.squelch);
+ const valid=Number.isInteger(state?.rf_gain)&&state.rf_gain>=0&&state.rf_gain<=255;
  slider.disabled=!valid||rxControlWriting;
  if(!rxLevelEditing){
-  if(valid){
-   const rf=state.rf_gain,sql=state.squelch;
-   const position=sql>0?sql:rf-255;
-   slider.value=String(position);
-   showRigRfSql(position);
-   // The radio can be set independently outside this combined control.
-   if(rf<255&&sql>0){
-    const label='RF '+Math.round(100*rf/255)+'% · SQL '+Math.round(100*sql/255)+'%';
-    $('rig-rf-sql-out').textContent=label;
-    slider.setAttribute('aria-valuetext',label+'; moving sets the other control to neutral');
-   }
-  }else $('rig-rf-sql-out').textContent='—';
+  if(valid){slider.value=String(state.rf_gain);showRigRfGain(state.rf_gain);}
+  else $('rig-rf-gain-out').textContent='—';
  }
  const validGain=[0,1,2].includes(state?.preamp)&&typeof state?.att==='boolean';
  rxGainMode=validGain?(state.att?'att':['off','pre1','pre2'][state.preamp]):null;
@@ -1421,7 +1407,7 @@ async function setRigRxControl(name,value){
  if(rxControlWriting)return;
  rxControlWriting=true;rxControlGeneration++;
  rxLevelEditing=false;
- for(const id of ['rig-rf-sql','rig-rx-gain'])$(id).disabled=true;
+ for(const id of ['rig-rf-gain','rig-rx-gain'])$(id).disabled=true;
  try{
   const state=await api('/api/rig/rx-controls','POST',{name,value});
   rxControlWriting=false;
@@ -4813,8 +4799,8 @@ loadRadioOwner();
 syncWaterfallSource();
 pollMeter();setInterval(pollMeter,RADIO_METER_POLL_MS);
 pollTxSpectrum();setInterval(pollTxSpectrum,150);
-$('rig-rf-sql').addEventListener('input',()=>{rxLevelEditing=true;});
-for(const event of ['blur','pointercancel'])$('rig-rf-sql').addEventListener(event,()=>{rxLevelEditing=false;});
+$('rig-rf-gain').addEventListener('input',()=>{rxLevelEditing=true;});
+for(const event of ['blur','pointercancel'])$('rig-rf-gain').addEventListener(event,()=>{rxLevelEditing=false;});
 pollRigRxControls();setInterval(()=>{if(!voiceState.ptt&&!voiceLocalHeld&&!digitalPttOn)pollRigRxControls();},3000);
 pollTxControls();setInterval(pollTxControls,5000);
 // A page load also brings the radio port up, matching the app's own startup.
