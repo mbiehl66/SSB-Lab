@@ -1,0 +1,3 @@
+# Exact JavaScript tracker synthetic validation
+
+Executed exact Git source in JS runtime: production d449bfa4e4afe03c2494b1df0d96d018728f8d48, candidate 331ab3a2e2b41c55705e8cc80cfbf46622d0ad2b. Five conditions, 50 scans each, 100ms nominal scan interval. Synthetic dB spectra, not audio or WebAudio analyser. No WRR, CPU timing or real recording tests. Candidate locks dual family at scan 3, but drift at 2Hz/s causes four acquisitions in five seconds. Flat spectrum is not a realistic broadband negative control. No promotion recommended until real audio validation. validate.js reproduces the executed loop using downloaded exact source files; standalone Node invocation not separately executed.

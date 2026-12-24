@@ -1,0 +1,11 @@
+revision,condition,first_lock_s,max_notches,last_notches,locks
+production,dual,,8,8,0
+production,single,1.1,44,44,1
+production,flat,,0,0,0
+production,drift,,8,0,0
+production,disappear,,8,0,0
+candidate,dual,0.3,60,60,1
+candidate,single,0.3,40,40,1
+candidate,flat,,0,0,0
+candidate,drift,0.3,60,60,4
+candidate,disappear,0.3,60,0,1
