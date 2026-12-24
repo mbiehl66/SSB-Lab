@@ -84,13 +84,3 @@ test('browser connects detector analysers to causal worklet outputs',()=>{
   assert.match(html,/numberOfOutputs:3,outputChannelCount:\[2,1,1\]/);
   assert.match(html,/numberOfOutputs:3,outputChannelCount:\[1,1,1\]/);
 });
-test('a held solar tooth does not jump to a nearby unverified peak',()=>{
-  const Solar=require('../ssb/interference/solar_comb.js'),t=new Solar();
-  t.scans=100;t.lastLock={spacing:60,anchor:0,seen:100};
-  t.tracks=[{id:1,freq:1200,width:5,score:20,jitter:0,hits:20,age:20,missed:0,verified:true}];
-  const hz=48000/32768,db=new Float32Array(16384).fill(-120);
-  db[Math.round(1212/hz)]=-60;
-  const q=t.update(db,hz,250,2950,14);
-  assert.equal(q.notches.length,1);
-  assert.equal(q.notches[0].freq,1200);
-});

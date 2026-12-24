@@ -2,9 +2,9 @@
 
 - Furnace, solar, AFN, manual and adjacent notches have independent selection and retirement budgets. The shared front end applies furnace → solar → AFN, with solar and AFN analysers connected to the actual preceding outputs for both conventional and neural processing.
 - At 48 kHz the furnace detector uses a causal 97-tap 4.5 kHz FIR, 4:1 decimation, a 1024-point Blackman FFT and an 8 ms hop. The audible path remains at 48 kHz. Furnace retirement uses a 0.05 mix threshold. Other sample rates retain the previous analyser fallback.
-- Held solar teeth retain their last measured centre. Observed teeth snap only within 4.5 Hz or two FFT bins of the tracked centre. The unused width calculation was removed.
+- Retain the original solar tracking and notch placement. Two held-centre variants reduced weighted WRR in the matched pilot; remove the unused width calculation. The original tracker can still snap a held tooth to a nearby peak.
 - The current solar tracker remains selected. The collective candidate is evaluated separately in [the matched replay](https://github.com/mbiehl66/SSB-Lab/tree/experiment/ssb-residual-integration-20261224/experiments/ssb-residual-integration-20261224).
-- Six Node regression tests and generated-worklet checks passed. Real browser and radio validation remain outstanding. See the cross-project index for the pilot protocol and limitations.
+- Five Node regression tests and generated-worklet checks passed. Real browser and radio validation remain outstanding. See the cross-project index for the pilot protocol and limitations.
 
 ## IC-7300 hybrid calibration correction — 2026-12-24
 

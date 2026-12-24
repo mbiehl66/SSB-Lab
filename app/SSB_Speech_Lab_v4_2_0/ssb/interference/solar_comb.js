@@ -1,5 +1,5 @@
 /* Stable multi-tone interference tracker for received SSB AF, v3.19.
- * The analyser measures ORIGINAL audio (not enhanced). Peaks must pass fast persistence and four consistent lattice scans and align to a comb lattice;
+ * The analyser measures the output of the furnace stage before solar filtering. Peaks must pass fast persistence and four consistent lattice scans and align to a comb lattice;
  * weaker interleaved 60 Hz components can be retained when verified.
  * No notches are extrapolated to frequencies lacking observed persistent peaks.
  * This module makes no claims about RF suppression or source identification.
@@ -189,22 +189,16 @@ class SolarCombTracker {
       // Snap the notch onto the peak actually measured now. A track's smoothed
       // frequency can sit several Hz off the line, and a 4-5 Hz notch placed
       // there removes almost nothing.
-      let freq=t.freq;
-      // A held line has no current observation. Keep its last measured
-      // centre instead of moving the notch onto an unrelated nearby peak.
-      if(t.missed===0){
-        const k=Math.round(t.freq/hz),span=Math.max(2,Math.ceil(4.5/hz));
-        let peakK=k,peakV=-Infinity;
-        for(let j=-span;j<=span;j++){
-          const q=k+j,v=db[q];
-          if(q>0&&q<db.length-1&&Number.isFinite(v)&&v>peakV){peakV=v;peakK=q;}
-        }
-        if(Number.isFinite(peakV)){
-          freq=peakK*hz;
-          const den=db[peakK-1]-2*db[peakK]+db[peakK+1];
-          if(Math.abs(den)>1e-5)freq=(peakK+Math.max(-.5,Math.min(.5,.5*(db[peakK-1]-db[peakK+1])/den)))*hz;
-        }
+      const span=Math.max(6,Math.round(lock.spacing*0.4/hz));
+      let k=Math.round(t.freq/hz),peakK=k,peakV=-Infinity;
+      for(let j=-span;j<=span;j++){
+        const v=db[k+j];
+        if(Number.isFinite(v)&&v>peakV){peakV=v;peakK=k+j;}
       }
+      let freq=peakK*hz;
+      const den=db[peakK-1]-2*db[peakK]+db[peakK+1];
+      if(Math.abs(den)>1e-5)freq=(peakK+Math.max(-.5,Math.min(.5,.5*(db[peakK-1]-db[peakK+1])/den)))*hz;
+      // Keep the nominal width at 8 Hz plus the operator's margin.
       return {
         freq:Math.round(freq*100)/100,
         width:Math.max(8,8+this.marginHz),
@@ -221,3 +215,4 @@ class SolarCombTracker {
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=SolarCombTracker;
 if(typeof window!=='undefined')window.SolarCombTracker=SolarCombTracker;
+
