@@ -417,6 +417,17 @@ class CIV:
                     return False
         return False
 
+    def set_rf_sql(self, position):
+        """Combined control: -255..0 RF gain, 0..255 squelch."""
+        if type(position) is not int or not -255 <= position <= 255:
+            raise ValueError('Invalid RF/SQL position')
+        # Open squelch before reducing RF gain. Restore full RF gain
+        # before raising squelch. A failed write stops the sequence.
+        controls = (('squelch', 0), ('rf_gain', 255 + position)) if position <= 0 else (
+            ('rf_gain', 255), ('squelch', position))
+        with self.lock:
+            return all(self.set_rx_control(name, value) for name, value in controls)
+
     def set_rx_gain_mode(self, mode):
         """Set the mutually exclusive front-end gain selection, safely ordered."""
         if mode not in ('off', 'pre1', 'pre2', 'att'):

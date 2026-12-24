@@ -104,6 +104,34 @@ class ReceiverControlTests(unittest.TestCase):
         self.assertFalse(radio.set_rx_control('preamp', 1))
 
 
+class CombinedRfSqlTests(unittest.TestCase):
+    def test_positions_and_write_order(self):
+        radio = civ.CIV()
+        calls = []
+        radio.set_rx_control = lambda name, value: calls.append((name, value)) or True
+        for position, expected in (
+            (-255, [('squelch', 0), ('rf_gain', 0)]),
+            (-128, [('squelch', 0), ('rf_gain', 127)]),
+            (0, [('squelch', 0), ('rf_gain', 255)]),
+            (128, [('rf_gain', 255), ('squelch', 128)]),
+            (255, [('rf_gain', 255), ('squelch', 255)]),
+        ):
+            calls.clear()
+            self.assertTrue(radio.set_rf_sql(position))
+            self.assertEqual(calls, expected)
+
+    def test_invalid_and_failed_write(self):
+        radio = civ.CIV()
+        calls = []
+        radio.set_rx_control = lambda name, value: calls.append((name, value)) or False
+        for value in (-256, 256, True, 1.5, None):
+            with self.assertRaises(ValueError):
+                radio.set_rf_sql(value)
+        self.assertEqual(calls, [])
+        self.assertFalse(radio.set_rf_sql(100))
+        self.assertEqual(calls, [('rf_gain', 255)])
+
+
 class ReceiverGainModeTests(unittest.TestCase):
     def test_gain_modes(self):
         radio = civ.CIV()
