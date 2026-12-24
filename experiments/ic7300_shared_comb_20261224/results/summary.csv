@@ -1,0 +1,10 @@
+condition,method,weighted_WRR
+furnace,input,55.353260869565226
+furnace,shared,53.54619565217392
+furnace,separate,54.986413043478265
+mixed,input,50.258152173913054
+mixed,shared,51.91576086956522
+mixed,separate,51.22282608695653
+solar,input,51.141304347826086
+solar,shared,55.3804347826087
+solar,separate,54.347826086956516
