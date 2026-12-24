@@ -189,20 +189,22 @@ class SolarCombTracker {
       // Snap the notch onto the peak actually measured now. A track's smoothed
       // frequency can sit several Hz off the line, and a 4-5 Hz notch placed
       // there removes almost nothing.
-      const span=Math.max(6,Math.round(lock.spacing*0.4/hz));
-      let k=Math.round(t.freq/hz),peakK=k,peakV=-Infinity;
-      for(let j=-span;j<=span;j++){
-        const v=db[k+j];
-        if(Number.isFinite(v)&&v>peakV){peakV=v;peakK=k+j;}
+      let freq=t.freq;
+      // A held line has no current observation. Keep its last measured
+      // centre instead of moving the notch onto an unrelated nearby peak.
+      if(t.missed===0){
+        const k=Math.round(t.freq/hz),span=Math.max(2,Math.ceil(4.5/hz));
+        let peakK=k,peakV=-Infinity;
+        for(let j=-span;j<=span;j++){
+          const q=k+j,v=db[q];
+          if(q>0&&q<db.length-1&&Number.isFinite(v)&&v>peakV){peakV=v;peakK=q;}
+        }
+        if(Number.isFinite(peakV)){
+          freq=peakK*hz;
+          const den=db[peakK-1]-2*db[peakK]+db[peakK+1];
+          if(Math.abs(den)>1e-5)freq=(peakK+Math.max(-.5,Math.min(.5,.5*(db[peakK-1]-db[peakK+1])/den)))*hz;
+        }
       }
-      let freq=peakK*hz;
-      const den=db[peakK-1]-2*db[peakK]+db[peakK+1];
-      if(Math.abs(den)>1e-5)freq=(peakK+Math.max(-.5,Math.min(.5,.5*(db[peakK-1]-db[peakK+1])/den)))*hz;
-      // Solar lines drift (measured ~0.6 Hz/s on a real capture) and the notch
-      // set is refreshed about once a second, so a 4-5 Hz notch misses its own
-      // line. Width scales with the lattice but never exceeds a quarter of it,
-      // which keeps the gaps between lines open for speech.
-      const driftWidth=Math.max(8,Math.min(18,lock.spacing*0.25));
       return {
         freq:Math.round(freq*100)/100,
         width:Math.max(8,8+this.marginHz),
