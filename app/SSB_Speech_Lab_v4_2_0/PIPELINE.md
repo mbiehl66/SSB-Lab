@@ -46,3 +46,7 @@ The build tool deterministically concatenates the package sources into **five st
 Developer regression tests are maintained outside the end-user distribution. Before deployment, verify generated worklets with `python3 build_worklets.py --check`.
 
 **Implementation boundary:** `ssb/suppression/cf/live_controller.js` still handles per-sample routing, gate operation and parameter messages; it delegates the costly STFT operation to `ssb/suppression/cf/conventional_suppression.js`. The neural packet engine and output RMS processor classes are wholly defined in their subsystem modules. This is an internal source modularization, not a redesign of the audio graph or an algorithmic improvement.
+
+## Shared residual interference path — 2026-12-24
+
+The shared front end processes blanking and bandpass, then furnace, solar, AFN, manual and adjacent notches. Furnace analysis uses the demodulated input. Solar analysis taps the furnace output and AFN analysis taps the solar output. Both conventional and neural worklets expose these taps. Detector selection limits are independent and retiring states have separate capacity. The audible path stays at the context sample rate. At 48 kHz the furnace detector decimates its analysis input to 12 kHz. Other rates use the existing analyser fallback. See the changelog for validation scope.

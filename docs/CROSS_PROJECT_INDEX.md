@@ -591,3 +591,7 @@ Update this index on main whenever a new experiment, dataset or accepted softwar
 - Production solar incremental update: strongest 60 verified teeth, nominal 8 Hz plus user margin, full requested depth; existing acquisition and shared bank retained. Shared merge ceiling raised to 60; downstream limits and global wet strength remain. Not the complete collective detector; no new browser or WRR validation. Sequential integration branch remains pending.
 
 - Solar fast acquisition production port: 8 hits, 25% lattice energy, at least 12 selected lines, four consecutive scans with 75% track overlap, 12-scan expiry; conservative solo fallback retained. This is a partial port of the fast-acquisition report, not the fixed-bank/tuning-aware or dual-family collective prototype. No new runtime or WRR validation.
+
+## SSB residual interference integration — 2026-12-24
+
+[Matched replay and collective solar candidate](https://github.com/mbiehl66/SSB-Lab/tree/experiment/ssb-residual-integration-20261224/experiments/ssb-residual-integration-20261224) · [replay source snapshot](https://github.com/mbiehl66/SSB-Lab/commit/1b47be44c807238cb9873911c24790eca1bb82de). The application now uses causal furnace → solar → AFN analysis, independent notch budgets, and a 12 kHz furnace detector at 48 kHz context rate. The collective solar candidate remains experimental. The experiment report records the short-context WRR protocol and limitations. Five worklet regression tests and generated bundle checks passed. Real browser and radio validation remain outstanding.

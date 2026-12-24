@@ -19,6 +19,8 @@ FRONT_END = [
     'interference/burst_blanker_v2.js',
     'interference/adaptive_ring_blanker_v3.js',
     'interference/noise_blanking.js',
+    'interference/furnace_spectrum.js',
+    'interference/receiver_notch_bank.js',
     'interference/interference_suppression.js',
 ]
 BUNDLES = {

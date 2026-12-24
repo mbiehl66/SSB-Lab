@@ -244,6 +244,115 @@ function blankReceiverSample(x, state, enabled, threshold, maxRun, envAlpha, mod
   return blankSample(x,state,enabled,threshold,maxRun,envAlpha);
 }
 
+// Causal 48 -> 12 kHz detector path. The audible signal remains at 48 kHz.
+// 97-tap Hamming-windowed sinc, 4.5 kHz cutoff, matching scipy firwin.
+class FurnaceSpectrum {
+  constructor() {
+    const n=1024;
+    this.fir=new Float64Array(97);this.history=new Float64Array(97);
+    let sum=0;
+    for(let i=0;i<97;i++){
+      const m=i-48,fc=4500/48000;
+      const v=(m===0?2*fc:Math.sin(2*Math.PI*fc*m)/(Math.PI*m))*(.54-.46*Math.cos(2*Math.PI*i/96));
+      this.fir[i]=v;sum+=v;
+    }
+    for(let i=0;i<97;i++)this.fir[i]/=sum;
+    this.ring=new Float64Array(n);this.re=new Float64Array(n);this.im=new Float64Array(n);
+    this.window=new Float64Array(n);this.reverse=new Uint16Array(n);
+    this.cos=new Float64Array(n/2);this.sin=new Float64Array(n/2);
+    this.mag=new Float64Array(n/2);this.db=new Float32Array(n/2);
+    this.db.fill(-240);
+    for(let i=0;i<n;i++){
+      this.window[i]=.42-.5*Math.cos(2*Math.PI*i/(n-1))+.08*Math.cos(4*Math.PI*i/(n-1));
+      let x=i,r=0;for(let j=0;j<10;j++){r=(r<<1)|(x&1);x>>=1;}this.reverse[i]=r;
+    }
+    for(let i=0;i<n/2;i++){this.cos[i]=Math.cos(2*Math.PI*i/n);this.sin[i]=-Math.sin(2*Math.PI*i/n);}
+    this.hp=0;this.rp=0;this.phase=0;this.hop=0;
+  }
+  push(x){
+    this.history[this.hp]=x;this.hp=(this.hp+1)%97;
+    if(++this.phase<4)return false;
+    this.phase=0;
+    let p=this.hp-1,s=0;
+    for(let j=0;j<97;j++){if(p<0)p=96;s+=this.fir[j]*this.history[p--];}
+    this.ring[this.rp]=s;this.rp=(this.rp+1)&1023;
+    if(++this.hop<96)return false;
+    this.hop=0;this.transform();return true;
+  }
+  transform(){
+    const n=1024,re=this.re,im=this.im;
+    for(let i=0;i<n;i++){const j=this.reverse[i];re[j]=this.ring[(this.rp+i)&1023]*this.window[i];im[j]=0;}
+    for(let size=2;size<=n;size*=2){
+      const half=size/2,step=n/size;
+      for(let start=0;start<n;start+=size)for(let j=0;j<half;j++){
+        const a=start+j,b=a+half,k=j*step,c=this.cos[k],s=this.sin[k];
+        const tr=c*re[b]-s*im[b],ti=s*re[b]+c*im[b];
+        re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;
+      }
+    }
+    for(let i=0;i<n/2;i++){
+      const m=Math.hypot(re[i],im[i])/n;
+      this.mag[i]=.2*this.mag[i]+.8*m;this.db[i]=20*Math.log10(this.mag[i]+1e-12);
+    }
+  }
+}
+function configureFurnaceSpectrum(owner,enabled){
+  if(enabled&&owner.fs===48000){if(!owner.furnaceSpectrum)owner.furnaceSpectrum=new FurnaceSpectrum();}
+  else owner.furnaceSpectrum=null;
+}
+
+// Independent selection and retirement budgets for each detector. Taps expose
+// the actual causal audio after the furnace and solar stages for analysis.
+class ReceiverNotchBank {
+  constructor(fs){
+    this.fs=fs;this.alpha=1-Math.exp(-1/(fs*.03));
+    this.groups={furnace:[],solar:[],tone:[],manual:[],adjacent:[]};
+    this.limits={furnace:48,solar:60,tone:8,manual:1,adjacent:1};
+    this.all=[];this.afterFurnace=0;this.afterSolar=0;
+  }
+  set(items){
+    const incoming={furnace:[],solar:[],tone:[],manual:[],adjacent:[]};
+    for(const item of items||[]){
+      const v=typeof item==='number'?{freq:item}:item;
+      if(!v||!Number.isFinite(Number(v.freq)))continue;
+      const kind=Object.hasOwn(incoming,v.kind)?v.kind:'tone';
+      if(incoming[kind].length<this.limits[kind])incoming[kind].push(v);
+    }
+    for(const kind of Object.keys(this.groups)){
+      const old=this.groups[kind],claimed=new Set(),next=[];
+      for(const v of incoming[kind]){
+        const freq=Number(v.freq),width=Number(v.width)||8;
+        let n=old.find(x=>!claimed.has(x)&&Math.abs(x.freq-freq)<Math.max(16,Math.min(x.width||width,width)*.25));
+        if(!n){n=new CommonNotch(this.fs);n.mixDepth=0;}
+        claimed.add(n);n.set(freq,width);n.kind=kind;
+        n.depth=Math.max(0,Math.min(1,Number(v.depth??1)));next.push(n);
+      }
+      // Retiring states cannot evict newly selected teeth or another stage.
+      const retireBelow=kind==='furnace'?.05:.002;
+      for(const n of old)if(!claimed.has(n)&&n.mixDepth>retireBelow&&next.length<2*this.limits[kind]){
+        n.depth=0;next.push(n);
+      }
+      this.groups[kind]=next;
+    }
+    this.all=Object.values(this.groups).flat();
+  }
+  stage(y,group,strength){
+    for(const n of group){
+      n.mixDepth+=this.alpha*(n.depth-n.mixDepth);
+      const filtered=n.tick(y);
+      y+=(filtered-y)*strength*n.mixDepth;
+    }
+    return y;
+  }
+  tick(y,strength){
+    y=this.stage(y,this.groups.furnace,strength);this.afterFurnace=y;
+    y=this.stage(y,this.groups.solar,strength);this.afterSolar=y;
+    y=this.stage(y,this.groups.tone,strength);
+    y=this.stage(y,this.groups.manual,strength);
+    return this.stage(y,this.groups.adjacent,strength);
+  }
+}
+
 // SSB Speech Lab v4aw.10 — maintained source module.
 // Rebuild executable AudioWorklets with: python3 build_worklets.py
 // Coefficient/state owners for common and neural receiver bandpass/notch filters.
@@ -325,21 +434,12 @@ class RxFrontEnd {
   for(const h of [...this.hp,...this.hpSharp])h.set(250);
   for(const l of [...this.lp,...this.lpSharp])l.set(2950);
   this.sharpBlend=0;this.sharpFade=1-Math.exp(-1/(fs*.03));
-  this.notches=[];this.inputPower=1e-7;this.outputPower=1e-7;this.alpha=1-Math.exp(-1/(fs*.45));
+  this.bank=new ReceiverNotchBank(this.fs);this.notches=this.bank.all;this.furnaceSpectrum=null;this.inputPower=1e-7;this.outputPower=1e-7;this.alpha=1-Math.exp(-1/(fs*.45));
   this.envAlpha=1-Math.exp(-1/(fs*.085));this.notchFadeAlpha=1-Math.exp(-1/(fs*.03));
  }
- configure(params){const previous=this.params.blanker_mode,oldEnabled=this.params.enable_blanker;Object.assign(this.params,params||{});if((previous!==this.params.blanker_mode || oldEnabled!==this.params.enable_blanker) && this.fs===48000)this.v3Blanker=new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12});for(const h of [...this.hp,...this.hpSharp])h.set(this.params.band_low);for(const l of [...this.lp,...this.lpSharp])l.set(this.params.band_high);}
- setNotches(items,solarComb){const old=this.notches,claimed=new Set();
-  const next=(items||[]).slice(0,solarComb?60:12).map(item=>{
-   const v=typeof item==='number'?{freq:item,width:8,depth:1}:item;
-   const freq=Number(v.freq),width=Number(v.width)||8,kind=v.kind||'tone';
-   let n=old.find(x=>!claimed.has(x)&&x.kind===kind&&Math.abs(x.freq-freq)<Math.max(16,Math.min(x.width||width,width)*.25));
-   if(!n){n=new RxNotch(this.fs);n.mixDepth=0;}
-   claimed.add(n);n.set(freq,width);n.kind=kind;
-   n.depth=Math.max(0,Math.min(1,Number(v.depth??1)));return n;
-  });
-  for(const n of old)if(!claimed.has(n)&&n.mixDepth>.002&&next.length<60){n.depth=0;next.push(n);}
-  this.notches=next;
+ configure(params){const previous=this.params.blanker_mode,oldEnabled=this.params.enable_blanker;Object.assign(this.params,params||{});configureFurnaceSpectrum(this,this.params.furnace_detector);if((previous!==this.params.blanker_mode || oldEnabled!==this.params.enable_blanker) && this.fs===48000)this.v3Blanker=new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12});for(const h of [...this.hp,...this.hpSharp])h.set(this.params.band_low);for(const l of [...this.lp,...this.lpSharp])l.set(this.params.band_high);}
+ setNotches(items,solarComb){
+  this.bank.set(items);this.notches=this.bank.all;
  }
  tick(x){const p=this.params;
   const thr=Number(p.blank_threshold),maxRun=Math.max(1,Math.round(Number(p.blank_max_ms)*this.fs/1000));
@@ -348,7 +448,7 @@ class RxFrontEnd {
   let bs=raw;for(const f of this.hpSharp)bs=f.tick(bs);for(const f of this.lpSharp)bs=f.tick(bs);
   this.sharpBlend+=((p.band_order===8?1:0)-this.sharpBlend)*this.sharpFade;
   let y=p.enable_bandpass?(bp+(bs-bp)*this.sharpBlend):raw;
-  if(p.enable_notch){const strength=Math.max(0,Math.min(1,Number(p.notch)));const depthAlpha=this.notchFadeAlpha;for(const n of this.notches){n.mixDepth+=(n.depth-n.mixDepth)*depthAlpha;const ny=n.tick(y);y+=(ny-y)*strength*n.mixDepth;}}
+  y=this.bank.tick(y,p.enable_notch?Math.max(0,Math.min(1,Number(p.notch))):0);
   this.inputPower+=(x*x-this.inputPower)*this.alpha;
   this.outputPower+=(y*y-this.outputPower)*this.alpha;
   return y;
@@ -371,31 +471,19 @@ class CommonFrontEndCore extends AudioWorkletProcessor {
   for(const l of [...this.lp,...this.lpSharp])l.set(2950);
   this.sharpBlend=0;this.sharpFade=1-Math.exp(-1/(this.fs*.03));
   this.params={enable_bandpass:true,enable_blanker:true,enable_notch:true,band_low:250,band_high:2950,band_order:4,blank_threshold:11,blank_max_ms:2,blanker_mode:'classic',notch:.7,notch_width:8};
-  this.notches=[];this.inputPower=1e-7;this.outputPower=1e-7;this.alpha=1-Math.exp(-1/(this.fs*.45));
+  this.bank=new ReceiverNotchBank(this.fs);this.notches=this.bank.all;this.furnaceSpectrum=null;this.inputPower=1e-7;this.outputPower=1e-7;this.alpha=1-Math.exp(-1/(this.fs*.45));
   this.port.onmessage=e=>this.onMessage(e.data);
  }
  onMessage(m){
   if(m.type==='resetBlanker'){if(this.fs===48000)this.v3Blanker=new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12});return;}
   if(m.type==='parameters'){
    const previous=this.params.blanker_mode,oldEnabled=this.params.enable_blanker;
-   Object.assign(this.params,m.params||{});
+   Object.assign(this.params,m.params||{});configureFurnaceSpectrum(this,this.params.furnace_detector);
    if((previous!==this.params.blanker_mode || oldEnabled!==this.params.enable_blanker) && this.fs===48000)this.v3Blanker=new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12});
    for(const h of [...this.hp,...this.hpSharp])h.set(this.params.band_low);
    for(const l of [...this.lp,...this.lpSharp])l.set(this.params.band_high);
   } else if(m.type==='notches'){
-   const old=this.notches,claimed=new Set();
-   const next=(m.notches||[]).slice(0,m.solarComb?60:12).map(item=>{
-     const v=typeof item==='number'?{freq:item,width:8,depth:1}:item;
-     const freq=Number(v.freq),width=Number(v.width)||8,kind=v.kind||'tone';
-     let n=old.find(x=>!claimed.has(x) && x.kind===kind && Math.abs(x.freq-freq)<Math.max(16,Math.min(x.width||width,width)*.25));
-     if(!n){n=new CommonNotch(this.fs);n.mixDepth=0;}
-     claimed.add(n);n.set(freq,width);n.kind=kind;
-     n.depth=Math.max(0,Math.min(1,Number(v.depth??1)));
-     return n;
-   });
-   // Retire old notches gradually; immediate removal creates audible ticks.
-   for(const n of old)if(!claimed.has(n)&&n.mixDepth>.002 && next.length<60){n.depth=0;next.push(n);}
-   this.notches=next;
+   this.bank.set(m.notches);this.notches=this.bank.all;
   }
  }
  process(inputs,outputs){
@@ -413,7 +501,10 @@ class CommonFrontEndCore extends AudioWorkletProcessor {
    let bs=raw;for(const f of this.hpSharp)bs=f.tick(bs);for(const f of this.lpSharp)bs=f.tick(bs);
    this.sharpBlend+=( (this.params.band_order===8?1:0)-this.sharpBlend)*this.sharpFade;
    let y=this.params.enable_bandpass?(bp+(bs-bp)*this.sharpBlend):raw;
-   if(this.params.enable_notch){for(const n of this.notches){n.mixDepth+=(n.depth-n.mixDepth)*depthAlpha;const ny=n.tick(y);y+=(ny-y)*strength*n.mixDepth;}}
+   y=this.bank.tick(y,this.params.enable_notch?strength:0);
+   if(outputs[1]?.[0])outputs[1][0][i]=this.bank.afterFurnace;
+   if(outputs[2]?.[0])outputs[2][0][i]=this.bank.afterSolar;
+   if(this.furnaceSpectrum?.push(x))this.port.postMessage({type:'furnaceSpectrum',db:this.furnaceSpectrum.db,hz:12000/1024});
    out[i]=y;
    this.inputPower+=(x*x-this.inputPower)*this.alpha;
    this.outputPower+=(y*y-this.outputPower)*this.alpha;
@@ -632,7 +723,11 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
     const adaptiveTarget=this.blendRawPower>1e-8?
       Math.max(.85,Math.min(.95,manualBase+.05-.10*lossFraction)):manualBase;
     for (let i=0;i<out.length;i++) {
-      const x = this.front.tick(input ? input[i] : 0);
+      const raw=input?input[i]:0;
+      const x=this.front.tick(raw);
+      if(outputs[1]?.[0])outputs[1][0][i]=this.front.bank.afterFurnace;
+      if(outputs[2]?.[0])outputs[2][0][i]=this.front.bank.afterSolar;
+      if(this.front.furnaceSpectrum?.push(raw))this.port.postMessage({type:'furnaceSpectrum',db:this.front.furnaceSpectrum.db,hz:12000/1024});
       const now = this.samples++;
       this.inputPeak = Math.max(Math.abs(x), this.inputPeak * .99985);
       this.raw[now & this.mask] = x;

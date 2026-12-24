@@ -1,3 +1,10 @@
+## Shared residual interference filters — 2026-12-24
+
+- Furnace, solar, AFN, manual and adjacent notches have independent selection and retirement budgets. The shared front end applies furnace → solar → AFN, with solar and AFN analysers connected to the actual preceding outputs for both conventional and neural processing.
+- At 48 kHz the furnace detector uses a causal 97-tap 4.5 kHz FIR, 4:1 decimation, a 1024-point Blackman FFT and an 8 ms hop. The audible path remains at 48 kHz. Furnace retirement uses a 0.05 mix threshold. Other sample rates retain the previous analyser fallback.
+- The current solar tracker remains selected. The collective candidate is evaluated separately in [the matched replay](https://github.com/mbiehl66/SSB-Lab/tree/experiment/ssb-residual-integration-20261224/experiments/ssb-residual-integration-20261224).
+- Five Node regression tests and generated-worklet checks passed. Real browser and radio validation remain outstanding. See the cross-project index for the pilot protocol and limitations.
+
 ## IC-7300 hybrid calibration correction — 2026-12-24
 
 - Match the hybrid MVDR exponent table to the revised 15-level radio candidate and rebuild the live worklet. The app retains its 10-level control and existing blend schedule.
