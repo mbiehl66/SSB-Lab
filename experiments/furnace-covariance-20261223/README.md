@@ -1,0 +1,7 @@
+Local commit fa4374e3dd625bb44dc161c3f95781221739519c; complete history furnace_covariance.bundle. Recovered 44 checkpointed scores and completed 6, 50 total. Two reused speakers 260/7021, 36 words per SNR, weights .10/.325/.325/.20/.05. 8k FFT256 hop64, covariance from first 5s of Furnace Noise 1.mp4, diagonal loading .1 times mean diagonal, steering bin-center phase progression, 3 or 5 frames, 50/100% blend before reference adaptive PSD with recalibrated template. Results method,WRR,noise_att,speech_loss,pause_att:
+ref,80.763889,12.950968,3.085536,20.813875
+cov3_half,80.763889,14.995044,5.061886,22.787538
+cov3_full,77.986111,17.428258,7.515326,24.853093
+cov5_half,69.652778,15.467266,5.805123,22.791533
+cov5_full,54.791667,17.289274,7.918632,23.785728
+Hits /36 in anchor order ref 9/27/34/33/35; cov3_half 7/27/34/34/35; cov3_full 8/25/32/35/35; cov5_half 8/21/28/33/35; cov5_full 8/16/21/26/34. Component SNR gain relative to reference only .067726 dB for cov3_half. No promotion. Fixed bin-center steering may attenuate off-bin speech; investigate before further optimization. Single noise recording, reused speakers, calibration lead, no hardware timing. Reference acoustic measurements differ slightly from previous temporal report; use within-experiment comparisons.
