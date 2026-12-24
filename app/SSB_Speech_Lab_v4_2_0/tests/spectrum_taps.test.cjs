@@ -25,12 +25,13 @@ test('raw AF and pre-gain output stay independent for every engine and comb stat
 });
 test('file and AF/IF paths connect source directly to raw analyser; output is pre-gain port 1',()=>{
  const attach=extract('attachProcessingSource','switchLiveEnhancement').replace(/async\s*$/, '');
- const connections=[];
+ const connections=[],residuals=[];
  const source={connect:node=>connections.push(node)};
  const live={neuralNode:{},analyser:{},notchAnalyser:{},combAnalyser:{},furnaceAnalyser:{}};
- const c=vm.createContext({live,source,bindInputCurve(){},linkConventionalBranch(){connections.push('CF')}});
+ const c=vm.createContext({live,source,bindInputCurve(){},bindResidualAnalysers:n=>residuals.push(n),linkConventionalBranch(){connections.push('CF')}});
  vm.runInContext(attach+';attachProcessingSource(source)',c);
  assert.ok(connections.includes(live.analyser));
+ assert.equal(residuals[0],live.neuralNode);
  connections.length=0;live.neuralNode=null;vm.runInContext('attachProcessingSource(source)',c);
  assert.ok(connections.includes(live.analyser));
  assert.match(html,/live\.outputNode\.connect\(live\.preGainAnalyser,1,0\)/);
