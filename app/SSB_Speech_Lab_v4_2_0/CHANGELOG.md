@@ -1,3 +1,8 @@
+## Remove hardware squelch control — 2026-12-24
+
+- Restored a standalone radio RF gain slider (CI-V 14 02, 0–255). Removed the combined RF/SQL control and hardware squelch reads and writes from the application. The radio's current squelch setting is left untouched.
+- The preamp/attenuator selector and software noise filters remain available. CI-V and UI regression checks cover RF gain and reject hardware SQL writes. Live-radio verification remains outstanding.
+
 ## Combined RF/SQL slider — 2026-12-24
 
 - Replaced the two radio sliders with one centered control. Left reduces RF gain, right raises squelch, and center sets RF gain to 255 and SQL to 0. Both settings are read back from the radio.

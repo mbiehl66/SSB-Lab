@@ -382,7 +382,6 @@ class CIV:
 
     def get_rx_controls(self):
         rf = self._read_rx_control([0x14, 0x02], 2)
-        sql = self._read_rx_control([0x14, 0x03], 2)
         preamp = self._read_rx_control([0x16, 0x02], 1)
         att = self._read_rx_control([0x11], 1)
         def decode_level(data):
@@ -394,15 +393,14 @@ class CIV:
                 if value <= 255:
                     return value
             return None
-        return {'rf_gain': decode_level(rf), 'squelch': decode_level(sql),
+        return {'rf_gain': decode_level(rf),
                 'preamp': preamp[0] if preamp and preamp[0] in (0, 1, 2) else None,
                 'att': {0: False, 0x20: True}.get(att[0]) if att else None}
 
     def set_rx_control(self, name, value):
-        if name in ('rf_gain', 'squelch') and type(value) is int and 0 <= value <= 255:
+        if name == 'rf_gain' and type(value) is int and 0 <= value <= 255:
             hundred, rest = divmod(value, 100)
-            subcommand = 0x02 if name == 'rf_gain' else 0x03
-            payload = [0x14, subcommand, hundred, ((rest // 10) << 4) | (rest % 10)]
+            payload = [0x14, 0x02, hundred, ((rest // 10) << 4) | (rest % 10)]
         elif name == 'preamp' and type(value) is int and value in (0, 1, 2):
             payload = [0x16, 0x02, value]
         elif name == 'att' and type(value) is bool:
@@ -416,17 +414,6 @@ class CIV:
                 if frame[2] == 0xFA:
                     return False
         return False
-
-    def set_rf_sql(self, position):
-        """Combined control: -255..0 RF gain, 0..255 squelch."""
-        if type(position) is not int or not -255 <= position <= 255:
-            raise ValueError('Invalid RF/SQL position')
-        # Open squelch before reducing RF gain. Restore full RF gain
-        # before raising squelch. A failed write stops the sequence.
-        controls = (('squelch', 0), ('rf_gain', 255 + position)) if position <= 0 else (
-            ('rf_gain', 255), ('squelch', position))
-        with self.lock:
-            return all(self.set_rx_control(name, value) for name, value in controls)
 
     def set_rx_gain_mode(self, mode):
         """Set the mutually exclusive front-end gain selection, safely ordered."""
