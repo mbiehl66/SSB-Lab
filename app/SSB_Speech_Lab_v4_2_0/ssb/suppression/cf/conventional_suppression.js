@@ -42,7 +42,7 @@ function cfMvdrMixForLevel(level){
   const lo=Math.floor(p),hi=Math.min(9,lo+1),f=p-lo;
   return CF_MVDR_MIX[lo]*(1-f)+CF_MVDR_MIX[hi]*f;
 }
-const CF_MVDR_EXPONENTS=[.28,.54,.8,.9,1,1.14,1.32,1.5,1.62,1.74,1.88,2.04,2.2,2.28,2.36];
+const CF_MVDR_EXPONENTS=[.280,.494,.694,.873,1.037,1.195,1.350,1.500,1.639,1.772,1.903,2.030,2.149,2.258,2.360];
 function cfMvdrExponent(level){
   if(level===0)return 0;
   const pos=(Math.max(1,Math.min(10,Number(level)||3))-1)*14/9;
