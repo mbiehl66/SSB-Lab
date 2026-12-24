@@ -1,3 +1,9 @@
+## Combined RF/SQL slider — 2026-12-24
+
+- Replaced the two radio sliders with one centered control. Left reduces RF gain, right raises squelch, and center sets RF gain to 255 and SQL to 0. Both settings are read back from the radio.
+- Moving the slider sets the other side to neutral. If the radio has both settings reduced/raised independently, the display reports both until the slider is moved. The preamp/attenuator control remains separate.
+- Added simulated CI-V sequencing and UI regression tests. Live-radio behavior remains unverified.
+
 ## Shared residual interference filters — 2026-12-24
 
 - Furnace, solar, AFN, manual and adjacent notches have independent selection and retirement budgets. The shared front end applies furnace → solar → AFN, with solar and AFN analysers connected to the actual preceding outputs for both conventional and neural processing.
