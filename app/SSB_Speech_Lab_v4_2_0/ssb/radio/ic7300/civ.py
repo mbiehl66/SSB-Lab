@@ -381,24 +381,28 @@ class CIV:
         return None
 
     def get_rx_controls(self):
+        rf = self._read_rx_control([0x14, 0x02], 2)
         sql = self._read_rx_control([0x14, 0x03], 2)
         preamp = self._read_rx_control([0x16, 0x02], 1)
         att = self._read_rx_control([0x11], 1)
-        raw = None
-        if sql is not None:
-            a, b = sql
+        def decode_level(data):
+            if data is None:
+                return None
+            a, b = data
             if all(n <= 9 for n in (a >> 4, a & 15, b >> 4, b & 15)):
                 value = bcd_byte(a) * 100 + bcd_byte(b)
                 if value <= 255:
-                    raw = value
-        return {'squelch': raw,
+                    return value
+            return None
+        return {'rf_gain': decode_level(rf), 'squelch': decode_level(sql),
                 'preamp': preamp[0] if preamp and preamp[0] in (0, 1, 2) else None,
                 'att': {0: False, 0x20: True}.get(att[0]) if att else None}
 
     def set_rx_control(self, name, value):
-        if name == 'squelch' and type(value) is int and 0 <= value <= 255:
+        if name in ('rf_gain', 'squelch') and type(value) is int and 0 <= value <= 255:
             hundred, rest = divmod(value, 100)
-            payload = [0x14, 0x03, hundred, ((rest // 10) << 4) | (rest % 10)]
+            subcommand = 0x02 if name == 'rf_gain' else 0x03
+            payload = [0x14, subcommand, hundred, ((rest // 10) << 4) | (rest % 10)]
         elif name == 'preamp' and type(value) is int and value in (0, 1, 2):
             payload = [0x16, 0x02, value]
         elif name == 'att' and type(value) is bool:
