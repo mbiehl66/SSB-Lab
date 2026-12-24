@@ -2,6 +2,10 @@
 
 Updated 2026-12-23. Private repository: `mbiehl66/SSB-Lab`. Shared discovery entry point for IF Audio Processing / SSB Lab and IC-7300 NR Replacement. GitHub remains the authoritative record. Do not merge experimental branches into production simply to share results.
 
+## IC-7300 shared comb comparison — 2026-12-24
+
+[Report and reproduction](https://github.com/mbiehl66/SSB-Lab/blob/2f29ace9b2ee990728127381cc617affdd26e58a/experiments/ic7300_shared_comb_20261224/README.md) · [weighted scores](https://github.com/mbiehl66/SSB-Lab/blob/2f29ace9b2ee990728127381cc617affdd26e58a/experiments/ic7300_shared_comb_20261224/results/summary.csv) · [per-SNR scores](https://github.com/mbiehl66/SSB-Lab/blob/2f29ace9b2ee990728127381cc617affdd26e58a/experiments/ic7300_shared_comb_20261224/results/anchors.csv) · [paired counts](https://github.com/mbiehl66/SSB-Lab/blob/2f29ace9b2ee990728127381cc617affdd26e58a/experiments/ic7300_shared_comb_20261224/results/counts.csv) · [bootstrap intervals](https://github.com/mbiehl66/SSB-Lab/blob/2f29ace9b2ee990728127381cc617affdd26e58a/experiments/ic7300_shared_comb_20261224/results/paired.json). Branch `experiment/ic7300-shared-comb-20261224`, commit `2f29ace9b2ee990728127381cc617affdd26e58a`. Eight speakers, five SNR anchors, three noise conditions. Shared minus separate weighted WRR was −1.44 points for furnace, +1.03 for solar and +0.69 for mixed noise. Retain separate paths. The source audio and model remain in the private Library, with archive SHA-256 values in the report. No software changes.
+
 ## IC-7300 common filter audit — 2026-12-24
 
 [Audit and limitations](IC7300_COMMON_FILTER_AUDIT_20261224.md) · [calibration regression](../app/SSB_Speech_Lab_v4_2_0/tests/ic7300_mvdr_calibration.test.cjs) · [radio candidate reference](https://github.com/mbiehl66/SSB-Lab/commit/1511f2714fa371e8c4ceddabaf5dadc12956242c). The app hybrid table now matches the revised radio exponent anchors. The app and radio use different analysis geometry and blend schedules. No new WRR measurement or radio installation is claimed.
