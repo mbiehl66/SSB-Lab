@@ -1,0 +1,7 @@
+50 completed matched evaluations, speakers 260 and 7021, 36 words per anchor, weights .10/.325/.325/.20/.05. Original Furnace Noise 1.mp4, 8k FFT256 hop64, 26dB floor. Reference alpha .005; fast400 .02; predictive target multiplier clip(1+8*(scale-prev)/scale,.7,1.3); protected 3-region exponent .15 times clipped speech evidence complement; consonant exponent .8 above bin65. Results method,WRR,noise attenuation,speech loss,pause attenuation:
+ref,80.763889,13.304518,2.983581,20.937761
+fast400,76.25,13.727571,3.132628,18.542580
+predict,74.375,13.773108,3.144388,18.402643
+protected,70.833333,13.820915,3.165688,18.584511
+consonant,75,13.666497,3.122068,18.327783
+Hits /36 in anchor order: ref 9/27/34/33/35; fast400 9/22/34/33/35; predict 6/23/32/33/34; protected 9/22/28/33/35; consonant 11/27/27/33/35. Noise-only six bands smoothed log power pairwise correlations -.26 to .52; mean envelope autocorrelation 40/96/200/400/800ms .592/.252/.274/.250/.078. Local commit 30c40324644b9d891d9953cb8f52aa66498fcec2, furnace_temporal.bundle contains source and raw rows. No promotion. Two reused speakers, one recording, noise-only template and startup lead; no covariance integration or independent validation yet.
