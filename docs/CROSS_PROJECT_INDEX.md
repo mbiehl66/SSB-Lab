@@ -2,6 +2,10 @@
 
 Updated 2026-12-23. Private repository: `mbiehl66/SSB-Lab`. Shared discovery entry point for IF Audio Processing / SSB Lab and IC-7300 NR Replacement. GitHub remains the authoritative record. Do not merge experimental branches into production simply to share results.
 
+## SSB Lab manual combs and speech preservation — 2026-12-25
+
+[Report and reproduction](https://github.com/mbiehl66/SSB-Lab/blob/f493b1dff2d39003670cf1478aac2a2f9edafd40/experiments/ssb-manual-comb-speech-20261225/README.md) · [weighted WRR](https://github.com/mbiehl66/SSB-Lab/blob/f493b1dff2d39003670cf1478aac2a2f9edafd40/experiments/ssb-manual-comb-speech-20261225/results/final2/summary.csv) · [paired intervals](https://github.com/mbiehl66/SSB-Lab/blob/f493b1dff2d39003670cf1478aac2a2f9edafd40/experiments/ssb-manual-comb-speech-20261225/results/final2/paired.json) · [app change](https://github.com/mbiehl66/SSB-Lab/commit/65c8e278f71a49ce83d98c0ba0724ee9484cf869). Automatic source gates were removed. No tested change to combined notch depths or widths was validated for deployment.
+
 ## SSB Lab distinct noise gates — 2026-12-25
 
 [Report and reproduction](https://github.com/mbiehl66/SSB-Lab/blob/b6b84e3c16843deea0109953ae951db95284baa7/experiments/ssb-distinct-noise-gates-20261225/README.md) · [weighted WRR](https://github.com/mbiehl66/SSB-Lab/blob/b6b84e3c16843deea0109953ae951db95284baa7/experiments/ssb-distinct-noise-gates-20261225/results/summary.csv) · [paired intervals](https://github.com/mbiehl66/SSB-Lab/blob/b6b84e3c16843deea0109953ae951db95284baa7/experiments/ssb-distinct-noise-gates-20261225/results/paired.csv) · [app implementation](https://github.com/mbiehl66/SSB-Lab/commit/6ee5296f9e5a91e71b21244df29062259c67108e). Eight-speaker validation found no established WRR improvement. The gates require a distributed solar comb or the supplied furnace signature before applying notches. Other sources may be missed or misidentified.
