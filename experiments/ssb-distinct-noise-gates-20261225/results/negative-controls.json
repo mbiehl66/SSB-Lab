@@ -1,0 +1,7 @@
+{
+  "cleanSpeechClips": 4,
+  "singleToneHz": 1000,
+  "solarActivations": 0,
+  "furnaceActivations": 0,
+  "method": "Detector-only tests of four clean speech clips and a single tone at 48 kHz."
+}

@@ -1,0 +1,106 @@
+[
+  {
+    "file": "12-Solar-noise-1a.mp4.f32",
+    "furnaceScans": 0,
+    "totalFurnaceScans": 1875,
+    "solarScans": 0,
+    "firstF": null,
+    "firstS": null
+  },
+  {
+    "file": "13-Furnace-Noise-1.mp4.f32",
+    "furnaceScans": 1804,
+    "totalFurnaceScans": 1875,
+    "solarScans": 0,
+    "firstF": 0.576,
+    "firstS": null
+  },
+  {
+    "file": "14-Furnace-noise-2a.mp4.f32",
+    "furnaceScans": 0,
+    "totalFurnaceScans": 1875,
+    "solarScans": 0,
+    "firstF": null,
+    "firstS": null
+  },
+  {
+    "file": "15-Solar-noise-2a.mp4.f32",
+    "furnaceScans": 0,
+    "totalFurnaceScans": 1875,
+    "solarScans": 119,
+    "firstF": null,
+    "firstS": 3.2
+  },
+  {
+    "file": "gaussian.f32",
+    "furnaceScans": 0,
+    "totalFurnaceScans": 1875,
+    "solarScans": 0,
+    "firstF": null,
+    "firstS": null
+  },
+  {
+    "file": "0_furnace_-5.f32",
+    "furnaceScans": 1391,
+    "totalFurnaceScans": 1462,
+    "solarScans": 0,
+    "firstF": 0.576,
+    "firstS": null
+  },
+  {
+    "file": "0_furnace_0.f32",
+    "furnaceScans": 1391,
+    "totalFurnaceScans": 1462,
+    "solarScans": 0,
+    "firstF": 0.576,
+    "firstS": null
+  },
+  {
+    "file": "0_solar_-5.f32",
+    "furnaceScans": 0,
+    "totalFurnaceScans": 1462,
+    "solarScans": 86,
+    "firstF": null,
+    "firstS": 3.2
+  },
+  {
+    "file": "0_solar_0.f32",
+    "furnaceScans": 0,
+    "totalFurnaceScans": 1462,
+    "solarScans": 86,
+    "firstF": null,
+    "firstS": 3.2
+  },
+  {
+    "file": "0_mixed_-5.f32",
+    "furnaceScans": 1391,
+    "totalFurnaceScans": 1462,
+    "solarScans": 47,
+    "firstF": 0.576,
+    "firstS": 7.1
+  },
+  {
+    "file": "0_mixed_0.f32",
+    "furnaceScans": 1391,
+    "totalFurnaceScans": 1462,
+    "solarScans": 0,
+    "firstF": 0.576,
+    "firstS": null
+  },
+  {
+    "file": "0_gaussian_-5.f32",
+    "furnaceScans": 0,
+    "totalFurnaceScans": 1462,
+    "solarScans": 0,
+    "firstF": null,
+    "firstS": null
+  },
+  {
+    "file": "0_gaussian_0.f32",
+    "furnaceScans": 0,
+    "totalFurnaceScans": 1462,
+    "solarScans": 0,
+    "firstF": null,
+    "firstS": null
+  }
+]
