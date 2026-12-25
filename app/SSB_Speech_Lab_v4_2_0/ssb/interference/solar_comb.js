@@ -2,37 +2,13 @@
  * The analyser measures the output of the furnace stage before solar filtering. Peaks must pass fast persistence and four consistent lattice scans and align to a comb lattice;
  * weaker interleaved 60 Hz components can be retained when verified.
  * No notches are extrapolated to frequencies lacking observed persistent peaks.
- * A distributed 60 Hz family must be confirmed before notches are applied.
  * This module makes no claims about RF suppression or source identification.
  */
 'use strict';
 class SolarCombTracker {
-  constructor(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.marginHz=0;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.scanMs=100;this.offset=null;this.spacing=null;this.energyHist=[];this.pending=null;this.evidenceHits=0;this.evidenceMisses=0;this.solarConfirmed=false;}
-  reset(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.energyHist=[];this.offset=null;this.spacing=null;this.pending=null;this.evidenceHits=0;this.evidenceMisses=0;this.solarConfirmed=false;}
+  constructor(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.marginHz=0;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.scanMs=100;this.offset=null;this.spacing=null;this.energyHist=[];this.pending=null;}
+  reset(){this.tracks=[];this.scans=0;this.lastSpacing=null;this.lastLock=null;this.events={locks:0,reacquired:0,expired:0};this.serial=0;this.energyHist=[];this.offset=null;this.spacing=null;this.pending=null;}
   update(db,hz,low,high,threshold=14){
-    const result=this.updateTracker(db,hz,low,high,threshold);
-    // Require a distributed, persistent 60 Hz family before applying notches.
-    // A lone carrier or an arbitrary lattice is insufficient evidence.
-    const tracks=this.tracks.filter(t=>t.seen&&t.hits>=12&&t.jitter<1.2&&(t.quietHits||0)>=2);
-    let distinct=false;
-    for(const anchor of tracks){
-      const family=tracks.filter(t=>{
-        const d=Math.abs(t.freq-anchor.freq)%60;
-        return Math.min(d,60-d)<=2.5;
-      });
-      const bands=new Set(family.map(t=>Math.floor((t.freq-200)/500)));
-      if(family.length>=10&&bands.size>=4&&Math.max(...family.map(t=>t.freq))-Math.min(...family.map(t=>t.freq))>=1200){
-        distinct=true;break;
-      }
-    }
-    if(distinct){this.evidenceHits=(this.evidenceHits||0)+1;this.evidenceMisses=0;}
-    else{this.evidenceHits=0;this.evidenceMisses=(this.evidenceMisses||0)+1;}
-    if(this.evidenceHits>=5&&result.mode!=='solo'&&result.notches.length)this.solarConfirmed=true;
-    if(this.evidenceMisses>=8)this.solarConfirmed=false;
-    if(!this.solarConfirmed||result.mode==='solo')return {...result,notches:[],mode:'learning',status:'Waiting for distinct solar comb'};
-    return result;
-  }
-  updateTracker(db,hz,low,high,threshold=14){
     this.scans++;
     const peaks=[];
     const left=Math.max(3,Math.ceil(Math.max(200,low)/hz));
@@ -239,5 +215,4 @@ class SolarCombTracker {
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=SolarCombTracker;
 if(typeof window!=='undefined')window.SolarCombTracker=SolarCombTracker;
-
 
