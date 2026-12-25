@@ -1,0 +1,59 @@
+{
+  "sources": [
+    {
+      "file": "17-SSB_LibriSpeech_FLAC_part_01.zip",
+      "sha256": "e90cbbc08fd4727be97263ad2d4438378a82b9bea9d781b12179c4aee0163018"
+    },
+    {
+      "file": "18-SSB_LibriSpeech_FLAC_part_02.zip",
+      "sha256": "2d5012950de89c0e6f66c450c606d7ea22596867666a60a575288ad9bdc5d1b5"
+    },
+    {
+      "file": "19-SSB_LibriSpeech_FLAC_part_03.zip",
+      "sha256": "58a43048fc4ff0c5ac571b1a938c049b77ebeb366b0d7f785c683e0dce96f0b2"
+    },
+    {
+      "file": "20-SSB_LibriSpeech_FLAC_part_04.zip",
+      "sha256": "1db6231e27816b5dd79cda3e82ed70b2880cfe60e543eeea68e8a83daf81c624"
+    },
+    {
+      "file": "12-Solar-noise-1a.mp4",
+      "sha256": "b1c016b390fb63613cea9eb1f1f5d806711f04823aff340f923b2a71e6ce5372"
+    },
+    {
+      "file": "13-Furnace-Noise-1.mp4",
+      "sha256": "345ee029b7e579152fdb4766e81c8859c01f7fde89aac5d4f81c1a8874d411d4"
+    },
+    {
+      "file": "14-Furnace-noise-2a.mp4",
+      "sha256": "3833ed30d0784ce9bdc3db1a7856ac9c1f621e390f3ead5fc3ae6d870d0441e3"
+    },
+    {
+      "file": "15-Solar-noise-2a.mp4",
+      "sha256": "9bb453c355e3dc64269a309b7091dc723604a6a7b0e1eb39154986e29b7363b5"
+    },
+    {
+      "file": "model.bin",
+      "sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef"
+    }
+  ],
+  "old": "5963ff46e868fc3aa1e2e66556a3f9580c122e21",
+  "current": "0cd41d3b31f00451e936d6d776f87e754302a451",
+  "seed": 20261224,
+  "snrs": [
+    -15,
+    -10,
+    -5,
+    0,
+    5,
+    10
+  ],
+  "weights": [
+    0.05,
+    0.1,
+    0.3,
+    0.3,
+    0.2,
+    0.05
+  ]
+}
