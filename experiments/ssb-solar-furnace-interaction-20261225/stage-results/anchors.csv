@@ -1,0 +1,13 @@
+mode,snr,WRR
+current,-5,27.154046997389035
+current,0,60.31331592689295
+current_furnace_muted_frozen,-5,31.070496083550914
+current_furnace_muted_frozen,0,66.0574412532637
+furnace_raw48,-5,26.89295039164491
+furnace_raw48,0,63.9686684073107
+furnace_raw48_furnace_muted_frozen,-5,28.198433420365536
+furnace_raw48_furnace_muted_frozen,0,64.22976501305483
+raw_solar,-5,28.98172323759791
+raw_solar,0,66.0574412532637
+raw_solar_furnace_muted_frozen,-5,29.503916449086162
+raw_solar_furnace_muted_frozen,0,68.9295039164491
