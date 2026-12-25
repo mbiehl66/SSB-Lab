@@ -1,0 +1,18 @@
+[
+  {
+    "method": "ungated",
+    "baseline": "gated",
+    "delta_pp": 2.2151898734177218,
+    "ci_low": -2.885906040268456,
+    "ci_high": 8.128834355828223,
+    "speakers": 8
+  },
+  {
+    "method": "adaptive",
+    "baseline": "gated",
+    "delta_pp": -0.379746835443038,
+    "ci_low": -5.238512283894449,
+    "ci_high": 4.527086645468997,
+    "speakers": 8
+  }
+]
