@@ -1,0 +1,9 @@
+source,detector,mode,duration_s,scans,passed,input_output_rms_db,events
+solar1a,old,fixed,30.933375,305,0,0.0,[]
+solar1a,old,fast_fade,30.933375,305,0,0.0,[]
+solar1a,independent,fixed,30.933375,305,0,0.0,[]
+solar1a,independent,fast_fade,30.933375,305,0,0.0,[]
+solar2a,old,fixed,4.26675,38,38,3.900204944061296,"[[0.712, ""lock"", 42.0]]"
+solar2a,old,fast_fade,4.26675,38,38,3.888519563731859,"[[0.712, ""lock"", 42.0]]"
+solar2a,independent,fixed,4.26675,38,38,2.8532272086362824,"[[0.712, ""lock"", 42.5]]"
+solar2a,independent,fast_fade,4.26675,38,38,2.8957883615118973,"[[0.712, ""lock"", 42.5]]"
