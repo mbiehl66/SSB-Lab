@@ -1,0 +1,7 @@
+source,condition,inputs,inputs_any_notch,inputs_any_lock,total_scans,locked_scans,max_notches,mode_events
+solar1a,steady,40,18,0,4900,0,1,"{""learning"": 61, ""solo"": 23}"
+solar1a,jumps,40,14,0,4900,0,1,"{""learning"": 56, ""solo"": 19}"
+solar1a,drift,40,19,0,4900,0,2,"{""learning"": 73, ""solo"": 35}"
+solar2a,steady,40,40,40,4900,3782,47,"{""learning"": 65, ""locked"": 157, ""hold"": 117, ""solo"": 21}"
+solar2a,jumps,40,40,40,4900,3122,48,"{""learning"": 105, ""locked"": 141, ""hold"": 116, ""solo"": 56}"
+solar2a,drift,40,40,40,4900,3612,48,"{""learning"": 66, ""locked"": 137, ""hold"": 97, ""solo"": 23}"
