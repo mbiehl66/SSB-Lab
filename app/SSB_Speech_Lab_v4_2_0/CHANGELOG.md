@@ -1,3 +1,8 @@
+## Preferred radio capture device — 2026-12-26
+
+- Prefer USB Audio CODEC by device name on automatic radio input selection; enumerate before opening capture. Preserve available manual device choices and fall back to the system default if the preferred input cannot open or is absent.
+- UI source change only; DSP and generated worklets unchanged. Live macOS hardware validation remains outstanding.
+
 ## Remove hardware squelch control — 2026-12-24
 
 - Restored a standalone radio RF gain slider (CI-V 14 02, 0–255). Removed the combined RF/SQL control and hardware squelch reads and writes from the application. The radio's current squelch setting is left untouched.

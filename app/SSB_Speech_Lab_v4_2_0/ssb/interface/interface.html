@@ -467,7 +467,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <div id="pane-file"><div class="live-row"><label for="source" class="live-label">File</label><div class="input-line"><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"></div></div><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled></div></div>
 <div id="pane-usb" class="hidden"><div class="live-row"><span class="live-label">Input</span><div class="input-line">
 <span id="usb-auto-label">Select an audio input device</span>
-<details class="advanced" id="usb-device-details"><summary>Change device</summary><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">Auto-detect USB audio / system default</option></select><button type="button" id="usb-rescan" onclick="rescanAudioInputs()" title="Re-scan the capture devices reported by the server">Rescan</button><button type="button" onclick="applyUsbDevice()">OK</button></details>
+<details class="advanced" id="usb-device-details"><summary>Change device</summary><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">USB Audio CODEC preferred / system default</option></select><button type="button" id="usb-rescan" onclick="rescanAudioInputs()" title="Re-scan the capture devices reported by the server">Rescan</button><button type="button" onclick="applyUsbDevice()">OK</button></details>
 <button type="button" id="if-mode-btn" data-mode="if" onclick="toggleIfMode(event)" title="Click to switch between IF and AF. Shift-click to return to automatic detection.">IF</button>
 <button type="button" id="if-carrier-toggle" onclick="toggleIfCarrier()" title="Set the IF carrier">Set IF</button>
 <button type="button" id="if-sideband-btn" onclick="cycleIfSideband()" title="Sideband (click to cycle)">SSB</button>
@@ -4080,7 +4080,8 @@ async function usbDevices(force=false){
   const has=id=>items.some(d=>String(d.id)===String(id));
   if(usbManualDevice && has(previous))el.value=previous;
   else {if(usbManualDevice && !has(previous))usbManualDevice=false;
-   el.value='';
+   const preferred=items.find(d=>/\bUSB Audio CODEC\b/i.test(d.name));
+   el.value=preferred?String(preferred.id):'';
   }
   $('usb-auto-label').textContent=el.selectedOptions[0]?.text||'system default';if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(el.selectedOptions[0]?.text));
   usbDevicesAt=Date.now();
@@ -4136,9 +4137,10 @@ async function usbStart(){
  const btn=$('usb-monitor-start');if(btn)btn.disabled=true;
  let cap=null;
  try{
+  await usbDevices(true);
   const selectedName=$('usb-monitor-device').selectedOptions[0]?.text||'';
-  let requested=usbManualDevice?$('usb-monitor-device').value:'';
-  let requestedName=usbManualDevice?selectedName:'';
+  let requested=$('usb-monitor-device').value;
+  let requestedName=requested!==''?selectedName:'';
   $('usb-monitor-status').textContent='Starting audio input…';
   try{
    cap=await api('/api/audio/start','POST',{device:requested===''?null:Number(requested),name:requestedName||null});
@@ -4147,7 +4149,7 @@ async function usbStart(){
    if(requested===''&&!requestedName)throw err;
    localStorage.removeItem('ssbLastInputDevice');localStorage.removeItem('ssbLastInputDeviceName');
    usbManualDevice=false;requested='';requestedName='';
-   $('usb-monitor-status').textContent='Remembered input unavailable ('+err.message+'); using the system default…';
+   $('usb-monitor-status').textContent='Selected input unavailable ('+err.message+'); using the system default…';
    cap=await api('/api/audio/start','POST',{device:null,name:null});
   }
   await usbDevices(true).catch(()=>{});
