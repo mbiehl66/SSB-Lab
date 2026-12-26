@@ -1,0 +1,9 @@
+source,contrast,delta_pp,low95,high95
+solar1a,phase_fast minus nr,0.0,0.0,0.0
+solar1a,phase_fast minus phase_fixed,0.0,0.0,0.0
+solar1a,phase_fade minus phase_fast,0.0,0.0,0.0
+solar1a,phase_fade minus nr,0.0,0.0,0.0
+solar2a,phase_fast minus nr,-1.5919811320754604,-4.957860759493665,2.7162162162162105
+solar2a,phase_fast minus phase_fixed,1.1674528301886937,-1.5861344537815185,3.9285714285714235
+solar2a,phase_fade minus phase_fast,0.0,0.0,0.0
+solar2a,phase_fade minus nr,-1.5919811320754604,-4.957860759493665,2.7162162162162105
