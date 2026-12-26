@@ -1,0 +1,98 @@
+[
+  {
+    "method": "baseline",
+    "baseline": "current18",
+    "delta_pp": 3.012295081967213,
+    "ci_low": -1.1828796222845983,
+    "ci_high": 6.611172732296514,
+    "speakers": 13
+  },
+  {
+    "method": "current18",
+    "baseline": "baseline",
+    "delta_pp": -3.012295081967213,
+    "ci_low": -6.611172732296518,
+    "ci_high": 1.182879622284594,
+    "speakers": 13
+  },
+  {
+    "method": "cap10",
+    "baseline": "baseline",
+    "delta_pp": -1.3524590163934425,
+    "ci_low": -3.8148770283975657,
+    "ci_high": 1.1600354330708655,
+    "speakers": 13
+  },
+  {
+    "method": "cap10",
+    "baseline": "current18",
+    "delta_pp": 1.65983606557377,
+    "ci_low": -1.9685191378104765,
+    "ci_high": 4.862771801327534,
+    "speakers": 13
+  },
+  {
+    "method": "cap10speech60",
+    "baseline": "baseline",
+    "delta_pp": -1.4549180327868854,
+    "ci_low": -4.430415707710012,
+    "ci_high": 1.5789473684210524,
+    "speakers": 13
+  },
+  {
+    "method": "cap10speech60",
+    "baseline": "current18",
+    "delta_pp": 1.5573770491803274,
+    "ci_low": -2.0348531902879725,
+    "ci_high": 4.6838255889950515,
+    "speakers": 13
+  },
+  {
+    "method": "solar_only",
+    "baseline": "baseline",
+    "delta_pp": -1.0245901639344264,
+    "ci_low": -3.685340604793939,
+    "ci_high": 1.6892671517671507,
+    "speakers": 13
+  },
+  {
+    "method": "solar_only",
+    "baseline": "current18",
+    "delta_pp": 1.9877049180327868,
+    "ci_low": -2.0001054852320674,
+    "ci_high": 5.912650506970848,
+    "speakers": 13
+  },
+  {
+    "method": "furnace_only",
+    "baseline": "baseline",
+    "delta_pp": -3.114754098360655,
+    "ci_low": -7.992666354971043,
+    "ci_high": 1.2956254272043735,
+    "speakers": 13
+  },
+  {
+    "method": "furnace_only",
+    "baseline": "current18",
+    "delta_pp": -0.10245901639344265,
+    "ci_low": -4.597758620689656,
+    "ci_high": 4.090954912023458,
+    "speakers": 13
+  },
+  {
+    "method": "input",
+    "baseline": "baseline",
+    "delta_pp": 2.0901639344262293,
+    "ci_low": -0.6458333333333333,
+    "ci_high": 4.732589601348778,
+    "speakers": 13
+  },
+  {
+    "method": "input",
+    "baseline": "current18",
+    "delta_pp": 5.102459016393443,
+    "ci_low": 1.9308584657423338,
+    "ci_high": 8.333333333333334,
+    "speakers": 13
+  }
+]
