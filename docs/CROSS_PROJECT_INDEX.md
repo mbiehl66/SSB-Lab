@@ -1,5 +1,10 @@
 # Cross-project research and data index
 
+## SSB Lab furnace retirement — 2026-12-27
+
+[Report and reproduction](https://github.com/mbiehl66/SSB-Lab/blob/d7f51502b2784aee92b317ec4cff4977d668a9e7/experiments/ssb-furnace-retirement-20261227/README.md) · [weighted WRR and WER](https://github.com/mbiehl66/SSB-Lab/blob/d7f51502b2784aee92b317ec4cff4977d668a9e7/experiments/ssb-furnace-retirement-20261227/summary.csv). Faster retirement, softer depth and the earlier gated tracker showed no consistent improvement across furnace and mixed noise. Production unchanged.
+
+
 ## SSB Lab final app validation and solar depth decay — 2026-12-27
 
 [Final app replay](https://github.com/mbiehl66/SSB-Lab/blob/095bffa4ee6ebd0a9f4138434d7a2d1ee177df07/experiments/ssb-final-app-validation-20261227/README.md) · [weighted results](https://github.com/mbiehl66/SSB-Lab/blob/095bffa4ee6ebd0a9f4138434d7a2d1ee177df07/experiments/ssb-final-app-validation-20261227/results/summary.csv). Eight speakers, six SNRs, four noise conditions, offline app replay. No production change.
