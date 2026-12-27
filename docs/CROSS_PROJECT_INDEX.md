@@ -1,5 +1,10 @@
 # Cross-project research and data index
 
+## SSB Lab integrated regression — 2026-12-27
+
+[Report](https://github.com/mbiehl66/SSB-Lab/blob/f84576674eb45681d62b192ecbb9cba2dbcb1e96/experiments/ssb-integrated-regression-20261227/REPORT.md) records 46 JavaScript passes, 42 Python passes with one CI-only skip, 14 mocked audio lifecycle passes and five current worklets. Both bundled DPDF models and VAD streaming passed. Chromium and live macOS audio remain unverified. Focused USB selection and comb routing tests were added to main.
+
+
 ## SSB Lab furnace retirement — 2026-12-27
 
 [Report and reproduction](https://github.com/mbiehl66/SSB-Lab/blob/d7f51502b2784aee92b317ec4cff4977d668a9e7/experiments/ssb-furnace-retirement-20261227/README.md) · [weighted WRR and WER](https://github.com/mbiehl66/SSB-Lab/blob/d7f51502b2784aee92b317ec4cff4977d668a9e7/experiments/ssb-furnace-retirement-20261227/summary.csv). Faster retirement, softer depth and the earlier gated tracker showed no consistent improvement across furnace and mixed noise. Production unchanged.
