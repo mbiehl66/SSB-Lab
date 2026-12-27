@@ -159,7 +159,7 @@ def cleanup(target, policy):
     for directory, dirs, files in os.walk(root, followlinks=False):
         folder = Path(directory)
         for d in list(dirs):
-            if folder == root and d in preserve | {'.ssb-git-updater'}:
+            if folder == root and (d in preserve | {'.ssb-git-updater'} or d.startswith('.ssb-venv-backup-')):
                 dirs.remove(d)
             elif (folder/d).is_symlink():
                 dirs.remove(d)
@@ -246,7 +246,7 @@ def main():
     if sys.platform != 'darwin':
         raise RuntimeError('This management app is for macOS')
     target_receiver(TARGET)
-    print('SSB Speech Lab Manager 1.3\nLocation:', TARGET)
+    print('SSB Speech Lab Manager 1.4\nLocation:', TARGET)
     print('1. Install / Update and clean unused files\n2. Uninstall application\n3. Exit')
     choice = input('Choose action [1]: ').strip() or '1'
     if choice == '1':

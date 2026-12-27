@@ -1,3 +1,9 @@
+## Catalina installer and runtime selection
+
+- Manager 1.4 checks macOS and CPU architecture. When compatible Python is missing, it installs a private checksum-verified Python 3.11.18 under the user's Application Support folder.
+- Intel Catalina resolves binary wheels before installing ONNX Runtime 1.16.3 and NumPy 1.x. The app checks imports and bundled VAD models before removing obsolete dependencies. Other macOS versions retain the standard dependency path.
+- Actual Catalina installation and audio hardware operation require verification on a Mac.
+
 ## Preferred radio capture device — 2026-12-26
 
 - Prefer USB Audio CODEC by device name on automatic radio input selection; enumerate before opening capture. Preserve available manual device choices and fall back to the system default if the preferred input cannot open or is absent.

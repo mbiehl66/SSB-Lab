@@ -11,6 +11,8 @@ import argparse
 import hashlib
 import json
 import os
+import platform
+import tempfile
 from pathlib import Path
 import subprocess
 import sys
@@ -74,8 +76,25 @@ def fingerprint(path: Path) -> str:
 
 
 def ensure_venv() -> bool:
-    if python_is_local():
+    if catalina_intel() and sys.version_info[:2] >= (3,12):
+        raise RuntimeError('Catalina requires Python 3.10 or 3.11 for the ONNX Runtime wheel.')
+    if python_is_local() and (not catalina_intel() or subprocess.check_output(
+            [str(VENV_PYTHON), '-c', 'import sys; print(sys.version_info.minor)'], text=True).strip() in ('10','11')):
         return False
+    if VENV.exists() and catalina_intel() and not VENV.is_symlink() and VENV_PYTHON.is_file():
+        # Preserve a verified app-local environment created with Python 3.12+
+        # before rebuilding with a Catalina-compatible interpreter.
+        try:
+            info = subprocess.check_output([str(VENV_PYTHON), '-c',
+                'import sys; print(sys.prefix); print(sys.version_info.minor)'], text=True).splitlines()
+            compatible_host = sys.version_info[:2] in ((3,10), (3,11))
+            if (len(info) == 2 and Path(info[0]).resolve() == VENV.resolve()
+                    and int(info[1]) >= 12 and compatible_host):
+                backup = Path(tempfile.mkdtemp(prefix='.ssb-venv-backup-', dir=ROOT))/'venv'
+                VENV.rename(backup)
+                print(f'Preserved previous Python environment at {backup}', flush=True)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
     if VENV.exists():
         # Never overwrite an unknown existing environment or follow symlinks.
         raise RuntimeError(f'{VENV} exists but is not a usable local virtual environment. '
@@ -90,12 +109,30 @@ def ensure_venv() -> bool:
     return True
 
 
+def catalina_intel():
+    return (sys.platform == 'darwin' and platform.mac_ver()[0].startswith('10.15')
+            and platform.machine() == 'x86_64')
+
+
 def install_requirements(filename: Path) -> None:
     # pip can ONLY run in this app's own verified virtual environment.
     if not python_is_local():
         raise RuntimeError('Refusing to install outside the application environment')
     print(f'Installing {filename.name} into local .venv ...', flush=True)
-    run(VENV_PYTHON, '-m', 'pip', 'install', '--disable-pip-version-check', '-r', filename)
+    if catalina_intel() and filename == CORE_REQ:
+        # Resolve every required binary wheel before changing the environment.
+        # ORT 1.16.3 publishes a macOS 10.15 x86-64 wheel built for NumPy 1.x.
+        with tempfile.TemporaryDirectory(prefix='ssb-wheels-') as wheels:
+            print('Checking Catalina-compatible binary wheels ...', flush=True)
+            run(VENV_PYTHON, '-m', 'pip', 'download', '--disable-pip-version-check',
+                '--only-binary=:all:', '--dest', wheels, 'numpy<2',
+                'onnxruntime==1.16.3', '-r', filename)
+            run(VENV_PYTHON, '-m', 'pip', 'install', '--disable-pip-version-check',
+                '--no-index', '--find-links', wheels, 'numpy<2',
+                'onnxruntime==1.16.3', '-r', filename)
+        run(VENV_PYTHON, '-c', 'import numpy, scipy, soundfile, sounddevice, onnxruntime, wsproto')
+    else:
+        run(VENV_PYTHON, '-m', 'pip', 'install', '--disable-pip-version-check', '-r', filename)
 
 
 def install_neural() -> list[str]:
@@ -189,7 +226,7 @@ def setup(mode: str) -> int:
     state = load_state()
     py_id = subprocess.check_output(
         [str(VENV_PYTHON), '-c', 'import sys; print(sys.version)'], text=True).strip()
-    core_hash = fingerprint(CORE_REQ)
+    core_hash = fingerprint(CORE_REQ) + (':catalina-intel-ort1163' if catalina_intel() else ':standard')
     if (state.get('core_sha256') != core_hash or state.get('python') != py_id
             or not verify(('numpy', 'scipy', 'soundfile', 'onnxruntime', 'sounddevice', 'wsproto'))):
         install_requirements(CORE_REQ)

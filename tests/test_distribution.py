@@ -32,8 +32,9 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(data).hexdigest(), builder.DOWNLOAD.with_name(builder.ASSET+'.sha256').read_text().split()[0])
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             self.assertIsNone(z.testzip())
-            self.assertEqual(len(z.namelist()), 5)
+            self.assertEqual(len(z.namelist()), 6)
             prefix = builder.NAME+'/Contents/'
+            self.assertEqual(z.read(prefix+'Resources/ensure_python.zsh'), (TOOLS/'ensure_python.zsh').read_bytes())
             self.assertEqual(z.read(prefix+'Resources/manager.py'), (TOOLS/'manager.py').read_bytes())
             self.assertEqual(z.read(prefix+'Resources/Manage.command'), (TOOLS/'Manage.command').read_bytes())
             self.assertEqual(plistlib.loads(z.read(prefix+'Info.plist'))['CFBundleExecutable'], 'launch')
