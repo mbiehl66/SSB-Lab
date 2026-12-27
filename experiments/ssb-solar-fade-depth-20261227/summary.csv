@@ -1,0 +1,9 @@
+condition,method,weighted_WRR
+solar,solar_only_fade,51.87898089171975
+solar,solar_only,51.847133757961785
+solar,both_fade,50.35031847133759
+solar,both,49.968152866242036
+mixed,solar_only_fade,45.318471337579616
+mixed,solar_only,45.98726114649681
+mixed,both_fade,45.25477707006369
+mixed,both,45.70063694267515
