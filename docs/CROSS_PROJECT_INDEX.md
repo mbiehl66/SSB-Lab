@@ -1,5 +1,12 @@
 # Cross-project research and data index
 
+## SSB Lab final app validation and solar depth decay — 2026-12-27
+
+[Final app replay](https://github.com/mbiehl66/SSB-Lab/blob/095bffa4ee6ebd0a9f4138434d7a2d1ee177df07/experiments/ssb-final-app-validation-20261227/README.md) · [weighted results](https://github.com/mbiehl66/SSB-Lab/blob/095bffa4ee6ebd0a9f4138434d7a2d1ee177df07/experiments/ssb-final-app-validation-20261227/results/summary.csv). Eight speakers, six SNRs, four noise conditions, offline app replay. No production change.
+
+[Solar depth decay experiment](https://github.com/mbiehl66/SSB-Lab/blob/b3408a71cb8090172e4c5a2881c398d7ebfa467d/experiments/ssb-solar-fade-depth-20261227/README.md) · [paired intervals](https://github.com/mbiehl66/SSB-Lab/blob/b3408a71cb8090172e4c5a2881c398d7ebfa467d/experiments/ssb-solar-fade-depth-20261227/paired.csv). A 300 ms decay after missed scans showed no established WRR benefit and reduced mixed solar-only WRR. Candidate remains experimental.
+
+
 Updated 2026-12-23. Private repository: `mbiehl66/SSB-Lab`. Shared discovery entry point for IF Audio Processing / SSB Lab and IC-7300 NR Replacement. GitHub remains the authoritative record. Do not merge experimental branches into production simply to share results.
 
 ## SSB Lab manual combs and speech preservation — 2026-12-25
