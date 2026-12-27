@@ -58,17 +58,18 @@ def trash(path, label=''):
 def clone_runtime(work):
     if not shutil.which('git'):
         raise RuntimeError('Git is required. Install the macOS Command Line Tools with xcode-select --install.')
-    if not shutil.which('gh') and shutil.which('brew'):
-        if input('Install GitHub CLI using Homebrew? [y/N] ').strip().lower() == 'y':
-            run('brew', 'install', 'gh')
-    if not shutil.which('gh'):
-        raise RuntimeError('GitHub CLI is required. Install gh, then reopen Manager.')
-    if subprocess.run(['gh', 'auth', 'status', '--hostname', 'github.com']).returncode:
-        print('Sign in to GitHub with an account that has access to SSB-Lab.')
-        run('gh', 'auth', 'login', '--hostname', 'github.com', '--git-protocol', 'https', '--web')
+    # Prefer an authenticated GitHub CLI when available. Standard Git
+    # credentials and terminal prompts also work on older macOS releases.
+    use_gh = bool(shutil.which('gh')) and subprocess.run(
+        ['gh', 'auth', 'status', '--hostname', 'github.com'],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
     repo = work/'repo'
-    os.environ['GIT_TERMINAL_PROMPT'] = '0'
-    git = ['git', '-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential']
+    os.environ['GIT_TERMINAL_PROMPT'] = '1'
+    git = ['git']
+    if use_gh:
+        git += ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential']
+    else:
+        print('Using Git credentials. Sign in with an account that has SSB-Lab access if prompted.')
     main_sha = run(*git, 'ls-remote', REPO, 'refs/heads/main', capture=True).decode().split()[0]
     # A shallow checkout of app-only contains no research blobs or history.
     # If publication is stale, fetch just the allowlisted runtime blobs from main.
@@ -82,7 +83,8 @@ def clone_runtime(work):
             shutil.rmtree(repo)
         print('App-only snapshot unavailable or stale; fetching runtime files only from main.')
         run(*git, 'clone', '--filter=blob:none', '--no-checkout', '--depth=1', '--single-branch', '--branch', 'main', REPO, repo)
-        run('git', 'config', 'credential.helper', '!gh auth git-credential', cwd=repo)
+        if use_gh:
+            run('git', 'config', 'credential.helper', '!gh auth git-credential', cwd=repo)
         sha = run('git', 'rev-parse', 'HEAD', cwd=repo, capture=True).decode().strip()
         run('git', 'checkout', 'HEAD', '--', 'tools/distribution/runtime_policy.py', 'tools/distribution/build_app.py', cwd=repo)
     tools = ['tools/distribution/runtime_policy.py', 'tools/distribution/build_app.py']
@@ -143,7 +145,7 @@ def fresh_install(target, updater, manifest, data):
         launch = macos/'launch'
         launch.write_text('#!/bin/zsh\nHERE="${0:A:h}"\nexec /usr/bin/open -a Terminal "$HERE/../Resources/Receiver/Run.command"\n')
         launch.chmod(0o755)
-        (stage/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleExecutable':'launch','CFBundleIdentifier':'org.ssblab.receiver','CFBundleName':'SSB Speech Lab','CFBundleDisplayName':'SSB Speech Lab','CFBundlePackageType':'APPL','CFBundleShortVersionString':manifest['version'],'CFBundleVersion':manifest['version'],'LSMinimumSystemVersion':'13.0'}))
+        (stage/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleExecutable':'launch','CFBundleIdentifier':'org.ssblab.receiver','CFBundleName':'SSB Speech Lab','CFBundleDisplayName':'SSB Speech Lab','CFBundlePackageType':'APPL','CFBundleShortVersionString':manifest['version'],'CFBundleVersion':manifest['version'],'LSMinimumSystemVersion':'10.15'}))
         if target.exists():
             raise RuntimeError('Install target appeared during staging')
         stage.rename(target)
@@ -244,7 +246,7 @@ def main():
     if sys.platform != 'darwin':
         raise RuntimeError('This management app is for macOS')
     target_receiver(TARGET)
-    print('SSB Speech Lab Manager 1.2\nLocation:', TARGET)
+    print('SSB Speech Lab Manager 1.3\nLocation:', TARGET)
     print('1. Install / Update and clean unused files\n2. Uninstall application\n3. Exit')
     choice = input('Choose action [1]: ').strip() or '1'
     if choice == '1':

@@ -37,6 +37,7 @@ class DistributionTests(unittest.TestCase):
             self.assertEqual(z.read(prefix+'Resources/manager.py'), (TOOLS/'manager.py').read_bytes())
             self.assertEqual(z.read(prefix+'Resources/Manage.command'), (TOOLS/'Manage.command').read_bytes())
             self.assertEqual(plistlib.loads(z.read(prefix+'Info.plist'))['CFBundleExecutable'], 'launch')
+            self.assertEqual(plistlib.loads(z.read(prefix+'Info.plist'))['LSMinimumSystemVersion'], '10.15')
             for name in ('MacOS/launch', 'Resources/Manage.command'):
                 self.assertTrue(stat.S_IMODE(z.getinfo(prefix+name).external_attr >> 16) & 0o111)
             self.assertFalse(any(n.endswith(('.onnx', '.pt')) or 'experiments/' in n for n in z.namelist()))
