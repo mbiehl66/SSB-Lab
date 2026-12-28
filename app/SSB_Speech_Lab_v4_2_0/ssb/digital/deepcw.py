@@ -39,6 +39,9 @@ MIN_PROMINENCE_DB = 6
 MAX_CANDIDATE_DYNAMIC_RANGE_DB = 35
 DECODE_INTERVAL_MS = 1000
 KEEP_SECONDS = 16
+RETUNE_WINDOW_SECONDS = 4
+# ONNX Runtime 1.16.3, the last version for macOS 10.15, reads IR versions up to 9.
+MAX_IR_VERSION = 9
 
 _sessions = None
 _sessions_lock = threading.Lock()
@@ -55,6 +58,19 @@ def available():
                             'model.onnx.json', 'model_narrow.onnx.json'))
 
 
+def _model_bytes(path):
+    """Model file contents, labelled with an IR version every supported runtime reads.
+
+    The published files declare IR version 10 but use nothing newer than 9. The
+    files stay identical to upstream; only the in-memory copy is relabelled.
+    """
+    data = bytearray(path.read_bytes())
+    # ModelProto starts with field 1 (ir_version): tag 0x08, then a one-byte varint.
+    if data[0] == 0x08 and MAX_IR_VERSION < data[1] < 0x80:
+        data[1] = MAX_IR_VERSION
+    return bytes(data)
+
+
 def _load_sessions():
     global _sessions
     with _sessions_lock:
@@ -63,9 +79,9 @@ def _load_sessions():
         import onnxruntime as ort
         wide_meta = json.loads((MODEL_DIR / 'model.onnx.json').read_text())
         narrow_meta = json.loads((MODEL_DIR / 'model_narrow.onnx.json').read_text())
-        wide = ort.InferenceSession(str(MODEL_DIR / 'model.onnx'),
+        wide = ort.InferenceSession(_model_bytes(MODEL_DIR / 'model.onnx'),
                                     providers=['CPUExecutionProvider'])
-        narrow = ort.InferenceSession(str(MODEL_DIR / 'model_narrow.onnx'),
+        narrow = ort.InferenceSession(_model_bytes(MODEL_DIR / 'model_narrow.onnx'),
                                       providers=['CPUExecutionProvider'])
         _sessions = {'wide': wide, 'narrow': narrow,
                      'wide_meta': wide_meta, 'narrow_meta': narrow_meta}
@@ -612,6 +628,7 @@ class DeepCwDecoder:
         self.lo_hz = float(lo_hz or 100.0)
         self.hi_hz = float(hi_hz or 3000.0)
         self.auto_tone = bool(auto_tone) and self.mode == 'single'
+        self.follow_tone = self.auto_tone
         self.on_text = on_text
         self.on_channel_open = on_channel_open
         self.on_channel_close = on_channel_close
@@ -681,12 +698,51 @@ class DeepCwDecoder:
         self.auto_tone = False
         return True
 
+    def _follow_tone(self):
+        """Move to the strongest signal once the current one has gone.
+
+        The wide model hears every tone from 400 to 1200 Hz, so moving between
+        two of those needs no change.
+        """
+        window = RETUNE_WINDOW_SECONDS * self.input_rate
+        candidates = [candidate for candidate in _detect_candidates(
+                          self.audio[-window:], self.input_rate, self.lo_hz, self.hi_hz)
+                      if candidate['snr_db'] >= PILEUP_LOCK_SNR_DB]
+        if not candidates:
+            return
+        if self.use_wide:
+            present = any(400.0 <= c['frequency'] <= 1200.0 for c in candidates)
+        else:
+            present = any(abs(c['frequency'] - self.tone_hz) < PILEUP_FILTER_WIDTH_HZ
+                          for c in candidates)
+        if present:
+            return
+        self._emit(self.stitcher.take(True)['committed'])
+        self.tone_hz = float(candidates[0]['frequency'])
+        self.use_wide = 400.0 <= self.tone_hz <= 1200.0
+        meta = self.wide_meta if self.use_wide else self.narrow_meta
+        hop = meta['hop_length'] * int(meta['output_time_stride'])
+        start = max(self.buffer_start, self.total_samples - window)
+        self.stitcher = PosteriorStitcher(meta, math.ceil(start / hop))
+
+    def _emit(self, committed):
+        if not committed or not committed['text']:
+            return
+        text = committed['text']
+        if committed['prepend_space'] and self.transcript:
+            text = ' ' + text
+        self.transcript += text
+        if self.on_text:
+            self.on_text(text)
+
     def _step_single(self, final=False):
         if self.auto_tone and not self._resolve_single_tone():
             return
         if (not final and self.last_window_end != 0
                 and self.total_samples - self.last_window_end < STEP_SECONDS * self.input_rate):
             return
+        if self.follow_tone and not final:
+            self._follow_tone()
         end_sample = self.total_samples
         start_frame = self.stitcher.window_start_frame(end_sample)
         start_sample = start_frame * self.stitcher.hop_length - self.buffer_start
@@ -701,14 +757,7 @@ class DeepCwDecoder:
             tensor = _narrow_tensor(self.audio[start_sample:], self.narrow_meta, self.tone_hz)
             logits = _run(self.sessions['narrow'], self.narrow_meta, tensor)
         self.stitcher.add_window(start_frame, logits.reshape(-1), logits.shape[1], final)
-        committed = self.stitcher.take(final)['committed']
-        if committed and committed['text']:
-            text = committed['text']
-            if committed['prepend_space'] and self.transcript:
-                text = ' ' + text
-            self.transcript += text
-            if self.on_text:
-                self.on_text(text)
+        self._emit(self.stitcher.take(final)['committed'])
         if not final:
             self.last_window_end = end_sample
 

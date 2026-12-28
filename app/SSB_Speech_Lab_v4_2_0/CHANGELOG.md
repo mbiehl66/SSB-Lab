@@ -1,3 +1,13 @@
+## CW decoding on macOS 10.15 — 2026-12-28
+
+- Fix CW decoding not starting on macOS 10.15. The DeepCW model files declare ONNX IR version 10, but ONNX Runtime 1.16.3, the version installed there, reads at most 9. The files use nothing newer, so the app now labels them as version 9 while loading. Both runtimes give the same output to within 0.00002. The files themselves are unchanged.
+- The 100 Hz to 1 kHz bandwidth buttons keep the CW note. From the full 80–3000 Hz band they used its middle, about 1540 Hz, so a 700 Hz note was filtered out. They now centre on the strongest received tone, or on 700 Hz when none stands out by 20 dB. A filter of 1 kHz or less keeps its centre, as do the other digital modes.
+- Moving the filter while decoding no longer leaves the CW decoder searching only the earlier range.
+- **CW (DeepCW single)** follows the strongest signal of at least 12 dB when its current one has been absent for 4 s. Previously it kept the first tone it found until it was reset.
+- A slow computer no longer stops decoding. Waiting audio is sent in one request instead of one request per 43 ms block, and up to 2 s may wait instead of 0.34 s. This applies to all built-in digital modes. With 60 ms added to every request, decoding previously stopped permanently and now continues.
+- Speech processing, SSB mode and transmit are unchanged.
+- Tested with synthetic CW and a simulated radio input in Chromium, and with ONNX Runtime 1.16.3 on Linux. CI now decodes CW with that version. Not yet tested on macOS 10.15 or with a radio.
+
 ## Radio audio found after connecting, live audio by default — 2026-12-28
 
 - **Rescan** now looks for connected devices again. Previously it repeated the list from when the application started, so a radio connected or switched on later was never found. Starting live audio also rescans when the USB audio codec is missing. Both are refused while other audio is in use, because refreshing would interrupt it.

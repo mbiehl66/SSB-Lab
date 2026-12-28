@@ -186,10 +186,21 @@ function setBandEdges(a,b){
  $('band_low').value=a;$('band_high').value=b;
  updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();if(typeof syncBandButtons==='function')syncBandButtons();drawSpectrum();
 }
+/* The strongest tone in the received spectrum, or 700 Hz when none stands out. */
+function cwNoteHz(){
+ if(!live.playing||!live.analyser)return 700;
+ const db=new Float32Array(live.analyser.frequencyBinCount);live.analyser.getFloatFrequencyData(db);
+ const hz=live.ctx.sampleRate/live.analyser.fftSize,lo=Math.ceil(200/hz),hi=Math.floor(3000/hz);
+ let peak=lo;for(let i=lo;i<=hi;i++)if(db[i]>db[peak])peak=i;
+ const floor=Array.from(db.subarray(lo,hi+1)).sort((a,b)=>a-b)[Math.floor((hi-lo)/2)];
+ return db[peak]-floor>=20?Math.round(peak*hz):700;
+}
 function setDigitalBand(w){
  if(typeof remoteCommand==='function'&&remoteCommand({type:'digital_band',value:w}))return;
  const cur=(Number($('band_low').value)+Number($('band_high').value))/2;
- const c=Number.isFinite(cur)&&cur>0?cur:700;
+ // Narrowing from a voice-width filter: its middle (about 1500 Hz) would cut the CW note off.
+ const wide=Number($('band_high').value)-Number($('band_low').value)>1000;
+ const c=wide&&builtInCwSelected()?cwNoteHz():Number.isFinite(cur)&&cur>0?cur:700;
  let [a,b]=bandAround(c,w);
  if(b>3000){b=3000;a=Math.max(80,b-w);}
  $('band_low').value=a;$('band_high').value=b;
@@ -284,7 +295,8 @@ async function pumpDigitalFeed(epoch){
  if(digitalFeedPumping)return;digitalFeedPumping=true;
  try{
   while(digitalFeedStarted&&epoch===digitalFeedGeneration&&digitalFeedQueue.length){
-   const block=digitalFeedQueue.shift();const request=api('/api/digital/feed','POST',new Blob([block]));digitalFeedInFlight=request;
+   // Send everything that is waiting: one request per block cannot keep up on a busy computer.
+   const blocks=digitalFeedQueue;digitalFeedQueue=[];const request=api('/api/digital/feed','POST',new Blob(blocks));digitalFeedInFlight=request;
    try{await request;}finally{if(digitalFeedInFlight===request)digitalFeedInFlight=null;}
   }
  }catch(e){if(epoch===digitalFeedGeneration){digitalFeedStarted=false;digitalFeedQueue=[];digitalFeedDetach();$('digital-status').textContent='Decoder feed failed: '+e.message+' — Reset decode to retry.';}}
@@ -295,7 +307,8 @@ function digitalFeedAttach(){
  live.feedNode=live.ctx.createScriptProcessor(2048,1,1);
  live.feedNode.onaudioprocess=e=>{
   if(!digitalFeedStarted||appMode!=='digital')return;
-  if(digitalFeedQueue.length>=8){digitalFeedStop();$('digital-status').textContent='Digital audio backlog — Reset decode to retry.';return;}
+  // 48 blocks are 2 s of audio.
+  if(digitalFeedQueue.length>=48){digitalFeedStop();$('digital-status').textContent='Digital audio backlog — Reset decode to retry.';return;}
   digitalFeedQueue.push(new Float32Array(e.inputBuffer.getChannelData(0)).buffer);pumpDigitalFeed(digitalFeedGeneration);
  };
  live.procAnalyser.connect(live.feedNode);live.feedNode.connect(live.silent);
@@ -320,7 +333,8 @@ async function digitalFeedStart(preserveText=false){
  digitalFeedStarting=(async()=>{try{
   await queueDigitalStop();
   if(epoch!==digitalFeedGeneration)return;
-  const rs=await api('/api/digital/start','POST',{...digitalSettings(),stream:true});
+  // The stream is already band-filtered, and the filter can move while decoding.
+  const rs=await api('/api/digital/start','POST',{...digitalSettings(),lo:null,hi:null,stream:true});
   if(epoch!==digitalFeedGeneration){await queueDigitalStop();return;}
   digitalCursor=0;
   if(!preserveText){digitalTextRaw='';digitalChannels={};digitalPreviousChannels={};renderDigitalText();}

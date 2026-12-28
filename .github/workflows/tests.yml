@@ -55,4 +55,5 @@ jobs:
             export PYTHONPATH=app/SSB_Speech_Lab_v4_2_0
             python -m unittest discover -s tests -p test_vad_runtime.py -v
             python -m unittest discover -s tests -p test_dpdf_native.py -v
+            python -m unittest discover -s tests -p test_deepcw.py -v
           '
