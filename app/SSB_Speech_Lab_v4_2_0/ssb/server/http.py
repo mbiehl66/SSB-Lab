@@ -6,6 +6,7 @@ assets and maps exceptions to HTTP responses.
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import socket
 import ssl
@@ -155,8 +156,17 @@ class Handler(BaseHTTPRequestHandler):
             host = host.rsplit(':', 1)[0]
         return host.lower()
 
+    def _peer_is_loopback(self):
+        try:
+            return ipaddress.ip_address(self.client_address[0]).is_loopback
+        except ValueError:
+            return False
+
     def _is_local(self):
-        return self._request_host() in ('127.0.0.1', 'localhost', '::1', '')
+        # The client chooses the Host header, so it cannot prove locality: a LAN
+        # device could send "Host: localhost". Require a loopback connection too.
+        # Keep the Host check; it stops DNS-rebinding pages in the local browser.
+        return self._peer_is_loopback() and self._request_host() in ('127.0.0.1', 'localhost', '::1', '')
 
     def _key_ok(self, u):
         key = lan.access_key()

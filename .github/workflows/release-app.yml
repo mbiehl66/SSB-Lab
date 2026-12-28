@@ -11,6 +11,7 @@ on:
       - 'tests/test_vad_runtime.py'
       - 'tests/test_dpdf_native.py'
       - 'tests/test_civ_meters.py'
+      - 'tests/test_lan_access.py'
       - 'tests/swr_scale.test.cjs'
       - 'tests/digital_mode_blanker.test.cjs'
       - 'tests/qso*.test.cjs'
@@ -46,6 +47,7 @@ jobs:
           python -m unittest discover -s tests -p test_distribution.py -v
           python -m unittest discover -s tests -p test_catalina_bootstrap.py -v
           python -m unittest discover -s tests -p test_civ_meters.py -v
+          python -m unittest discover -s tests -p test_lan_access.py -v
           node app/SSB_Speech_Lab_v4_2_0/tests/rig_rf_gain.test.cjs
           node --test tests/swr_scale.test.cjs
           node tests/qso_output_regulator.test.cjs
