@@ -5,7 +5,7 @@ import queue
 import time
 from threading import RLock
 import numpy as np
-from ssb.audio.pa_lifecycle import PA_LOCK, open_streams, query_devices, refresh_devices
+from ssb.audio.pa_lifecycle import PA_LOCK, open_streams, query_devices, refresh_devices, same_name
 
 
 LOG = logging.getLogger('ssb.audio.native')
@@ -98,11 +98,14 @@ class AudioFeed:
     def _resolve_device(self, sd, devices, device, name):
         ids = [d['id'] for d in devices]
         device = None if device in (None, '') else int(device)
-        by_name = next((d['id'] for d in devices if name and d['name'] == name), None)
-        if by_name in ids:
-            device = by_name
-        elif name:
-            device = None
+        if name:
+            # Browsers trim names, but macOS reports e.g. 'USB Audio CODEC ' with
+            # a trailing space. Never replace a named input with another one.
+            matches = [d['id'] for d in devices if same_name(d['name'], name)]
+            if not matches:
+                raise RuntimeError('The selected audio input is unavailable: ' + name)
+            if device not in matches:
+                device = matches[0]
         if device not in ids:
             try:
                 device = int(sd.default.device[0])
@@ -118,7 +121,7 @@ class AudioFeed:
             devices = self.devices()
             if not devices:
                 raise RuntimeError('No audio input devices are available on this computer')
-            if strict_name and (not name or not any(d['name'] == name for d in devices)):
+            if strict_name and (not name or not any(same_name(d['name'], name) for d in devices)):
                 raise RuntimeError('The previous audio input is unavailable')
             resolved = self._resolve_device(sd, devices, device, name)
             with self.lock:

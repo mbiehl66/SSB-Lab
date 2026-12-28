@@ -52,6 +52,17 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'in use'):self.a.reset()
         self.assertTrue(self.a.running);self.assertEqual(self.sd.refreshes,0)
         out.stop();self.a.reset();self.assertEqual(self.sd.refreshes,1)
+    def test_named_input_is_never_replaced_by_the_microphone(self):
+        # macOS reports a trailing space, which browsers remove.
+        devices=[{'name':'Built-in Microphone','max_input_channels':1,'max_output_channels':0,'default_samplerate':48000},
+                 {'name':'USB Audio CODEC ','max_input_channels':2,'max_output_channels':0,'default_samplerate':48000}]
+        with patch.object(self.sd,'query_devices',lambda dev=None,kind=None:devices if dev is None else devices[dev]):
+            self.a.start(1,'USB Audio CODEC');self.assertEqual((self.a.device,self.a.name),(1,'USB Audio CODEC '))
+            self.a.start(None,'USB Audio CODEC',strict_name=True);self.assertEqual(self.a.device,1)
+            self.a.start(0,'USB Audio CODEC');self.assertEqual(self.a.device,1)
+            self.a.stop()
+            with self.assertRaisesRegex(RuntimeError,'unavailable'):self.a.start(1,'IC-7300')
+            self.assertFalse(self.a.running)
     def test_codec_name_spacing(self):
         for name in ('USB Audio CODEC','USB AUDIO  CODEC','USB Audio CODEC '):self.assertRegex(name,USB_CODEC)
         self.assertNotRegex('USB Audio Device',USB_CODEC)

@@ -5,7 +5,7 @@ import queue
 import re
 from threading import RLock
 import numpy as np
-from ssb.audio.pa_lifecycle import PA_LOCK
+from ssb.audio.pa_lifecycle import PA_LOCK, same_name
 
 LOG = logging.getLogger('ssb.audio.native')
 
@@ -87,7 +87,7 @@ class ReceiverOutputs:
             self._close();self.token+=1
             devs=output_devices(sd)
             if monitor:
-                matches=[d for d in devs if d['name']==monitor]
+                matches=[d for d in devs if same_name(d['name'],monitor)]
                 if len(matches)!=1: raise ValueError('Selected RX output missing or ambiguous; rescan devices')
             else: matches=[]
             blackholes=[d for d in devs if 'blackhole' in d['name'].lower()]

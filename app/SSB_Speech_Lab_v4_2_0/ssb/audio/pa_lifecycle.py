@@ -19,6 +19,11 @@ PA_LOCK = RLock()
 USB_CODEC = re.compile(r'USB\s+Audio\s+CODEC', re.I)
 
 
+def same_name(a, b):
+    """Compare device names the way a browser shows them, ignoring extra spaces."""
+    return ' '.join(str(a).split()) == ' '.join(str(b).split())
+
+
 def open_streams():
     """Every open sounddevice stream, including any not opened through this module."""
     import sounddevice as sd
