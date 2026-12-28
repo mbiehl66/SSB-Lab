@@ -34,7 +34,11 @@ jobs:
           for attempt in install update; do
             "$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import manager; manager.REPO = sys.argv[2]; manager.install_or_update(manager.TARGET)' \
               "$resources" "file://$RUNNER_TEMP/origin.git"
+            receiver="/Applications/Media/SSB Speech Lab.app/Contents/Resources/Receiver"
+            test ! -e "$receiver/old-file.txt"
+            touch "$receiver/old-file.txt"  # the update must remove this without asking
           done
+          rm "$receiver/old-file.txt"
       - name: Start the installed application
         run: |
           export SSB_LAB_NO_BROWSER=1 SSB_LAB_LAN=0 SSB_LAB_DATA_DIR="$RUNNER_TEMP/ssb-data" SSB_LAB_PORT=50029

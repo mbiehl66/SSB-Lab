@@ -179,17 +179,35 @@ class DistributionTests(unittest.TestCase):
         error = subprocess.CalledProcessError(128, ['git', 'checkout', 'HEAD', '--', *map(str, range(200))])
         self.assertEqual(manager.describe(error), 'git checkout failed with exit code 128. See the message above.')
 
-    def test_cleanup_ignores_python_caches(self):
+    def test_cleanup_moves_only_old_files_to_trash(self):
+        model = 'ssb/suppression/neural/models/my_own.onnx'
+        keep = {'app.py', 'ssb/config.py', model, 'hamlib/bin/darwin-x86_64/rigctld', '.venv/lib/module.py',
+                '.ssb-update/previous.zip', '.setup-status.json', 'RELEASE.json'}
+        old = {'ssb/interference/old_blanker.js', 'removed_feature/notes/readme.md',
+               '.ssb-venv-backup-abc/venv/pyvenv.cfg', '.ssb-git-updater/old.zip'}
+        caches = {'ssb/__pycache__/config.pyc', 'ssb/gone/__pycache__/gone.pyc'}
         with tempfile.TemporaryDirectory() as td:
-            target = Path(td).resolve()/'SSB Speech Lab.app'
+            home = Path(td).resolve()
+            target = home/'SSB Speech Lab.app'
             root = target/manager.REL
-            for name in ('app.py', 'ssb/__pycache__/config.pyc', 'leftover.txt'):
+            for name in keep | old | caches:
                 (root/name).parent.mkdir(parents=True, exist_ok=True)
-                (root/name).touch()
-            with patch.object(manager, 'trash') as trash, patch('builtins.input', return_value='y'), \
+                (root/name).write_text(name)
+            (root/'RELEASE.json').write_text('{"files": {"app.py": {}, "ssb/config.py": {}}}')
+
+            def files(folder):
+                return {p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.is_file()}
+
+            with patch.object(manager.Path, 'home', return_value=home), \
+                    patch('builtins.input', side_effect=AssertionError('cleanup must not ask')), \
                     patch('sys.stdout', io.StringIO()):
                 manager.cleanup(target, module('runtime_policy'))
-            self.assertEqual([call.args[0] for call in trash.call_args_list], [root/'leftover.txt'])
+                manager.cleanup(target, module('runtime_policy'))  # nothing left to do
+            self.assertEqual(files(root), keep)
+            trashed, = (home/'.Trash').iterdir()
+            self.assertEqual(files(trashed/manager.REL), old)
+            for name in ('removed_feature', 'ssb/gone'):
+                self.assertFalse((root/name).exists())
 
     def test_uninstall_requires_confirmation(self):
         with tempfile.TemporaryDirectory() as td:
