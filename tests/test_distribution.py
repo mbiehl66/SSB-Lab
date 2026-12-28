@@ -144,7 +144,7 @@ class DistributionTests(unittest.TestCase):
             self.assertFalse(any(n.endswith(('.onnx', '.pt')) or 'experiments/' in n for n in z.namelist()))
 
     def test_default_action(self):
-        with patch.object(manager.sys,'platform','darwin'), patch.object(manager,'install_target', return_value=Path('/x/SSB Speech Lab.app')), patch.object(manager,'target_receiver'), patch.object(manager,'install_or_update') as install, patch('builtins.input', return_value=''):
+        with patch.object(manager.sys,'platform','darwin'), patch.object(manager,'installed_copies', return_value=[Path('/x/SSB Speech Lab.app')]), patch.object(manager,'target_receiver'), patch.object(manager,'install_or_update') as install, patch('builtins.input', return_value=''):
             manager.main()
             install.assert_called_once_with(Path('/x/SSB Speech Lab.app'))
 
@@ -209,22 +209,33 @@ class DistributionTests(unittest.TestCase):
             for name in ('removed_feature', 'ssb/gone'):
                 self.assertFalse((root/name).exists())
 
-    def test_installs_next_to_manager(self):
+    def test_install_location(self):
         with tempfile.TemporaryDirectory() as td:
-            folder = Path(td).resolve()
-            script = folder/builder.NAME/'Contents/Resources/manager.py'
-            self.assertEqual(manager.install_target(script), folder/'SSB Speech Lab.app')
-        with self.assertRaises(RuntimeError):
-            manager.install_target('/somewhere/manager.py')
+            root = Path(td)
+            applications, home = root/'Applications', root/'home'
+            applications.mkdir()
+            app = manager.APP_NAME
 
-    def test_translocated_manager_uses_original_folder(self):
-        app = Path('/private/var/folders/x/AppTranslocation/ABC/d')/builder.NAME
-        output = 'Original Path: (note)\n\t/Users/me/Radio/'+builder.NAME+'\n'
-        with patch.object(manager.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, output)):
-            self.assertEqual(manager.original_path(app), Path('/Users/me/Radio')/builder.NAME)
-        with patch.object(manager.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '')), \
-                self.assertRaisesRegex(RuntimeError, 'move the Manager'):
-            manager.original_path(app)
+            def add(target):
+                (target/manager.REL).mkdir(parents=True)
+                (target/manager.REL/'app.py').touch()
+                return target
+
+            moved = add(root/'Radio'/app)
+            trashed = add(home/'.Trash'/app)
+            spotlight = subprocess.CompletedProcess([], 0, '')
+            with patch.object(manager, 'APPLICATIONS', applications), \
+                    patch.object(manager.Path, 'home', return_value=home), \
+                    patch.object(manager.subprocess, 'run', side_effect=lambda *a, **k: spotlight):
+                self.assertEqual(manager.installed_copies(), [])
+                self.assertEqual(manager.default_target(), applications/app)
+                with patch.object(manager.os, 'access', return_value=False):
+                    self.assertEqual(manager.default_target(), home/'Applications'/app)
+                spotlight.stdout = f'{trashed}\n{moved}\n'
+                self.assertEqual(manager.installed_copies(), [moved])
+                media = add(applications/'Media'/app)
+                spotlight.stdout += f'{media}\n'
+                self.assertEqual(manager.installed_copies(), [media, moved])
 
     def test_uninstall_requires_confirmation(self):
         with tempfile.TemporaryDirectory() as td:

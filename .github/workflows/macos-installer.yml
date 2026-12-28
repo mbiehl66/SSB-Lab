@@ -28,29 +28,26 @@ jobs:
           export PATH=/usr/bin:/bin:/usr/sbin:/sbin
           source "$resources/ensure_python.zsh"
           python="$(ssb_ensure_python)"
-          # macOS may run a downloaded app from a hidden copy; find its real folder.
-          app="$RUNNER_TEMP/manager/SSB Speech Lab Manager.app"
-          xattr -w com.apple.quarantine '0081;00000000;Safari;' "$app"
-          security translocate-create "$app" | tee "$RUNNER_TEMP/translocated.txt"
-          hidden="$(sed -n 's/^[[:space:]]*\(\/.*\)$/\1/p' "$RUNNER_TEMP/translocated.txt" | tail -1)"
-          [[ "$hidden" == */AppTranslocation/* ]]
-          "$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import manager; found = manager.install_target(); print(found); assert str(found) == sys.argv[2]' \
-            "$hidden/Contents/Resources" "$RUNNER_TEMP/manager/SSB Speech Lab.app"
           ulimit -n 256
           # There is no app-only branch here, so this exercises the main fallback.
           # The second run checks updating an existing installation.
-          for attempt in install update; do
-            "$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import manager; manager.REPO = sys.argv[2]; manager.install_or_update(manager.install_target())' \
+          manage() {
+            print 1 | "$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import manager; manager.REPO = sys.argv[2]; manager.main()' \
               "$resources" "file://$RUNNER_TEMP/origin.git"
-            receiver="$RUNNER_TEMP/manager/SSB Speech Lab.app/Contents/Resources/Receiver"
-            test ! -e "$receiver/old-file.txt"
-            touch "$receiver/old-file.txt"  # the update must remove this without asking
-          done
-          rm "$receiver/old-file.txt"
+          }
+          manage
+          test -f "/Applications/SSB Speech Lab.app/Contents/Resources/Receiver/app.py"
+          # The update must find the moved application and remove old files without asking.
+          mkdir -p /Applications/Media
+          mv "/Applications/SSB Speech Lab.app" /Applications/Media/
+          touch "/Applications/Media/SSB Speech Lab.app/Contents/Resources/Receiver/old-file.txt"
+          manage
+          test ! -e "/Applications/SSB Speech Lab.app"
+          test ! -e "/Applications/Media/SSB Speech Lab.app/Contents/Resources/Receiver/old-file.txt"
       - name: Start the installed application
         run: |
           export SSB_LAB_NO_BROWSER=1 PATH=/usr/bin:/bin:/usr/sbin:/sbin SSB_LAB_DATA_DIR="$RUNNER_TEMP/ssb-data" SSB_LAB_PORT=50029
-          cd "$RUNNER_TEMP/manager/SSB Speech Lab.app/Contents/Resources/Receiver"
+          cd "/Applications/Media/SSB Speech Lab.app/Contents/Resources/Receiver"
           .venv/bin/python app.py >"$RUNNER_TEMP/server.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/server.log"' EXIT
