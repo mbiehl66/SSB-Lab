@@ -1,8 +1,8 @@
-# SSB Speech Lab 4.6.00 — distribution
+# SSB Speech Lab 4.6.02 — distribution
 
 **Current macOS installation:** use the [standalone SSB Speech Lab Manager](https://github.com/mbiehl66/SSB-Lab/blob/main/tools/distribution/download/SSB_Speech_Lab_Manager.zip?raw=true). It downloads and updates the runtime automatically; no manual source ZIP or model download is required. Historical setup notes below describe earlier builds.
 
-**Start with `Run.command`.** Managed release ZIPs also include `Update.command` and `Rollback.command`. Quit the running server before using either. For private GitHub authentication, install `gh` and run `gh auth login` once. `RELEASE.json` identifies the exact build and commit. The existing `Update_or_Run_v4_2.command` remains the dependency bootstrap and launcher.
+**Start with `Run.command`.** Managed release ZIPs also include `Update.command` and `Rollback.command`. Quit the running server before using either. Updates need curl but no GitHub account. `RELEASE.json` identifies the exact build and commit. The existing `Update_or_Run_v4_2.command` remains the dependency bootstrap and launcher.
 
 ## Install and run (macOS)
 

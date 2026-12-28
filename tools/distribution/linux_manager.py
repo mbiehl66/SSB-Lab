@@ -4,8 +4,8 @@
 Install/update: python3 linux_manager.py install
 Launch: python3 linux_manager.py run
 Offline archive: python3 linux_manager.py install --archive SSB_Speech_Lab.zip
-Requires the matching .sha256 file beside the archive. Online mode uses gh
-and access to the private repository. No sudo or global pip operations.
+Requires the matching .sha256 file beside the archive. Online mode uses
+curl and needs no GitHub account. No sudo or global pip operations.
 """
 import argparse
 import ctypes
@@ -30,6 +30,35 @@ ROOT = Path.home() / ".local/share/ssb-speech-lab/receiver"
 
 def run(*args, **kwargs):
     return subprocess.run([str(a) for a in args], check=True, **kwargs)
+
+
+def describe(exc):
+    """Keep failed commands short; their own output is already on screen."""
+    if isinstance(exc, subprocess.CalledProcessError):
+        command = " ".join(str(x) for x in exc.cmd[:2])
+        return f"{command} failed with exit code {exc.returncode}. See the message above."
+    return str(exc)
+
+
+def curl(*args, **kwargs):
+    if not shutil.which("curl"):
+        raise RuntimeError("Install curl, or use --archive.")
+    return run("curl", "--fail", "--location", "--proto", "=https", "--retry", "3", *args, **kwargs)
+
+
+def download_latest(directory):
+    """Fetch the latest public release. No GitHub account or CLI is needed."""
+    site = "https://github.com/" + REPO + "/releases/"
+    # Resolve the tag once so the archive and checksum come from one release.
+    url = curl("--silent", "--show-error", "--output", os.devnull,
+               "--write-out", "%{url_effective}", site + "latest",
+               stdout=subprocess.PIPE, text=True).stdout.strip()
+    if not url.startswith(site + "tag/"):
+        raise RuntimeError("No published release was found.")
+    tag = url[len(site + "tag/"):]
+    for name in (ASSET, ASSET + ".sha256"):
+        curl("--progress-bar", "--output", Path(directory) / name, site + "download/" + tag + "/" + name)
+    return Path(directory) / ASSET
 
 
 def preflight():
@@ -138,12 +167,8 @@ def main():
             if a.archive:
                 install(root, a.archive)
             else:
-                if not shutil.which("gh"):
-                    raise RuntimeError("Install GitHub CLI and run gh auth login, or use --archive.")
                 with tempfile.TemporaryDirectory() as tmp:
-                    run("gh", "release", "download", "--repo", REPO, "--pattern", ASSET,
-                        "--pattern", ASSET + ".sha256", "--dir", tmp)
-                    install(root, Path(tmp) / ASSET)
+                    install(root, download_latest(tmp))
         elif a.action == "rollback":
             run(sys.executable, root / "release_update.py", "rollback", cwd=root)
             setup(root)
@@ -151,7 +176,7 @@ def main():
             setup(root)
             run(root / ".venv/bin/python", root / "app.py", cwd=root)
     except (OSError, ValueError, RuntimeError, KeyError, IndexError, subprocess.CalledProcessError) as exc:
-        print("Linux manager:", exc, file=sys.stderr)
+        print("Linux manager:", describe(exc), file=sys.stderr)
         return 1
     return 0
 

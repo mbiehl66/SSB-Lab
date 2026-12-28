@@ -26,6 +26,14 @@ def run(*args, cwd=None, capture=False):
                           stdout=subprocess.PIPE if capture else None).stdout
 
 
+def describe(exc):
+    """Keep failed commands short; their own output is already on screen."""
+    if isinstance(exc, subprocess.CalledProcessError):
+        command = ' '.join(str(x) for x in exc.cmd[:2])
+        return f'{command} failed with exit code {exc.returncode}. See the message above.'
+    return str(exc)
+
+
 def load_module(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
@@ -55,56 +63,70 @@ def trash(path, label=''):
     print('Moved to Trash:', path)
 
 
+TOOLS = ('tools/distribution/runtime_policy.py', 'tools/distribution/build_app.py')
+
+
+def runtime_rows(repo, policy):
+    """Return {path: Git mode and object id} for the files that define an install."""
+    rows = run('git', 'ls-tree', '-r', '-z', 'HEAD', '--', APP, *TOOLS, cwd=repo, capture=True)
+    found = {}
+    for row in filter(None, rows.split(b'\0')):
+        meta, path = row.decode().split('\t', 1)
+        if path in TOOLS or policy.runtime_file(path[len(APP):]):
+            found[path] = meta
+    return found
+
+
+def snapshot_commit(repo, main_sha, work):
+    """Return the snapshot's source commit if it still matches main, else None."""
+    source = (repo/'SOURCE_COMMIT').read_text().strip()
+    if source == main_sha:
+        return source
+    # main may only have gained documentation or research. Compare file ids using
+    # a clone without file contents; listing the tree never fetches any.
+    index = work/'main-index'
+    run('git', 'clone', '--quiet', '--filter=blob:none', '--no-checkout', '--depth=1',
+        '--single-branch', '--branch', 'main', REPO, index)
+    policy = load_module('snapshot_policy', repo/TOOLS[0])
+    return source if runtime_rows(repo, policy) == runtime_rows(index, policy) else None
+
+
 def clone_runtime(work):
     if not shutil.which('git'):
         raise RuntimeError('Git is required. Install the macOS Command Line Tools with xcode-select --install.')
-    # Prefer an authenticated GitHub CLI when available. Standard Git
-    # credentials and terminal prompts also work on older macOS releases.
-    use_gh = bool(shutil.which('gh')) and subprocess.run(
-        ['gh', 'auth', 'status', '--hostname', 'github.com'],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
     repo = work/'repo'
-    os.environ['GIT_TERMINAL_PROMPT'] = '1'
-    git = ['git']
-    if use_gh:
-        git += ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential']
-    else:
-        print('Using Git credentials. Sign in with an account that has SSB-Lab access if prompted.')
-    main_sha = run(*git, 'ls-remote', REPO, 'refs/heads/main', capture=True).decode().split()[0]
+    main_sha = run('git', 'ls-remote', REPO, 'refs/heads/main', capture=True).decode().split()[0]
     # A shallow checkout of app-only contains no research blobs or history.
-    # If publication is stale, use a shallow clone of main and check out only the
-    # allowlisted runtime files. Do not use --filter=blob:none: Git may then
-    # fetch every file separately and exceed the macOS limit of 256 open files.
+    sha = None
     try:
-        run(*git, 'clone', '--depth=1', '--single-branch', '--branch', 'app-only', REPO, repo)
-        if (repo/'SOURCE_COMMIT').read_text().strip() != main_sha:
-            raise RuntimeError('App-only snapshot is not current')
-        sha = main_sha
+        run('git', 'clone', '--depth=1', '--single-branch', '--branch', 'app-only', REPO, repo)
+        sha = snapshot_commit(repo, main_sha, work)
     except (OSError, RuntimeError, subprocess.CalledProcessError):
+        pass
+    if sha is None:
+        # Use a shallow clone of main and check out only the allowlisted runtime
+        # files. Do not use --filter=blob:none here: Git may then fetch every file
+        # separately and exceed the macOS limit of 256 open files.
         if repo.exists():
             shutil.rmtree(repo)
-        print('App-only snapshot unavailable or stale; downloading the current main snapshot instead.')
-        run(*git, 'clone', '--no-checkout', '--depth=1', '--single-branch', '--branch', 'main', REPO, repo)
-        if use_gh:
-            run('git', 'config', 'credential.helper', '!gh auth git-credential', cwd=repo)
+        print('App-only snapshot unavailable or out of date; downloading the current main snapshot instead.')
+        run('git', 'clone', '--no-checkout', '--depth=1', '--single-branch', '--branch', 'main', REPO, repo)
         sha = run('git', 'rev-parse', 'HEAD', cwd=repo, capture=True).decode().strip()
-        run('git', 'checkout', 'HEAD', '--', 'tools/distribution/runtime_policy.py', 'tools/distribution/build_app.py', cwd=repo)
-    tools = ['tools/distribution/runtime_policy.py', 'tools/distribution/build_app.py']
-    policy = load_module('runtime_policy', repo/tools[0])
+        run('git', 'checkout', '--quiet', 'HEAD', '--', *TOOLS, cwd=repo)
+    policy = load_module('runtime_policy', repo/TOOLS[0])
     sys.modules['runtime_policy'] = policy
-    rows = run('git', 'ls-tree', '-r', '-z', 'HEAD', '--', APP, cwd=repo, capture=True)
     paths = []
-    for row in filter(None, rows.split(b'\0')):
-        meta, path = row.decode().split('\t', 1)
-        if policy.runtime_file(path[len(APP):]):
-            if meta.split()[0] not in ('100644', '100755'):
-                raise RuntimeError('Unsupported runtime entry: '+path)
-            paths.append(path)
-    run('git', 'checkout', 'HEAD', '--', *paths, cwd=repo)
+    for path, meta in runtime_rows(repo, policy).items():
+        if path in TOOLS:
+            continue
+        if meta.split()[0] not in ('100644', '100755'):
+            raise RuntimeError('Unsupported runtime entry: '+path)
+        paths.append(path)
+    run('git', 'checkout', '--quiet', 'HEAD', '--', *paths, cwd=repo)
     source = repo/APP
     version = (source/'VERSION').read_text().strip()
     bundle = work/'runtime.zip'
-    run(sys.executable, repo/tools[1], '--build', 'v'+version+'-build.git.'+sha[:12], '--output', bundle, cwd=repo)
+    run(sys.executable, repo/TOOLS[1], '--build', 'v'+version+'-build.git.'+sha[:12], '--output', bundle, cwd=repo)
     updater = load_module('release_update', source/'release_update.py')
     updater.ensure_stopped()
     m, data = updater.read_bundle(bundle)
@@ -263,5 +285,5 @@ if __name__ == '__main__':
     try:
         main()
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
-        print('Manager error:', exc, file=sys.stderr)
+        print('Manager error:', describe(exc), file=sys.stderr)
         sys.exit(1)

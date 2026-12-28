@@ -3,8 +3,12 @@ import hashlib
 import importlib.util
 import io
 from pathlib import Path
+import os
 import plistlib
+import shutil
 import stat
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -22,6 +26,102 @@ def module(name):
 
 manager = module('manager')
 builder = module('build_manager')
+BLANKER = 'ssb/interference/noise_blanking.js'
+
+
+class SnapshotTests(unittest.TestCase):
+    """Run the real publisher and Manager download against local Git repositories."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.temp = Path(temp.name)
+        env = {'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1',
+               'GIT_AUTHOR_NAME': 'Test', 'GIT_AUTHOR_EMAIL': 'test@example.invalid',
+               'GIT_COMMITTER_NAME': 'Test', 'GIT_COMMITTER_EMAIL': 'test@example.invalid'}
+        environment = patch.dict(os.environ, env)
+        environment.start()
+        self.addCleanup(environment.stop)
+        self.origin = self.temp/'origin.git'
+        self.main = self.temp/'main'
+        self.git('init', '--quiet', '--bare', self.origin, cwd=self.temp)
+        self.git('config', 'uploadpack.allowFilter', 'true', cwd=self.origin)
+        self.git('init', '--quiet', self.main, cwd=self.temp)
+        self.git('checkout', '--quiet', '-b', 'main')
+        self.git('remote', 'add', 'origin', self.origin.as_uri())
+        tools = self.main/'tools/distribution'
+        tools.mkdir(parents=True)
+        for name in ('runtime_policy.py', 'build_app.py', 'publish_app_branch.py'):
+            shutil.copy(TOOLS/name, tools/name)
+        self.app = self.main/manager.APP
+        for name in ('app.py', 'build_worklets.py', 'Run.command', 'Update.command',
+                     'Rollback.command', 'Update_or_Run_v4_2.command', BLANKER):
+            self.write(self.app/name, 'original ' + name + '\n')
+        self.write(self.app/'VERSION', '4.6.02\n')
+        shutil.copy(TOOLS.parents[1]/manager.APP/'release_update.py', self.app/'release_update.py')
+        self.write(self.main/'README.md', '# SSB Speech Lab\n')
+        self.first = self.commit()
+        subprocess.run([sys.executable, tools/'publish_app_branch.py'], check=True, capture_output=True)
+
+    def git(self, *args, cwd=None):
+        return subprocess.run(['git', *map(str, args)], cwd=cwd or self.main, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def write(self, path, text):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def commit(self):
+        self.git('add', '-A')
+        self.git('commit', '--quiet', '-m', 'change')
+        self.git('push', '--quiet', 'origin', 'main')
+        return self.git('rev-parse', 'HEAD')
+
+    def download(self):
+        """Return the manifest, files and branches cloned with file contents."""
+        clones = []
+        original = manager.run
+
+        def run(*args, **kwargs):
+            if 'clone' in args and '--filter=blob:none' not in args:
+                clones.append(args[args.index('--branch')+1])
+            return original(*args, **kwargs)
+
+        with tempfile.TemporaryDirectory(dir=self.temp) as work, \
+                patch.object(manager, 'REPO', self.origin.as_uri()), patch.object(manager, 'run', run), \
+                patch('socket.socket.connect_ex', return_value=1), \
+                patch.dict(sys.modules), patch('sys.stdout', io.StringIO()):
+            _, _, manifest, data = manager.clone_runtime(Path(work))
+        return manifest, data, clones
+
+    def test_current_snapshot_is_used(self):
+        manifest, _, clones = self.download()
+        self.assertEqual((manifest['commit'], clones), (self.first, ['app-only']))
+
+    def test_documentation_change_keeps_snapshot(self):
+        self.write(self.main/'docs/NOTES.md', 'research only\n')
+        self.commit()
+        manifest, _, clones = self.download()
+        self.assertEqual((manifest['commit'], clones), (self.first, ['app-only']))
+
+    def test_one_character_algorithm_change_is_delivered(self):
+        self.write(self.app/BLANKER, 'const threshold = 3.1;\n')
+        self.commit()
+        subprocess.run([sys.executable, self.main/'tools/distribution/publish_app_branch.py'],
+                       check=True, capture_output=True)
+        self.write(self.app/BLANKER, 'const threshold = 3.2;\n')
+        latest = self.commit()  # the snapshot still holds 3.1
+        manifest, data, clones = self.download()
+        self.assertEqual(data[BLANKER], b'const threshold = 3.2;\n')
+        self.assertEqual((manifest['commit'], clones), (latest, ['app-only', 'main']))
+
+    def test_added_and_deleted_algorithm_files_are_delivered(self):
+        (self.app/BLANKER).unlink()
+        self.write(self.app/'ssb/interference/new_blanker.js', 'new\n')
+        self.commit()
+        _, data, _ = self.download()
+        self.assertNotIn(BLANKER, data)
+        self.assertEqual(data['ssb/interference/new_blanker.js'], b'new\n')
 
 
 class DistributionTests(unittest.TestCase):
@@ -75,32 +175,9 @@ class DistributionTests(unittest.TestCase):
             self.assertEqual(data[name], b'custom')
             self.assertEqual(new['files'][name], old['files'][name])
 
-    def test_stale_snapshot_uses_one_complete_download(self):
-        # A blob-filtered clone makes Git fetch each file separately, which
-        # exceeds the default macOS open-file limit.
-        calls = []
-
-        class Stop(Exception):
-            pass
-
-        def run(*args, cwd=None, capture=False):
-            calls.append([str(a) for a in args])
-            if 'ls-remote' in args:
-                return b'current\trefs/heads/main\n'
-            if 'clone' in args and 'app-only' in args:
-                args[-1].mkdir()
-                (args[-1]/'SOURCE_COMMIT').write_text('stale\n')
-            elif 'clone' in args:
-                raise Stop
-
-        with tempfile.TemporaryDirectory() as td, patch.object(manager, 'run', run), \
-                patch.object(manager.shutil, 'which', lambda name: None if name == 'gh' else '/usr/bin/git'):
-            with self.assertRaises(Stop):
-                manager.clone_runtime(Path(td))
-        fallback = calls[-1]
-        self.assertIn('main', fallback)
-        self.assertIn('--depth=1', fallback)
-        self.assertFalse([a for a in fallback if a.startswith('--filter')])
+    def test_failed_command_message_is_short(self):
+        error = subprocess.CalledProcessError(128, ['git', 'checkout', 'HEAD', '--', *map(str, range(200))])
+        self.assertEqual(manager.describe(error), 'git checkout failed with exit code 128. See the message above.')
 
     def test_uninstall_requires_confirmation(self):
         with tempfile.TemporaryDirectory() as td:
