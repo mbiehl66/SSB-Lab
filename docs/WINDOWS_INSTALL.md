@@ -1,6 +1,6 @@
 # Windows installation (initial x64 target)
 
-Download Manage_Windows.ps1 and windows_manager.py into the same folder. In PowerShell, run:
+Download [SSB_Speech_Lab_Manager_Windows.zip](https://github.com/mbiehl66/SSB-Lab/releases/latest/download/SSB_Speech_Lab_Manager_Windows.zip) and extract all files into one folder. No separate manager script download is needed. In PowerShell, run:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Manage_Windows.ps1 install
