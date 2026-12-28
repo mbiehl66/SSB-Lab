@@ -1,0 +1,35 @@
+name: Linux installer smoke test
+on:
+  push:
+    paths:
+      - 'tools/distribution/linux_manager.py'
+      - 'app/SSB_Speech_Lab_v4_2_0/**'
+      - '.github/workflows/linux-installer.yml'
+  workflow_dispatch:
+jobs:
+  smoke:
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y libportaudio2 libsndfile1
+      - run: |
+          python tools/distribution/linux_manager.py check
+          python tools/distribution/build_app.py --build "v$(cat app/SSB_Speech_Lab_v4_2_0/VERSION)-build.linux-ci" --output /tmp/SSB_Speech_Lab.zip
+          python tools/distribution/linux_manager.py install --archive /tmp/SSB_Speech_Lab.zip --root /tmp/ssb-linux
+          python tools/distribution/linux_manager.py install --archive /tmp/SSB_Speech_Lab.zip --root /tmp/ssb-linux
+      - run: |
+          export SSB_LAB_NO_BROWSER=1 SSB_LAB_DATA_DIR=/tmp/ssb-data SSB_LAB_PORT=50029
+          /tmp/ssb-linux/.venv/bin/python /tmp/ssb-linux/app.py >/tmp/ssb-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/ssb-server.log' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:50029/ -o /tmp/ssb-page; then exit 0; fi
+            sleep 1
+          done
+          exit 1
