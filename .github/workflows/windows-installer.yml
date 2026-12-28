@@ -2,6 +2,7 @@ name: Windows installer smoke test
 on:
   push:
     paths:
+      - 'tools/distribution/build_platform_managers.py'
       - 'tools/distribution/windows_manager.py'
       - 'tools/distribution/Manage_Windows.ps1'
       - 'app/SSB_Speech_Lab_v4_2_0/**'
@@ -23,11 +24,17 @@ jobs:
           $version=(Get-Content app/SSB_Speech_Lab_v4_2_0/VERSION).Trim()
           python tools/distribution/build_app.py --build "v$version-build.windows-ci" --output $archive
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & tools/distribution/Manage_Windows.ps1 check
+          $package=Join-Path $env:RUNNER_TEMP 'manager-package'
+          $extracted=Join-Path $env:RUNNER_TEMP 'manager-extracted'
+          python tools/distribution/build_platform_managers.py --platform windows --output $package
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & tools/distribution/Manage_Windows.ps1 install -Archive $archive -Root $root
+          Expand-Archive (Join-Path $package 'SSB_Speech_Lab_Manager_Windows.zip') -DestinationPath $extracted
+          $launcher=Join-Path $extracted 'Manage_Windows.ps1'
+          & $launcher check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & tools/distribution/Manage_Windows.ps1 install -Archive $archive -Root $root
+          & $launcher install -Archive $archive -Root $root
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $launcher install -Archive $archive -Root $root
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - shell: pwsh
         run: |
