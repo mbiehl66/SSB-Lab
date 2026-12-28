@@ -8,3 +8,6 @@ onnxruntime>=1.16.3,<2
 
 # WebSocket framing for dedicated neural transport.
 wsproto>=1.2,<2
+
+# Windows COM-port transport for CI-V.
+pyserial>=3.5,<4; sys_platform == 'win32'

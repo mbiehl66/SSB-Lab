@@ -9,7 +9,8 @@ from __future__ import annotations
 import glob
 import os
 import select
-import termios
+if os.name != 'nt':
+    import termios
 import threading
 import time
 
@@ -72,6 +73,7 @@ class CIV:
         self.addr = addr
         self.lock = threading.RLock()
         self.fd = -1
+        self._serial = None
         self.path = ''
         self.error = ''
         self.vfo = None
@@ -91,14 +93,36 @@ class CIV:
 
     @property
     def available(self):
-        return self.fd >= 0
+        return self._serial is not None or self.fd >= 0
 
     # ---- port ----------------------------------------------------------
     @staticmethod
     def candidates():
+        if os.name == 'nt':
+            # Do not probe arbitrary COM ports: require an explicitly selected radio.
+            return [os.environ['SSB_LAB_CIV_PORT']] if os.environ.get('SSB_LAB_CIV_PORT') else []
         return sorted(glob.glob('/dev/cu.usbserial-*')) + sorted(glob.glob('/dev/tty.usbserial-*'))
 
     def open(self, path=None):
+        if os.name == 'nt':
+            import serial
+            for dev in ([path] if path else []) + self.candidates():
+                if not dev:
+                    continue
+                try:
+                    port = serial.Serial(port=None, baudrate=115200, timeout=0.05,
+                                         write_timeout=0.5, rtscts=False, dsrdtr=False)
+                    port.dtr = False
+                    port.rts = False
+                    port.port = dev
+                    port.open()
+                    self._serial = port
+                    self.path = dev
+                    self.error = ''
+                    return True
+                except (OSError, ValueError) as e:
+                    self.error = str(e)
+            return False
         for dev in ([path] if path else []) + self.candidates():
             if not dev or not os.path.exists(dev):
                 continue
@@ -136,6 +160,12 @@ class CIV:
             self._thread.join(timeout=2)
             self._thread = None
         with self.lock:
+            if self._serial is not None:
+                try:
+                    self._serial.close()
+                except OSError:
+                    pass
+                self._serial = None
             if self.fd >= 0:
                 try:
                     os.close(self.fd)
@@ -164,8 +194,18 @@ class CIV:
         end = time.monotonic() + timeout
         while True:
             remaining = end - time.monotonic()
-            if remaining <= 0 or self.fd < 0:
+            if remaining <= 0 or not self.available:
                 break
+            if self._serial is not None:
+                try:
+                    self._serial.timeout = min(0.05, remaining)
+                    chunk = self._serial.read(min(8192, max(1, self._serial.in_waiting)))
+                except OSError:
+                    break
+                if chunk:
+                    self._buf += chunk
+                    frames.extend(self._take_frames())
+                continue
             ready, _, _ = select.select([self.fd], [], [], remaining)
             if not ready:
                 break
@@ -193,10 +233,14 @@ class CIV:
         frame through _ingest so a CAT poll never swallows a scope division.
         """
         with self.lock:
-            if self.fd < 0:
+            if not self.available:
                 return []
             try:
-                os.write(self.fd, b'\xfe\xfe' + bytes([self.addr, CONTROLLER]) + bytes(payload) + b'\xfd')
+                frame = b'\xfe\xfe' + bytes([self.addr, CONTROLLER]) + bytes(payload) + b'\xfd'
+                if self._serial is not None:
+                    self._serial.write(frame)
+                else:
+                    os.write(self.fd, frame)
             except OSError as e:
                 self.error = str(e)
                 return []

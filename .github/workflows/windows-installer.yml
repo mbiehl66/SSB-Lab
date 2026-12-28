@@ -39,6 +39,7 @@ jobs:
           try {
             for ($i=0; $i -lt 30; $i++) {
               try { if ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:50029/ -TimeoutSec 2).StatusCode -eq 200) { exit 0 } } catch {}
+              if ($p.HasExited) { throw 'Application exited before HTTP startup' }
               Start-Sleep -Seconds 1
             }
             throw 'HTTP startup failed'
