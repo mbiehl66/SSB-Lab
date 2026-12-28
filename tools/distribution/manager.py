@@ -43,8 +43,11 @@ def load_module(name, path):
     return module
 
 
-def translocation_path(function, path):
-    """Call a Security framework App Translocation function (macOS 10.12+)."""
+def translocation_path(function, path, *options):
+    """Call a Security framework App Translocation function (macOS 10.12+).
+
+    The C arguments are the path, any function-specific options and an error.
+    """
     import ctypes
     frameworks = '/System/Library/Frameworks/'
     cf = ctypes.CDLL(frameworks+'CoreFoundation.framework/CoreFoundation')
@@ -56,13 +59,17 @@ def translocation_path(function, path):
         ctypes.c_void_p, ctypes.c_ubyte, ctypes.c_char_p, ctypes.c_long]
     call = getattr(ctypes.CDLL(frameworks+'Security.framework/Security'), function)
     call.restype = ctypes.c_void_p
-    call.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    call.argtypes = [ctypes.c_void_p]*(len(options)+2)
+    cf.CFErrorGetCode.restype = ctypes.c_long
+    cf.CFErrorGetCode.argtypes = [ctypes.c_void_p]
+    error = ctypes.c_void_p()
     raw = os.fsencode(path)
     url = cf.CFURLCreateFromFileSystemRepresentation(None, raw, len(raw), 1)
-    result = call(url, None) if url else None
+    result = call(url, *options, ctypes.addressof(error)) if url else None
     buffer = ctypes.create_string_buffer(4096)
     if not result or not cf.CFURLGetFileSystemRepresentation(result, 1, buffer, len(buffer)):
-        raise OSError(function+' failed')
+        code = cf.CFErrorGetCode(error) if error else 'unknown'
+        raise OSError(f'{function} failed (error {code})')
     return Path(os.fsdecode(buffer.value))
 
 
