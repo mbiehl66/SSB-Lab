@@ -31,6 +31,25 @@ class NativeRuntimeTest(unittest.TestCase):
         for package in ('dpdfnet','librosa','numba','llvmlite','torch'):
             self.assertNotIn(package,sys.modules)
 
+    def test_models_load_once_and_streams_stay_independent(self):
+        # Loading holds the interpreter on ONNX Runtime 1.16.3 (macOS 10.15).
+        import onnxruntime as ort
+        from ssb.suppression.neural import dpdf_native
+        x = np.random.default_rng(1).normal(0,.04,1920).astype(np.float32)
+        def stream(): return n.StreamBackend('dpdfnet', packet_ms=40, dpdf_model='dpdfnet8')
+        with patch.object(dpdf_native,'_SESSIONS',{}), \
+             patch.object(ort,'InferenceSession',wraps=ort.InferenceSession) as load:
+            dpdf_native.preload_listening_models()
+            self.assertEqual(load.call_count,len(n.DPDF_MODEL_FILES))
+            first=stream(); expected=[first.process(x) for _ in range(5)]
+            busy=stream(); fresh=stream()
+            for i in range(5):
+                busy.process(-x*.5)
+                np.testing.assert_array_equal(fresh.process(x),expected[i])
+            busy.close()
+            self.assertEqual(fresh.process(x).shape,x.shape)
+            self.assertEqual(load.call_count,len(n.DPDF_MODEL_FILES))
+
     def test_cache_resolution(self):
         with tempfile.TemporaryDirectory() as td, patch.dict(os.environ,{'DPDFNET_CACHE_DIR':td},clear=True):
             cache=Path(td)/'models'

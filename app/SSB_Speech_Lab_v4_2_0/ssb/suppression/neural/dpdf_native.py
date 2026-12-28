@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
+from threading import Lock
 import numpy as np
 
 VERSION = '0.6.0 (vendored native stream)'
@@ -38,17 +39,45 @@ def local_model_path(filename, explicit=None):
     return path
 
 
+_SESSIONS = {}
+_SESSIONS_LOCK = Lock()
+
+
+def shared_session(path):
+    """Load each graph once; the recurrent state lives in NativeStream.
+
+    ONNX Runtime 1.16.3, the version for macOS 10.15, holds the Python
+    interpreter while it loads a graph. Loading during reception froze the
+    whole server and ended a DPDF stream that was already playing.
+    """
+    import onnxruntime as ort
+    stat = path.stat()
+    key = (str(path), stat.st_mtime_ns, stat.st_size)
+    with _SESSIONS_LOCK:
+        if key not in _SESSIONS:
+            options = ort.SessionOptions()
+            options.intra_op_num_threads = 1
+            options.inter_op_num_threads = 1
+            options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+            _SESSIONS[key] = ort.InferenceSession(str(path), sess_options=options,
+                                                  providers=['CPUExecutionProvider'])
+        return _SESSIONS[key]
+
+
+def preload_listening_models():
+    """Load both models before reception starts. Errors surface on selection."""
+    from .neural_stream import DPDF_MODEL_DIR, DPDF_MODEL_FILES
+    for filename, _ in DPDF_MODEL_FILES.values():
+        try:
+            shared_session(local_model_path('', DPDF_MODEL_DIR / filename))
+        except Exception as exc:
+            print('DPDF model not preloaded:', filename, exc, file=sys.stderr, flush=True)
+
+
 class NativeStream:
     def __init__(self, onnx_path, sample_rate):
         os.environ['ORT_DISABLE_TELEMETRY'] = '1'
-        import onnxruntime as ort
-        path = local_model_path('', onnx_path)
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 1
-        options.inter_op_num_threads = 1
-        options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-        self.session = ort.InferenceSession(str(path), sess_options=options,
-                                            providers=['CPUExecutionProvider'])
+        self.session = shared_session(local_model_path('', onnx_path))
         if 'CPUExecutionProvider' not in self.session.get_providers():
             raise RuntimeError('DPDFNet requires ONNX CPUExecutionProvider')
         inputs, outputs = self.session.get_inputs(), self.session.get_outputs()
