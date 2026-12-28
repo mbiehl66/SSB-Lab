@@ -60,7 +60,8 @@ def _open_browser(url):
 
 def _already_running(port):
     """True when this same installation is already serving on ``port``."""
-    connection = HTTPConnection('127.0.0.1', port, timeout=2)
+    # Loading the DPDF models can freeze a running app for some seconds.
+    connection = HTTPConnection('127.0.0.1', port, timeout=10)
     try:
         connection.request('GET', '/api/app/instance')
         response = connection.getresponse()
@@ -206,6 +207,10 @@ def stop_network_listener():
 
 
 def main():
+    # Python hands the interpreter to another busy thread only every 5 ms by
+    # default. DPDF needs it many times per 40 ms packet, so two busy threads
+    # were enough to miss real time. 0.5 ms keeps the added wait small.
+    sys.setswitchinterval(0.0005)
     port = int(os.environ.get('SSB_LAB_PORT', '50029'))
     if _already_running(port):
         # The app keeps running after its page is closed: show that one again.
@@ -234,6 +239,8 @@ def main():
 
     threading.Thread(target=lambda: RECORDER.devices(force=True), daemon=True).start()
     threading.Thread(target=ownership.radio_watch, daemon=True).start()
+    from ssb.suppression.neural.dpdf_native import preload_listening_models
+    threading.Thread(target=preload_listening_models, daemon=True).start()
 
     def watchdog():
         while not _shutdown_started.wait(1.0):

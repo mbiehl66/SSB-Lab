@@ -511,9 +511,11 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
  <div class="engine-buttons" role="group" aria-labelledby="engine-label">
   <button type="button" data-engine="off" onclick="selectEnhancementEngine('off')">Off</button>
   <button type="button" data-engine="conventional" onclick="selectEnhancementEngine('conventional')">Conventional</button>
-  <button type="button" data-engine="dpdfnet" onclick="selectEnhancementEngine('dpdfnet')">DPDFNet</button>
+  <button type="button" data-engine="dpdfnet" data-model="dpdfnet8" title="DPDFNet-8 · strongest model" onclick="selectEnhancementEngine('dpdfnet8')">DPDF-8</button>
+  <button type="button" data-engine="dpdfnet" data-model="dpdfnet2" title="DPDFNet-2 · lighter model for slower computers" onclick="selectEnhancementEngine('dpdfnet2')">DPDF-2</button>
  </div>
  <select id="live-engine" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="conventional" selected>Conventional DSP</option><option value="dpdfnet">DPDFNet · selectable 16 kHz models</option></select>
+ <select id="dpdf-model" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="dpdfnet8" selected>DPDF-8</option><option value="dpdfnet2">DPDF-2</option></select>
 </div>
 <div id="conventional-quick" class="live-group" role="group" aria-label="Ten-step broadband suppression">
  <div class="live-row">
@@ -646,7 +648,6 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 
 <div class="neural-always">
 <div class="neural-settings-grid">
-<div class="control"><label for="dpdf-model"><strong>DPDFNet model</strong></label><select id="dpdf-model" onchange="changeDpdfModel()"><option value="dpdfnet2" selected>DPDFNet-2 · high-range (16 kHz, default)</option><option value="dpdfnet8">DPDFNet-8 · SSB-trained (16 kHz)</option></select><small>Only the selected model runs. This choice is saved on this device.</small></div>
 
 <div class="control"><label id="neural-artifact-label"><strong>High-frequency softening</strong></label><small>Blends a low-pass copy into the enhanced signal to reduce high-frequency artifacts.</small>
  <select id="neural-artifact" class="hidden-select" tabindex="-1" aria-hidden="true"><option value="off">Off</option><option value="mild" selected>Mild</option><option value="strong">Strong</option></select>
@@ -2142,21 +2143,18 @@ function toggleFileRecord(){
 }
 function options(){let x={};for(let k of Object.keys(defs))x[k]=Number($(k).value);x.cf_spectral_level=Number($('cf-spectral-level').value);x.nr_method='spectral';x.chain_order=chainOrder();x.chain_enabled=chainEnabled();x.chain_strength=chainStrength();x.adaptive_wide_noise=$('adaptive_wide_noise').checked;x.enable_gate=$('enable_gate').checked;x.ai=false;x.ai_alc=false;x.level_match=$('level_match').checked;x.suppression_level=suppressionLevel||3;
 for(const id of [...stages,'enable_bandpass'])x[id]=$(id).checked;x.notch_manual=$('notch_manual').checked;x.band_order=Number($('band_order').value);x.adjacent_enable=$('adjacent_enable').checked;x.fft=4096;x.max_notches=8;return x;}
-function selectedDpdfModel(){
- const select=$('dpdf-model');let value='dpdfnet2';
- try{const saved=localStorage.getItem('ssbDpdfModel');if(['dpdfnet2','dpdfnet8'].includes(saved))value=saved;}catch(e){}
- if(select)select.value=value;return value;
+// DPDF-8 unless DPDF-2 was chosen. The key is new so that a choice made while
+// DPDF-2 was the default does not hide the new default.
+const DPDF_MODELS=['dpdfnet8','dpdfnet2'],DPDF_MODEL_KEY='ssbDpdfModelChoice';
+function selectedDpdfModel(){return DPDF_MODELS.includes($('dpdf-model').value)?$('dpdf-model').value:'dpdfnet8';}
+function restoreDpdfModel(){
+ try{const saved=localStorage.getItem(DPDF_MODEL_KEY);if(DPDF_MODELS.includes(saved))$('dpdf-model').value=saved;}catch(e){}
 }
-async function changeDpdfModel(){
- const value=$('dpdf-model').value;
- try{localStorage.setItem('ssbDpdfModel',value);}catch(e){}
- if(live.playing&&$('live-engine').value==='dpdfnet')await neuralEngineChanged();
-}
+function dpdfModelMissing(model){return streamInfo?.dpdf_models?.[model]?.available===false;}
 async function checkNeural(){
- selectedDpdfModel();
+ restoreDpdfModel();
  try{
   streamInfo=await api('/api/neural/status');
-  for(const option of $('dpdf-model').options){const status=streamInfo.dpdf_models?.[option.value];option.disabled=!!status&&!status.available;}
   const engines=streamInfo.engines;
   $('neural-health').textContent='DPDFNet: '+(engines.dpdfnet?.installed?'installed':'not installed');
   for(const option of $('live-engine').options){
@@ -2791,7 +2789,7 @@ function publishHostState(){
   id:HOST_ID,build:UI_BUILD,
   playing:!!live.playing,source:live.playing?live.sourceMode:($('tabusb').checked?'usb':'file'),
   muted:!!live.muted,
-  engine:suppressionOn()?$('live-engine').value:'off',
+  engine:suppressionOn()?$('live-engine').value:'off',dpdf_model:selectedDpdfModel(),
   band:{low:Number($('band_low').value),high:Number($('band_high').value),order:Number($('band_order').value),centre:Number($('band_shift').value),bandpass:$('enable_bandpass').checked},
   meter:{demod:$('rms-demod').textContent,speaker:$('rms-speaker').textContent,snr:$('snr-text').textContent,inputSnr:$('input-snr-text').textContent},
   status:$('live-status')?.textContent||'',
@@ -2894,6 +2892,7 @@ function applyRemoteState(s){
  if(s.engine){
   suppressionEnabled=s.engine!=='off';
   if(s.engine!=='off')$('live-engine').value=s.engine;
+  if(DPDF_MODELS.includes(s.dpdf_model))$('dpdf-model').value=s.dpdf_model;
   syncEngineButtons();
  }
  if(s.controls){
@@ -3395,9 +3394,23 @@ async function selectEnhancementEngine(engine){
    return;
  }
  const wasOff=!suppressionOn();
- suppressionEnabled=true;
+ const model=DPDF_MODELS.includes(engine)?engine:null;
+ if(model)engine='dpdfnet';
  const sel=$('live-engine'),opt=Array.from(sel.options).find(o=>o.value===engine);
- if(!opt || opt.disabled)return;
+ if(!opt || opt.disabled || (model&&dpdfModelMissing(model)))return;
+ suppressionEnabled=true;
+ const modelChanged=!!model&&model!==selectedDpdfModel();
+ if(model){
+  $('dpdf-model').value=model;
+  try{localStorage.setItem(DPDF_MODEL_KEY,model);}catch(e){}
+ }
+ if(engine===sel.value&&modelChanged){
+  // The old model may stall while the new one starts; that is not a failure.
+  if(live.neuralStream)live.neuralStream.stopping=true;
+  await processingEngineChanged();
+  if(wasOff)liveSuppressionChanged();
+  return;
+ }
  if(engine===sel.value){
   refreshProcessingPanels();
   syncEngineButtons();
@@ -3413,8 +3426,9 @@ function syncEngineButtons(){
  const off=!suppressionOn();
  for(const b of document.querySelectorAll('.engine-buttons [data-engine]')){
   const opt=Array.from($('live-engine').options).find(x=>x.value===b.dataset.engine);
-  b.disabled=b.dataset.engine!=='off' && !!opt?.disabled;
-  const active=b.dataset.engine==='off'?off:(!off && b.dataset.engine===$('live-engine').value);
+  const model=b.dataset.model;
+  b.disabled=b.dataset.engine!=='off' && (!!opt?.disabled||(!!model&&dpdfModelMissing(model)));
+  const active=b.dataset.engine==='off'?off:(!off && b.dataset.engine===$('live-engine').value && (!model||model===selectedDpdfModel()));
   b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
  }
 }
@@ -3989,7 +4003,7 @@ async function neuralStart(){
   const session=await api('/api/neural/open','POST',{engine,packet_ms:packetMs,model_variant:'pretrained',dpdf_model:dpdfModel});
  const node=new AudioWorkletNode(live.ctx,'ssb-neural-monitor',{
    numberOfOutputs:3,outputChannelCount:[2,1,1],processorOptions:{bufferMs:Number($('neural-buffer').value),packetMs,engine}});
- const ss={id:session.id,engine,modelVariant:'pretrained',packetMs,packetSamples:session.packet_samples,queueDepth:0,stopped:false,times:[],roundtrips:[],misses:0};
+ const ss={id:session.id,engine,dpdfModel,modelVariant:'pretrained',packetMs,packetSamples:session.packet_samples,queueDepth:0,stopped:false,times:[],roundtrips:[],misses:0};
  live.neuralNode=node;live.neuralStream=ss;
  node.connect(live.outputNode);
  node.onprocessorerror=()=>{
