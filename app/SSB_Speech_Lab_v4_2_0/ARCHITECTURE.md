@@ -8,7 +8,7 @@ owns the function; do not edit another package's internals for a local change.
 | Package | Owns | Change here for |
 | --- | --- | --- |
 | `ssb/server/` | HTTP/HTTPS listeners, access key and TLS, request dispatch | transport, ports, access rules |
-| `ssb/interface/` | `interface.html`, remote-control bridge, host lease, monitor broadcast, version/status/quit | page behaviour, remote mirroring, UI-only endpoints |
+| `ssb/interface/` | `interface.html` (markup) and its styles and scripts in `page/`, remote-control bridge, host lease, monitor broadcast, version/status/quit | page behaviour, remote mirroring, UI-only endpoints |
 | `ssb/audio/` | live capture feed, recorder, upload/import conversion, spectrum/source serving, output RMS worklet | device capture, recordings, file conversion, output metering/limiting |
 | `ssb/radio/` | serial-port ownership (CI-V, flrig, Hamlib), flrig process control and PTT, Hamlib profiles | rig ownership, flrig/Hamlib lifecycle |
 | `ssb/radio/ic7300/` | CI-V CAT, band scope, IF detection and IF demodulation | anything IC-7300 specific |
@@ -48,6 +48,13 @@ python3 build_worklets.py --check  # verify, used by the launcher
 Bundles: `front_end_worklet.js` and `live_worklet.js` share the interference
 stages; `neural_worklet.js` adds the neural stage; `output_worklet.js` and
 `pcm_source_worklet.js` come from `ssb/audio/`.
+
+## Interface page
+
+`ssb/interface/interface.html` holds the markup. Each `/* @include page/NAME */`
+line is replaced by that file when the page is served, in the listed order. All
+scripts share one scope, and startup code calls functions defined in later files,
+so keep them in one `<script>` element. There is no build step.
 
 ## Adding a feature
 

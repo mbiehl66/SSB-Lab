@@ -47,11 +47,20 @@ IF_CARRIER_RANGE = (8000.0, 15500.0)
 
 
 def ui_build():
-    """Served interface build (mtime). Stale pages must not own the bridge."""
-    try:
-        return int((INTERFACE_DIR / 'interface.html').stat().st_mtime)
-    except OSError:
-        return 0
+    """Newest browser source (mtime). Stale pages must not own the bridge.
+
+    Covers scripts and worklets too, so an open page reloads after any change
+    to a noise filter, not only after a change to the page itself.
+    """
+    newest = 0
+    for folder in (APP_DIR / 'ssb', WORKLET_DIR):
+        for path in folder.rglob('*'):
+            if path.suffix in ('.html', '.css', '.js'):
+                try:
+                    newest = max(newest, int(path.stat().st_mtime))
+                except OSError:
+                    continue
+    return newest
 
 
 def load_settings():

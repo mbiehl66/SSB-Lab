@@ -9,8 +9,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const source = readFileSync(path.join(ROOT,
   'app/SSB_Speech_Lab_v4_2_0/ssb/digital/digital_ui.js'), 'utf8');
-const html = readFileSync(path.join(ROOT,
-  'app/SSB_Speech_Lab_v4_2_0/ssb/interface/interface.html'), 'utf8');
+const html = require('../app/SSB_Speech_Lab_v4_2_0/tests/interface_source.cjs')();
 const from = source.indexOf('async function setAppMode(mode){');
 const to = source.indexOf('\nfunction setBandEdges(',from);
 assert(from>=0&&to>from, 'setAppMode must be present');

@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs');const path=require('node:path');
-const ui=fs.readFileSync(path.join(__dirname,'../app/SSB_Speech_Lab_v4_2_0/ssb/interface/interface.html'),'utf8');
+const ui=require('../app/SSB_Speech_Lab_v4_2_0/tests/interface_source.cjs')();
 const transport=ui.slice(ui.indexOf('function failQso('),ui.indexOf('async function processVadAudio('));
 async function main(){
  const assert=(v,msg)=>{if(!v)throw Error(msg);};

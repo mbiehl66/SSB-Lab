@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.join(__dirname,'../app/SSB_Speech_Lab_v4_2_0');
 const source=fs.readFileSync(path.join(root,'worklets/live_worklet.js'),'utf8');
-const ui=fs.readFileSync(path.join(root,'ssb/interface/interface.html'),'utf8');
+const ui=require('../app/SSB_Speech_Lab_v4_2_0/tests/interface_source.cjs')();
 let Processor;
 vm.runInNewContext(source,{sampleRate:48000,AudioWorkletProcessor:class{constructor(){this.port={postMessage(){}};}},registerProcessor:(name,p)=>{Processor=p;}});
 function make(wet,gate=false,bypass=false){

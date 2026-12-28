@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
-const html=fs.readFileSync(path.join(__dirname,'../ssb/interface/interface.html'),'utf8');
+const html=require('./interface_source.cjs')();
 const extract=(name,next)=>html.slice(html.indexOf('function '+name+'('),html.indexOf('function '+next+'('));
 test('raw AF and pre-gain output stay independent for every engine and comb state',()=>{
  const analyser=(db)=>({fftSize:48000,frequencyBinCount:3501,getFloatFrequencyData:out=>out.set(db)});

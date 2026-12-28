@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const html = fs.readFileSync(path.join(__dirname, '../ssb/interface/interface.html'), 'utf8');
+const html = require('./interface_source.cjs')();
 const start = html.indexOf('let rxControlBusy=');
 const end = html.indexOf('let txControlBusy=', start);
 const bindStart = html.indexOf("$('rig-rf-gain').addEventListener('input'");

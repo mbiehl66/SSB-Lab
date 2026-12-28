@@ -77,7 +77,7 @@ test('retiring furnace states cannot displace another stage',()=>{
   assert.equal(p.bank.groups.furnace.length,1);
 });
 test('browser connects detector analysers to causal worklet outputs',()=>{
-  const html=fs.readFileSync(path.join(root,'ssb/interface/interface.html'),'utf8');
+  const html=require('./interface_source.cjs')();
   assert.match(html,/node\.connect\(live\.combAnalyser,1,0\)/);
   assert.match(html,/node\.connect\(live\.notchAnalyser,2,0\)/);
   assert.doesNotMatch(html,/source\.connect\(live\.notchAnalyser\);source\.connect\(live\.combAnalyser\)/);

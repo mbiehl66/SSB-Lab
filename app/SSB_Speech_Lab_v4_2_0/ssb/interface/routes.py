@@ -12,6 +12,7 @@ from ssb import config
 from ssb.support.credits import credits
 from ssb.audio.sources import RECORDER
 from ssb.interface import monitor  # registers /api/monitor/*
+from ssb.interface.assemble import assemble_page
 from ssb.interface.bridge import BRIDGE, host_claim, host_free, host_touch
 from ssb.server import lan
 from ssb.server.state import SERVERS
@@ -23,7 +24,7 @@ from ssb.server.lifecycle import ACTIVITY
 
 
 def _page_bytes():
-    page = (config.INTERFACE_DIR / 'interface.html').read_bytes()
+    page = assemble_page()
     return page.replace(b'__UI_BUILD__', str(config.ui_build()).encode())
 
 

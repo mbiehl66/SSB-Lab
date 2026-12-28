@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const app=path.join(__dirname,'../app/SSB_Speech_Lab_v4_2_0');
-const html=fs.readFileSync(path.join(app,'ssb/interface/interface.html'),'utf8');
+const html=require('../app/SSB_Speech_Lab_v4_2_0/tests/interface_source.cjs')();
 function section(start,end){
  const a=html.indexOf(start),b=html.indexOf(end,a+start.length);
  assert.ok(a>=0&&b>a,start);return html.slice(a,b);

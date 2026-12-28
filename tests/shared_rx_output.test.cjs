@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'../app/SSB_Speech_Lab_v4_2_0');
-const ui=fs.readFileSync(path.join(root,'ssb/interface/interface.html'),'utf8');
+const ui=require('../app/SSB_Speech_Lab_v4_2_0/tests/interface_source.cjs')();
 new Function(ui.match(/<script>([\s\S]*?)<\/script>/)[1]);
 assert.equal((ui.match(/id="rx-volume"/g)||[]).length,1);
 assert.equal((ui.match(/id="gate-profile"/g)||[]).length,1);

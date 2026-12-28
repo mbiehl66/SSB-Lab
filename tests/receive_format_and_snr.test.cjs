@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const test = require('node:test');
 
 const app = path.resolve(__dirname, '../app/SSB_Speech_Lab_v4_2_0');
-const html = fs.readFileSync(path.join(app, 'ssb/interface/interface.html'), 'utf8');
+const html = require('../app/SSB_Speech_Lab_v4_2_0/tests/interface_source.cjs')();
 
 test('automatic decoding follows AF and 12 kHz IF transitions', () => {
   let Decoder;

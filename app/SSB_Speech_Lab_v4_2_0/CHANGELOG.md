@@ -1,3 +1,8 @@
+## Interface sources split by topic — 2026-12-28
+
+- Move the styles and scripts of `interface.html` into `ssb/interface/page/`. The server joins them into one document. At the time of the split it was byte-identical to the previous page, so no behaviour, URL or audio routing changed.
+- Reload open pages after any script, style or worklet update. Previously only a change to `interface.html` itself marked an open page as outdated.
+
 ## Manager 1.5 and account-free installation — 2026-12-28
 
 - Fix macOS installation stopping with "Too many open files". When the app-only snapshot was older than main, the Manager used a blob-filtered clone. Git then fetched runtime files one at a time and could exceed the macOS limit of 256 open files. It now makes one depth-one clone of main instead.
