@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 import numpy as np
 from ssb.audio import feed, recorder, rx_output
-from ssb.audio.pa_lifecycle import PA_LOCK
+from ssb.audio.pa_lifecycle import PA_LOCK, USB_CODEC
 
 class FakeStream:
     def __init__(self, owner, **kwargs):
@@ -19,16 +19,19 @@ class FakeStream:
     def stop(self): self.abort()
     def close(self): self.closed=True; self.owner.closes+=1
 class FakeSD:
-    def __init__(self): self.opens=self.closes=0; self.default=SimpleNamespace(device=[0,1])
+    _StreamBase=FakeStream
+    def __init__(self): self.opens=self.closes=self.refreshes=0; self.shift=0; self.default=SimpleNamespace(device=[0,1])
     def query_devices(self, dev=None, kind=None):
         ds=[{'name':'USB Audio CODEC','max_input_channels':2,'max_output_channels':2,'default_samplerate':48000}, {'name':'Other input','max_input_channels':1,'max_output_channels':0,'default_samplerate':48000}, {'name':'MacBook Pro Speakers','max_input_channels':0,'max_output_channels':2,'default_samplerate':48000}]
+        ds=[{'name':'New device','max_input_channels':1,'max_output_channels':0,'default_samplerate':48000}]*self.shift+ds
         return ds if dev is None else ds[dev]
     def InputStream(self, **kw): return FakeStream(self,**kw)
     def OutputStream(self, **kw): return FakeStream(self,**kw)
     def check_output_settings(self,**kw): raise AssertionError('unnecessary native output probe')
     def check_input_settings(self,**kw): raise AssertionError('unnecessary native input probe')
-    def _initialize(self): raise AssertionError('unsafe PortAudio initialization')
-    def _terminate(self): raise AssertionError('unsafe PortAudio termination')
+    def _initialize(self): self.refreshes+=1; self.shift=1  # a device appeared first in the list
+    def _terminate(self):
+        if self.opens!=self.closes: raise AssertionError('unsafe PortAudio termination with an open stream')
 
 class Tests(unittest.TestCase):
     def setUp(self):
@@ -41,8 +44,28 @@ class Tests(unittest.TestCase):
         self.a.stop(force=True);self.f.stop();self.p.stop();self.tmp.cleanup()
     def test_stop_callback_no_deadlock(self):
         self.a.start(0); self.a.stop(); self.assertEqual(self.sd.closes,1)
-    def test_reset_without_global_reset(self):
+    def test_reset_finds_new_devices_and_reopens_by_name(self):
         self.a.start(0); _,q=self.a.subscribe();self.a.reset();self.assertTrue(q.ended);self.assertTrue(self.a.running);self.assertEqual(self.sd.opens,2)
+        self.assertEqual((self.sd.refreshes,self.a.device,self.a.name),(1,1,'USB Audio CODEC'))
+    def test_reset_refused_while_other_audio_is_open(self):
+        self.a.start(0);out=rx_output.ReceiverOutputs();out.configure('MacBook Pro Speakers')
+        with self.assertRaisesRegex(RuntimeError,'in use'):self.a.reset()
+        self.assertTrue(self.a.running);self.assertEqual(self.sd.refreshes,0)
+        out.stop();self.a.reset();self.assertEqual(self.sd.refreshes,1)
+    def test_named_input_is_never_replaced_by_the_microphone(self):
+        # macOS reports a trailing space, which browsers remove.
+        devices=[{'name':'Built-in Microphone','max_input_channels':1,'max_output_channels':0,'default_samplerate':48000},
+                 {'name':'USB Audio CODEC ','max_input_channels':2,'max_output_channels':0,'default_samplerate':48000}]
+        with patch.object(self.sd,'query_devices',lambda dev=None,kind=None:devices if dev is None else devices[dev]):
+            self.a.start(1,'USB Audio CODEC');self.assertEqual((self.a.device,self.a.name),(1,'USB Audio CODEC '))
+            self.a.start(None,'USB Audio CODEC',strict_name=True);self.assertEqual(self.a.device,1)
+            self.a.start(0,'USB Audio CODEC');self.assertEqual(self.a.device,1)
+            self.a.stop()
+            with self.assertRaisesRegex(RuntimeError,'unavailable'):self.a.start(1,'IC-7300')
+            self.assertFalse(self.a.running)
+    def test_codec_name_spacing(self):
+        for name in ('USB Audio CODEC','USB AUDIO  CODEC','USB Audio CODEC '):self.assertRegex(name,USB_CODEC)
+        self.assertNotRegex('USB Audio Device',USB_CODEC)
     def test_reuse_same_stream(self):
         self.a.start(0);self.a.start(0);self.assertEqual(self.sd.opens,1)
     def test_stale_stream(self):

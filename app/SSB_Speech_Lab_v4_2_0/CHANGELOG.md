@@ -1,3 +1,15 @@
+## Radio audio found after connecting, live audio by default — 2026-12-28
+
+- **Rescan** now looks for connected devices again. Previously it repeated the list from when the application started, so a radio connected or switched on later was never found. Starting live audio also rescans when the USB audio codec is missing. Both are refused while other audio is in use, because refreshing would interrupt it.
+- Fix the microphone being heard while the screen said USB Audio CODEC. macOS reports the codec with a trailing space, which the browser removes, so the server found no match and opened the default input. Extra spaces are now ignored, a selected input is never replaced by another, and the screen shows the input that was actually opened.
+- The graph and waterfall show sounds sooner: about 0.3 s instead of 0.5 s after they start, and about 0.5 s instead of 1.3 s after they stop. The trace is slightly livelier and its resolution is 6 Hz instead of 3 Hz. Received audio, noise reduction and automatic notches are unchanged.
+- Reduce the browser's drawing work: level bars no longer animate between readings, and the graph is drawn once per scan.
+- Recognize `USB Audio CODEC` with any capitalization or spacing everywhere, including voice transmit.
+- Always select and start live audio when the page loads. Audio file remains one click away.
+- The input row is now labelled **Radio signal**, and its device name is narrower so that the row's buttons stay on one line. Hold the pointer over the label for an explanation.
+- Keyed digital transmit looks up the radio output again immediately before opening it.
+- Not yet tested with a radio on macOS.
+
 ## Start on macOS 10.15 — 2026-12-28
 
 - Fix startup on macOS 10.15. Its OpenSSL-compatible tool has no `-addext` option, so creating the network certificate failed and stopped the application. The certificate settings now come from a temporary configuration file.

@@ -15,12 +15,21 @@ test('USB input prefers codec, preserves manual choice and falls back when absen
  let devices=[{id:0,name:'Built-in microphone'},{id:2,name:'USB Audio CODEC'}];
  const ctx=vm.createContext({$:id=>elements[id],Option,Date,usbManualDevice:false,usbDevicesAt:0,
   live:{playing:false},api:async()=>({devices}),sourceLabel(){},inputDeviceLabel:x=>x});
- vm.runInContext(section('async function usbDevices(','async function rescanAudioInputs('),ctx);
+ vm.runInContext(section('const USB_CODEC=','function usbManualChoice(')+section('async function usbDevices(','async function rescanAudioInputs('),ctx);
  await ctx.usbDevices(true);assert.equal(select.value,'2');
  select.value='0';ctx.usbManualDevice=true;await ctx.usbDevices(true);assert.equal(select.value,'0');
  devices=[{id:2,name:'USB Audio CODEC'}];await ctx.usbDevices(true);
  assert.equal(select.value,'2');assert.equal(ctx.usbManualDevice,false);
  devices=[{id:4,name:'Other microphone'}];await ctx.usbDevices(true);assert.equal(select.value,'');
+});
+test('live audio is the default source and USB codec names may vary',()=>{
+ assert.match(html,/id="tabusb" value="usb" checked/);
+ assert.doesNotMatch(html,/id="tabfile" value="file" checked/);
+ assert.match(html,/<div id="pane-file" class="hidden">/);
+ const ctx=vm.createContext({});
+ vm.runInContext(section('const USB_CODEC=','function usbManualChoice(')+'this.re=USB_CODEC;',ctx);
+ for(const name of ['USB Audio CODEC','USB AUDIO  CODEC','USB Audio CODEC '])assert.ok(ctx.re.test(name),name);
+ assert.ok(!ctx.re.test('USB Audio Device'));
 });
 test('manual comb switches preserve independent full-depth requests when combined',()=>{
  const elements={solar_comb:{checked:true},furnace_comb:{checked:true},enable_notch:{checked:false},notch_manual:{checked:false}};
