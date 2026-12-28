@@ -2568,7 +2568,7 @@ function shareStop(){
 function remotePlayLabel(){
  const b=$('live-play');if(!b)return;
  const usb=live.sourceMode==='usb';
- b.textContent=!hostPlaying?'▶ Play':(usb?(remoteMuted?'Unmute':'Mute'):'Ⅱ Pause');
+ b.textContent=!hostPlaying||(usb&&!remoteOn)?'▶ Play':(usb?(remoteMuted?'Unmute':'Mute'):'Ⅱ Pause');
 }
 function remoteMuteToggle(){
  remoteMuted=!remoteMuted;
@@ -2586,6 +2586,7 @@ function remoteStop(){
  if(remoteCtx){try{remoteCtx.close();}catch(e){}remoteCtx=null;}
  remoteGain=null;
  const b=$('remote-listen');if(b){b.textContent='Hear audio';b.classList.remove('active');}
+ if(remotePage())remotePlayLabel();
 }
 async function remoteStart(){
  const b=$('remote-listen');
@@ -4356,8 +4357,9 @@ async function livePlay(){
  if(remotePage()){
   const usb=live.sourceMode==='usb';
   if(hostPlaying&&usb){
-   if(!remoteOn)remoteStart();
-   remoteMuteToggle();
+   // The first press starts this device's sound; only later ones mute it.
+   if(!remoteOn){if(remoteMuted)remoteMuteToggle();remoteStart();remotePlayLabel();}
+   else remoteMuteToggle();
    return;
   }
   remoteCommand({type:'transport',action:hostPlaying?'stop':'play',prefer:usb?'usb':'file'});

@@ -30,3 +30,14 @@ test('unmuting reopens the connection to the speakers, without showing Play',asy
  await p.api.livePlay();await new Promise(r=>setTimeout(r,20));
  assert.deepEqual(calls,['suspend','resume']);assert(!labels.includes('▶ Play'));assert.equal(p.button.textContent,'Mute');
 });
+test('on a network page the first press starts the sound without muting it',async()=>{
+ const code=between('function remotePlayLabel(){','async function remoteListenToggle')+between('async function livePlay(){'," if(live.sourceMode==='usb'){\n  if(live.playing)")+'}';
+ const button={textContent:''};
+ const p=new Function('$','live','remotePage','remoteCommand',`let hostPlaying=true,remoteOn=false,remoteMuted=false,remoteGain=null,remoteCtx=null;
+  async function remoteStart(){remoteOn=true;}
+  ${code}
+  return {livePlay,remotePlayLabel,state:()=>[remoteOn,remoteMuted]};`)(()=>button,{sourceMode:'usb'},()=>true,()=>{});
+ p.remotePlayLabel();assert.equal(button.textContent,'▶ Play');
+ await p.livePlay();assert.deepEqual(p.state(),[true,false]);assert.equal(button.textContent,'Mute');
+ await p.livePlay();assert.deepEqual(p.state(),[true,true]);assert.equal(button.textContent,'Unmute');
+});
