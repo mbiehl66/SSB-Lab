@@ -1,3 +1,10 @@
+## Restore the steadier audio curves — 2026-12-28
+
+- The input and output curves were too jumpy after the change earlier today. The graph and waterfall again use the previous 16384-point window and 0.78 smoothing instead of 8192 and 0.5. Their resolution is 3 Hz again instead of 6 Hz.
+- As before that change, sounds appear about 0.5 s after they start and disappear about 1.3 s after they stop, instead of 0.3 s and 0.5 s.
+- The other improvements from that update stay: less drawing work, the Rescan fix and the USB audio codec fix. Received audio, noise reduction and automatic notches are unchanged.
+- Not yet tested with a radio on macOS.
+
 ## Licence, RTTY/PSK plugin and separate Hamlib — 2026-12-28
 
 - License the application's own code under the PolyForm Noncommercial License 1.0.0 (`LICENSE.md`).

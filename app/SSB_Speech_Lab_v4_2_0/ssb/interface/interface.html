@@ -3902,9 +3902,9 @@ async function resumeLiveContext(){
  // Without a gesture resume() may never settle; never stall the stream start.
  await Promise.race([live.ctx.resume().catch(()=>{}),new Promise(r=>setTimeout(r,300))]);
 }
-// The graph and waterfall only. A longer window or more smoothing is steadier,
-// but shows sounds noticeably after they are heard.
-const DISPLAY_FFT=8192,DISPLAY_SMOOTHING=.5;
+// The graph and waterfall only. A shorter window or less smoothing shows sounds
+// sooner, but 8192 and .5 made the curves too jumpy.
+const DISPLAY_FFT=16384,DISPLAY_SMOOTHING=.78;
 async function livePrepareAudio(){
  if(live.ctx)return;
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
