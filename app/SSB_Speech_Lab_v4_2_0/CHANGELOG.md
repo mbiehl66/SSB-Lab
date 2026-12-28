@@ -8,6 +8,13 @@
 - Speech processing, SSB mode and transmit are unchanged.
 - Tested with synthetic CW and a simulated radio input in Chromium, and with ONNX Runtime 1.16.3 on Linux. CI now decodes CW with that version. Not yet tested on macOS 10.15 or with a radio.
 
+## Restore the steadier audio curves — 2026-12-28
+
+- The input and output curves were too jumpy after the change earlier today. The graph and waterfall again use the previous 16384-point window and 0.78 smoothing instead of 8192 and 0.5. Their resolution is 3 Hz again instead of 6 Hz.
+- As before that change, sounds appear about 0.5 s after they start and disappear about 1.3 s after they stop, instead of 0.3 s and 0.5 s.
+- The other improvements from that update stay: less drawing work, the Rescan fix and the USB audio codec fix. Received audio, noise reduction and automatic notches are unchanged.
+- Not yet tested with a radio on macOS.
+
 ## Radio audio found after connecting, live audio by default — 2026-12-28
 
 - **Rescan** now looks for connected devices again. Previously it repeated the list from when the application started, so a radio connected or switched on later was never found. Starting live audio also rescans when the USB audio codec is missing. Both are refused while other audio is in use, because refreshing would interrupt it.
