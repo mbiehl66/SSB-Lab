@@ -9,6 +9,8 @@
 - Keep using the app-only snapshot after documentation or research commits. The Manager compares every runtime file with main, so any algorithm change is still delivered, however small.
 - Linux and Windows installers and the updater download public releases with curl. GitHub CLI and a GitHub account are no longer needed.
 - macOS updates remove old files without asking. Files that are no longer part of the application, and replaced Python environments, move to one dated Trash folder. Custom model weights, the current environment and the rollback copy stay.
+- The macOS Manager installs the application into the folder that contains the Manager instead of `/Applications/Media`. An existing copy in `/Applications/Media` is reported and left unchanged unless the Manager is in that folder.
+- Find flrig, fldigi, WSJT-X and JS8Call, including versioned names such as `flrig-2.0.12.app`, in `/Applications` and `~/Applications` as well as `/Applications/Media`, and prefer the newest version.
 - The macOS Manager prints where the application was installed and shows it in Finder after a new installation.
 - Failed commands produce a short message instead of the full command.
 - Run the complete regression suite before every release and on pull requests, and add a macOS installer test.
