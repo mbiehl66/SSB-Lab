@@ -101,5 +101,5 @@ jobs:
             echo "A newer application tree exists; skipping stale publication."
             exit 0
           fi
-          gh release create "$TAG" SSB_Speech_Lab_Manager_Linux.zip SSB_Speech_Lab_Manager_Windows.zip SSB_Speech_Lab_Manager.zip SSB_Speech_Lab_Manager.zip.sha256 SSB_Speech_Lab.zip SSB_Speech_Lab.zip.sha256 \
+          gh release create "$TAG" SSB_Speech_Lab_Installer.sh SSB_Speech_Lab_Installer.ps1 SSB_Speech_Lab_Manager.zip SSB_Speech_Lab_Manager.zip.sha256 SSB_Speech_Lab.zip SSB_Speech_Lab.zip.sha256 \
             --target "$GITHUB_SHA" --title "SSB Speech Lab $TAG" --generate-notes --latest
