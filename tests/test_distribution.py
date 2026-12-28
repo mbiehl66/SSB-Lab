@@ -179,6 +179,18 @@ class DistributionTests(unittest.TestCase):
         error = subprocess.CalledProcessError(128, ['git', 'checkout', 'HEAD', '--', *map(str, range(200))])
         self.assertEqual(manager.describe(error), 'git checkout failed with exit code 128. See the message above.')
 
+    def test_cleanup_ignores_python_caches(self):
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td).resolve()/'SSB Speech Lab.app'
+            root = target/manager.REL
+            for name in ('app.py', 'ssb/__pycache__/config.pyc', 'leftover.txt'):
+                (root/name).parent.mkdir(parents=True, exist_ok=True)
+                (root/name).touch()
+            with patch.object(manager, 'trash') as trash, patch('builtins.input', return_value='y'), \
+                    patch('sys.stdout', io.StringIO()):
+                manager.cleanup(target, module('runtime_policy'))
+            self.assertEqual([call.args[0] for call in trash.call_args_list], [root/'leftover.txt'])
+
     def test_uninstall_requires_confirmation(self):
         with tempfile.TemporaryDirectory() as td:
             target = Path(td)/'SSB Speech Lab.app'
