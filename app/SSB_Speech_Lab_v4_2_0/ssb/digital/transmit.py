@@ -4,6 +4,7 @@ import threading
 import time
 import numpy as np
 from ssb.support.tools import ensure_tool
+from ssb.audio.pa_lifecycle import PA_LOCK
 from ssb.audio.tx_spectrum import observe_tx
 from .cw_encoder import cw_encode
 from .modem_plugin import transmit_audio
@@ -74,8 +75,12 @@ class Transmitter:
         def worker():
             try:
                 # Open the audio device first: never key an unavailable output.
-                with sd.OutputStream(device=device, channels=1, samplerate=48000,
-                                     dtype='float32', blocksize=1024) as stream:
+                with PA_LOCK:
+                    # A rescan may have renumbered the devices since the check.
+                    target = preferred_tx_output(sd) if use_ptt else device
+                    output = sd.OutputStream(device=target, channels=1, samplerate=48000,
+                                             dtype='float32', blocksize=1024)
+                with output as stream:
                     self._stream = stream
                     if self._abort.is_set():
                         return

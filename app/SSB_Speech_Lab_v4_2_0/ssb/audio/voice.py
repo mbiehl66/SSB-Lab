@@ -17,7 +17,7 @@ import numpy as np
 from ssb import config
 from ssb.radio import flrig
 from ssb.audio.tx_spectrum import observe_tx
-from ssb.audio.pa_lifecycle import query_devices, open_stream, close_stream
+from ssb.audio.pa_lifecycle import PA_LOCK, USB_CODEC, query_devices, open_stream, close_stream
 
 SAMPLE_RATE = 48000
 BLOCK = 1024
@@ -109,7 +109,7 @@ class VoicePTT:
         import sounddevice as sd
         devices = self._devices()
         for i, d in devices:
-            if d['max_output_channels'] > 0 and 'USB Audio CODEC' in d['name']:
+            if d['max_output_channels'] > 0 and USB_CODEC.search(d['name']):
                 return i
         try:
             default = int(sd.default.device[1])
@@ -121,6 +121,14 @@ class VoicePTT:
             if d['max_output_channels'] > 0:
                 return i
         return None
+
+    def refresh(self):
+        """Look up the saved devices again after their numbers may have changed."""
+        with self.lock:
+            if self.stream is None and self.remote_stream is None:
+                self.input_device = self._saved_input()
+                self.output_device = self._radio_output()
+                self._resolve_names()
 
     def _resolve_names(self):
         import sounddevice as sd
@@ -170,7 +178,8 @@ class VoicePTT:
 
     def _ensure_stream(self):
         import sounddevice as sd
-        with self.lock:
+        # Hold PA_LOCK so that a device number stays valid until it is opened.
+        with self.lock, PA_LOCK:
             if self.stream is not None:
                 return
             self.input_device = self._saved_input()
@@ -356,19 +365,20 @@ class VoicePTT:
                 return self.status()
             # Host capture and remote PCM share one radio output: never both.
             self._close_stream()
-            self.output_device = self._radio_output()
-            if self.output_device is None:
-                raise RuntimeError('No radio audio output device is available')
-            self._resolve_names()
-            self._remote_drain()
-            self._remote_rest = np.zeros(0, dtype=np.float32)
-            self._remote_at = 0
-            self.error = ''
-            stream = open_stream(sd.OutputStream, device=self.output_device, channels=1,
-                                     samplerate=SAMPLE_RATE, dtype='float32',
-                                     blocksize=self._remote_block, latency='high',
-                                     callback=self._remote_callback)
-            self.remote_stream = stream
+            with PA_LOCK:  # keep the device number valid until it is opened
+                self.output_device = self._radio_output()
+                if self.output_device is None:
+                    raise RuntimeError('No radio audio output device is available')
+                self._resolve_names()
+                self._remote_drain()
+                self._remote_rest = np.zeros(0, dtype=np.float32)
+                self._remote_at = 0
+                self.error = ''
+                stream = open_stream(sd.OutputStream, device=self.output_device, channels=1,
+                                         samplerate=SAMPLE_RATE, dtype='float32',
+                                         blocksize=self._remote_block, latency='high',
+                                         callback=self._remote_callback)
+                self.remote_stream = stream
             self.remote_keyed = False
             self.remote_fed = 0
             self._remote_stop.clear()
