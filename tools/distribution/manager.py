@@ -236,6 +236,7 @@ def cleanup(target, policy):
 
 def install_or_update(target):
     root = target_receiver(target)
+    fresh = not target.exists()
     with tempfile.TemporaryDirectory(prefix='ssb-manager-') as temp:
         work = Path(temp)
         updater, policy, new, data = clone_runtime(work)
@@ -255,6 +256,9 @@ def install_or_update(target):
         run(sys.executable, root/'bootstrap_environment.py', '--mode', 'launch')
         cleanup(target, policy)
         print('Application commit:', new['commit'])
+    print('\nFinished. Open the application here:\n  ', target)
+    if fresh:
+        subprocess.run(['/usr/bin/open', '-R', str(target)], check=False)
 
 
 def uninstall(target):
