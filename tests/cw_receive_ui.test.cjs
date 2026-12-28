@@ -1,4 +1,4 @@
-// CW receive: bandwidth presets keep the note, and a slow server does not stop decoding.
+// CW receive: bandwidth presets use the CW pitch, and a slow server does not stop decoding.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
@@ -24,20 +24,16 @@ function presets({low, high, mode = 'cw_deepcw_multi', peakHz = null}){
     updateControl(){}, syncBandCentre(){}, drawSpectrum(){},
   };
   runInNewContext(part('function builtInCwSelected()', 'async function checkCwReceive')
-    + part('function cwNoteHz(){', 'async function digitalLoad('), ctx);
+    + part('function setDigitalBand(', 'async function digitalLoad('), ctx);
   return {ctx, controls};
 }
 
-test('Narrowing from the full band centres on the received CW note', () => {
-  const {ctx, controls} = presets({low:80, high:3000, peakHz:850});
-  ctx.setDigitalBand(200);
-  assert(controls.band_low.value < 850 && controls.band_high.value > 850);
-  assert.equal(controls.band_high.value - controls.band_low.value, 200);
-});
-test('Without a clear note, narrowing centres on 700 Hz', () => {
-  const {ctx, controls} = presets({low:80, high:3000});
-  ctx.setDigitalBand(200);
-  assert.deepEqual([controls.band_low.value, controls.band_high.value], [600, 800]);
+test('Narrowing from the full band uses 700 Hz and never moves to a stronger signal', () => {
+  for(const peakHz of [null, 850, 1500]){
+    const {ctx, controls} = presets({low:80, high:3000, peakHz});
+    ctx.setDigitalBand(200);
+    assert.deepEqual([controls.band_low.value, controls.band_high.value], [600, 800]);
+  }
 });
 test('A filter that is already narrow, and other modes, keep their centre', () => {
   let p = presets({low:900, high:1400, peakHz:700});

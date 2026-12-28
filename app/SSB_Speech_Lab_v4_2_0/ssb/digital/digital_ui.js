@@ -186,21 +186,13 @@ function setBandEdges(a,b){
  $('band_low').value=a;$('band_high').value=b;
  updateControl($('band_low'));updateControl($('band_high'));syncBandCentre();if(typeof syncBandButtons==='function')syncBandButtons();drawSpectrum();
 }
-/* The strongest tone in the received spectrum, or 700 Hz when none stands out. */
-function cwNoteHz(){
- if(!live.playing||!live.analyser)return 700;
- const db=new Float32Array(live.analyser.frequencyBinCount);live.analyser.getFloatFrequencyData(db);
- const hz=live.ctx.sampleRate/live.analyser.fftSize,lo=Math.ceil(200/hz),hi=Math.floor(3000/hz);
- let peak=lo;for(let i=lo;i<=hi;i++)if(db[i]>db[peak])peak=i;
- const floor=Array.from(db.subarray(lo,hi+1)).sort((a,b)=>a-b)[Math.floor((hi-lo)/2)];
- return db[peak]-floor>=20?Math.round(peak*hz):700;
-}
 function setDigitalBand(w){
  if(typeof remoteCommand==='function'&&remoteCommand({type:'digital_band',value:w}))return;
  const cur=(Number($('band_low').value)+Number($('band_high').value))/2;
- // Narrowing from a voice-width filter: its middle (about 1500 Hz) would cut the CW note off.
+ // Narrowing from a voice-width filter: use the usual CW pitch, not the middle (about 1500 Hz).
+ // Never search for a signal here: only the operator chooses which one to receive.
  const wide=Number($('band_high').value)-Number($('band_low').value)>1000;
- const c=wide&&builtInCwSelected()?cwNoteHz():Number.isFinite(cur)&&cur>0?cur:700;
+ const c=wide&&builtInCwSelected()?700:Number.isFinite(cur)&&cur>0?cur:700;
  let [a,b]=bandAround(c,w);
  if(b>3000){b=3000;a=Math.max(80,b-w);}
  $('band_low').value=a;$('band_high').value=b;
