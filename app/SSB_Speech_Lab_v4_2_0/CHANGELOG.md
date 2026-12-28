@@ -9,6 +9,7 @@
 - Keep using the app-only snapshot after documentation or research commits. The Manager compares every runtime file with main, so any algorithm change is still delivered, however small.
 - Linux and Windows installers and the updater download public releases with curl. GitHub CLI and a GitHub account are no longer needed.
 - Updates no longer ask to move Python cache files to the Trash.
+- The macOS Manager prints where the application was installed and shows it in Finder after a new installation.
 - Failed commands produce a short message instead of the full command.
 - Run the complete regression suite before every release and on pull requests, and add a macOS installer test.
 - Reproduced and fixed on Linux with Git 2.24.3 and a reduced open-file limit. macOS 10.15 remains to be confirmed.
