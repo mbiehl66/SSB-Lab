@@ -4,48 +4,45 @@ Shared by the radio (flrig) and digital (fldigi, WSJT-X, JS8Call) packages.
 """
 from __future__ import annotations
 
+import re
+import shutil
 import subprocess
 import threading
 import time
 from pathlib import Path
 
-APP_PATHS = {
-    'fldigi': ['fldigi', '/Applications/Media/fldigi-4.2.13.app/Contents/MacOS/fldigi',
-               '/Applications/Media/fldigi-4.2.06.app/Contents/MacOS/fldigi',
-               '/Applications/fldigi.app/Contents/MacOS/fldigi'],
-    'flrig': ['flrig', '/Applications/Media/flrig-2.0.12.app/Contents/MacOS/flrig',
-              '/Applications/Media/flrig-2.0.05.app/Contents/MacOS/flrig',
-              '/Applications/flrig.app/Contents/MacOS/flrig'],
-    'multimon-ng': ['multimon-ng', '/opt/homebrew/bin/multimon-ng'],
-    'wsjtx': ['wsjtx', '/Applications/Media/wsjtx.app/Contents/MacOS/wsjtx',
-              '/Applications/Media/WSJT-X.app/Contents/MacOS/wsjtx',
-              '/Applications/WSJT-X.app/Contents/MacOS/wsjtx'],
-    'js8call': ['js8call', '/Applications/Media/JS8Call.app/Contents/MacOS/js8call',
-                '/Applications/JS8Call.app/Contents/MacOS/js8call',
-                '/Applications/JS8Call.app/Contents/MacOS/JS8Call'],
+APP_FOLDERS = (Path('/Applications/Media'), Path('/Applications'), Path.home() / 'Applications')
+NOT_FOUND = 'is not installed (looked in Applications and Applications/Media)'
+
+# Command name -> macOS bundle pattern and program names inside the bundle.
+TOOLS = {
+    'fldigi': ('fldigi*.app', ('fldigi',)),
+    'flrig': ('flrig*.app', ('flrig',)),
+    'multimon-ng': (None, ()),
+    'wsjtx': ('[Ww][Ss][Jj][Tt]*.app', ('wsjtx',)),
+    'js8call': ('[Jj][Ss]8[Cc][Aa][Ll][Ll]*.app', ('js8call', 'JS8Call')),
 }
 
 
+def _version(path):
+    return [int(n) for n in re.findall(r'\d+', path.stem)]
+
+
 def find_tool(name):
-    from shutil import which
-    for cand in APP_PATHS.get(name, [name]):
-        if '/' in cand:
-            if Path(cand).is_file():
-                return cand
-        else:
-            p = which(cand)
-            if p:
-                return p
-    if name in ('fldigi', 'flrig'):
-        import glob
-        for p in sorted(glob.glob(f'/Applications/Media/{name}*.app/Contents/MacOS/{name}'), reverse=True):
-            if Path(p).is_file():
-                return p
-    if name == 'wsjtx':
-        import glob
-        for p in sorted(glob.glob('/Applications/Media/[Ww][Ss][Jj][Tt]*.app/Contents/MacOS/wsjtx'), reverse=True):
-            if Path(p).is_file():
-                return p
+    """Find a program on PATH, else its newest bundle in the first folder that has one."""
+    found = shutil.which(name)
+    if found:
+        return found
+    pattern, programs = TOOLS.get(name, (None, ()))
+    if name == 'multimon-ng' and Path('/opt/homebrew/bin/multimon-ng').is_file():
+        return '/opt/homebrew/bin/multimon-ng'
+    if pattern:
+        for folder in APP_FOLDERS:
+            for bundle in sorted(folder.glob(pattern), key=_version, reverse=True):
+                for program in programs:
+                    path = bundle / 'Contents/MacOS' / program
+                    if path.is_file():
+                        return str(path)
     return None
 
 
@@ -75,7 +72,7 @@ def ensure_tool(name, status_fn, timeout=15.0):
         return
     path = find_tool(name)
     if not path:
-        raise RuntimeError(f'{name} is not installed (looked in /Applications/Media)')
+        raise RuntimeError(f'{name} {NOT_FOUND}')
     spawn_detached([path])
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -86,7 +83,7 @@ def ensure_tool(name, status_fn, timeout=15.0):
 
 
 def tools():
-    return {k.replace('-', '_'): find_tool(k) is not None for k in APP_PATHS}
+    return {k.replace('-', '_'): find_tool(k) is not None for k in TOOLS}
 
 
 def launch_tool(name):

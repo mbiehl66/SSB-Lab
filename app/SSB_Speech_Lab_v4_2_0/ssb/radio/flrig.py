@@ -224,7 +224,7 @@ def ensure_flrig():
                 FLRIG_START['error'] = ''
                 return
             if tools.find_tool('flrig') is None:
-                FLRIG_START['error'] = 'flrig is not installed (looked in /Applications/Media)'
+                FLRIG_START['error'] = f'flrig {tools.NOT_FOUND}'
                 return
             tools.ensure_tool('flrig', FLRIG.status, timeout=15.0)
             FLRIG_START['error'] = ''

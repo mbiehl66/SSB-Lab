@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Standalone macOS manager. No experiment checkout, no global pip changes."""
 import importlib.util
+import json
 import os
 from pathlib import Path
 import plistlib
@@ -12,7 +13,8 @@ import time
 
 REPO = 'https://github.com/mbiehl66/SSB-Lab.git'
 APP = 'app/SSB_Speech_Lab_v4_2_0/'
-TARGET = Path('/Applications/Media/SSB Speech Lab.app')
+APP_NAME = 'SSB Speech Lab.app'
+APPLICATIONS = Path('/Applications')
 REL = Path('Contents/Resources/Receiver')
 ARCHIVED_CHECKPOINTS = {
     'ssb/suppression/neural/models/vad_v7_cnn_gru.pt': 'e5b5b7eb56dc6278c689cb2f6811fad000580ec4ea82bacd617ec194b7eb63f0',
@@ -26,11 +28,39 @@ def run(*args, cwd=None, capture=False):
                           stdout=subprocess.PIPE if capture else None).stdout
 
 
+def describe(exc):
+    """Keep failed commands short; their own output is already on screen."""
+    if isinstance(exc, subprocess.CalledProcessError):
+        command = ' '.join(str(x) for x in exc.cmd[:2])
+        return f'{command} failed with exit code {exc.returncode}. See the message above.'
+    return str(exc)
+
+
 def load_module(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def installed_copies():
+    """Find installed applications, including ones the user has moved."""
+    places = [folder/APP_NAME for folder in
+              (APPLICATIONS, APPLICATIONS/'Media', Path.home()/'Applications')]
+    try:
+        # Spotlight finds copies in any other folder.
+        found = subprocess.run(['/usr/bin/mdfind', "kMDItemCFBundleIdentifier == 'org.ssblab.receiver'"],
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=20).stdout
+        places += [Path(line) for line in found.splitlines()
+                   if '/.Trash/' not in line and not line.startswith('/Volumes/')]
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return [p for p in dict.fromkeys(places) if (p/REL/'app.py').is_file()]
+
+
+def default_target():
+    folder = APPLICATIONS if os.access(APPLICATIONS, os.W_OK) else Path.home()/'Applications'
+    return folder/APP_NAME
 
 
 def target_receiver(target):
@@ -55,54 +85,70 @@ def trash(path, label=''):
     print('Moved to Trash:', path)
 
 
+TOOLS = ('tools/distribution/runtime_policy.py', 'tools/distribution/build_app.py')
+
+
+def runtime_rows(repo, policy):
+    """Return {path: Git mode and object id} for the files that define an install."""
+    rows = run('git', 'ls-tree', '-r', '-z', 'HEAD', '--', APP, *TOOLS, cwd=repo, capture=True)
+    found = {}
+    for row in filter(None, rows.split(b'\0')):
+        meta, path = row.decode().split('\t', 1)
+        if path in TOOLS or policy.runtime_file(path[len(APP):]):
+            found[path] = meta
+    return found
+
+
+def snapshot_commit(repo, main_sha, work):
+    """Return the snapshot's source commit if it still matches main, else None."""
+    source = (repo/'SOURCE_COMMIT').read_text().strip()
+    if source == main_sha:
+        return source
+    # main may only have gained documentation or research. Compare file ids using
+    # a clone without file contents; listing the tree never fetches any.
+    index = work/'main-index'
+    run('git', 'clone', '--quiet', '--filter=blob:none', '--no-checkout', '--depth=1',
+        '--single-branch', '--branch', 'main', REPO, index)
+    policy = load_module('snapshot_policy', repo/TOOLS[0])
+    return source if runtime_rows(repo, policy) == runtime_rows(index, policy) else None
+
+
 def clone_runtime(work):
     if not shutil.which('git'):
         raise RuntimeError('Git is required. Install the macOS Command Line Tools with xcode-select --install.')
-    # Prefer an authenticated GitHub CLI when available. Standard Git
-    # credentials and terminal prompts also work on older macOS releases.
-    use_gh = bool(shutil.which('gh')) and subprocess.run(
-        ['gh', 'auth', 'status', '--hostname', 'github.com'],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
     repo = work/'repo'
-    os.environ['GIT_TERMINAL_PROMPT'] = '1'
-    git = ['git']
-    if use_gh:
-        git += ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential']
-    else:
-        print('Using Git credentials. Sign in with an account that has SSB-Lab access if prompted.')
-    main_sha = run(*git, 'ls-remote', REPO, 'refs/heads/main', capture=True).decode().split()[0]
+    main_sha = run('git', 'ls-remote', REPO, 'refs/heads/main', capture=True).decode().split()[0]
     # A shallow checkout of app-only contains no research blobs or history.
-    # If publication is stale, fetch just the allowlisted runtime blobs from main.
+    sha = None
     try:
-        run(*git, 'clone', '--depth=1', '--single-branch', '--branch', 'app-only', REPO, repo)
-        if (repo/'SOURCE_COMMIT').read_text().strip() != main_sha:
-            raise RuntimeError('App-only snapshot is not current')
-        sha = main_sha
+        run('git', 'clone', '--depth=1', '--single-branch', '--branch', 'app-only', REPO, repo)
+        sha = snapshot_commit(repo, main_sha, work)
     except (OSError, RuntimeError, subprocess.CalledProcessError):
+        pass
+    if sha is None:
+        # Use a shallow clone of main and check out only the allowlisted runtime
+        # files. Do not use --filter=blob:none here: Git may then fetch every file
+        # separately and exceed the macOS limit of 256 open files.
         if repo.exists():
             shutil.rmtree(repo)
-        print('App-only snapshot unavailable or stale; fetching runtime files only from main.')
-        run(*git, 'clone', '--filter=blob:none', '--no-checkout', '--depth=1', '--single-branch', '--branch', 'main', REPO, repo)
-        if use_gh:
-            run('git', 'config', 'credential.helper', '!gh auth git-credential', cwd=repo)
+        print('App-only snapshot unavailable or out of date; downloading the current main snapshot instead.')
+        run('git', 'clone', '--no-checkout', '--depth=1', '--single-branch', '--branch', 'main', REPO, repo)
         sha = run('git', 'rev-parse', 'HEAD', cwd=repo, capture=True).decode().strip()
-        run('git', 'checkout', 'HEAD', '--', 'tools/distribution/runtime_policy.py', 'tools/distribution/build_app.py', cwd=repo)
-    tools = ['tools/distribution/runtime_policy.py', 'tools/distribution/build_app.py']
-    policy = load_module('runtime_policy', repo/tools[0])
+        run('git', 'checkout', '--quiet', 'HEAD', '--', *TOOLS, cwd=repo)
+    policy = load_module('runtime_policy', repo/TOOLS[0])
     sys.modules['runtime_policy'] = policy
-    rows = run('git', 'ls-tree', '-r', '-z', 'HEAD', '--', APP, cwd=repo, capture=True)
     paths = []
-    for row in filter(None, rows.split(b'\0')):
-        meta, path = row.decode().split('\t', 1)
-        if policy.runtime_file(path[len(APP):]):
-            if meta.split()[0] not in ('100644', '100755'):
-                raise RuntimeError('Unsupported runtime entry: '+path)
-            paths.append(path)
-    run('git', 'checkout', 'HEAD', '--', *paths, cwd=repo)
+    for path, meta in runtime_rows(repo, policy).items():
+        if path in TOOLS:
+            continue
+        if meta.split()[0] not in ('100644', '100755'):
+            raise RuntimeError('Unsupported runtime entry: '+path)
+        paths.append(path)
+    run('git', 'checkout', '--quiet', 'HEAD', '--', *paths, cwd=repo)
     source = repo/APP
     version = (source/'VERSION').read_text().strip()
     bundle = work/'runtime.zip'
-    run(sys.executable, repo/tools[1], '--build', 'v'+version+'-build.git.'+sha[:12], '--output', bundle, cwd=repo)
+    run(sys.executable, repo/TOOLS[1], '--build', 'v'+version+'-build.git.'+sha[:12], '--output', bundle, cwd=repo)
     updater = load_module('release_update', source/'release_update.py')
     updater.ensure_stopped()
     m, data = updater.read_bundle(bundle)
@@ -151,28 +197,54 @@ def fresh_install(target, updater, manifest, data):
         stage.rename(target)
 
 
+def trash_old_files(target, paths):
+    """Move paths into one recoverable Trash folder, keeping their layout."""
+    folder = Path.home()/'.Trash'/('SSB Speech Lab old files '+time.strftime('%Y-%m-%d %H.%M.%S'))
+    n = 1
+    while folder.exists():
+        n += 1
+        folder = folder.with_name(folder.name.split(' (')[0]+f' ({n})')
+    print('Moving old files to the Trash:')
+    for path in paths:
+        print('  ', path.relative_to(target))
+        dest = folder/path.relative_to(target)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(path), str(dest))
+
+
 def cleanup(target, policy):
     root = target_receiver(target)
     # Protect user-provided models, the active virtualenv, and one managed rollback.
     preserve = {'.venv', '.ssb-update', '.setup-status.json', 'RELEASE.json'}
+    installed_files = set(json.loads((root/'RELEASE.json').read_text())['files'])
     candidates = []
+    folders = []
     for directory, dirs, files in os.walk(root, followlinks=False):
         folder = Path(directory)
         for d in list(dirs):
-            if folder == root and (d in preserve | {'.ssb-git-updater'} or d.startswith('.ssb-venv-backup-')):
-                dirs.remove(d)
-            elif (folder/d).is_symlink():
+            if (folder/d).is_symlink():
                 dirs.remove(d)
                 files.append(d)
+            elif d == '__pycache__':
+                shutil.rmtree(folder/d)  # Python recreates current entries
+                dirs.remove(d)
+            elif folder == root and d.startswith('.ssb-venv-backup-'):
+                dirs.remove(d)
+                candidates.append(folder/d)  # replaced environment; setup has succeeded
+            elif folder == root and d in preserve | {'.ssb-git-updater'}:
+                dirs.remove(d)
+        folders += [folder/d for d in dirs]
         for f in files:
             p = folder/f
             rel = p.relative_to(root)
             if rel.parts[0] in preserve:
                 continue
             name = rel.as_posix()
-            if policy.runtime_file(name):
+            if name in installed_files:
                 continue
-            if name.startswith('ssb/suppression/neural/models/') and p.suffix in ('.pt','.onnx','.pth'):
+            if name.startswith('hamlib/bin/') and policy.runtime_file(name):
+                continue  # preserve Hamlib programs added for this computer
+            if 'models' in rel.parts and p.suffix in ('.pt','.onnx','.pth'):
                 import hashlib
                 if p.is_symlink() or hashlib.sha256(p.read_bytes()).hexdigest() != ARCHIVED_CHECKPOINTS.get(name):
                     continue  # preserve custom model weights; archived originals are removable
@@ -187,12 +259,10 @@ def cleanup(target, policy):
         else:
             print('Preserving ExperimentalVAD because the active v12 ONNX graph is not present in Receiver/models.')
     if candidates:
-        print('Non-runtime files to move to Trash:')
-        for p in candidates:
-            print('  ', p.relative_to(target))
-        if input('Move these listed files to Trash? [y/N] ').strip().lower() == 'y':
-            for i, p in enumerate(candidates):
-                trash(p, str(i)+'-')
+        trash_old_files(target, candidates)
+    for folder in reversed(folders):
+        if not any(folder.iterdir()):
+            folder.rmdir()
     py = root/'.venv/bin/python'
     if py.is_file():
         prefix = run(py, '-c', 'import sys; print(sys.prefix)', capture=True).decode().strip()
@@ -210,6 +280,7 @@ def cleanup(target, policy):
 
 def install_or_update(target):
     root = target_receiver(target)
+    fresh = not target.exists()
     with tempfile.TemporaryDirectory(prefix='ssb-manager-') as temp:
         work = Path(temp)
         updater, policy, new, data = clone_runtime(work)
@@ -229,12 +300,15 @@ def install_or_update(target):
         run(sys.executable, root/'bootstrap_environment.py', '--mode', 'launch')
         cleanup(target, policy)
         print('Application commit:', new['commit'])
+    print('\nFinished. Open the application here:\n  ', target)
+    if fresh:
+        subprocess.run(['/usr/bin/open', '-R', str(target)], check=False)
 
 
 def uninstall(target):
     root = target_receiver(target)
     if not target.exists():
-        print('Application is not installed.'); return
+        print('The application is not installed in', target.parent); return
     updater = load_module('release_update', root/'release_update.py')
     updater.ensure_stopped()
     print('This moves the complete application bundle, including its private environment, to Trash. Personal recordings and settings outside the bundle remain untouched.')
@@ -245,14 +319,19 @@ def uninstall(target):
 def main():
     if sys.platform != 'darwin':
         raise RuntimeError('This management app is for macOS')
-    target_receiver(TARGET)
-    print('SSB Speech Lab Manager 1.4\nLocation:', TARGET)
+    copies = installed_copies()
+    target = copies[0] if copies else default_target()
+    target_receiver(target)
+    print('SSB Speech Lab Manager 1.5')
+    print('Installed at:' if copies else 'Will be installed at:', target)
+    for other in copies[1:]:
+        print('Another copy, which will not be changed:', other)
     print('1. Install / Update and clean unused files\n2. Uninstall application\n3. Exit')
     choice = input('Choose action [1]: ').strip() or '1'
     if choice == '1':
-        install_or_update(TARGET)
+        install_or_update(target)
     elif choice == '2':
-        uninstall(TARGET)
+        uninstall(target)
     elif choice != '3':
         print('No changes made.')
 
@@ -261,5 +340,5 @@ if __name__ == '__main__':
     try:
         main()
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
-        print('Manager error:', exc, file=sys.stderr)
+        print('Manager error:', describe(exc), file=sys.stderr)
         sys.exit(1)
