@@ -1,6 +1,6 @@
 # Windows installation (initial x64 target)
 
-Download [SSB_Speech_Lab_Installer.ps1](https://github.com/mbiehl66/SSB-Lab/releases/latest/download/SSB_Speech_Lab_Installer.ps1). No extraction or companion script is required.
+Download [SSB_Speech_Lab_Installer.ps1](https://github.com/mbiehl66/SSB-Lab/blob/main/tools/distribution/download/SSB_Speech_Lab_Installer.ps1?raw=true). No extraction or companion script is required.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\SSB_Speech_Lab_Installer.ps1 install
