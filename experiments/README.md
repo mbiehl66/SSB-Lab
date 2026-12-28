@@ -6,7 +6,7 @@ This index preserves the research summaries previously on the repository landing
 
 **[Cross-project research and data index](../docs/CROSS_PROJECT_INDEX.md)** — shared entry point for SSB Lab and IC-7300 ChatGPT projects, including exact Git branches, result paths, dataset archives and personal Library locations. Use explicit refs rather than relying on code search.
 
-The `` directories contain versioned DSP/neural evaluation scripts, tests, documented ASR WER results, and small audit tables for DPDFNet-2, RNNoise, Radio RNN and WDSP. **These are exploratory studies, not changes to the live v4.2.0 processor.** Start with each experiment's `REPORT.md` and `README.md`.
+The experiment directories contain versioned DSP/neural evaluation scripts, tests, documented ASR WER results, and small audit tables for DPDFNet-2, RNNoise, Radio RNN and WDSP. **Research results do not by themselves establish that a candidate is deployed.** Start with each experiment's `REPORT.md` and `README.md`.
 
 Additional archived results:
 
@@ -27,9 +27,9 @@ Small research tables and report outputs are versioned under ``. Full audio corp
 
 Check the license terms for each third-party model, library, dataset, and bundled checkpoint before redistribution. The upstream files supplied for this snapshot did not include a repository-wide license file.
 
-## Current evaluation standard (effective 8 November 2026)
+## Evaluation protocol and archived studies (from 8 November 2026)
 
-See [`../docs/ASR_EVALUATION_PROTOCOL.md`](../docs/ASR_EVALUATION_PROTOCOL.md): use **Whisper beam=2** as the default, with **8 held-out clips per SNR/noise/QSB bucket** and a headline pooled WER after dropping the **one highest-WER clip** (7 retained). Preserve all-eight and common-exclusion paired comparisons alongside the trimmed headline; beam=3 is an optional separately labelled sensitivity check.
+See [`ASR_EVALUATION_PROTOCOL.md`](../docs/ASR_EVALUATION_PROTOCOL.md): use **Whisper beam=2** as the default, with **8 held-out clips per SNR/noise/QSB bucket** and a headline pooled WER after dropping the **one highest-WER clip** (7 retained). Preserve all-eight and common-exclusion paired comparisons alongside the trimmed headline; beam=3 is an optional separately labelled sensitivity check.
 
 
 - [rnnoise-full384-20261108/BPTT20_CORRECTION.md](rnnoise-full384-20261108/BPTT20_CORRECTION.md) — corrected full 20-second backpropagation of the 2.88M-parameter RNNoise-topology network, with matched 5-second comparison, gradient diagnostics and training/provenance constraints. Experimental 8 kHz feature representation; **not** native Xiph RNNoise.
