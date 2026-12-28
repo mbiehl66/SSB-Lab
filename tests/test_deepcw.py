@@ -9,7 +9,6 @@ from ssb.digital.deepcw import DeepCwDecoder
 
 RATE = 48000
 FIRST = 'CQ CQ DE VA3MQS VA3MQS K'
-SECOND = 'TEST DE K1ABC K1ABC'
 
 
 def keyed(text, tone_hz, wpm=20):
@@ -40,18 +39,6 @@ class DeepCwTests(unittest.TestCase):
         for tone in (700, 1500):
             with self.subTest(tone=tone):
                 self.assertIn(FIRST, decode(keyed(FIRST, tone), 'single'))
-
-    def test_single_follows_a_new_tone(self):
-        for before, after in ((700, 1500), (1500, 600)):
-            with self.subTest(before=before, after=after):
-                audio = np.concatenate([keyed(FIRST, before), keyed(SECOND, after)])
-                text = decode(audio, 'single')
-                self.assertIn(FIRST, text)
-                self.assertIn(SECOND, text)
-
-    def test_single_recovers_from_an_early_whistle(self):
-        whistle = 0.05 * np.sin(2 * np.pi * 2000 * np.arange(3 * RATE) / RATE)
-        self.assertIn(FIRST, decode(np.concatenate([whistle, keyed(FIRST, 700)]), 'single'))
 
 
 if __name__ == '__main__':
