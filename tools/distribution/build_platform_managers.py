@@ -1,47 +1,37 @@
 #!/usr/bin/env python3
-"""Build one downloadable manager ZIP per non-macOS platform."""
+"""Generate standalone installers from the maintained launcher and manager sources."""
 import argparse
+import base64
 from pathlib import Path
-import stat
-import zipfile
 
 HERE = Path(__file__).resolve().parent
-PLATFORMS = {
-    'linux': ('Linux', 'Manage_Linux.sh', 'linux_manager.py',
-              'sh Manage_Linux.sh install\nsh Manage_Linux.sh run'),
-    'windows': ('Windows', 'Manage_Windows.ps1', 'windows_manager.py',
-                'powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\Manage_Windows.ps1 install\n'
-                'powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\Manage_Windows.ps1 run'),
-}
 
 
 def build(platform, output):
-    label, launcher, manager, commands = PLATFORMS[platform]
-    path = output / f'SSB_Speech_Lab_Manager_{label}.zip'
-    entries = {launcher: ((HERE / launcher).read_bytes(), 0o755),
-               manager: ((HERE / manager).read_bytes(), 0o644),
-               'README.txt': ((
-                   f'SSB Speech Lab Manager for {label}\n\n'
-                   'Extract all files into the same folder. Open a terminal in that folder.\n'
-                   'Install and launch using:\n\n' + commands +
-                   '\n\nOnly this project download is needed. The manager downloads the app, '
-                   'Python if needed, and dependencies. Internet access and GitHub CLI '
-                   'authentication are required for online installation. Native system '
-                   'prerequisites may need to be installed separately.\n'
-                   'See https://github.com/mbiehl66/SSB-Lab/blob/main/docs/' +
-                   label.upper() + '_INSTALL.md for details.\n'
-               ).encode(), 0o644)}
-    with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_STORED) as z:
-        for name, (data, mode) in sorted(entries.items()):
-            info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
-            info.create_system = 3
-            info.external_attr = (stat.S_IFREG | mode) << 16
-            z.writestr(info, data)
-    with zipfile.ZipFile(path) as z:
-        assert z.testzip() is None
-        assert set(z.namelist()) == set(entries)
-        for name, (data, _) in entries.items():
-            assert z.read(name) == data
+    if platform == 'linux':
+        launcher = (HERE / 'Manage_Linux.sh').read_text()
+        manager = (HERE / 'linux_manager.py').read_bytes()
+        payload = base64.b64encode(manager).decode('ascii')
+        needle = '"$HERE/linux_manager.py"'
+        assert launcher.count(needle) == 3
+        launcher = launcher.replace(needle, '-c "$manager_code"')
+        launcher = launcher.replace('set -eu\n', 'set -eu\n[ "$#" -gt 0 ] || set -- install\n' +
+            'manager_code="exec(__import__(\'base64\').b64decode(\'' + payload + '\'))"\n', 1)
+        path = output / 'SSB_Speech_Lab_Installer.sh'
+    else:
+        launcher = (HERE / 'Manage_Windows.ps1').read_text()
+        manager = (HERE / 'windows_manager.py').read_bytes()
+        payload = base64.b64encode(manager).decode('ascii')
+        needle = "@((Join-Path $PSScriptRoot 'windows_manager.py'), $Action)"
+        assert launcher.count(needle) == 1
+        launcher = launcher.replace(needle, '@(\'-c\', "exec(__import__(\'base64\').b64decode(\'' +
+                                    payload + '\'))", $Action)')
+        path = output / 'SSB_Speech_Lab_Installer.ps1'
+    assert base64.b64decode(payload) == manager
+    compile(manager, '<embedded manager>', 'exec')
+    path.write_bytes(launcher.encode('utf-8'))
+    if platform == 'linux':
+        path.chmod(0o755)
     print(path)
     return path
 
@@ -49,8 +39,8 @@ def build(platform, output):
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('--output', type=Path, default=Path('.'))
-    p.add_argument('--platform', choices=PLATFORMS)
+    p.add_argument('--platform', choices=('linux', 'windows'))
     args = p.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    for platform in ([args.platform] if args.platform else PLATFORMS):
+    for platform in ([args.platform] if args.platform else ('linux', 'windows')):
         build(platform, args.output)
