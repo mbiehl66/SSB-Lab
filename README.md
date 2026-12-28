@@ -1,5 +1,9 @@
 # SSB Speech Lab — application only
 
+SSB Speech Lab is a computer-based receiver and audio-processing application for amateur radio, designed primarily to **improve the intelligibility of weak single-sideband (SSB) speech in the presence of noise and radio-frequency interference**. It processes audio or intermediate-frequency (IF) signals from a connected radio in real time, using conventional digital signal processing and trained neural speech-enhancement models. Its objective is to make received speech easier to understand, not simply to make the background quieter.
+
+The application runs locally on a computer with a browser-based operating interface. It can be used with live radio signals or previously recorded audio. It complements the radio's own receiver and does not require modified radio firmware.
+
 ## Download and install SSB Speech Lab
 
 Download **one installer for your operating system**:
@@ -16,4 +20,34 @@ Linux and Windows require no extraction or companion script. Keep the installer 
 
 Do not use Code → Download ZIP for application installation.
 
-This snapshot contains runtime application files, not research datasets or experiments.
+## Main features
+
+- **Live receiver and IF/AF processing:** capture from a radio audio interface or play recordings; demodulate supported IF signals with USB/LSB selection and adjustable receive bandwidth.
+- **Speech enhancement:** adjustable conventional soft spectral noise reduction and trained 16 kHz DPDFNet-2 and DPDFNet-8 models; voice activity detection and speech-aware output level control.
+- **Interference suppression:** impulse noise blanking, independent solar and furnace comb filters, adaptive and manual notches, and bandpass filtering.
+- **Operating modes:** low-latency Contest SSB and Casual SSB with optional buffered QSO output regulation.
+- **Receiver displays and controls:** input/output spectra, waterfall, signal and noise meters, audio recording, and radio control via CI-V, flrig or supported Hamlib interfaces. Hardware features depend on the connected radio and platform.
+- **Digital operation:** built-in single- and multi-channel DeepCW decoding and CW encoding; optional fldigi integration for supported digital modes.
+- **Local network operation:** browser-based monitoring and control from another device on the local network.
+
+## Documentation
+
+| Resource | Description |
+|---|---|
+| [Application guide](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/README.md) | Operating instructions and feature details |
+| [Audio-processing architecture](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/PIPELINE.md) | Signal flow and modular implementation |
+| [Changelog](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/CHANGELOG.md) | Application changes and validation limitations |
+| [Application source](https://github.com/mbiehl66/SSB-Lab/tree/main/app/SSB_Speech_Lab_v4_2_0) | Current working application (v4.6.02) |
+| [Release history](https://github.com/mbiehl66/SSB-Lab/releases) | Published builds |
+
+## Research and development
+
+SSB Speech Lab is also a research platform for evaluating speech intelligibility under realistic radio noise and interference. Filter development is assessed using weighted word recognition rate (WRR), supported by listening tests and documented evaluation protocols. Experimental candidates are not necessarily included in the working application.
+
+**[Experiments and results](https://github.com/mbiehl66/SSB-Lab/blob/main/experiments/README.md)** — research reports, evaluation protocols, listening examples and archived findings.
+
+[Development rules](https://github.com/mbiehl66/SSB-Lab/blob/main/AGENTS.md) · [Cross-project research index](https://github.com/mbiehl66/SSB-Lab/blob/main/docs/CROSS_PROJECT_INDEX.md)
+
+Third-party models, libraries and datasets retain their respective licensing terms. Review those terms before redistribution.
+
+This branch contains the application runtime only. Research files remain on main.
