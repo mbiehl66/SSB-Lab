@@ -25,11 +25,9 @@ jobs:
           python tools/distribution/build_app.py --build "v$version-build.windows-ci" --output $archive
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $package=Join-Path $env:RUNNER_TEMP 'manager-package'
-          $extracted=Join-Path $env:RUNNER_TEMP 'manager-extracted'
           python tools/distribution/build_platform_managers.py --platform windows --output $package
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Expand-Archive (Join-Path $package 'SSB_Speech_Lab_Manager_Windows.zip') -DestinationPath $extracted
-          $launcher=Join-Path $extracted 'Manage_Windows.ps1'
+          $launcher=Join-Path $package 'SSB_Speech_Lab_Installer.ps1'
           & $launcher check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $launcher install -Archive $archive -Root $root
