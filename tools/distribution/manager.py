@@ -14,7 +14,7 @@ import time
 REPO = 'https://github.com/mbiehl66/SSB-Lab.git'
 APP = 'app/SSB_Speech_Lab_v4_2_0/'
 APP_NAME = 'SSB Speech Lab.app'
-OLD_TARGET = Path('/Applications/Media')/APP_NAME  # used by Manager 1.4 and earlier
+APPLICATIONS = Path('/Applications')
 REL = Path('Contents/Resources/Receiver')
 ARCHIVED_CHECKPOINTS = {
     'ssb/suppression/neural/models/vad_v7_cnn_gru.pt': 'e5b5b7eb56dc6278c689cb2f6811fad000580ec4ea82bacd617ec194b7eb63f0',
@@ -43,60 +43,24 @@ def load_module(name, path):
     return module
 
 
-def translocation_path(function, path, *options):
-    """Call a Security framework App Translocation function (macOS 10.12+).
-
-    The C arguments are the path, any function-specific options and an error.
-    """
-    import ctypes
-    frameworks = '/System/Library/Frameworks/'
-    cf = ctypes.CDLL(frameworks+'CoreFoundation.framework/CoreFoundation')
-    cf.CFURLCreateFromFileSystemRepresentation.restype = ctypes.c_void_p
-    cf.CFURLCreateFromFileSystemRepresentation.argtypes = [
-        ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_ubyte]
-    cf.CFURLGetFileSystemRepresentation.restype = ctypes.c_ubyte
-    cf.CFURLGetFileSystemRepresentation.argtypes = [
-        ctypes.c_void_p, ctypes.c_ubyte, ctypes.c_char_p, ctypes.c_long]
-    call = getattr(ctypes.CDLL(frameworks+'Security.framework/Security'), function)
-    call.restype = ctypes.c_void_p
-    call.argtypes = [ctypes.c_void_p]*(len(options)+2)
-    cf.CFErrorGetCode.restype = ctypes.c_long
-    cf.CFErrorGetCode.argtypes = [ctypes.c_void_p]
-    error = ctypes.c_void_p()
-    raw = os.fsencode(path)
-    url = cf.CFURLCreateFromFileSystemRepresentation(None, raw, len(raw), 1)
-    result = call(url, *options, ctypes.addressof(error)) if url else None
-    buffer = ctypes.create_string_buffer(4096)
-    if not result or not cf.CFURLGetFileSystemRepresentation(result, 1, buffer, len(buffer)):
-        code = cf.CFErrorGetCode(error) if error else 'unknown'
-        raise OSError(f'{function} failed (error {code})')
-    return Path(os.fsdecode(buffer.value))
-
-
-def original_path(app):
-    """Return where a downloaded app really is.
-
-    macOS can run a newly downloaded app from a hidden read-only copy.
-    """
-    if '/AppTranslocation/' not in str(app):
-        return app
+def installed_copies():
+    """Find installed applications, including ones the user has moved."""
+    places = [folder/APP_NAME for folder in
+              (APPLICATIONS, APPLICATIONS/'Media', Path.home()/'Applications')]
     try:
-        found = translocation_path('SecTranslocateCreateOriginalPathForURL', app)
-    except (OSError, AttributeError):
-        found = app
-    if '/AppTranslocation/' in str(found):
-        raise RuntimeError('macOS is hiding the Manager\'s folder. In Finder, move the Manager to the '
-                           'folder where you want the application, then open it again.')
-    return found
+        # Spotlight finds copies in any other folder.
+        found = subprocess.run(['/usr/bin/mdfind', "kMDItemCFBundleIdentifier == 'org.ssblab.receiver'"],
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=20).stdout
+        places += [Path(line) for line in found.splitlines()
+                   if '/.Trash/' not in line and not line.startswith('/Volumes/')]
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return [p for p in dict.fromkeys(places) if (p/REL/'app.py').is_file()]
 
 
-def install_target(script=__file__):
-    """The application is installed next to the Manager."""
-    script = Path(script).resolve()
-    app = next((p for p in script.parents if p.suffix == '.app'), None)
-    if app is None:
-        raise RuntimeError('Run the packaged SSB Speech Lab Manager.app.')
-    return original_path(app).parent/APP_NAME
+def default_target():
+    folder = APPLICATIONS if os.access(APPLICATIONS, os.W_OK) else Path.home()/'Applications'
+    return folder/APP_NAME
 
 
 def target_receiver(target):
@@ -317,8 +281,6 @@ def cleanup(target, policy):
 def install_or_update(target):
     root = target_receiver(target)
     fresh = not target.exists()
-    if not os.access(target.parent, os.W_OK):
-        raise RuntimeError(f'Cannot write to {target.parent}. Move the Manager to another folder and open it again.')
     with tempfile.TemporaryDirectory(prefix='ssb-manager-') as temp:
         work = Path(temp)
         updater, policy, new, data = clone_runtime(work)
@@ -357,12 +319,13 @@ def uninstall(target):
 def main():
     if sys.platform != 'darwin':
         raise RuntimeError('This management app is for macOS')
-    target = install_target()
+    copies = installed_copies()
+    target = copies[0] if copies else default_target()
     target_receiver(target)
-    print('SSB Speech Lab Manager 1.5\nThe application is installed next to this Manager:\n  ', target)
-    if OLD_TARGET.exists() and OLD_TARGET != target:
-        print('Another copy is installed and will not be changed:\n  ', OLD_TARGET,
-              '\nTo update or uninstall that copy, move the Manager into its folder first.')
+    print('SSB Speech Lab Manager 1.5')
+    print('Installed at:' if copies else 'Will be installed at:', target)
+    for other in copies[1:]:
+        print('Another copy, which will not be changed:', other)
     print('1. Install / Update and clean unused files\n2. Uninstall application\n3. Exit')
     choice = input('Choose action [1]: ').strip() or '1'
     if choice == '1':
