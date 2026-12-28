@@ -2,19 +2,21 @@
 
 Code repository for the SSB Speech Lab project: a browser-based SSB audio processing application and project-local ASR evaluation tools.
 
-## Download and install SSB Speech Lab (macOS)
+## Download and install SSB Speech Lab
 
-**[Download SSB Speech Lab Manager](https://github.com/mbiehl66/SSB-Lab/blob/main/tools/distribution/download/SSB_Speech_Lab_Manager.zip?raw=true)** — the only project file application users need to download manually.
+Download **one installer for your operating system**:
 
-Unzip and open **SSB Speech Lab Manager.app**. Press Enter to install or update the receiver in `/Applications/Media/`; option 2 uninstalls it. Keep the Manager for subsequent updates. The small standalone installer downloads the current runtime-only application and its required models, creates or maintains its private Python environment, and excludes experiments, datasets, training checkpoints and research history. It checks the application-only snapshot and can use a blob-filtered runtime-only fetch if the snapshot is behind.
+| Operating system | Download | Instructions |
+|---|---|---|
+| macOS (10.15+, Intel/Apple Silicon) | [Download macOS installer](https://github.com/mbiehl66/SSB-Lab/blob/main/tools/distribution/download/SSB_Speech_Lab_Manager.zip?raw=true) | Extract and open Manager.app |
+| Linux (glibc, Ubuntu 22.04/24.04 tested) | [Download Linux installer](https://github.com/mbiehl66/SSB-Lab/blob/main/tools/distribution/download/SSB_Speech_Lab_Installer.sh?raw=true) | `sh SSB_Speech_Lab_Installer.sh` |
+| Windows (10/11 x64 target; Server CI tested) | [Download Windows installer](https://github.com/mbiehl66/SSB-Lab/blob/main/tools/distribution/download/SSB_Speech_Lab_Installer.ps1?raw=true) | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\SSB_Speech_Lab_Installer.ps1` |
 
-Requires macOS, Python 3.10–3.13 (3.12 recommended), Git and GitHub CLI. The Manager offers to install missing Python or gh through Homebrew when available, and prompts for GitHub sign-in if needed. This repository is private, so a GitHub account with repository access is required. No password or token is embedded in the installer.
+Linux and Windows require no extraction or companion script. Keep the installer for updates; append `run` to launch on Linux or Windows. All installers check runtime compatibility and provision Python when needed. Internet access and repository access are required. Linux and Windows online installs require authenticated GitHub CLI; native OS prerequisites may be needed. Physical USB audio and CAT on Linux/Windows remain untested.
 
-Both trained VAD models are bundled as ONNX graphs; PyTorch is no longer required and is removed from the app-local environment only after the new models have been validated. Original checkpoints remain in [models/vad/](models/vad/). User recordings, settings and custom model files are preserved. Quit the receiver before managing it.
+[macOS documentation](https://github.com/mbiehl66/SSB-Lab/blob/main/docs/DISTRIBUTION.md) · [Linux documentation](https://github.com/mbiehl66/SSB-Lab/blob/main/docs/LINUX_INSTALL.md) · [Windows documentation](https://github.com/mbiehl66/SSB-Lab/blob/main/docs/WINDOWS_INSTALL.md)
 
-[Installer checksum](tools/distribution/download/SSB_Speech_Lab_Manager.zip.sha256) · [Release history](https://github.com/mbiehl66/SSB-Lab/releases) · [Technical distribution documentation](docs/DISTRIBUTION.md)
-
-**Do not use Code → Download ZIP for app installation.** That download is intended for research/development. The app-only branch and internal release bundle are distribution mechanisms used by the Manager, not additional manual downloads.
+Do not use Code → Download ZIP for application installation.
 
 ## Download and open the research website on macOS
 
