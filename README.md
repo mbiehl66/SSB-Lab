@@ -48,4 +48,8 @@ SSB Speech Lab is also a research platform for evaluating speech intelligibility
 
 [Development rules](https://github.com/mbiehl66/SSB-Lab/blob/main/AGENTS.md) · [Cross-project research index](https://github.com/mbiehl66/SSB-Lab/blob/main/docs/CROSS_PROJECT_INDEX.md)
 
-Third-party models, libraries and datasets retain their respective licensing terms. Review those terms before redistribution.
+## Licence
+
+Copyright 2026 Markus Biehl, VA3MQS. You may use, change and share SSB Speech Lab for noncommercial purposes under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). For commercial use, ask first.
+
+The [RTTY and PSK plugin](app/SSB_Speech_Lab_v4_2_0/plugins/rtty_psk/README.md) is a separate program under GPL-3.0-or-later. [Other components](app/SSB_Speech_Lab_v4_2_0/THIRD_PARTY_NOTICES.md), models and datasets keep their own licences.

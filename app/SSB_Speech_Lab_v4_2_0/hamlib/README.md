@@ -1,17 +1,27 @@
 # Hamlib files
 
-Hamlib is one LGPL library plus the `rigctl` / `rigctld` tools; there are no
-per-radio files to fetch. A radio is selected by its **model number**, and the
-compiled backend (`icom`, `kenwood`, ...) knows the protocol. This directory
-keeps the app-local part of that setup:
+Hamlib is separate, free software and is not included with SSB Speech Lab. Each
+operator installs it: `brew install hamlib` or `sudo port install hamlib` on a
+Mac, `sudo apt install libhamlib-utils` on Debian or Ubuntu, or the installer from
+<https://github.com/Hamlib/Hamlib/releases> on Windows. The app looks for
+`rigctld` in `PATH` and the usual installation folders. macOS updates keep the
+copy that earlier versions placed in `hamlib/bin/`.
 
-```
-hamlib/
-  profiles/       one JSON profile per radio (model, serial device, speed)
-  bin/            optional bundled rigctld/rigctl; PATH is used otherwise
+One installation serves every supported radio. A radio is selected by its **model
+number**; there are no per-radio Hamlib files. `profiles/` holds this app's own
+settings for a radio: model number, serial speed and an optional serial device.
+
+To add a radio, find its number with `rigctl -l` and save a file such as
+`ft891.json` in the `Hamlib` folder of the user data directory
+(`~/Music/SSB Speech Lab/Hamlib` by default):
+
+```json
+{"name": "Yaesu FT-891", "model": 1036, "baud": 38400}
 ```
 
-Installed on this machine: Hamlib 4.7.2 (`brew install hamlib`).
+A file there replaces an included profile of the same name. An Icom radio with a
+non-default CI-V address also needs `"civ_address"` as a decimal number.
+
 Relevant stable models from `rigctl -l`:
 
 | Rig | Model | Backend |
@@ -31,9 +41,9 @@ scope stream, so Hamlib owns their serial port.
 
 ## Selection
 
-The header **Rig** selector offers `CI-V · IC-7300`, `flrig`, `Hamlib · KX2`
-and `Hamlib · KX3`. Selecting a KX profile starts the bundled `rigctld` and
-prompts once for the serial device. The existing rig endpoints and PTT path
+The **Interface** menu offers `CI-V · IC-7300`, `flrig` and one Hamlib entry per
+profile, and opens these instructions with **Set up Hamlib…**. Selecting a Hamlib
+radio starts `rigctld` and asks for the serial device. The existing rig endpoints and PTT path
 then use Hamlib; CI-V remains the IC-7300 owner.
 
 ## API

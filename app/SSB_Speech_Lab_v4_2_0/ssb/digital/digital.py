@@ -15,6 +15,6 @@ from .modes import (DIGITAL_MODES, MODE_LABELS, DEEPCW_MODES,
 from .fldigi import FldigiAdapter, FLDIGI
 from .session import DigitalSession
 from .transmit import Transmitter
-from .psk import PSK_VARIANTS, psk_receiver as _psk_receiver
+from .psk import PSK_VARIANTS
 from .tx_output import preferred_tx_output
 from .qso_log import log_rumlog

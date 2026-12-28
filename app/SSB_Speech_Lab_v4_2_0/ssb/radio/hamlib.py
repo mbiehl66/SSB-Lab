@@ -3,8 +3,9 @@
 CI-V keeps the IC-7300 serial port for band-scope frames, which Hamlib does not
 expose. This adapter therefore covers rigs without a CI-V transport (KX2/KX3)
 and refuses to start an Icom profile while the app's CI-V transport owns the
-port. Radio profiles live in ``hamlib/profiles/``; a bundled ``rigctld`` in
-``hamlib/bin/`` is preferred over PATH.
+port. Hamlib is not part of the application: the operator installs it. The
+profiles in ``hamlib/profiles/`` are only settings (model number, speed); the
+operator can add others in the ``Hamlib`` folder of the user data directory.
 """
 from __future__ import annotations
 
@@ -23,9 +24,18 @@ from ssb.radio.ic7300 import civ
 
 APP_DIR = config.APP_DIR
 PROFILE_DIR = APP_DIR / 'hamlib' / 'profiles'
+USER_PROFILE_DIR = config.USER_DATA / 'Hamlib'
 LOG_FILE = APP_DIR / 'hamlib' / 'rigctld.log'
 BIN_DIR = APP_DIR / 'hamlib' / 'bin'
+# Programs kept from earlier versions, which included Hamlib for some Macs.
 PLATFORM = '%s-%s' % (platform_module.system().lower(), platform_module.machine().lower())
+# Homebrew, MacPorts and the Hamlib installers; the app may start without these in PATH.
+PROGRAM_DIRS = [Path(p) for p in ('/opt/homebrew/bin', '/usr/local/bin', '/opt/local/bin', '/usr/bin')]
+if os.name == 'nt':
+    PROGRAM_DIRS = sorted((d / 'bin' for root in ('ProgramFiles', 'ProgramFiles(x86)', 'SystemDrive')
+                           if os.environ.get(root)
+                           for d in Path(os.environ[root] + '\\').glob('hamlib*')), reverse=True)
+INSTALL_HINT = 'Hamlib is not installed. Choose "Set up Hamlib…" in the Interface menu.'
 HOST = '127.0.0.1'
 PORT = 4532
 
@@ -47,11 +57,14 @@ class HamlibRig:
     @staticmethod
     def _binary(name):
         suffix = '.exe' if os.name == 'nt' else ''
-        for base in (BIN_DIR / PLATFORM, BIN_DIR):
+        found = shutil.which(name)
+        if found:
+            return found
+        for base in (*PROGRAM_DIRS, BIN_DIR / PLATFORM, BIN_DIR):
             local = base / (name + suffix)
             if local.is_file() and os.access(local, os.X_OK):
                 return str(local)
-        return shutil.which(name)
+        return None
 
     @property
     def installed(self):
@@ -72,20 +85,26 @@ class HamlibRig:
         return self._version
 
     def profiles(self):
-        items = []
-        for path in sorted(PROFILE_DIR.glob('*.json')):
-            try:
-                data = json.loads(path.read_text())
-            except Exception as e:
-                items.append({'profile': path.stem, 'error': str(e)})
-                continue
-            data.setdefault('profile', path.stem)
-            items.append(data)
-        return items
+        items = {}
+        for folder in (PROFILE_DIR, USER_PROFILE_DIR):  # the operator's own replace ours
+            for path in sorted(folder.glob('*.json')):
+                name = path.stem.lower()
+                if name in ('civ', 'flrig', 'auto'):
+                    continue  # names of the other interfaces
+                try:
+                    data = json.loads(path.read_text(encoding='utf-8'))
+                    data['model'] = int(data['model'])
+                    data['baud'] = int(data.get('baud', 38400))
+                except Exception as e:
+                    data = {'error': 'Cannot read %s: %s' % (path, e)}
+                items[name] = {**data, 'profile': name}
+        return list(items.values())
 
     def profile(self, name):
         for item in self.profiles():
-            if item.get('profile') == name:
+            if item['profile'] == name:
+                if 'error' in item:
+                    raise HamlibError(item['error'])
                 return item
         raise HamlibError('Unknown Hamlib profile: %s' % name)
 
@@ -132,7 +151,7 @@ class HamlibRig:
             raise HamlibError('Select a Hamlib profile first')
         profile = self.profile(name)
         if not self.installed:
-            raise HamlibError('rigctld is not installed (PATH or hamlib/bin)')
+            raise HamlibError(INSTALL_HINT)
         if str(profile.get('backend', '')) == 'icom' and civ.STARTED.is_set():
             raise HamlibError('CI-V owns the IC-7300 serial port for band scope; '
                               'release it before starting Hamlib on this rig')

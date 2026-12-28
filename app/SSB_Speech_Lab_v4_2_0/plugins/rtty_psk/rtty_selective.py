@@ -12,13 +12,13 @@ notch pair remains fixed for the session; later changing/drifting interfering
 stations are not tracked by this pilot. Do not describe this as general
 multiuser source separation or as validated below 35 Hz.
 
-Derived modem and guard use pydigi GPLv3-or-later; see pydigi_vendor/LICENSE.
+Derived modem and guard use pydigi GPLv3-or-later; see LICENSE in this folder.
 """
 from __future__ import annotations
 
 import numpy as np
 from scipy.signal import iirnotch, sosfilt, tf2sos
-from .rtty_pair_frame import PairFrameRTTY
+from rtty_pair_frame import PairFrameRTTY
 
 SAMPLE_RATE = 48000
 OBSERVATION_SECONDS = 2.0

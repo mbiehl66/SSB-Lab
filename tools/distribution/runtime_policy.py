@@ -2,7 +2,7 @@
 from pathlib import PurePosixPath
 
 ROOT_FILES = frozenset({
-    'app.py', 'VERSION', 'README.md', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md', 'DPDFNET_LICENSE',
+    'app.py', 'VERSION', 'README.md', 'CHANGELOG.md', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md', 'DPDFNET_LICENSE',
     'bootstrap_environment.py', 'build_worklets.py', 'release_update.py',
     'requirements-core.txt', 'requirements-neural.txt', 'python_for_bootstrap.zsh',
     'Run.command', 'Update.command', 'Rollback.command',
@@ -33,8 +33,8 @@ def runtime_file(name):
         return p.suffix in {'.py', '.js', '.html', '.css'}
     if p.parts[0] == 'worklets':
         return p.suffix == '.js'
-    if p.parts[0] == 'pydigi_vendor':
-        return p.suffix == '.py' or name == 'pydigi_vendor/LICENSE'
+    if p.parts[0] == 'plugins':
+        return p.suffix == '.py' or len(p.parts) == 3 and p.name in {'LICENSE', 'README.md'}
     if p.parts[0] == 'hamlib':
         return (name.startswith('hamlib/profiles/') and p.suffix == '.json'
                 or name.startswith('hamlib/bin/licenses/')

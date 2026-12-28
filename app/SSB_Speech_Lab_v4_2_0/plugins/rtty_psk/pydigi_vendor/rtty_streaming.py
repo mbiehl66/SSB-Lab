@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Stateful 48kHz to 8kHz adapter for corrected pydigi-derived RTTY.
 
-GPLv3-or-later obligations carry over from ckoval7/pydigi; see LICENSE.
+GPLv3-or-later obligations carry over from ckoval7/pydigi; see ../LICENSE.
 """
 from __future__ import annotations
 

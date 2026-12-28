@@ -126,6 +126,8 @@ def atomic_write(path, data, mode):
 
 def install_files(root, old, new, data):
     for n in sorted(set(old['files']) - set(new['files'])):
+        if n.startswith('hamlib/bin/') and sys.platform == 'darwin':
+            continue  # no longer included; keep the operator's working copy
         path_at(root, n).unlink(missing_ok=True)
     for n, content in data.items():
         atomic_write(path_at(root, n), content, new['files'][n]['mode'])
@@ -157,7 +159,7 @@ def apply(root, bundle):
         return False
     for n in set(data) - set(old_data):
         p = path_at(root, n)
-        if p.exists():
+        if p.exists() and digest(p.read_bytes()) != new['files'][n]['sha256']:
             raise RuntimeError(f'New managed file collides with a local file: {n}')
         if any(q.exists() and not q.is_dir() for q in p.parents if q != root):
             raise RuntimeError(f'New managed path collides with a file: {n}')

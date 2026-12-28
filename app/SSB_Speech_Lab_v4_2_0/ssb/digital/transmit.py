@@ -6,6 +6,7 @@ import numpy as np
 from ssb.support.tools import ensure_tool
 from ssb.audio.tx_spectrum import observe_tx
 from .cw_encoder import cw_encode
+from .modem_plugin import transmit_audio
 from .psk import PSK_VARIANTS
 from .tx_output import preferred_tx_output
 from .modes import MODE_LABELS
@@ -44,14 +45,8 @@ class Transmitter:
             mode = 'rtty'
         if mode == 'cw':
             audio = cw_encode(text, wpm=wpm, tone_hz=tone_hz, sample_rate=48000)
-        elif mode in PSK_VARIANTS:
-            from pydigi_vendor.transmit import psk_encode
-            audio = psk_encode(text, modulation='qpsk' if mode.startswith('qpsk') else 'bpsk',
-                               speed=63 if mode.endswith('63') else 31,
-                               tone_hz=tone_hz, sample_rate=48000)
-        elif mode == 'rtty':
-            from pydigi_vendor.transmit import rtty_encode
-            audio = rtty_encode(text, tone_hz=tone_hz, sample_rate=48000)
+        elif mode in PSK_VARIANTS or mode == 'rtty':
+            audio = transmit_audio(text, mode, tone_hz)
         else:
             raise RuntimeError(f'{MODE_LABELS.get(mode, mode)} transmit is not implemented')
         if audio.size == 0:

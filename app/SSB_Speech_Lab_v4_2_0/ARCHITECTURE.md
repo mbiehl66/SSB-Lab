@@ -16,6 +16,7 @@ owns the function; do not edit another package's internals for a local change.
 | `ssb/suppression/neural/` | DPDFNet/RNNoise stream backends, neural worklet, VAD, session transport | neural engines, VAD, inference protocol |
 | `ssb/interference/` | impulse blankers, notch/bandpass front end, solar-comb tracker | blanking, notches, band edges, front-end worklet |
 | `ssb/digital/` | DeepCW CW, fldigi bridge, RTTY/PSK/Olivia, transmit, RumLogNG logging | digital modes only |
+| `plugins/rtty_psk/` | RTTY and PSK modems: a separate GPL program that `ssb/digital/modem_plugin.py` runs through pipes | RTTY/PSK decoding and encoding; never import it from `ssb/` or the reverse |
 | `ssb/support/` | URL router, external application discovery/launch | shared plumbing |
 
 `ssb/config.py` holds paths, environment switches and the settings file. It

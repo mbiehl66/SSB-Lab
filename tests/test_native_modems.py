@@ -5,6 +5,7 @@ Synthetic same-project waveform tests do not establish on-air performance.
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 import types
 import unittest
@@ -16,7 +17,9 @@ import numpy as np
 APP = Path(__file__).resolve().parents[1] / 'app' / 'SSB_Speech_Lab_v4_2_0'
 sys.path.insert(0, str(APP))
 
-from pydigi_vendor.transmit import psk_encode, rtty_encode
+from ssb.digital import modem_plugin
+from ssb.digital.modem_plugin import transmit_audio
+from ssb.digital.modes import decoder_for
 from ssb.digital.native_rx import NATIVE_RX_MODES, build_receiver
 from ssb.digital.session import DigitalSession
 from ssb.digital.transmit import Transmitter
@@ -36,23 +39,18 @@ class NativeDigitalIntegration(unittest.TestCase):
         message = 'CQ DE VA3MQS 599 73'
         for mode in ('psk31','psk63','qpsk31','qpsk63','rtty'):
             with self.subTest(mode=mode):
-                if mode == 'rtty':
-                    waveform = rtty_encode(message, tone_hz=1000.0)
-                else:
-                    waveform = psk_encode(
-                        message, modulation='qpsk' if mode.startswith('qpsk') else 'bpsk',
-                        speed=63 if mode.endswith('63') else 31, tone_hz=1000.0)
+                waveform = transmit_audio(message, mode, 1000.0)
                 self.assertLessEqual(float(np.max(np.abs(waveform))), 0.55)
                 got = decode(waveform, build_receiver(mode, 1000.0))
                 self.assertEqual(got, message)
 
     def test_native_receiver_state_is_chunk_invariant(self):
-        sample = psk_encode('TEST DE W1AW 73', modulation='bpsk', speed=31)
+        sample = transmit_audio('TEST DE W1AW 73', 'psk31', 1000)
         a = build_receiver('psk31', 1000)
         b = build_receiver('psk31', 1000)
         self.assertEqual(WARNING.sub('', a.process(sample)),
                          decode(sample, b, step=973))
-        self.assertFalse(a.decoder.afc_enabled)
+        self.assertFalse(a.diagnostics()['afc_enabled'])
         self.assertIn('rtty', NATIVE_RX_MODES)
 
     def test_native_session_stream_constructs_without_hardware(self):
@@ -103,6 +101,40 @@ class NativeDigitalIntegration(unittest.TestCase):
                 Transmitter(ptt).send('CQ 73', mode='rtty', tone_hz=1000, use_ptt=True)
         ptt.key.assert_not_called()
 
+    def test_plugin_is_a_separate_program(self):
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); "
+                "from ssb.digital import digital; from ssb.digital.native_rx import build_receiver; "
+                "build_receiver('rtty', 1000); "
+                "assert not [m for m in sys.modules if m.startswith(('pydigi', 'rtty_', 'receivers'))]")
+        subprocess.run([sys.executable, '-c', code, str(APP)], check=True)
+        for path in (APP / 'ssb').rglob('*.py'):
+            self.assertNotIn('GPL-3.0', path.read_text(encoding='utf-8').split('\n', 1)[0], path)
+        for path in (APP / 'plugins/rtty_psk').rglob('*.py'):
+            self.assertNotRegex(path.read_text(encoding='utf-8'), r'(?m)^\s*(from|import) ssb\b')
+
+    def test_plugin_restart_and_release(self):
+        first = build_receiver('rtty', 1000)
+        second = build_receiver('psk31', 1000)
+        block = np.zeros(2048, np.float32)
+        number = second._id
+        del second  # released with the next request
+        first.process(block)
+        with self.assertRaises(RuntimeError):
+            modem_plugin.PLUGIN.request('receive', block.tobytes(), first._process, id=number)
+        first._process.kill()
+        first._process.wait()
+        with self.assertRaisesRegex(RuntimeError, 'restart the decoder'):
+            first.process(block)
+        self.assertEqual(build_receiver('rtty', 1000).process(block), '')
+
+    def test_missing_plugin_is_reported(self):
+        plugin = modem_plugin.ModemPlugin()
+        with patch.object(modem_plugin, 'PROGRAM', APP / 'missing.py'):
+            self.assertIn('not installed', decoder_for('rtty'))
+            self.assertIn('not installed', decoder_for('psk31'))
+            with self.assertRaisesRegex(RuntimeError, 'not installed'):
+                plugin.request('transmit', text='CQ', mode='rtty', tone_hz=1000)
+
     def test_invalid_mode_and_tracking_policy(self):
         with self.assertRaises(ValueError):
             build_receiver('rtty', 1000, qpsk_tracking=True)
@@ -110,6 +142,10 @@ class NativeDigitalIntegration(unittest.TestCase):
             build_receiver('psk31', 1000, qpsk_tracking=True)
         with self.assertRaises(ValueError):
             build_receiver('not-a-mode', 1000)
+
+
+def tearDownModule():
+    modem_plugin.PLUGIN.stop()
 
 
 if __name__ == '__main__':

@@ -1,3 +1,10 @@
+## Licence, RTTY/PSK plugin and separate Hamlib — 2026-12-28
+
+- License the application's own code under the PolyForm Noncommercial License 1.0.0 (`LICENSE.md`).
+- Move the RTTY and PSK modems into `plugins/rtty_psk/`, a separate program under GPL-3.0-or-later that runs in its own process. Decoding, tuning and transmit audio are unchanged: synthetic signals with and without noise gave the same text and samples before and after. Not yet tested on the air.
+- Stop including Hamlib. The Interface menu has a new entry with instructions for installing it, and any radio that Hamlib supports can be added with a small settings file. macOS updates through the Manager keep an existing copy.
+- Credit wsproto and pySerial. List fldigi, flrig, Hamlib, BlackHole and RUMlogNG as integrations with separate programs.
+
 ## Start on macOS 10.15 — 2026-12-28
 
 - Fix startup on macOS 10.15. Its OpenSSL-compatible tool has no `-addext` option, so creating the network certificate failed and stopped the application. The certificate settings now come from a temporary configuration file.

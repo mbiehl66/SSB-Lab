@@ -2,6 +2,7 @@
 from __future__ import annotations
 from ssb.support.tools import tools
 from .deepcw import available as deepcw_available
+from .modem_plugin import available as plugin_available
 from .psk import PSK_VARIANTS, PSK_MODE_LABELS
 from .rtty import RTTY_MODE_LABELS
 from .native_rx import NATIVE_RX_MODES
@@ -25,6 +26,8 @@ FLDIGI_MODE_NAMES = {'cw': 'CW', 'olivia': 'Olivia'}
 def decoder_for(mode):
     if mode in ('olivia_8_250', 'olivia_16_500', 'olivia_32_1000', 'olivia_64_1000'):
         return 'Built-in Olivia (browser worker, RX only)'
+    if mode in NATIVE_RX_MODES and not plugin_available():
+        return 'not installed (RTTY/PSK plugin)'
     if mode in ('rtty_pair','rtty_selective','rtty_locked'):
         return 'Built-in RTTY (experimental)'
     if mode in NATIVE_RX_MODES:
