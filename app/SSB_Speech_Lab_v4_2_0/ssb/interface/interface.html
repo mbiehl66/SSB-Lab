@@ -3413,6 +3413,8 @@ async function selectEnhancementEngine(engine){
   try{localStorage.setItem(DPDF_MODEL_KEY,model);}catch(e){}
  }
  if(engine===sel.value&&modelChanged){
+  // The old model may stall while the new one starts; that is not a failure.
+  if(live.neuralStream)live.neuralStream.stopping=true;
   await processingEngineChanged();
   if(wasOff)liveSuppressionChanged();
   return;

@@ -196,6 +196,8 @@ def main():
 
     threading.Thread(target=lambda: RECORDER.devices(force=True), daemon=True).start()
     threading.Thread(target=ownership.radio_watch, daemon=True).start()
+    from ssb.suppression.neural.dpdf_native import preload_listening_models
+    threading.Thread(target=preload_listening_models, daemon=True).start()
 
     def activity_watchdog():
         while True:
