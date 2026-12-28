@@ -1,3 +1,13 @@
+## DPDF survives short pauses, DPDF-8 by default — 2026-12-28
+
+- DPDF no longer switches to Conventional after one short pause. A pause of the application of about 0.35 s used to end it: one retry timed out, or 0.5 s of audio had queued. The worker now retries the same request for up to 8 s and skips audio that can no longer be played in time. That audio is heard without DPDF, then DPDF continues. The dedicated worker and WebSocket from 2026-11-27 are unchanged otherwise.
+- Requests that carry several packets get more time. A computer near its limit could previously time out while catching up.
+- Python passes control between busy threads every 0.5 ms instead of 5 ms. In a test with two busy threads and DPDF-2, the time per 40 ms packet (95th percentile) fell from 72 ms, which ended DPDF, to 27 ms.
+- **DPDF-8** and **DPDF-2** are separate Enhancement buttons, always visible. They replace the model list that only appeared while DPDF was selected.
+- DPDF-8 is the default. An earlier saved choice of model is ignored once. If more than 12% of recent audio misses its deadline, the application switches to DPDF-2 and says so. If DPDF-2 misses more than 35%, it switches to Conventional and says so. Both need at least 5 s of audio and three late replies.
+- Models, filters, wet/dry mix and buffer sizes are unchanged.
+- Tested with the real models, server and interface in Chromium with a simulated radio input, including frozen and artificially slow servers. Not yet tested on macOS or with a radio.
+
 ## Radio audio found after connecting, live audio by default — 2026-12-28
 
 - **Rescan** now looks for connected devices again. Previously it repeated the list from when the application started, so a radio connected or switched on later was never found. Starting live audio also rescans when the USB audio codec is missing. Both are refused while other audio is in use, because refreshing would interrupt it.
