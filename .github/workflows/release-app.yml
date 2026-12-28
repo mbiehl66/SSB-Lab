@@ -86,6 +86,7 @@ jobs:
           python tools/distribution/build_app.py --build "$TAG" --output SSB_Speech_Lab.zip
           PYTHONPATH=app/SSB_Speech_Lab_v4_2_0 python -c "from pathlib import Path; from release_update import read_bundle; m, f=read_bundle(Path('SSB_Speech_Lab.zip')); assert 'ssb/digital/models/deepcw/model.onnx' in f; assert '.setup-status.json' not in f; assert 'ssb/suppression/neural/models/vad_v7_cnn_gru.onnx' in f; assert 'ssb/suppression/neural/models/vad_v12_norm.onnx' in f; assert 'ssb/suppression/neural/models/dpdfnet2_highrange_step25.onnx' in f; assert 'ssb/suppression/neural/models/dpdfnet8_ssb_step1000.onnx' in f; assert not any(n.endswith('.pt') or n.startswith('TEST_RESULTS') for n in f); print(m['build'], len(f))"
           sha256sum -c SSB_Speech_Lab.zip.sha256
+          python tools/distribution/build_platform_managers.py
           cp tools/distribution/download/SSB_Speech_Lab_Manager.zip* .
           sha256sum -c SSB_Speech_Lab_Manager.zip.sha256
       - name: Publish application-only branch
@@ -100,5 +101,5 @@ jobs:
             echo "A newer application tree exists; skipping stale publication."
             exit 0
           fi
-          gh release create "$TAG" SSB_Speech_Lab_Manager.zip SSB_Speech_Lab_Manager.zip.sha256 SSB_Speech_Lab.zip SSB_Speech_Lab.zip.sha256 \
+          gh release create "$TAG" SSB_Speech_Lab_Manager_Linux.zip SSB_Speech_Lab_Manager_Windows.zip SSB_Speech_Lab_Manager.zip SSB_Speech_Lab_Manager.zip.sha256 SSB_Speech_Lab.zip SSB_Speech_Lab.zip.sha256 \
             --target "$GITHUB_SHA" --title "SSB Speech Lab $TAG" --generate-notes --latest
