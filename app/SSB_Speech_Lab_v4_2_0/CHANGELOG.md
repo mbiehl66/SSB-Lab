@@ -1,3 +1,12 @@
+## Radio audio found after connecting, live audio by default — 2026-12-28
+
+- **Rescan** now looks for connected devices again. Previously it repeated the list from when the application started, so a radio connected or switched on later was never found. Starting live audio also rescans when the USB audio codec is missing. Both are refused while other audio is in use, because refreshing would interrupt it.
+- Recognize `USB Audio CODEC` with any capitalization or spacing everywhere, including voice transmit.
+- Always select and start live audio when the page loads. Audio file remains one click away.
+- The input row is now labelled **Radio signal**, and its device name is narrower so that the row's buttons stay on one line. Hold the pointer over the label for an explanation.
+- Keyed digital transmit looks up the radio output again immediately before opening it.
+- Not yet tested with a radio on macOS.
+
 ## Start on macOS 10.15 — 2026-12-28
 
 - Fix startup on macOS 10.15. Its OpenSSL-compatible tool has no `-addext` option, so creating the network certificate failed and stopped the application. The certificate settings now come from a temporary configuration file.

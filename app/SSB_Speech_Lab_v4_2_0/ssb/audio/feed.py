@@ -5,7 +5,7 @@ import queue
 import time
 from threading import RLock
 import numpy as np
-from ssb.audio.pa_lifecycle import PA_LOCK, query_devices
+from ssb.audio.pa_lifecycle import PA_LOCK, open_streams, query_devices, refresh_devices
 
 
 LOG = logging.getLogger('ssb.audio.native')
@@ -202,15 +202,18 @@ class AudioFeed:
             return self.state()
 
     def reset(self):
-        # No private sounddevice._terminate()/_initialize() calls: other native
-        # streams and host-API callbacks may still hold PortAudio resources.
+        """Close the input, look for connected devices again, and reopen it by name."""
         from ssb.audio.recorder import Recorder
         with self.start_lock:
             with self.lock:
                 if self.recording_sid is not None:
                     raise RuntimeError('Stop recording before rescanning audio')
                 device, name, was_open = self.device, self.name, self.stream is not None
+                current = self.stream
+            if any(stream is not current for stream in open_streams()):
+                raise RuntimeError('Audio is in use. Stop transmitting and digital decoding, then rescan.')
             self._close_stream()
+            refresh_devices()
             Recorder._devices_cache = {'at': 0.0, 'list': None}
             if was_open:
                 return self.start(device, name or None)

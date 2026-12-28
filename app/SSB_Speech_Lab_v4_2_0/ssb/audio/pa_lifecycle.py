@@ -1,15 +1,39 @@
 """Serialize native PortAudio control operations, never from an audio callback.
 
-Do not terminate/reinitialize the process-global PortAudio instance at runtime.
-Device enumeration following hot unplug may require restarting the server.
+PortAudio lists the devices once, when it starts. ``refresh_devices`` restarts
+it so that a radio connected later appears. That invalidates every open stream,
+so it refuses while any stream in this process is open. Device numbers can
+change: resolve a device by name and open it while holding ``PA_LOCK``.
 """
+import gc
 import logging
+import re
 import time
 from threading import RLock
 
 LOG = logging.getLogger('ssb.audio.native')
 
 PA_LOCK = RLock()
+
+# The IC-7300 and many other radios; some systems report two spaces.
+USB_CODEC = re.compile(r'USB\s+Audio\s+CODEC', re.I)
+
+
+def open_streams():
+    """Every open sounddevice stream, including any not opened through this module."""
+    import sounddevice as sd
+    return [o for o in gc.get_objects() if issubclass(type(o), sd._StreamBase) and not o.closed]
+
+
+def refresh_devices():
+    import sounddevice as sd
+    with PA_LOCK:
+        if open_streams():
+            raise RuntimeError('Audio is in use. Stop listening, transmitting and digital decoding, then rescan.')
+        LOG.warning('audio device refresh begin')
+        sd._terminate()
+        sd._initialize()
+        LOG.warning('audio device refresh end')
 
 
 def query_devices(*args, **kwargs):

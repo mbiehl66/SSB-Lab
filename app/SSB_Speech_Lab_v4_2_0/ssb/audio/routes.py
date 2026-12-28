@@ -79,6 +79,7 @@ def audio_stop(self, u):
 def audio_reset(self, u):
     self._read_json()
     state = AUDIO.reset()
+    VOICE.refresh()
     return self._respond_json({'state': state, 'devices': AUDIO.devices()})
 
 
