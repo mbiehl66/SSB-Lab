@@ -1,3 +1,9 @@
+## Sound held back when the page opens — 2026-12-28
+
+- Fix received audio staying silent while the graph moves. Browsers hold back the sound of a newly opened page until it is clicked. The button already said **Mute** at that point, so pressing it to start the sound muted it instead. It now says **▶ Play** until sound can be heard, and the first press starts it.
+- When macOS has selected the radio's own USB Audio CODEC as the sound output, Messages now says that sound is going to the radio and where to choose the speakers. macOS can select a newly connected USB device by itself. Playback still follows the macOS output; Speech Lab does not change that setting.
+- Audio processing, levels, transmit and digital routing are unchanged. Checked in Chrome with simulated devices. Not yet tested with a radio on macOS.
+
 ## Radio audio found after connecting, live audio by default — 2026-12-28
 
 - **Rescan** now looks for connected devices again. Previously it repeated the list from when the application started, so a radio connected or switched on later was never found. Starting live audio also rescans when the USB audio codec is missing. Both are refused while other audio is in use, because refreshing would interrupt it.

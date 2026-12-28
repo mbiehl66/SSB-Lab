@@ -1,0 +1,25 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const ui=fs.readFileSync(path.join(__dirname,'../ssb/interface/interface.html'),'utf8');
+const between=(a,b)=>{const i=ui.indexOf(a),j=ui.indexOf(b,i);assert(i>=0&&j>i,a);return ui.slice(i,j);};
+const source=between('async function livePlay(){','function liveSeek(v)')
+ .replace(/\bif\(remotePage\(\)\)/,'if(false)');
+function page(state){
+ const elements={};
+ const $=id=>elements[id]??={textContent:'',selectedOptions:[{text:'CF'}],setAttribute(){}};
+ const live={sourceMode:'usb',playing:true,muted:false,ctx:{state,currentTime:0},muteGain:{gain:{setTargetAtTime(v){this.value=v;}}}};
+ const f=new Function('$','live','resumeLiveContext','liveSay','usbStart',source+between('// Live input can run while','async function toggleRecord')+
+  '\nreturn {livePlay,playButtonLabel,soundStateChanged};');
+ const api=f($,live,async()=>{live.ctx.state='running';api.soundStateChanged();},t=>{$('live-status').textContent=t;},()=>{});
+ return {api,live,button:$('live-play'),status:$('live-status')};
+}
+test('the first press of the button starts held-back sound instead of muting it',async()=>{
+ const p=page('suspended');p.status.textContent='Live input is running; click anywhere on the page to allow audio playback.';
+ p.api.playButtonLabel();assert.equal(p.button.textContent,'▶ Play');
+ await p.api.livePlay();
+ assert.equal(p.live.muted,false);assert.equal(p.button.textContent,'Mute');assert.equal(p.status.textContent,'Monitoring CF.');
+});
+test('the button mutes and unmutes sound that is already playing',async()=>{
+ const p=page('running');
+ await p.api.livePlay();assert.equal(p.live.muted,true);assert.equal(p.button.textContent,'Unmute');
+ await p.api.livePlay();assert.equal(p.live.muted,false);assert.equal(p.button.textContent,'Mute');
+});

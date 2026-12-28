@@ -3887,6 +3887,7 @@ async function livePrepareAudio(){
  if(live.ctx)return;
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
  if(live.ctx.sampleRate!==48000)throw Error('Neural preview requires a browser AudioContext at 48 kHz');
+ live.ctx.onstatechange=soundStateChanged;
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
  await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.6.02-__UI_BUILD__');
  await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.6.02-__UI_BUILD__');
@@ -3895,12 +3896,11 @@ async function livePrepareAudio(){
  // stream running and resume playback on the first interaction.
  if(!live.gestureArmed){
   live.gestureArmed=true;
-  const resume=()=>{
+  const resume=e=>{
    if(!live.ctx||live.ctx.state==='running')return;
-   live.ctx.resume().then(()=>{
-    const el=$('usb-monitor-status');
-    if(el)el.textContent=el.textContent.replace(' · click the page to allow playback','');
-   }).catch(()=>{});
+   // The Play button starts the sound itself: see startWaitingSound().
+   if(e.target?.closest?.('#live-play'))return;
+   live.ctx.resume().catch(()=>{});
   };
   document.addEventListener('pointerdown',resume);
   document.addEventListener('keydown',resume);
@@ -4329,7 +4329,7 @@ async function livePlay(){
   return;
  }
  if(live.sourceMode==='usb'){
-  if(live.playing){toggleMute();return;}
+  if(live.playing){if(soundWaiting())await startWaitingSound();else toggleMute();return;}
   await usbStart();return;
  }
  if(live.playing){if(live.sourceMode==='file')live.position=liveElapsed();liveStop();liveSay('Preview stopped.');return;}
@@ -4366,8 +4366,24 @@ function liveSeek(v){if(!live.buffer){if(live.fileDuration){live.pendingSeekRati
  if(was){liveStop();livePlay();}else liveUpdateClock();
 }
 function suppressionOn(){return suppressionEnabled;}
+// Live input can run while the browser still holds back the sound, until the
+// page is clicked. Nothing is audible then, so the button must offer Play:
+// treating that click as Mute left the graph moving without any sound.
+function soundWaiting(){return live.sourceMode==='usb'&&live.playing&&!!live.ctx&&live.ctx.state!=='running';}
+async function startWaitingSound(){
+ if(live.muted)toggleMute();
+ await resumeLiveContext();
+}
+function soundStateChanged(){
+ if(live.sourceMode!=='usb'||!live.playing)return;
+ playButtonLabel();
+ if(soundWaiting())return;
+ const el=$('usb-monitor-status');el.textContent=el.textContent.replace(' · click the page to allow playback','');
+ if(/^Live input is running; click/.test($('live-status').textContent))liveSay('Monitoring '+$('live-engine').selectedOptions[0].text+'.');
+}
 function playButtonLabel(){
  const el=$('live-play');if(!el)return;
+ if(soundWaiting()){el.textContent='▶ Play';el.setAttribute('aria-label','Play live audio');return;}
  const liveAudio=live.sourceMode==='usb';
  el.textContent=liveAudio?(live.muted?'Unmute':'Mute'):(live.muted?'▶ Play':'Ⅱ Pause');
  el.setAttribute('aria-label',liveAudio?(live.muted?'Unmute live audio':'Mute live audio'):(live.playing?'Pause':'Play'));
