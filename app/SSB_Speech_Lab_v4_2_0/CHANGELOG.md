@@ -1,3 +1,14 @@
+## Live audio slowing down until nothing is heard — 2026-12-28
+
+- Fix live audio overloading the computer. On the owner's Intel Mac (macOS 10.15.7, Firefox 162) the page's audio clock ran at 0.23 times real time, so the graph moved but nothing usable reached the speakers.
+- Every switch between DPDF and CF, and every restart of the input, left the old audio processors running until the page was reloaded. They are now stopped.
+- Recursive filters that receive exact silence, as from a muted or band-switching radio or in a processor that is no longer connected, decay into subnormal numbers, which Intel processors calculate very slowly. Samples below -180 dBFS are now replaced with noise at -180 dBFS before each processor. All other samples pass unchanged.
+- The CF branch stops calculating 1 s after it is disconnected, while DPDF is in use.
+- The sound check now also restarts the audio if its clock runs below 0.8 times real time for 4 s, with the same limit of three restarts in two minutes. If that does not help, Messages says that the computer is too busy.
+- Measured in Firefox 162 on Linux, audio thread load as a share of one core: 9% at the start; after three DPDF/CF round trips 50% before and 10% now; after three input restarts 34% before and 10% now. With a deliberately overloaded processor, after two round trips and three band changes, the audio clock ran at 0.48 times real time before and 1.0 now.
+- `tests/worklet_load.test.cjs` covers stopping, silence and unchanged signals. The silence check in `tests/cf_mvdr_candidate.test.cjs` now allows noise at -180 dBFS instead of requiring exact zeros.
+- Suppression settings, latency, Contest mode, levels and digital routing are unchanged. Not yet confirmed on the owner's Mac.
+
 ## Sound held back when the page opens — 2026-12-28
 
 - Fix received audio staying silent while the graph moves. Browsers hold back the sound of a newly opened page until it is clicked. The button already said **Mute** at that point, so pressing it to start the sound muted it instead. It now says **▶ Play** until sound can be heard, and the first press starts it.

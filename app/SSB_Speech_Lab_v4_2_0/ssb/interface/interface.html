@@ -3827,12 +3827,19 @@ function resetBlankerOnNewInput(){
  live.neuralNode?.port.postMessage({type:'resetBlanker'});
  live.node?.port.postMessage({type:'resetBlanker'});
 }
+// Disconnecting a worklet does not end it: it would keep using the audio thread
+// until the page's audio is closed. Its port stays open to deliver the message.
+function retireWorklet(node){
+ if(!node)return;
+ try{node.port.onmessage=null;node.port.postMessage({type:'stop'});}catch(e){}
+ try{node.disconnect();}catch(e){}
+}
 function stopNeuralSession(ss,node){
  if(ss){
   ss.stopping=true;ss.stopped=true;ss.worker?.terminate();
   fetch('/api/neural/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:ss.id})}).catch(()=>{});
  }
- if(node){try{node.disconnect();node.port.close();}catch(e){}}
+ retireWorklet(node);
 }
 function closeNeuralStream(){
  stopNeuralSession(live.neuralStream,live.neuralNode);
@@ -3854,8 +3861,8 @@ function liveStop(){
  if(appMode==='digital')digitalFeedStop();
  stopVad();closeNeuralStream();
  if(live.source){live.requestedStop=true;try{live.source.stop();}catch(e){}try{live.source.disconnect();}catch(e){}live.source=null;}
- if(live.usbSource){try{live.usbSource.disconnect();live.usbSource.port.close();}catch(e){} live.usbSource=null;}live.pcmQueuedSamples=null;live.pcmUnderruns=0;live.pcmDropped=0;
- if(live.ifNode){try{live.ifNode.disconnect();live.ifNode.port.close();}catch(e){}live.ifNode=null;}
+ if(live.usbSource){retireWorklet(live.usbSource);live.usbSource=null;}live.pcmQueuedSamples=null;live.pcmUnderruns=0;live.pcmDropped=0;
+ if(live.ifNode){retireWorklet(live.ifNode);live.ifNode=null;}
  live.frontMeter=null;
  live.ifMode=null;updateIfStatus();
  if(live.capture){livePcmStop();requestAudioStop();live.capture=null;}
@@ -4320,11 +4327,23 @@ function liveUpdateClock(){showAudioDelay();if(live.sourceMode==='usb')return;
  $('live-clock').textContent=fmtTime(now)+' / '+fmtTime(live.buffer.duration);
 }
 /* Restart the page's audio if it stops producing sound while the radio signal
-   still arrives, or if its clock stops. Mute cannot bring either back. */
+   still arrives, or if its clock stops or runs slowly (an overloaded processor). Mute cannot bring either back. */
 let soundLostAt=0,soundClock=-1,soundClockAt=0,soundRestarts=[],soundRestarting=false;
+let soundPace=null,soundSlow=false;
+// Compares the audio clock with real time over 4 s. A check that came late
+// (computer asleep, hidden page) starts a new measurement.
+function soundClockSlow(now){
+ const t=live.ctx.currentTime,p=soundPace;
+ if(!p||now-p.seen>1500||t<p.t){soundPace={at:now,t,seen:now};return false;}
+ p.seen=now;
+ if(now-p.at<4000)return false;
+ soundPace={at:now,t,seen:now};
+ return (t-p.t)*1000<.8*(now-p.at);
+}
 function soundLost(now){
  const peak=an=>{const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);let p=0;for(const v of b){if(v!==v)return NaN;p=Math.max(p,Math.abs(v));}return p;};
- if(live.sourceMode!=='usb'||!live.playing||engineSwitching||!live.ctx||live.ctx.state!=='running'){soundLostAt=0;soundClock=-1;return false;}
+ if(live.sourceMode!=='usb'||!live.playing||engineSwitching||speakersReopening||!live.ctx||live.ctx.state!=='running'){soundLostAt=0;soundClock=-1;soundPace=null;return false;}
+ soundSlow=soundClockSlow(now);if(soundSlow)return true;
  if(live.ctx.currentTime!==soundClock){soundClock=live.ctx.currentTime;soundClockAt=now;}
  else if(now-soundClockAt>3000)return true;
  if(!(peak(live.analyser)>1e-3)||peak(live.finalAnalyser)>1e-7){soundLostAt=0;return false;}
@@ -4335,19 +4354,20 @@ async function checkSound(){
  if(soundRestarting||remotePage())return;
  const now=performance.now();
  if(!soundLost(now))return;
- soundLostAt=0;soundClock=-1;
+ const slow=soundSlow;
+ soundLostAt=0;soundClock=-1;soundPace=null;soundSlow=false;
  soundRestarts=soundRestarts.filter(t=>now-t<120000);
- if(soundRestarts.length>=3){liveSay('The sound keeps stopping. Reload this page.',true);return;}
+ if(soundRestarts.length>=3){liveSay(slow?'This computer is too busy to play the sound. Close other programs, then reload this page.':'The sound keeps stopping. Reload this page.',true);return;}
  soundRestarts.push(now);soundRestarting=true;
  try{
   const muted=live.muted,failure=live.neuralFailure;
-  console.warn('Live sound stopped; restarting it');
+  console.warn(slow?'Live sound ran too slowly; restarting it':'Live sound stopped; restarting it');
   live.preserveSolarRestart=true;liveClose();
   await usbStart();
   if(!live.playing)return;
   if(muted)toggleMute();
   if(failure&&!live.neuralFailure){live.neuralFailure=failure;neuralQuickStatus();}
-  liveSay('The sound had stopped and was restarted.',true);
+  liveSay(slow?'The sound was running too slowly and was restarted.':'The sound had stopped and was restarted.',true);
  }finally{soundRestarting=false;}
 }
 setInterval(checkSound,500);
