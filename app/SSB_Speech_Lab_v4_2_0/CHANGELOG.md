@@ -1,3 +1,9 @@
+## LAN access key enforcement — 2026-12-28
+
+- Treat a request as local only when its connection comes from a loopback address and its Host header is local. Previously the Host header alone decided, so a LAN device sending `Host: localhost` could use the API, including transmit and radio control, without the access key.
+- LAN access, the key link, the 30-day cookie and the unrestricted window on the host computer are unchanged.
+- Added `tests/test_lan_access.py`, which uses real HTTP requests with simulated peer addresses. Access from a physical second device remains unverified.
+
 ## Catalina installer and runtime selection
 
 - Manager 1.4 checks macOS and CPU architecture. When compatible Python is missing, it installs a private checksum-verified Python 3.11.18 under the user's Application Support folder.
