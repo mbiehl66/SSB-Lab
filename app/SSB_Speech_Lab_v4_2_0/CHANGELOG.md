@@ -5,7 +5,7 @@
 - Recursive filters that receive exact silence, as from a muted or band-switching radio or in a processor that is no longer connected, decay into subnormal numbers, which Intel processors calculate very slowly. Samples below -180 dBFS are now replaced with noise at -180 dBFS before each processor. All other samples pass unchanged.
 - The CF branch stops calculating 1 s after it is disconnected, while DPDF is in use.
 - The sound check now also restarts the audio if its clock runs below 0.8 times real time for 4 s, with the same limit of three restarts in two minutes. If that does not help, Messages says that the computer is too busy.
-- Measured in Firefox 162 on Linux, audio thread load as a share of one core: 9% at the start; after three DPDF/CF round trips 50% before and 10% now; after three input restarts 34% before and 10% now. With a deliberately overloaded processor, after two round trips and three band changes, the audio clock ran at 0.48 times real time before and 1.0 now.
+- Measured in Firefox 162 on Linux, audio thread load as a share of one core: 9% at the start; after three DPDF/CF round trips 50% before and 10% now; after three input restarts 34% before and 10% now. After three switches between DPDF-8 and DPDF-2 and back to CF: 90% before and 10% now. With a deliberately overloaded processor, after two round trips and three band changes, the audio clock ran at 0.48 times real time before and 1.0 now.
 - `tests/worklet_load.test.cjs` covers stopping, silence and unchanged signals. The silence check in `tests/cf_mvdr_candidate.test.cjs` now allows noise at -180 dBFS instead of requiring exact zeros.
 - Suppression settings, latency, Contest mode, levels and digital routing are unchanged. Not yet confirmed on the owner's Mac.
 
@@ -20,6 +20,17 @@
 - Keep the reason on screen after DPDF switches back to CF. It was erased immediately.
 - Keep trying to reopen a lost radio input every 3 s. Previously it gave up after three attempts.
 - Suppression, levels, transmit and digital routing are unchanged. Checked in Chrome with simulated devices. Not yet tested with a radio on macOS.
+
+## DPDF survives short pauses, DPDF-8 by default — 2026-12-28
+
+- DPDF no longer switches to Conventional after one short pause. A pause of the application of about 0.35 s used to end it: one retry timed out, or 0.5 s of audio had queued. The worker now retries the same request for up to 8 s and skips audio that can no longer be played in time. That audio is heard without DPDF, then DPDF continues. The dedicated worker and WebSocket from 2026-11-27 are unchanged otherwise.
+- Requests that carry several packets get more time. A computer near its limit could previously time out while catching up.
+- Python passes control between busy threads every 0.5 ms instead of 5 ms. In a test with two busy threads and DPDF-2, the time per 40 ms packet (95th percentile) fell from 72 ms, which ended DPDF, to 27 ms.
+- Fix choosing the other DPDF model switching straight to Conventional. ONNX Runtime 1.16.3, used on macOS 10.15, freezes the whole application while it loads a model, which ended the DPDF stream that was still playing. Both models are now loaded once when the application starts, and changing models no longer counts as a failure.
+- **DPDF-8** and **DPDF-2** are separate Enhancement buttons, always visible. They replace the model list that only appeared while DPDF was selected.
+- DPDF-8 is the default. An earlier saved choice of model is ignored once. If more than 12% of recent audio misses its deadline, the application switches to DPDF-2 and says so. If DPDF-2 misses more than 35%, it switches to Conventional and says so. Both need at least 5 s of audio and three late replies.
+- Models, filters, wet/dry mix and buffer sizes are unchanged.
+- Tested with the real models, server and interface in Chromium and Firefox with a simulated radio input, including frozen and artificially slow servers. Not yet tested on macOS or with a radio.
 
 ## Restore the steadier audio curves — 2026-12-28
 
