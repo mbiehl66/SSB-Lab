@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Standalone macOS manager. No experiment checkout, no global pip changes."""
 import importlib.util
+import json
 import os
 from pathlib import Path
 import plistlib
@@ -175,30 +176,54 @@ def fresh_install(target, updater, manifest, data):
         stage.rename(target)
 
 
+def trash_old_files(target, paths):
+    """Move paths into one recoverable Trash folder, keeping their layout."""
+    folder = Path.home()/'.Trash'/('SSB Speech Lab old files '+time.strftime('%Y-%m-%d %H.%M.%S'))
+    n = 1
+    while folder.exists():
+        n += 1
+        folder = folder.with_name(folder.name.split(' (')[0]+f' ({n})')
+    print('Moving old files to the Trash:')
+    for path in paths:
+        print('  ', path.relative_to(target))
+        dest = folder/path.relative_to(target)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(path), str(dest))
+
+
 def cleanup(target, policy):
     root = target_receiver(target)
     # Protect user-provided models, the active virtualenv, and one managed rollback.
     preserve = {'.venv', '.ssb-update', '.setup-status.json', 'RELEASE.json'}
+    installed_files = set(json.loads((root/'RELEASE.json').read_text())['files'])
     candidates = []
+    folders = []
     for directory, dirs, files in os.walk(root, followlinks=False):
         folder = Path(directory)
         for d in list(dirs):
-            if d == '__pycache__':
-                dirs.remove(d)  # Python recreates these on every run
-            elif folder == root and (d in preserve | {'.ssb-git-updater'} or d.startswith('.ssb-venv-backup-')):
-                dirs.remove(d)
-            elif (folder/d).is_symlink():
+            if (folder/d).is_symlink():
                 dirs.remove(d)
                 files.append(d)
+            elif d == '__pycache__':
+                shutil.rmtree(folder/d)  # Python recreates current entries
+                dirs.remove(d)
+            elif folder == root and d.startswith('.ssb-venv-backup-'):
+                dirs.remove(d)
+                candidates.append(folder/d)  # replaced environment; setup has succeeded
+            elif folder == root and d in preserve | {'.ssb-git-updater'}:
+                dirs.remove(d)
+        folders += [folder/d for d in dirs]
         for f in files:
             p = folder/f
             rel = p.relative_to(root)
             if rel.parts[0] in preserve:
                 continue
             name = rel.as_posix()
-            if policy.runtime_file(name):
+            if name in installed_files:
                 continue
-            if name.startswith('ssb/suppression/neural/models/') and p.suffix in ('.pt','.onnx','.pth'):
+            if name.startswith('hamlib/bin/') and policy.runtime_file(name):
+                continue  # preserve Hamlib programs added for this computer
+            if 'models' in rel.parts and p.suffix in ('.pt','.onnx','.pth'):
                 import hashlib
                 if p.is_symlink() or hashlib.sha256(p.read_bytes()).hexdigest() != ARCHIVED_CHECKPOINTS.get(name):
                     continue  # preserve custom model weights; archived originals are removable
@@ -213,12 +238,10 @@ def cleanup(target, policy):
         else:
             print('Preserving ExperimentalVAD because the active v12 ONNX graph is not present in Receiver/models.')
     if candidates:
-        print('Non-runtime files to move to Trash:')
-        for p in candidates:
-            print('  ', p.relative_to(target))
-        if input('Move these listed files to Trash? [y/N] ').strip().lower() == 'y':
-            for i, p in enumerate(candidates):
-                trash(p, str(i)+'-')
+        trash_old_files(target, candidates)
+    for folder in reversed(folders):
+        if not any(folder.iterdir()):
+            folder.rmdir()
     py = root/'.venv/bin/python'
     if py.is_file():
         prefix = run(py, '-c', 'import sys; print(sys.prefix)', capture=True).decode().strip()
