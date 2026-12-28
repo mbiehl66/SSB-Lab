@@ -2,7 +2,10 @@
 import http.client
 import importlib
 from pathlib import Path
+import ssl
+import subprocess
 import sys
+import tempfile
 import threading
 import types
 import unittest
@@ -89,6 +92,35 @@ class LanAccessTest(unittest.TestCase):
             with self.subTest(host=host):
                 self.assertEqual(self.post(LAN_IP, host)[0], 403)
         self.assertEqual(self.calls, [])
+
+    def test_certificate_names_and_failure(self):
+        san = ['DNS:localhost', 'DNS:radio.local', 'IP:127.0.0.1', 'IP:192.168.1.10']
+        with tempfile.TemporaryDirectory() as folder:
+            cert, key = Path(folder) / 'cert.pem', Path(folder) / 'key.pem'
+            with mock.patch.object(transport.lan.subprocess, 'run',
+                                   return_value=subprocess.CompletedProcess([], 1, None, 'unknown option\n')):
+                with self.assertRaisesRegex(OSError, 'unknown option'):
+                    transport.lan.create_certificate(cert, key, san)
+            self.assertEqual(list(Path(folder).iterdir()), [])
+            transport.lan.create_certificate(cert, key, san)
+            self.assertEqual(key.stat().st_mode & 0o777, 0o600)
+            context = ssl.create_default_context(cafile=str(cert))  # must be trusted as a root
+            server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            server_context.load_cert_chain(cert, key)
+            for name in ('radio.local', '192.168.1.10'):
+                client_in, client_out, server_in, server_out = (ssl.MemoryBIO() for _ in range(4))
+                client = context.wrap_bio(client_in, client_out, server_hostname=name)
+                server = server_context.wrap_bio(server_in, server_out, server_side=True)
+                for _ in range(3):
+                    for end in (client, server):
+                        try:
+                            end.do_handshake()
+                        except ssl.SSLWantReadError:
+                            pass
+                        server_in.write(client_out.read())
+                        client_in.write(server_out.read())
+                self.assertIsNotNone(client.version())
+                self.assertTrue(client.getpeercert())
 
     def test_foreign_host_name_on_loopback_is_refused(self):
         self.assertEqual(self.post('127.0.0.1', 'rebind.example:50029')[0], 403)

@@ -6,6 +6,8 @@ import socket
 import ssl
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 from ssb import config
 
@@ -89,6 +91,29 @@ def state():
             'lan_addresses': addresses, 'lan_urls': lan_urls(addresses)}
 
 
+def create_certificate(cert, key, san):
+    """Write a self-signed certificate; both files appear only on success."""
+    with tempfile.TemporaryDirectory(dir=cert.parent, prefix='.tls-') as folder:
+        folder = Path(folder)
+        # A config file also works with the LibreSSL in macOS 10.15, which has no
+        # -addext option.
+        (folder / 'request.cnf').write_text(
+            '[req]\nprompt = no\ndistinguished_name = name\nx509_extensions = extensions\n'
+            '[name]\nCN = SSB Speech Lab\n'
+            '[extensions]\nsubjectKeyIdentifier = hash\nauthorityKeyIdentifier = keyid:always\n'
+            'basicConstraints = critical,CA:TRUE\nsubjectAltName = ' + ','.join(san) + '\n')
+        result = subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256',
+                                 '-keyout', str(folder / 'key.pem'), '-out', str(folder / 'cert.pem'),
+                                 '-days', '3650', '-config', str(folder / 'request.cnf')],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        if result.returncode:
+            detail = (result.stderr.strip().splitlines() or ['unknown error'])[-1]
+            raise OSError('openssl could not create the network certificate: ' + detail)
+        (folder / 'key.pem').chmod(0o600)
+        (folder / 'key.pem').replace(key)
+        (folder / 'cert.pem').replace(cert)
+
+
 def tls_context():
     """Self-signed certificate for the LAN listener, generated once."""
     cert = config.USER_DATA / 'tls-cert.pem'
@@ -97,11 +122,7 @@ def tls_context():
         names = [socket.gethostname(), local_hostname()]
         san = ['DNS:localhost'] + [f'DNS:{host}' for host in dict.fromkeys(names) if host]
         san += [f'IP:{ip}' for ip in ['127.0.0.1'] + lan_addresses()]
-        subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes',
-                        '-keyout', str(key), '-out', str(cert), '-days', '3650',
-                        '-subj', '/CN=SSB Speech Lab',
-                        '-addext', 'subjectAltName=' + ','.join(san)],
-                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        create_certificate(cert, key, san)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain(str(cert), str(key))
     return ctx

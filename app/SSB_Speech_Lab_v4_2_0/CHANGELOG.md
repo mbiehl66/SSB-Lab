@@ -2,6 +2,11 @@
 
 - Move the styles and scripts of `interface.html` into `ssb/interface/page/`. The server joins them into one document. At the time of the split it was byte-identical to the previous page, so no behaviour, URL or audio routing changed.
 - Reload open pages after any script, style or worklet update. Previously only a change to `interface.html` itself marked an open page as outdated.
+## Start on macOS 10.15 — 2026-12-28
+
+- Fix startup on macOS 10.15. Its OpenSSL-compatible tool has no `-addext` option, so creating the network certificate failed and stopped the application. The certificate settings now come from a temporary configuration file.
+- If network access cannot start for any reason, the local window still opens and the Terminal shows why.
+- Existing certificates are kept, so devices that already trust one need no change.
 
 ## Manager 1.5 and account-free installation — 2026-12-28
 
