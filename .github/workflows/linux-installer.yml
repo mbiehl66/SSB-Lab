@@ -2,6 +2,7 @@ name: Linux installer smoke test
 on:
   push:
     paths:
+      - 'tools/distribution/build_platform_managers.py'
       - 'tools/distribution/linux_manager.py'
       - 'tools/distribution/Manage_Linux.sh'
       - 'app/SSB_Speech_Lab_v4_2_0/**'
@@ -20,11 +21,13 @@ jobs:
           python-version: '3.12'
       - run: sudo apt-get update && sudo apt-get install -y libportaudio2 libsndfile1 jq curl
       - run: |
-          sh -n tools/distribution/Manage_Linux.sh
-          SSB_FORCE_PRIVATE_PYTHON=1 sh tools/distribution/Manage_Linux.sh check
+          python tools/distribution/build_platform_managers.py --platform linux --output /tmp/manager-package
+          python -m zipfile -e /tmp/manager-package/SSB_Speech_Lab_Manager_Linux.zip /tmp/manager-extracted
+          sh -n /tmp/manager-extracted/Manage_Linux.sh
+          SSB_FORCE_PRIVATE_PYTHON=1 sh /tmp/manager-extracted/Manage_Linux.sh check
           python tools/distribution/build_app.py --build "v$(cat app/SSB_Speech_Lab_v4_2_0/VERSION)-build.linux-ci" --output /tmp/SSB_Speech_Lab.zip
-          SSB_FORCE_PRIVATE_PYTHON=1 sh tools/distribution/Manage_Linux.sh install --archive /tmp/SSB_Speech_Lab.zip --root /tmp/ssb-linux
-          SSB_FORCE_PRIVATE_PYTHON=1 sh tools/distribution/Manage_Linux.sh install --archive /tmp/SSB_Speech_Lab.zip --root /tmp/ssb-linux
+          SSB_FORCE_PRIVATE_PYTHON=1 sh /tmp/manager-extracted/Manage_Linux.sh install --archive /tmp/SSB_Speech_Lab.zip --root /tmp/ssb-linux
+          SSB_FORCE_PRIVATE_PYTHON=1 sh /tmp/manager-extracted/Manage_Linux.sh install --archive /tmp/SSB_Speech_Lab.zip --root /tmp/ssb-linux
       - run: |
           export SSB_LAB_NO_BROWSER=1 SSB_LAB_DATA_DIR=/tmp/ssb-data SSB_LAB_PORT=50029
           /tmp/ssb-linux/.venv/bin/python /tmp/ssb-linux/app.py >/tmp/ssb-server.log 2>&1 &
