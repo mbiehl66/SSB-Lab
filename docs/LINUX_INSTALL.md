@@ -1,6 +1,6 @@
 # Linux installation
 
-Download [SSB_Speech_Lab_Installer.sh](https://github.com/mbiehl66/SSB-Lab/releases/latest/download/SSB_Speech_Lab_Installer.sh). No extraction or companion script is required.
+Download [SSB_Speech_Lab_Installer.sh](https://github.com/mbiehl66/SSB-Lab/blob/main/tools/distribution/download/SSB_Speech_Lab_Installer.sh?raw=true). No extraction or companion script is required.
 
 On Debian/Ubuntu install native prerequisites: `sudo apt install libportaudio2 libsndfile1 curl jq gh`. On Fedora install portaudio, libsndfile, curl, jq and gh using the package manager. GitHub CLI is only needed for online installation; authenticate with `gh auth login`.
 
