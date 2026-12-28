@@ -1,5 +1,6 @@
 """The app outlives its page, but never keeps transmitting without one."""
 import http.server
+import importlib.util
 import json
 import os
 import signal
@@ -103,9 +104,12 @@ class SuperviseTest(unittest.TestCase):
         self.assertFalse(self.run_pass(700, subscribers=[1])[2])
 
 
-# The real app with a stand-in radio that logs every key and unkey.
+# The real app with a stand-in radio that logs every key and unkey, and no
+# audio devices: build machines have no sound system.
 SIM = '''
 import sys
+from unittest import mock
+sys.modules['sounddevice'] = mock.MagicMock(query_devices=lambda *a, **k: [])
 sys.path.insert(0, sys.argv[1])
 from ssb.radio import flrig, ownership
 def key(on):
@@ -120,11 +124,7 @@ main()
 
 
 def available():
-    try:
-        import scipy, sounddevice, soundfile, wsproto  # noqa: F401,E401
-        return True
-    except (ImportError, OSError):
-        return False
+    return all(importlib.util.find_spec(name) for name in ('scipy', 'soundfile', 'wsproto'))
 
 
 @unittest.skipUnless(available(), 'application dependencies are not installed')
