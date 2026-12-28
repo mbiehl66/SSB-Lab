@@ -1,4 +1,4 @@
 // SSB Speech Lab v4aw.10 — maintained source module.
 // Rebuild executable AudioWorklets with: python3 build_worklets.py
 class SsbFrontEnd extends CommonFrontEndCore {}
-registerProcessor('ssb-front-end',SsbFrontEnd);
+registerManagedProcessor('ssb-front-end',SsbFrontEnd,{idle:true});

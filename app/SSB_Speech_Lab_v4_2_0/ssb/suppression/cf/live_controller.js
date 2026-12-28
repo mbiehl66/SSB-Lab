@@ -156,4 +156,4 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor('ssb-live-dsp', SsbLiveProcessor);
+registerManagedProcessor('ssb-live-dsp', SsbLiveProcessor, {idle:true});

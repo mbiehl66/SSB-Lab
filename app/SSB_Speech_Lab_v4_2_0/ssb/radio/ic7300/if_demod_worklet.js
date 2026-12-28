@@ -93,6 +93,7 @@ class SsbIfAuto extends AudioWorkletProcessor {
     this.lsbFilter=new IfSideFilter(this.fs,8000,11700);
     this.port.onmessage=e=>{
       const d=e.data;
+      if(d?.type==='stop'){this.stopped=true;return;}
       if(d?.type==='reset'){this.detect=new IfAutoClassifier(this.fs);this.state='detecting';this.mix=0;}
       else if(d?.type==='carrier'&&Number.isFinite(d.hz)){this.carrier=Math.max(8000,Math.min(16000,d.hz));this.omega=2*Math.PI*this.carrier/this.fs;}
       else if(d?.type==='sideband'&&['usb','lsb','auto'].includes(d.side)){this.side=d.side==='auto'?'usb':d.side;}
@@ -107,6 +108,7 @@ class SsbIfAuto extends AudioWorkletProcessor {
     };
   }
   process(inputs,outputs){
+    if(this.stopped)return false; // otherwise it would run until the page's audio closes
     const input=inputs[0]?.[0],output=outputs[0]?.[0];
     if(!output)return true;
     // Numerically controlled oscillator at the tracked IF carrier.
