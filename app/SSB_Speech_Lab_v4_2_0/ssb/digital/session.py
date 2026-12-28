@@ -4,6 +4,7 @@ import queue
 import threading
 import time
 import numpy as np
+from ssb.audio.pa_lifecycle import PA_LOCK
 from ssb.radio.flrig import FLRIG
 from ssb.radio.ic7300 import civ
 from ssb.support.tools import NOT_FOUND, ensure_tool, find_tool
@@ -134,10 +135,11 @@ class DigitalSession:
         self._poll_thread = threading.Thread(target=self._deepcw_queue_worker,
                                              args=(self.decoder,), daemon=True)
         self._poll_thread.start()
-        self.stream = sd.InputStream(device=self.device, channels=1,
-                                     samplerate=self.sample_rate, dtype='float32',
-                                     blocksize=2048, callback=callback)
-        self.stream.start()
+        with PA_LOCK:
+            self.stream = sd.InputStream(device=self.device, channels=1,
+                                         samplerate=self.sample_rate, dtype='float32',
+                                         blocksize=2048, callback=callback)
+            self.stream.start()
 
     def _start_deepcw_file(self, path, mode, tone_hz, wpm, lo=None, hi=None):
         import soundfile as sf
@@ -247,10 +249,11 @@ class DigitalSession:
         self._poll_thread = threading.Thread(target=self._native_queue_worker,
                                              args=(decoder,), daemon=True)
         self._poll_thread.start()
-        self.stream = sd.InputStream(device=device_id, channels=1,
-                                     samplerate=self.sample_rate, dtype='float32',
-                                     blocksize=2048, callback=callback)
-        self.stream.start()
+        with PA_LOCK:
+            self.stream = sd.InputStream(device=device_id, channels=1,
+                                         samplerate=self.sample_rate, dtype='float32',
+                                         blocksize=2048, callback=callback)
+            self.stream.start()
 
     def _start_native_file(self, path, mode, tone_hz, reverse=False,
                            qpsk_tracking=False, auto_tune=False):

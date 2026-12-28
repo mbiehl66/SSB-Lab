@@ -4,6 +4,7 @@ import queue
 import time
 import numpy as np
 from scipy.signal import stft
+from ssb.audio.pa_lifecycle import PA_LOCK
 
 def _scan_cw_note(x, sr=48000, lo=None, hi=None):
     """Best keyed-note tone in a 48 kHz float array, or None.
@@ -110,7 +111,8 @@ def find_cw_note(device=None, seconds=3.0, file_path=None, lo=None, hi=None):
         else:
             if device in (None, '', -1):
                 device = preferred_input()
-            rec = sd.rec(int(seconds * sr), samplerate=sr, channels=1, dtype='float32', device=device)
+            with PA_LOCK:
+                rec = sd.rec(int(seconds * sr), samplerate=sr, channels=1, dtype='float32', device=device)
             sd.wait()
             x = rec[:, 0]
     return _scan_cw_note(np.asarray(x, dtype=np.float64)[: int(seconds * sr)], sr, lo, hi)
@@ -121,7 +123,7 @@ def preferred_input():
     import sounddevice as sd
     try:
         for i, d in enumerate(sd.query_devices()):
-            if d['max_input_channels'] > 0 and re.search(r'USB Audio CODEC|IC-7300|USB PnP', d['name'], re.I):
+            if d['max_input_channels'] > 0 and re.search(r'USB\s+Audio\s+CODEC|IC-7300|USB PnP', d['name'], re.I):
                 return i
     except Exception:
         pass

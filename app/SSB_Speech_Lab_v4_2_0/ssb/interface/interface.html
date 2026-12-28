@@ -160,7 +160,9 @@ input.band-bar-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity
 .input-line details.advanced summary{padding:4px 8px;font-size:11px}
 .input-line details.advanced[open]{flex-basis:100%}
 .input-line details.advanced select{width:100%;margin:5px 0}
-#usb-auto-label{font-size:11px;color:var(--muted);font-weight:600;min-width:0}
+#usb-auto-label{font-size:11px;color:var(--muted);font-weight:600;min-width:0;flex:0 1 auto;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#usb-device-details:not([open]){flex:0 0 auto}
+#usb-device-details[open]{order:1}
 #live-status[hidden]{display:none!important}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .voice-panel{padding:12px 16px}
@@ -171,7 +173,7 @@ input.band-bar-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity
 .voice-line button{min-width:62px;padding:6px 9px;font-size:12px;line-height:1.2;font-weight:700}
 .voice-line button.active{background:#3a0f12;border-color:#ff4d4d;color:#fff;box-shadow:0 0 10px #ff2d2d66}
 .voice-line select{flex:1;min-width:0;font-size:11px;padding:5px 7px}
-.voice-line input[type=range]{flex:1;min-width:60px}.voice-dual{gap:6px}.voice-slider{display:flex;align-items:center;gap:4px;flex:1;min-width:0}.voice-slider input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:34px;height:10px;padding:0;background:#152b37;border:1px solid #2c4a59;border-radius:6px}.voice-slider input[type=range]::-webkit-slider-runnable-track{height:8px;background:transparent;border-radius:6px}.voice-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:12px;margin-top:-2px;border-radius:2px;background:#ffd166;box-shadow:0 0 4px rgba(255,209,102,.8)}.voice-slider input[type=range]::-moz-range-track{height:8px;background:#152b37;border-radius:6px}.voice-slider input[type=range]::-moz-range-thumb{width:4px;height:12px;border:0;border-radius:2px;background:#ffd166;box-shadow:0 0 4px rgba(255,209,102,.8)}.voice-slider output{min-width:0;flex:none;font-size:10px;white-space:nowrap}.voice-slider .fine{font-size:10px;white-space:nowrap}#voice-power-out,#rig-sql-out{min-width:36px;text-align:right;color:var(--accent);font-size:10px}#tuner-btn.active{background:#205c70;border-color:#94d8ea;color:#fff}.swr-label{display:inline-flex;align-items:center;justify-content:center;min-width:62px;font-size:13px;font-weight:700;color:var(--text);letter-spacing:.02em;white-space:nowrap}.swr-meter{flex:1;min-width:0}.swr-track{position:relative;height:16px;background:#152b37;border:1px solid #2c4a59;border-radius:6px;overflow:hidden}#swr-bar{height:100%;width:0;background:#69c6b0;transition:width .14s linear,background-color .15s}#swr-bar[data-level=mid]{background:#f1ba68}#swr-bar[data-level=high]{background:#ed7580}.swr-scale{position:absolute;inset:0;pointer-events:none;font-size:10px;line-height:14px;color:#eef6fc;text-shadow:0 1px 2px #08121a,0 0 2px #08121a}.swr-scale span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}.swr-scale span:first-child{transform:none;padding-left:2px}.swr-scale span:last-child{transform:translateX(-100%);padding-right:2px}#swr-text{min-width:34px;font-size:10px;color:var(--accent);text-align:right}
+.voice-line input[type=range]{flex:1;min-width:60px}.voice-dual{gap:6px}.voice-slider{display:flex;align-items:center;gap:4px;flex:1;min-width:0}.voice-slider input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:34px;height:10px;padding:0;background:#152b37;border:1px solid #2c4a59;border-radius:6px}.voice-slider input[type=range]::-webkit-slider-runnable-track{height:8px;background:transparent;border-radius:6px}.voice-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:12px;margin-top:-2px;border-radius:2px;background:#ffd166;box-shadow:0 0 4px rgba(255,209,102,.8)}.voice-slider input[type=range]::-moz-range-track{height:8px;background:#152b37;border-radius:6px}.voice-slider input[type=range]::-moz-range-thumb{width:4px;height:12px;border:0;border-radius:2px;background:#ffd166;box-shadow:0 0 4px rgba(255,209,102,.8)}.voice-slider output{min-width:0;flex:none;font-size:10px;white-space:nowrap}.voice-slider .fine{font-size:10px;white-space:nowrap}#voice-power-out,#rig-sql-out{min-width:36px;text-align:right;color:var(--accent);font-size:10px}#tuner-btn.active{background:#205c70;border-color:#94d8ea;color:#fff}.swr-label{display:inline-flex;align-items:center;justify-content:center;min-width:62px;font-size:13px;font-weight:700;color:var(--text);letter-spacing:.02em;white-space:nowrap}.swr-meter{flex:1;min-width:0}.swr-track{position:relative;height:16px;background:#152b37;border:1px solid #2c4a59;border-radius:6px;overflow:hidden}#swr-bar{height:100%;width:0;background:#69c6b0;transition:background-color .15s}#swr-bar[data-level=mid]{background:#f1ba68}#swr-bar[data-level=high]{background:#ed7580}.swr-scale{position:absolute;inset:0;pointer-events:none;font-size:10px;line-height:14px;color:#eef6fc;text-shadow:0 1px 2px #08121a,0 0 2px #08121a}.swr-scale span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}.swr-scale span:first-child{transform:none;padding-left:2px}.swr-scale span:last-child{transform:translateX(-100%);padding-right:2px}#swr-text{min-width:34px;font-size:10px;color:var(--accent);text-align:right}
 .voice-line output{min-width:58px;text-align:right;font-size:11px;color:var(--accent);font-variant-numeric:tabular-nums}
 .voice-ptt{touch-action:none;user-select:none}
 /* Voice transmit stays visible in digital mode: PTT, SWR, Tune, power and VOX
@@ -187,7 +189,7 @@ body.digital-mode #digital-tx-panel{display:block}
 .rms-meters span{display:block;font-size:11px;color:#a4becd;min-height:0}
 .rms-meters strong{display:block;margin-top:3px;color:#e5f7ff;font:600 17px ui-monospace,monospace;font-variant-numeric:tabular-nums}
 .level-track{height:8px;border-radius:9px;overflow:hidden;background:#293e51;margin-top:6px;position:relative}
-.level-bar{height:100%;width:0;transition:width .12s linear,background-color .15s;background:#69c6b0}
+.level-bar{height:100%;width:0;transition:background-color .15s;background:#69c6b0}
 .level-bar[data-level=weak]{background:#6f93a8}
 .level-bar[data-level=normal]{background:#69c6b0}
 .level-bar[data-level=hot]{background:#f1ba68}
@@ -240,7 +242,7 @@ header{margin-bottom:9px}
 #snr-text{white-space:nowrap}
 .snr-track{height:8px;border-radius:9px;overflow:hidden;background:#293e51;margin-top:5px;position:relative}
 .snr-track::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#0b1620;opacity:.55;z-index:2;pointer-events:none}
-#snr-bar{height:100%;width:0;transition:width .14s linear,background-color .15s;background:#69c6b0}
+#snr-bar{height:100%;width:0;transition:background-color .15s;background:#69c6b0}
 #snr-bar[data-level=idle]{background:#3d5a6d}
 #snr-bar[data-level=low]{background:#ed7580}
 #snr-bar[data-level=mid]{background:#f1ba68}
@@ -394,7 +396,7 @@ body.digital-mode #live-section .contest-toolbar,body.digital-mode #conventional
 #conventional-quick .suppression-readout{grid-column:span 2;min-width:0;font-size:13px;padding:4px;background:none;border:0;border-radius:0;box-shadow:none;pointer-events:none}
 #voice-alc.alc-high{color:#ff6565;font-weight:700}
 #conventional-quick .suppression-nav button.active{border-color:#94d8ea;background:#205c70;color:#fff}
-#input-snr-bar{height:100%;width:0;background:#69c6b0;transition:width .14s linear}
+#input-snr-bar{height:100%;width:0;background:#69c6b0}
 #input-snr-bar[data-level=idle]{background:#3d5a6d}
 #input-snr-bar[data-level=low]{background:#ed7580}
 #input-snr-bar[data-level=mid]{background:#f1ba68}
@@ -455,8 +457,8 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <div class="live-stack input-stack">
 <div class="live-row"><span class="live-label">Source</span><div class="input-line">
 <fieldset class="source-options"><legend class="sr-only">Select source</legend>
-<label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" onchange="tab('usb')"><span>Live audio</span></label>
-<label class="source-choice"><input type="radio" name="input-source" id="tabfile" value="file" checked onchange="tab('file')"><span>Audio file</span></label></fieldset>
+<label class="source-choice"><input type="radio" name="input-source" id="tabusb" value="usb" checked onchange="tab('usb')"><span>Live audio</span></label>
+<label class="source-choice"><input type="radio" name="input-source" id="tabfile" value="file" onchange="tab('file')"><span>Audio file</span></label></fieldset>
 <span class="input-actions"><button class="primary" id="live-play" onclick="livePlay()">▶ Play</button><button id="live-record" class="warn" onclick="toggleRecord()">● Record</button></span></div></div>
 <div class="live-row"><label for="rig-owner" class="live-label">Interface</label><select id="rig-owner" onchange="setRadioOwner(this.value)" title="Radio control transport">
 <option value="civ">CI-V · IC-7300</option>
@@ -464,8 +466,8 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <option value="kx2">Hamlib · KX2</option>
 <option value="kx3">Hamlib · KX3</option>
 </select></div>
-<div id="pane-file"><div class="live-row"><label for="source" class="live-label">File</label><div class="input-line"><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"></div></div><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled></div></div>
-<div id="pane-usb" class="hidden"><div class="live-row"><span class="live-label">Input</span><div class="input-line">
+<div id="pane-file" class="hidden"><div class="live-row"><label for="source" class="live-label">File</label><div class="input-line"><input type="file" id="source" accept=".mp3,.wav,.flac,.ogg,.aiff,.aif,.m4a,.mp4,.m4v,.aac,.opus,.wma,audio/*,video/mp4" onchange="upload()"></div></div><div class="file-position" id="file-position-row" hidden><div class="rowjust file-position-head"><label for="live-seek">Position in recording</label><small id="live-clock">00:00 / 00:00</small></div><input id="live-seek" aria-label="Position in audio file" type="range" min="0" max="1000" value="0" onchange="liveSeek(this.value)" disabled></div></div>
+<div id="pane-usb"><div class="live-row"><span class="live-label" title="Audio input connected to the radio receiver">Radio signal</span><div class="input-line">
 <span id="usb-auto-label">Select an audio input device</span>
 <details class="advanced" id="usb-device-details"><summary>Change device</summary><select id="usb-monitor-device" onchange="usbManualChoice()"><option value="">USB Audio CODEC preferred / system default</option></select><button type="button" id="usb-rescan" onclick="rescanAudioInputs()" title="Re-scan the capture devices reported by the server">Rescan</button><button type="button" onclick="applyUsbDevice()">OK</button></details>
 <button type="button" id="if-mode-btn" data-mode="if" onclick="toggleIfMode(event)" title="Click to switch between IF and AF. Shift-click to return to automatic detection.">IF</button>
@@ -1662,13 +1664,18 @@ function syncBandCentre(){
 }
 /* Band centre and cutoff controls use the same display as the rig band bar:
    a track, the passband as a highlighted zone, and a tick for this control. */
+let bandBarKey='';
 function bandBarSync(){
  const lo=Number($('band_low').value),hi=Number($('band_high').value);
+ // Called for every spectrum frame: measure once, and only write changes.
+ const cv=$('spectrum'),scale=cv.getBoundingClientRect().width/Math.max(1,cv.width);
+ const key=[lo,hi,$('band_shift').value,scale].join();
+ if(key===bandBarKey)return;
+ bandBarKey=key;
  const paint=(barId,val)=>{
   const bar=$(barId);if(!bar)return;
   const inp=bar.parentElement.querySelector('.band-bar-input');if(!inp)return;
   const min=Number(inp.min),max=Number(inp.max);
-  const cv=$('spectrum'),scale=cv.getBoundingClientRect().width/Math.max(1,cv.width);
   bar.style.marginLeft=(58*scale)+'px';bar.style.marginRight=(15*scale)+'px';
   const pct=v=>100*plotFraction(v,0,SPECTRUM_MAX_HZ);
   const zone=bar.querySelector('.band-bar-zone'),tick=bar.querySelector('.band-bar-tick');
@@ -2044,7 +2051,6 @@ function tab(which){
   return;
  }
  $('pane-file').classList.toggle('hidden',which!=='file');$('pane-usb').classList.toggle('hidden',which!=='usb');$('tabfile').checked=which==='file';$('tabusb').checked=which==='usb';$('live-play').disabled=false;
- try{localStorage.setItem('ssbLastSource',which);}catch(e){}
  $('live-record').hidden=false;
  if(which!=='file'&&live.fileRec)stopFileRecord(true);
  if(which==='usb'){
@@ -2086,7 +2092,7 @@ async function upload(){
  }catch(e){msg('Import failed: '+e.message,true);}
  finally{$('source').disabled=false;}
 }
-async function devices(){try{let d=await api('/api/devices');$('device').innerHTML='';for(let dev of d.devices){let o=new Option(dev.name+' · '+dev.rate+' Hz',String(dev.id));$('device').add(o);}let target=d.devices.find(x=>/USB Audio CODEC|IC-7300|USB PnP/i.test(x.name));if(target)$('device').value=String(target.id);if(!d.devices.length)msg('No audio input devices found.',true);}catch(e){msg('Audio-device scan failed: '+e.message,true)}}
+async function devices(){try{let d=await api('/api/devices');$('device').innerHTML='';for(let dev of d.devices){let o=new Option(dev.name+' · '+dev.rate+' Hz',String(dev.id));$('device').add(o);}let target=d.devices.find(x=>/USB\s+Audio\s+CODEC|IC-7300|USB PnP/i.test(x.name));if(target)$('device').value=String(target.id);if(!d.devices.length)msg('No audio input devices found.',true);}catch(e){msg('Audio-device scan failed: '+e.message,true)}}
 async function recordStart(){
  try{
   let dev=$('device').value;if(!/^\d+$/.test(dev)){await devices();dev=$('device').value;}
@@ -3874,6 +3880,9 @@ async function resumeLiveContext(){
  // Without a gesture resume() may never settle; never stall the stream start.
  await Promise.race([live.ctx.resume().catch(()=>{}),new Promise(r=>setTimeout(r,300))]);
 }
+// The graph and waterfall only. A longer window or more smoothing is steadier,
+// but shows sounds noticeably after they are heard.
+const DISPLAY_FFT=8192,DISPLAY_SMOOTHING=.5;
 async function livePrepareAudio(){
  if(live.ctx)return;
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
@@ -3924,21 +3933,21 @@ async function livePrepareAudio(){
  live.dspDelayMs=Number.isFinite(m.latency_ms)?m.latency_ms:null;
  $('live-impulses').textContent='Blanked transients: '+(live.frontMeter?.impulses??0)+' · Spectral attenuation: '+(m.nr_attenuation_db||0).toFixed(1)+' dB · Gate attenuation: '+(live.outputMeter?.fixed_output?live.outputMeter.gate_attenuation_db||0:m.gate_attenuation_db||0).toFixed(1)+' dB · VAD-protected bins: '+(m.vad_guided_bins||0);
  }};
- live.analyser=live.ctx.createAnalyser();live.analyser.fftSize=16384;live.analyser.smoothingTimeConstant=.78;
+ live.analyser=live.ctx.createAnalyser();live.analyser.fftSize=DISPLAY_FFT;live.analyser.smoothingTimeConstant=DISPLAY_SMOOTHING;
  live.silent=live.ctx.createGain();live.silent.gain.value=0;
  live.analyser.connect(live.silent).connect(live.ctx.destination);
  live.inputCurveAnalyser=live.ctx.createAnalyser();
- live.inputCurveAnalyser.fftSize=16384;live.inputCurveAnalyser.smoothingTimeConstant=.78;
+ live.inputCurveAnalyser.fftSize=DISPLAY_FFT;live.inputCurveAnalyser.smoothingTimeConstant=DISPLAY_SMOOTHING;
  live.inputCurveAnalyser.connect(live.silent);
  live.notchAnalyser=live.ctx.createAnalyser();live.notchAnalyser.fftSize=8192;live.notchAnalyser.smoothingTimeConstant=.25;live.notchAnalyser.connect(live.silent);
  live.combAnalyser=live.ctx.createAnalyser();live.combAnalyser.fftSize=32768;live.combAnalyser.smoothingTimeConstant=.55;live.combAnalyser.connect(live.silent);
  live.furnaceAnalyser=live.ctx.createAnalyser();live.furnaceAnalyser.fftSize=4096;live.furnaceAnalyser.smoothingTimeConstant=.2;live.furnaceAnalyser.connect(live.silent);
  live.procAnalyser=live.ctx.createAnalyser();
- live.procAnalyser.fftSize=16384;live.procAnalyser.smoothingTimeConstant=.78;
+ live.procAnalyser.fftSize=DISPLAY_FFT;live.procAnalyser.smoothingTimeConstant=DISPLAY_SMOOTHING;
  live.outputNode.connect(live.procAnalyser);
  // Tap the worklet output without playing it twice. This does not buffer audio.
  live.procAnalyser.connect(live.silent);
- live.preGainAnalyser=live.ctx.createAnalyser();live.preGainAnalyser.fftSize=16384;live.preGainAnalyser.smoothingTimeConstant=.78;live.outputNode.connect(live.preGainAnalyser,1,0);live.preGainAnalyser.connect(live.silent);
+ live.preGainAnalyser=live.ctx.createAnalyser();live.preGainAnalyser.fftSize=DISPLAY_FFT;live.preGainAnalyser.smoothingTimeConstant=DISPLAY_SMOOTHING;live.outputNode.connect(live.preGainAnalyser,1,0);live.preGainAnalyser.connect(live.silent);
  live.afInputMeter=createAfMeterTap(live.inputCurveAnalyser);live.afOutputMeter=createAfMeterTap(live.preGainAnalyser);
  live.bandHP=live.ctx.createBiquadFilter();live.bandHP.type='highpass';live.bandHP.Q.value=0.7071;
  live.bandLP=live.ctx.createBiquadFilter();live.bandLP.type='lowpass';live.bandLP.Q.value=0.7071;
@@ -4058,6 +4067,7 @@ function exportNeuralDiagnostics(){
 }
 
 let usbManualDevice = false;
+const USB_CODEC=/\bUSB\s+Audio\s+CODEC\b/i;
 function usbManualChoice(){
  usbManualDevice=!!$('usb-monitor-device').value;
  const el=$('usb-monitor-device'),name=el.selectedOptions[0]?.text||'';
@@ -4080,7 +4090,7 @@ async function usbDevices(force=false){
   const has=id=>items.some(d=>String(d.id)===String(id));
   if(usbManualDevice && has(previous))el.value=previous;
   else {if(usbManualDevice && !has(previous))usbManualDevice=false;
-   const preferred=items.find(d=>/\bUSB Audio CODEC\b/i.test(d.name));
+   const preferred=items.find(d=>USB_CODEC.test(d.name));
    el.value=preferred?String(preferred.id):'';
   }
   $('usb-auto-label').textContent=el.selectedOptions[0]?.text||'system default';if($('tabusb').checked&&!live.playing)sourceLabel(inputDeviceLabel(el.selectedOptions[0]?.text));
@@ -4099,6 +4109,7 @@ async function rescanAudioInputs(){
   await rxOutputPromise;
   await api('/api/audio/reset','POST',{});
   const found=await usbDevices(true);
+  devices();voiceDevices();
   if(restart)await usbStart();
   if(status&&!restart&&found!==null)status.textContent=found?('Audio inputs rescanned: '+found+(found===1?' device':' devices')):'No audio input devices found.';
  }catch(e){if(status)status.textContent='Audio input rescan failed: '+e.message;}
@@ -4138,20 +4149,19 @@ async function usbStart(){
  let cap=null;
  try{
   await usbDevices(true);
-  const selectedName=$('usb-monitor-device').selectedOptions[0]?.text||'';
-  let requested=$('usb-monitor-device').value;
-  let requestedName=requested!==''?selectedName:'';
+  let requested,requestedName;
+  const openSelected=()=>{
+   const el=$('usb-monitor-device');requested=el.value;requestedName=requested!==''?el.selectedOptions[0]?.text||'':'';
+   return api('/api/audio/start','POST',{device:requested===''?null:Number(requested),name:requestedName||null});
+  };
+  // A radio connected or switched on after the app started needs a real rescan.
+  // This is refused, harmlessly, while other audio is in use.
+  const refresh=async()=>{await api('/api/audio/reset','POST',{}).catch(()=>{});await usbDevices(true);};
+  if(!usbManualDevice&&!USB_CODEC.test($('usb-monitor-device').selectedOptions[0]?.text||''))await refresh();
   $('usb-monitor-status').textContent='Starting audio input…';
-  try{
-   cap=await api('/api/audio/start','POST',{device:requested===''?null:Number(requested),name:requestedName||null});
-  }catch(err){
-   // A remembered device outlives the hardware: never let that stop capture.
-   if(requested===''&&!requestedName)throw err;
-   localStorage.removeItem('ssbLastInputDevice');localStorage.removeItem('ssbLastInputDeviceName');
-   usbManualDevice=false;requested='';requestedName='';
-   $('usb-monitor-status').textContent='Selected input unavailable ('+err.message+'); using the system default…';
-   cap=await api('/api/audio/start','POST',{device:null,name:null});
-  }
+  // If this fails, the rescan drops a device that has gone. A device that is
+  // still listed but does not open is an error: never listen to another instead.
+  cap=await openSelected().catch(async()=>{await refresh();return openSelected();});
   await usbDevices(true).catch(()=>{});
   await livePrepareAudio();await resumeLiveContext();
   if($('live-engine').value!=='conventional')await startNeuralOrCF();
@@ -4193,7 +4203,7 @@ async function usbStart(){
   sendLiveSettings();
   if(live.preserveSolarRestart && autoNotches.length)setReceiverNotches(autoNotches,combEnabled());
   live.preserveSolarRestart=false;live.restartIfMode=null;
-  const label=cap.name||$('usb-monitor-device').selectedOptions[0]?.text||'Default input';currentLiveLabel=inputDeviceLabel(label);sourceLabel(currentLiveLabel);
+  const label=cap.name||$('usb-monitor-device').selectedOptions[0]?.text||'Default input';$('usb-auto-label').textContent=label;currentLiveLabel=inputDeviceLabel(label);sourceLabel(currentLiveLabel);
   $('usb-monitor-status').textContent='Monitoring '+label+' · AF/IF detection active. Use wired headphones.';
   if(appMode==='digital'){if(fldigiMode($('digital-mode').value))digitalStart(true);else digitalFeedStart(true);}
   if(Number.isFinite(live.rigHz))applyRadioSideband(live.rigHz);
@@ -4718,7 +4728,6 @@ function liveScan(){
  }
  showAfMeterPair();
  if(!txDisplayActive())$('spectrum-kind').textContent='Live · raw input AF / filtered AF (pre-gain) · '+$('live-engine').selectedOptions[0].text;
- drawSpectrum();
  const solarOn=$('solar_comb').checked,furnaceOn=$('furnace_comb').checked;
  if(solarOn||furnaceOn){
   if(solarOn){
@@ -4733,8 +4742,8 @@ function liveScan(){
   applyCombNotches();
   updateSuppressionSummary(live.solarStatus,live.furnaceStatus);
   $('notch-status').textContent=[solarOn?live.solarStatus:null,furnaceOn?live.furnaceStatus:null].filter(Boolean).join(' · ');
-  drawSpectrum();
  }
+ drawSpectrum();
 }
 function runAutoNotchScan(){
  if(!live.playing||!live.notchAnalyser)return;
@@ -4815,16 +4824,10 @@ api('/api/scope/window','POST',{auto:true}).catch(()=>{});
 pollScope();setInterval(pollScope,250);
 updateIfSideband();
 
-/* A page whose last source was the live radio input restarts it on load, with
-   the chain left in place, instead of waiting for a click. The first ever load
-   still starts on the Audio file pane so no microphone is requested unasked. */
+/* Live audio is always the source when the page loads, with the chain left in
+   place, instead of waiting for a click. */
 function autoStartLiveInput(){
  if(remotePage())return;
- let last='',dev='';
- try{last=localStorage.getItem('ssbLastSource')||'';dev=localStorage.getItem('ssbLastInputDevice')||'';}catch(e){}
- // A remembered input device from before this flag existed also counts as
- // prior live use; an explicit Audio file choice does not.
- if(last!=='usb'&&!(last===''&&dev))return;
  try{
   const saved=localStorage.getItem(SESSION_STATE_KEY)||localStorage.getItem('ssb_user_preset_v39');
   if(saved)applyPreset(JSON.parse(saved),true);

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-_RADIO_OUTPUT = re.compile(r'IC[- ]?7300|USB Audio CODEC|USB PnP', re.I)
+_RADIO_OUTPUT = re.compile(r'IC[- ]?7300|USB\s+Audio\s+CODEC|USB PnP', re.I)
 
 
 def preferred_tx_output(sd=None):
