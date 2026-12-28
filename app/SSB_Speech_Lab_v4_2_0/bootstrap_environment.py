@@ -131,6 +131,14 @@ def install_requirements(filename: Path) -> None:
                 '--no-index', '--find-links', wheels, 'numpy<2',
                 'onnxruntime==1.16.3', '-r', filename)
         run(VENV_PYTHON, '-c', 'import numpy, scipy, soundfile, sounddevice, onnxruntime, wsproto')
+    elif sys.platform == 'linux' and filename == CORE_REQ:
+        with tempfile.TemporaryDirectory(prefix='ssb-wheels-') as wheels:
+            print('Checking Linux-compatible binary wheels ...', flush=True)
+            run(VENV_PYTHON, '-m', 'pip', 'download', '--disable-pip-version-check',
+                '--only-binary=:all:', '--dest', wheels, '-r', filename)
+            run(VENV_PYTHON, '-m', 'pip', 'install', '--disable-pip-version-check',
+                '--no-index', '--find-links', wheels, '-r', filename)
+        run(VENV_PYTHON, '-c', 'import numpy, scipy, soundfile, sounddevice, onnxruntime, wsproto')
     else:
         run(VENV_PYTHON, '-m', 'pip', 'install', '--disable-pip-version-check', '-r', filename)
 
