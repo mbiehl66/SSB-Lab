@@ -1,3 +1,14 @@
+## DPDF survives short pauses, DPDF-8 by default — 2026-12-28
+
+- DPDF no longer switches to Conventional after one short pause. A pause of the application of about 0.35 s used to end it: one retry timed out, or 0.5 s of audio had queued. The worker now retries the same request for up to 8 s and skips audio that can no longer be played in time. That audio is heard without DPDF, then DPDF continues. The dedicated worker and WebSocket from 2026-11-27 are unchanged otherwise.
+- Requests that carry several packets get more time. A computer near its limit could previously time out while catching up.
+- Python passes control between busy threads every 0.5 ms instead of 5 ms. In a test with two busy threads and DPDF-2, the time per 40 ms packet (95th percentile) fell from 72 ms, which ended DPDF, to 27 ms.
+- Fix choosing the other DPDF model switching straight to Conventional. ONNX Runtime 1.16.3, used on macOS 10.15, freezes the whole application while it loads a model, which ended the DPDF stream that was still playing. Both models are now loaded once when the application starts, and changing models no longer counts as a failure.
+- **DPDF-8** and **DPDF-2** are separate Enhancement buttons, always visible. They replace the model list that only appeared while DPDF was selected.
+- DPDF-8 is the default. An earlier saved choice of model is ignored once. If more than 12% of recent audio misses its deadline, the application switches to DPDF-2 and says so. If DPDF-2 misses more than 35%, it switches to Conventional and says so. Both need at least 5 s of audio and three late replies.
+- Models, filters, wet/dry mix and buffer sizes are unchanged.
+- Tested with the real models, server and interface in Chromium and Firefox with a simulated radio input, including frozen and artificially slow servers. Not yet tested on macOS or with a radio.
+
 ## Restore the steadier audio curves — 2026-12-28
 
 - The input and output curves were too jumpy after the change earlier today. The graph and waterfall again use the previous 16384-point window and 0.78 smoothing instead of 8192 and 0.5. Their resolution is 3 Hz again instead of 6 Hz.

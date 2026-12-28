@@ -166,6 +166,10 @@ def stop_network_listener():
 
 
 def main():
+    # Python hands the interpreter to another busy thread only every 5 ms by
+    # default. DPDF needs it many times per 40 ms packet, so two busy threads
+    # were enough to miss real time. 0.5 ms keeps the added wait small.
+    sys.setswitchinterval(0.0005)
     try:
         saved_minutes = float(config.setting('auto_off_minutes', INACTIVE_TIMEOUT / 60.0))
         ACTIVITY.set_timeout(saved_minutes * 60.0)
@@ -192,6 +196,8 @@ def main():
 
     threading.Thread(target=lambda: RECORDER.devices(force=True), daemon=True).start()
     threading.Thread(target=ownership.radio_watch, daemon=True).start()
+    from ssb.suppression.neural.dpdf_native import preload_listening_models
+    threading.Thread(target=preload_listening_models, daemon=True).start()
 
     def activity_watchdog():
         while True:
