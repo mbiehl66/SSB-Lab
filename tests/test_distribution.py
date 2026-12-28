@@ -219,10 +219,10 @@ class DistributionTests(unittest.TestCase):
 
     def test_translocated_manager_uses_original_folder(self):
         app = Path('/private/var/folders/x/AppTranslocation/ABC/d')/builder.NAME
-        output = 'Original Path: (note)\n\t/Users/me/Radio/'+builder.NAME+'\n'
-        with patch.object(manager.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, output)):
-            self.assertEqual(manager.original_path(app), Path('/Users/me/Radio')/builder.NAME)
-        with patch.object(manager.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '')), \
+        original = Path('/Users/me/Radio')/builder.NAME
+        with patch.object(manager, 'translocation_path', return_value=original):
+            self.assertEqual(manager.original_path(app), original)
+        with patch.object(manager, 'translocation_path', side_effect=OSError), \
                 self.assertRaisesRegex(RuntimeError, 'move the Manager'):
             manager.original_path(app)
 

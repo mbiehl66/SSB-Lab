@@ -31,8 +31,8 @@ jobs:
           # macOS may run a downloaded app from a hidden copy; find its real folder.
           app="$RUNNER_TEMP/manager/SSB Speech Lab Manager.app"
           xattr -w com.apple.quarantine '0081;00000000;Safari;' "$app"
-          security translocate-create "$app" | tee "$RUNNER_TEMP/translocated.txt"
-          hidden="$(sed -n 's/^[[:space:]]*\(\/.*\)$/\1/p' "$RUNNER_TEMP/translocated.txt" | tail -1)"
+          hidden="$("$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import manager; print(manager.translocation_path("SecTranslocateCreateSecureDirectoryForURL", sys.argv[2]))' "$resources" "$app")"
+          print "Hidden copy: $hidden"
           [[ "$hidden" == */AppTranslocation/* ]]
           "$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import manager; found = manager.install_target(); print(found); assert str(found) == sys.argv[2]' \
             "$hidden/Contents/Resources" "$RUNNER_TEMP/manager/SSB Speech Lab.app"

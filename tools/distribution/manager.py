@@ -43,6 +43,29 @@ def load_module(name, path):
     return module
 
 
+def translocation_path(function, path):
+    """Call a Security framework App Translocation function (macOS 10.12+)."""
+    import ctypes
+    frameworks = '/System/Library/Frameworks/'
+    cf = ctypes.CDLL(frameworks+'CoreFoundation.framework/CoreFoundation')
+    cf.CFURLCreateFromFileSystemRepresentation.restype = ctypes.c_void_p
+    cf.CFURLCreateFromFileSystemRepresentation.argtypes = [
+        ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_ubyte]
+    cf.CFURLGetFileSystemRepresentation.restype = ctypes.c_ubyte
+    cf.CFURLGetFileSystemRepresentation.argtypes = [
+        ctypes.c_void_p, ctypes.c_ubyte, ctypes.c_char_p, ctypes.c_long]
+    call = getattr(ctypes.CDLL(frameworks+'Security.framework/Security'), function)
+    call.restype = ctypes.c_void_p
+    call.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    raw = os.fsencode(path)
+    url = cf.CFURLCreateFromFileSystemRepresentation(None, raw, len(raw), 1)
+    result = call(url, None) if url else None
+    buffer = ctypes.create_string_buffer(4096)
+    if not result or not cf.CFURLGetFileSystemRepresentation(result, 1, buffer, len(buffer)):
+        raise OSError(function+' failed')
+    return Path(os.fsdecode(buffer.value))
+
+
 def original_path(app):
     """Return where a downloaded app really is.
 
@@ -50,13 +73,14 @@ def original_path(app):
     """
     if '/AppTranslocation/' not in str(app):
         return app
-    result = subprocess.run(['/usr/bin/security', 'translocate-original-path', str(app)],
-                            stdout=subprocess.PIPE, text=True)
-    paths = [line.strip() for line in result.stdout.splitlines() if line.strip().startswith('/')]
-    if not paths or '/AppTranslocation/' in paths[-1]:
+    try:
+        found = translocation_path('SecTranslocateCreateOriginalPathForURL', app)
+    except (OSError, AttributeError):
+        found = app
+    if '/AppTranslocation/' in str(found):
         raise RuntimeError('macOS is hiding the Manager\'s folder. In Finder, move the Manager to the '
                            'folder where you want the application, then open it again.')
-    return Path(paths[-1])
+    return found
 
 
 def install_target(script=__file__):
