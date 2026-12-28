@@ -6,7 +6,7 @@ import time
 import numpy as np
 from ssb.radio.flrig import FLRIG
 from ssb.radio.ic7300 import civ
-from ssb.support.tools import ensure_tool, find_tool
+from ssb.support.tools import NOT_FOUND, ensure_tool, find_tool
 from .deepcw import DeepCwDecoder
 from .cw_scan import preferred_input
 from .fldigi import FldigiAdapter, FLDIGI
@@ -291,7 +291,7 @@ class DigitalSession:
     def _attach_fldigi(self, mode):
         """Delegate decoding to fldigi, starting it (and flrig) when needed. Lock held."""
         if find_tool('fldigi') is None:
-            raise RuntimeError('fldigi is not installed (looked in /Applications/Media)')
+            raise RuntimeError(f'fldigi {NOT_FOUND}')
         ensure_tool('fldigi', FLDIGI.status)
         try:
             # flrig must not take the serial port while CI-V drives the radio.

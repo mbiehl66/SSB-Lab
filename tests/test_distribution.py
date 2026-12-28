@@ -144,9 +144,9 @@ class DistributionTests(unittest.TestCase):
             self.assertFalse(any(n.endswith(('.onnx', '.pt')) or 'experiments/' in n for n in z.namelist()))
 
     def test_default_action(self):
-        with patch.object(manager.sys,'platform','darwin'), patch.object(manager,'target_receiver'), patch.object(manager,'install_or_update') as install, patch('builtins.input', return_value=''):
+        with patch.object(manager.sys,'platform','darwin'), patch.object(manager,'install_target', return_value=Path('/x/SSB Speech Lab.app')), patch.object(manager,'target_receiver'), patch.object(manager,'install_or_update') as install, patch('builtins.input', return_value=''):
             manager.main()
-            install.assert_called_once_with(manager.TARGET)
+            install.assert_called_once_with(Path('/x/SSB Speech Lab.app'))
 
     def test_original_checkpoint_not_retained(self):
         with tempfile.TemporaryDirectory() as td:
@@ -208,6 +208,23 @@ class DistributionTests(unittest.TestCase):
             self.assertEqual(files(trashed/manager.REL), old)
             for name in ('removed_feature', 'ssb/gone'):
                 self.assertFalse((root/name).exists())
+
+    def test_installs_next_to_manager(self):
+        with tempfile.TemporaryDirectory() as td:
+            folder = Path(td).resolve()
+            script = folder/builder.NAME/'Contents/Resources/manager.py'
+            self.assertEqual(manager.install_target(script), folder/'SSB Speech Lab.app')
+        with self.assertRaises(RuntimeError):
+            manager.install_target('/somewhere/manager.py')
+
+    def test_translocated_manager_uses_original_folder(self):
+        app = Path('/private/var/folders/x/AppTranslocation/ABC/d')/builder.NAME
+        output = 'Original Path: (note)\n\t/Users/me/Radio/'+builder.NAME+'\n'
+        with patch.object(manager.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, output)):
+            self.assertEqual(manager.original_path(app), Path('/Users/me/Radio')/builder.NAME)
+        with patch.object(manager.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '')), \
+                self.assertRaisesRegex(RuntimeError, 'move the Manager'):
+            manager.original_path(app)
 
     def test_uninstall_requires_confirmation(self):
         with tempfile.TemporaryDirectory() as td:

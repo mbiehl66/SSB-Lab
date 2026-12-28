@@ -28,13 +28,21 @@ jobs:
           export PATH=/usr/bin:/bin:/usr/sbin:/sbin
           source "$resources/ensure_python.zsh"
           python="$(ssb_ensure_python)"
+          # macOS may run a downloaded app from a hidden copy; find its real folder.
+          app="$RUNNER_TEMP/manager/SSB Speech Lab Manager.app"
+          xattr -w com.apple.quarantine '0081;00000000;Safari;' "$app"
+          security translocate-create "$app" | tee "$RUNNER_TEMP/translocated.txt"
+          hidden="$(sed -n 's/^[[:space:]]*\(\/.*\)$/\1/p' "$RUNNER_TEMP/translocated.txt" | tail -1)"
+          [[ "$hidden" == */AppTranslocation/* ]]
+          "$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import manager; found = manager.install_target(); print(found); assert str(found) == sys.argv[2]' \
+            "$hidden/Contents/Resources" "$RUNNER_TEMP/manager/SSB Speech Lab.app"
           ulimit -n 256
           # There is no app-only branch here, so this exercises the main fallback.
           # The second run checks updating an existing installation.
           for attempt in install update; do
-            "$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import manager; manager.REPO = sys.argv[2]; manager.install_or_update(manager.TARGET)' \
+            "$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import manager; manager.REPO = sys.argv[2]; manager.install_or_update(manager.install_target())' \
               "$resources" "file://$RUNNER_TEMP/origin.git"
-            receiver="/Applications/Media/SSB Speech Lab.app/Contents/Resources/Receiver"
+            receiver="$RUNNER_TEMP/manager/SSB Speech Lab.app/Contents/Resources/Receiver"
             test ! -e "$receiver/old-file.txt"
             touch "$receiver/old-file.txt"  # the update must remove this without asking
           done
@@ -42,7 +50,7 @@ jobs:
       - name: Start the installed application
         run: |
           export SSB_LAB_NO_BROWSER=1 SSB_LAB_LAN=0 SSB_LAB_DATA_DIR="$RUNNER_TEMP/ssb-data" SSB_LAB_PORT=50029
-          cd "/Applications/Media/SSB Speech Lab.app/Contents/Resources/Receiver"
+          cd "$RUNNER_TEMP/manager/SSB Speech Lab.app/Contents/Resources/Receiver"
           .venv/bin/python app.py >"$RUNNER_TEMP/server.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/server.log"' EXIT

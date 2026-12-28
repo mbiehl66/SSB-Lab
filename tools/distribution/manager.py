@@ -13,7 +13,8 @@ import time
 
 REPO = 'https://github.com/mbiehl66/SSB-Lab.git'
 APP = 'app/SSB_Speech_Lab_v4_2_0/'
-TARGET = Path('/Applications/Media/SSB Speech Lab.app')
+APP_NAME = 'SSB Speech Lab.app'
+OLD_TARGET = Path('/Applications/Media')/APP_NAME  # used by Manager 1.4 and earlier
 REL = Path('Contents/Resources/Receiver')
 ARCHIVED_CHECKPOINTS = {
     'ssb/suppression/neural/models/vad_v7_cnn_gru.pt': 'e5b5b7eb56dc6278c689cb2f6811fad000580ec4ea82bacd617ec194b7eb63f0',
@@ -40,6 +41,31 @@ def load_module(name, path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def original_path(app):
+    """Return where a downloaded app really is.
+
+    macOS can run a newly downloaded app from a hidden read-only copy.
+    """
+    if '/AppTranslocation/' not in str(app):
+        return app
+    result = subprocess.run(['/usr/bin/security', 'translocate-original-path', str(app)],
+                            stdout=subprocess.PIPE, text=True)
+    paths = [line.strip() for line in result.stdout.splitlines() if line.strip().startswith('/')]
+    if not paths or '/AppTranslocation/' in paths[-1]:
+        raise RuntimeError('macOS is hiding the Manager\'s folder. In Finder, move the Manager to the '
+                           'folder where you want the application, then open it again.')
+    return Path(paths[-1])
+
+
+def install_target(script=__file__):
+    """The application is installed next to the Manager."""
+    script = Path(script).resolve()
+    app = next((p for p in script.parents if p.suffix == '.app'), None)
+    if app is None:
+        raise RuntimeError('Run the packaged SSB Speech Lab Manager.app.')
+    return original_path(app).parent/APP_NAME
 
 
 def target_receiver(target):
@@ -260,6 +286,8 @@ def cleanup(target, policy):
 def install_or_update(target):
     root = target_receiver(target)
     fresh = not target.exists()
+    if not os.access(target.parent, os.W_OK):
+        raise RuntimeError(f'Cannot write to {target.parent}. Move the Manager to another folder and open it again.')
     with tempfile.TemporaryDirectory(prefix='ssb-manager-') as temp:
         work = Path(temp)
         updater, policy, new, data = clone_runtime(work)
@@ -287,7 +315,7 @@ def install_or_update(target):
 def uninstall(target):
     root = target_receiver(target)
     if not target.exists():
-        print('Application is not installed.'); return
+        print('The application is not installed in', target.parent); return
     updater = load_module('release_update', root/'release_update.py')
     updater.ensure_stopped()
     print('This moves the complete application bundle, including its private environment, to Trash. Personal recordings and settings outside the bundle remain untouched.')
@@ -298,14 +326,18 @@ def uninstall(target):
 def main():
     if sys.platform != 'darwin':
         raise RuntimeError('This management app is for macOS')
-    target_receiver(TARGET)
-    print('SSB Speech Lab Manager 1.5\nLocation:', TARGET)
+    target = install_target()
+    target_receiver(target)
+    print('SSB Speech Lab Manager 1.5\nThe application is installed next to this Manager:\n  ', target)
+    if OLD_TARGET.exists() and OLD_TARGET != target:
+        print('Another copy is installed and will not be changed:\n  ', OLD_TARGET,
+              '\nTo update or uninstall that copy, move the Manager into its folder first.')
     print('1. Install / Update and clean unused files\n2. Uninstall application\n3. Exit')
     choice = input('Choose action [1]: ').strip() or '1'
     if choice == '1':
-        install_or_update(TARGET)
+        install_or_update(target)
     elif choice == '2':
-        uninstall(TARGET)
+        uninstall(target)
     elif choice != '3':
         print('No changes made.')
 
