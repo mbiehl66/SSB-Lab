@@ -1,0 +1,48 @@
+name: Windows installer smoke test
+on:
+  push:
+    paths:
+      - 'tools/distribution/windows_manager.py'
+      - 'tools/distribution/Manage_Windows.ps1'
+      - 'app/SSB_Speech_Lab_v4_2_0/**'
+      - '.github/workflows/windows-installer.yml'
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: pwsh
+        run: |
+          $env:SSB_FORCE_PRIVATE_PYTHON='1'
+          $archive=Join-Path $env:RUNNER_TEMP 'SSB_Speech_Lab.zip'
+          $root=Join-Path $env:RUNNER_TEMP 'ssb-windows'
+          $version=(Get-Content app/SSB_Speech_Lab_v4_2_0/VERSION).Trim()
+          python tools/distribution/build_app.py --build "v$version-build.windows-ci" --output $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & tools/distribution/Manage_Windows.ps1 check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & tools/distribution/Manage_Windows.ps1 install -Archive $archive -Root $root
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & tools/distribution/Manage_Windows.ps1 install -Archive $archive -Root $root
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - shell: pwsh
+        run: |
+          $root=Join-Path $env:RUNNER_TEMP 'ssb-windows'
+          $env:SSB_LAB_NO_BROWSER='1'
+          $env:SSB_LAB_DATA_DIR=Join-Path $env:RUNNER_TEMP 'ssb-data'
+          $env:SSB_LAB_PORT='50029'
+          $p=Start-Process -FilePath (Join-Path $root '.venv/Scripts/python.exe') -ArgumentList 'app.py' -WorkingDirectory $root -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/server.log" -RedirectStandardError "$env:RUNNER_TEMP/server.err"
+          try {
+            for ($i=0; $i -lt 30; $i++) {
+              try { if ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:50029/ -TimeoutSec 2).StatusCode -eq 200) { exit 0 } } catch {}
+              Start-Sleep -Seconds 1
+            }
+            throw 'HTTP startup failed'
+          } finally {
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+            Get-Content "$env:RUNNER_TEMP/server.log","$env:RUNNER_TEMP/server.err"
+          }

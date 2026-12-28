@@ -19,7 +19,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 VENV = ROOT / '.venv'
-VENV_PYTHON = VENV / 'bin' / 'python'
+VENV_PYTHON = VENV / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
 STATE = ROOT / '.setup-status.json'
 CORE_REQ = ROOT / 'requirements-core.txt'
 NEURAL_REQ = ROOT / 'requirements-neural.txt'
@@ -131,9 +131,9 @@ def install_requirements(filename: Path) -> None:
                 '--no-index', '--find-links', wheels, 'numpy<2',
                 'onnxruntime==1.16.3', '-r', filename)
         run(VENV_PYTHON, '-c', 'import numpy, scipy, soundfile, sounddevice, onnxruntime, wsproto')
-    elif sys.platform == 'linux' and filename == CORE_REQ:
+    elif sys.platform in ('linux', 'win32') and filename == CORE_REQ:
         with tempfile.TemporaryDirectory(prefix='ssb-wheels-') as wheels:
-            print('Checking Linux-compatible binary wheels ...', flush=True)
+            print('Checking platform-compatible binary wheels ...', flush=True)
             run(VENV_PYTHON, '-m', 'pip', 'download', '--disable-pip-version-check',
                 '--only-binary=:all:', '--dest', wheels, '-r', filename)
             run(VENV_PYTHON, '-m', 'pip', 'install', '--disable-pip-version-check',
