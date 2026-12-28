@@ -1,3 +1,13 @@
+## Show weak signals quickly in steady audio curves — 2026-12-28
+
+- With the settings restored in build 91.1, the input and output curves were too sluggish to show signals. The graph and waterfall use the 8192-point window and 0.5 smoothing of build 90.1 again.
+- To avoid the jumpiness of build 90.1, the two drawn curves show the strongest level in each 50 Hz band (71 points instead of 1,751), averaged over 0.2 s. The strongest level is used because an average over the band would hide a weak, narrow signal such as CW.
+- When the browser runs the audio slowly, the analysis window covers more real time and the curves lag. The page now compares the audio clock with real time once a second and halves the window (4096 points) below 0.7 times normal speed. This does not repair slow audio itself.
+- Simulated with recorded receiver noise and a weak synthetic voice signal 3 dB below the noise. Time until the curve showed it, and until it was gone, for builds 91.1 / 90.1 / this one: normal speed 0.3 / 0.1 / 0.2 s and 0.35 / 0.05 / 0.15 s; audio at 0.23 times speed 1.1 / 0.6 / 0.5 s and 1.2 / 0.55 / 0.5 s. Movement between scans at normal speed: 0.8 / 2.1 / 0.6 dB.
+- Limitations: a very weak steady CW tone stands out less than with the long window of build 91.1. Noise reads a few dB higher in the curves, because they show the strongest level per band.
+- The transmit curve, meters, automatic notches and received audio are unchanged.
+- Tests: `tests/spectrum_curves.test.cjs`, and the application in Chromium with a weak signal in recorded noise. Not yet tested with a radio, in Firefox or on macOS.
+
 ## Restore the steadier audio curves — 2026-12-28
 
 - The input and output curves were too jumpy after the change earlier today. The graph and waterfall again use the previous 16384-point window and 0.78 smoothing instead of 8192 and 0.5. Their resolution is 3 Hz again instead of 6 Hz.
