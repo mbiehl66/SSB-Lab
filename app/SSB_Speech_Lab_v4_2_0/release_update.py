@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Manifest-managed app updates; never move the installed environment or models."""
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -213,7 +214,7 @@ def ensure_stopped():
 
 def fetch_latest(root):
     if not shutil.which('gh'):
-        raise RuntimeError('Install GitHub CLI (brew install gh), then run gh auth login once.')
+        raise RuntimeError('Install GitHub CLI for your OS, then run gh auth login once.')
     tag = subprocess.check_output(['gh', 'release', 'view', '--repo', REPO, '--json', 'tagName', '--jq', '.tagName'], text=True).strip()
     with tempfile.TemporaryDirectory() as td:
         subprocess.run(['gh', 'release', 'download', tag, '--repo', REPO, '--pattern', ASSET, '--pattern', ASSET + '.sha256', '--dir', td], check=True)
@@ -227,6 +228,33 @@ def fetch_latest(root):
         apply(root, p)
 
 
+@contextmanager
+def update_lock(root):
+    with (update_state(root) / 'lock').open('a+b') as lock:
+        if os.name == 'nt':
+            import msvcrt
+            lock.seek(0, os.SEEK_END)
+            if lock.tell() == 0:
+                lock.write(b'0')
+                lock.flush()
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            try:
+                yield
+            finally:
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            yield
+
+
+def apply_locked(root, bundle):
+    with update_lock(root):
+        return apply(root, bundle)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('action', choices=['update', 'rollback', 'version'])
@@ -238,9 +266,7 @@ def main():
             print(m['build'], m['commit'])
         else:
             ensure_stopped()
-            import fcntl
-            with (update_state(root) / 'lock').open('a') as lock:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with update_lock(root):
                 if args.action == 'update':
                     fetch_latest(root)
                 else:
