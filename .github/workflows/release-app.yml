@@ -5,18 +5,6 @@ on:
     paths:
       - 'app/SSB_Speech_Lab_v4_2_0/**'
       - 'tools/distribution/**'
-      - 'tests/test_release_update.py'
-      - 'tests/test_distribution.py'
-      - 'tests/test_catalina_bootstrap.py'
-      - 'tests/test_vad_runtime.py'
-      - 'tests/test_dpdf_native.py'
-      - 'tests/test_civ_meters.py'
-      - 'tests/test_lan_access.py'
-      - 'tests/swr_scale.test.cjs'
-      - 'tests/digital_mode_blanker.test.cjs'
-      - 'tests/qso*.test.cjs'
-      - 'tests/lufs_guard.test.cjs'
-      - 'tests/cf_mvdr_candidate.test.cjs'
       - '.github/workflows/release-app.yml'
   workflow_dispatch:
 
@@ -28,57 +16,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  bundle:
+  tests:
     if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tests.yml
+  bundle:
+    needs: tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Check source and updater
+      - name: Check generated installers
         run: |
           python app/SSB_Speech_Lab_v4_2_0/build_worklets.py --check
-          python -m unittest discover -s tests -p test_release_update.py -v
           python tools/distribution/build_manager.py --check
-          python -m unittest discover -s tests -p test_distribution.py -v
-          python -m unittest discover -s tests -p test_catalina_bootstrap.py -v
-          python -m unittest discover -s tests -p test_civ_meters.py -v
-          python -m unittest discover -s tests -p test_lan_access.py -v
-          node app/SSB_Speech_Lab_v4_2_0/tests/rig_rf_gain.test.cjs
-          node --test tests/swr_scale.test.cjs
-          node tests/qso_output_regulator.test.cjs
-          node tests/qso_buffered_output.test.cjs
-          node tests/qso_transport.test.cjs
-          node tests/lufs_guard.test.cjs
-          node --test tests/digital_mode_blanker.test.cjs
-          node --test tests/cf_spectral_soft_mask.test.cjs tests/radio_band_memory.test.cjs tests/cf_mvdr_candidate.test.cjs
-          node --test tests/receive_format_and_snr.test.cjs
-          node --test app/SSB_Speech_Lab_v4_2_0/tests/spectrum_taps.test.cjs app/SSB_Speech_Lab_v4_2_0/tests/ic7300_mvdr_calibration.test.cjs app/SSB_Speech_Lab_v4_2_0/tests/residual_filters.test.cjs
-      - name: Validate ONNX VAD runtime (no PyTorch)
-        run: |
-          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2' 'onnxruntime>=1.17,<2'
-          PYTHONPATH=app/SSB_Speech_Lab_v4_2_0 python -m unittest discover -s tests -p test_vad_runtime.py -v
-      - name: Validate native DPDFNet without legacy dependencies
-        run: |
-          PYTHONPATH=app/SSB_Speech_Lab_v4_2_0 python -m unittest discover -s tests -p test_dpdf_native.py -v
-      - name: Compare native DPDFNet with upstream 0.6.0 (CI reference only)
-        run: |
-          python -m pip install 'dpdfnet==0.6.0'
-          SSB_TEST_UPSTREAM_DPDF=1 PYTHONPATH=app/SSB_Speech_Lab_v4_2_0 python tests/test_dpdf_native.py NativeRuntimeTest.test_upstream_waveform_and_state_equivalence -v
-      - name: Validate Catalina dependency versions and model loading on Linux
-        run: |
-          # ORT 1.16.3 Linux wheels request an executable stack. Use a
-          # compatible glibc in this isolated test container.
-          docker run --rm -v "$PWD:/repo" -w /repo python:3.11-bullseye bash -e -c '
-            python -m pip install "numpy<2" "onnxruntime==1.16.3" -r app/SSB_Speech_Lab_v4_2_0/requirements-core.txt
-            export PYTHONPATH=app/SSB_Speech_Lab_v4_2_0
-            python -m unittest discover -s tests -p test_vad_runtime.py -v
-            python -m unittest discover -s tests -p test_dpdf_native.py -v
-          '
+          python tools/distribution/build_platform_managers.py --output tools/distribution/download
+          git diff --exit-code -- tools/distribution/download
       - name: Build application and verify archive
         run: |
           set -euo pipefail

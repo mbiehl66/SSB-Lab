@@ -1,0 +1,59 @@
+name: macOS installer smoke test
+on:
+  push:
+    paths:
+      - 'tools/distribution/**'
+      - 'app/SSB_Speech_Lab_v4_2_0/**'
+      - '.github/workflows/macos-installer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]  # Apple Silicon and Intel
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install with the packaged Manager, private Python and the macOS open-file limit
+        shell: zsh -e {0}
+        run: |
+          ditto -x -k tools/distribution/download/SSB_Speech_Lab_Manager.zip "$RUNNER_TEMP/manager"
+          resources="$RUNNER_TEMP/manager/SSB Speech Lab Manager.app/Contents/Resources"
+          git clone --quiet --bare --no-local . "$RUNNER_TEMP/origin.git"
+          git -C "$RUNNER_TEMP/origin.git" update-ref refs/heads/main "$GITHUB_SHA"
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+          source "$resources/ensure_python.zsh"
+          python="$(ssb_ensure_python)"
+          ulimit -n 256
+          # There is no app-only branch here, so this exercises the main fallback.
+          # The second run checks updating an existing installation.
+          manage() {
+            print 1 | "$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import manager; manager.REPO = sys.argv[2]; manager.main()' \
+              "$resources" "file://$RUNNER_TEMP/origin.git"
+          }
+          manage
+          test -f "/Applications/SSB Speech Lab.app/Contents/Resources/Receiver/app.py"
+          # The update must find the moved application and remove old files without asking.
+          mkdir -p /Applications/Media
+          mv "/Applications/SSB Speech Lab.app" /Applications/Media/
+          touch "/Applications/Media/SSB Speech Lab.app/Contents/Resources/Receiver/old-file.txt"
+          manage
+          test ! -e "/Applications/SSB Speech Lab.app"
+          test ! -e "/Applications/Media/SSB Speech Lab.app/Contents/Resources/Receiver/old-file.txt"
+      - name: Start the installed application
+        run: |
+          export SSB_LAB_NO_BROWSER=1 PATH=/usr/bin:/bin:/usr/sbin:/sbin SSB_LAB_DATA_DIR="$RUNNER_TEMP/ssb-data" SSB_LAB_PORT=50029
+          cd "/Applications/Media/SSB Speech Lab.app/Contents/Resources/Receiver"
+          .venv/bin/python app.py >"$RUNNER_TEMP/server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/server.log"' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:50029/ -o /dev/null &&
+               curl -fsSk https://localhost:50030/ -o /dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1

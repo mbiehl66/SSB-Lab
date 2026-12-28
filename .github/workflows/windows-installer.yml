@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Download the latest public release without a GitHub account
+        run: python -c "import sys, tempfile; sys.path.insert(0, 'tools/distribution'); import windows_manager as m; print(m.checked_archive(m.download_latest(tempfile.mkdtemp()))[0]['build'])"
       - shell: pwsh
         run: |
           $env:SSB_FORCE_PRIVATE_PYTHON='1'

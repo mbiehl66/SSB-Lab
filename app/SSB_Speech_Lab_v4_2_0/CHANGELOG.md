@@ -1,3 +1,22 @@
+## Start on macOS 10.15 — 2026-12-28
+
+- Fix startup on macOS 10.15. Its OpenSSL-compatible tool has no `-addext` option, so creating the network certificate failed and stopped the application. The certificate settings now come from a temporary configuration file.
+- If network access cannot start for any reason, the local window still opens and the Terminal shows why.
+- Existing certificates are kept, so devices that already trust one need no change.
+
+## Manager 1.5 and account-free installation — 2026-12-28
+
+- Fix macOS installation stopping with "Too many open files". When the app-only snapshot was older than main, the Manager used a blob-filtered clone. Git then fetched runtime files one at a time and could exceed the macOS limit of 256 open files. It now makes one depth-one clone of main instead.
+- Keep using the app-only snapshot after documentation or research commits. The Manager compares every runtime file with main, so any algorithm change is still delivered, however small.
+- Linux and Windows installers and the updater download public releases with curl. GitHub CLI and a GitHub account are no longer needed.
+- macOS updates remove old files without asking. Files that are no longer part of the application, and replaced Python environments, move to one dated Trash folder. Custom model weights, the current environment and the rollback copy stay.
+- The macOS Manager installs into `/Applications`, or `~/Applications` without write access, instead of `/Applications/Media`. Updates find an existing copy, including one in `Media` or moved elsewhere, and update it in place.
+- Find flrig, fldigi, WSJT-X and JS8Call, including versioned names such as `flrig-2.0.12.app`, in `/Applications` and `~/Applications` as well as `/Applications/Media`, and prefer the newest version.
+- The macOS Manager prints where the application was installed and shows it in Finder after a new installation.
+- Failed commands produce a short message instead of the full command.
+- Run the complete regression suite before every release and on pull requests, and add a macOS installer test.
+- Reproduced and fixed on Linux with Git 2.24.3 and a reduced open-file limit. macOS 10.15 remains to be confirmed.
+
 ## LAN access key enforcement — 2026-12-28
 
 - Treat a request as local only when its connection comes from a loopback address and its Host header is local. Previously the Host header alone decided, so a LAN device sending `Host: localhost` could use the API, including transmit and radio control, without the access key.

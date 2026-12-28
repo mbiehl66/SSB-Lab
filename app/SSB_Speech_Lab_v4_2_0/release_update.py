@@ -212,12 +212,33 @@ def ensure_stopped():
                 raise RuntimeError('Stop SSB Speech Lab before updating or rolling back (Quit, or Control-C in its server Terminal).')
 
 
+def describe(exc):
+    """Keep failed commands short; their own output is already on screen."""
+    if isinstance(exc, subprocess.CalledProcessError):
+        command = ' '.join(str(x) for x in exc.cmd[:2])
+        return f'{command} failed with exit code {exc.returncode}. See the message above.'
+    return str(exc)
+
+
+def curl(*args):
+    return subprocess.run(['curl', '--fail', '--location', '--proto', '=https', '--retry', '3',
+                           *map(str, args)], check=True, stdout=subprocess.PIPE, text=True).stdout
+
+
 def fetch_latest(root):
-    if not shutil.which('gh'):
-        raise RuntimeError('Install GitHub CLI for your OS, then run gh auth login once.')
-    tag = subprocess.check_output(['gh', 'release', 'view', '--repo', REPO, '--json', 'tagName', '--jq', '.tagName'], text=True).strip()
+    """Install the latest public release. No GitHub account or CLI is needed."""
+    if not shutil.which('curl'):
+        raise RuntimeError('curl is required to download updates.')
+    site = f'https://github.com/{REPO}/releases/'
+    # Resolve the tag once so the archive and checksum come from one release.
+    url = curl('--silent', '--show-error', '--output', os.devnull,
+               '--write-out', '%{url_effective}', site + 'latest').strip()
+    if not url.startswith(site + 'tag/'):
+        raise RuntimeError('No published release was found.')
+    tag = url[len(site + 'tag/'):]
     with tempfile.TemporaryDirectory() as td:
-        subprocess.run(['gh', 'release', 'download', tag, '--repo', REPO, '--pattern', ASSET, '--pattern', ASSET + '.sha256', '--dir', td], check=True)
+        for name in (ASSET, ASSET + '.sha256'):
+            curl('--progress-bar', '--output', Path(td) / name, f'{site}download/{tag}/{name}')
         p = Path(td) / ASSET
         expected = (Path(td) / (ASSET + '.sha256')).read_text().split()[0]
         if digest(p.read_bytes()) != expected:
@@ -272,7 +293,7 @@ def main():
                 else:
                     rollback(root)
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
-        print('Update error:', exc, file=sys.stderr)
+        print('Update error:', describe(exc), file=sys.stderr)
         return 1
     return 0
 

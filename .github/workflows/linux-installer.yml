@@ -20,6 +20,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: sudo apt-get update && sudo apt-get install -y libportaudio2 libsndfile1 jq curl
+      - name: Download the latest public release without a GitHub account
+        run: python -c "import sys, tempfile; sys.path.insert(0, 'tools/distribution'); import linux_manager as m; print(m.checked_archive(m.download_latest(tempfile.mkdtemp()))[0]['build'])"
       - run: |
           python tools/distribution/build_platform_managers.py --platform linux --output /tmp/manager-package
           sh -n /tmp/manager-package/SSB_Speech_Lab_Installer.sh

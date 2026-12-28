@@ -39,3 +39,4 @@ work/
 !app/SSB_Speech_Lab_v4_2_0/hamlib/bin/**/*.dylib
 !app/SSB_Speech_Lab_v4_2_0/hamlib/bin/**/*.so
 **/hamlib/rigctld.log
+.setup-status.json

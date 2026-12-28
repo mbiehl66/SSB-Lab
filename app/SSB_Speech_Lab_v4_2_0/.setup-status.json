@@ -1,6 +1,0 @@
-{
-  "core_sha256": "1e8d0527adf70cc300f094644edf09ffe885d0171de7d6d7b2b4677411d923ab",
-  "neural_attempt_sha256": "c4d05e69527b24076f598bc7d547b757d5ea174738dfac2f6cecc2987293e499:1e8d0527adf70cc300f094644edf09ffe885d0171de7d6d7b2b4677411d923ab:3.12.15 (main, Sep 30 2026, 22:04:19) [Clang 21.0.0 (clang-2100.3.34.2)]",
-  "neural_errors": [],
-  "python": "3.12.15 (main, Sep 30 2026, 22:04:19) [Clang 21.0.0 (clang-2100.3.34.2)]"
-}
