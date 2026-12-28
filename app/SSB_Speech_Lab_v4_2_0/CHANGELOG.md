@@ -1,3 +1,9 @@
+## Start on macOS 10.15 — 2026-12-28
+
+- Fix startup on macOS 10.15. Its OpenSSL-compatible tool has no `-addext` option, so creating the network certificate failed and stopped the application. The certificate settings now come from a temporary configuration file.
+- If network access cannot start for any reason, the local window still opens and the Terminal shows why.
+- Existing certificates are kept, so devices that already trust one need no change.
+
 ## Manager 1.5 and account-free installation — 2026-12-28
 
 - Fix macOS installation stopping with "Too many open files". When the app-only snapshot was older than main, the Manager used a blob-filtered clone. Git then fetched runtime files one at a time and could exceed the macOS limit of 256 open files. It now makes one depth-one clone of main instead.

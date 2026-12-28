@@ -184,7 +184,8 @@ def main():
     if config.LAN_ENABLED:
         try:
             start_network_listener(tls=True)
-        except OSError as e:
+        except Exception as e:
+            # Network access is optional; the local window must still open.
             print('Network access could not start:', e, flush=True)
     if not os.environ.get('SSB_LAB_NO_BROWSER'):
         _open_browser(url)

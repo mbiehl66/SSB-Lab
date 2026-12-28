@@ -49,13 +49,14 @@ jobs:
           rm "$receiver/old-file.txt"
       - name: Start the installed application
         run: |
-          export SSB_LAB_NO_BROWSER=1 SSB_LAB_LAN=0 SSB_LAB_DATA_DIR="$RUNNER_TEMP/ssb-data" SSB_LAB_PORT=50029
+          export SSB_LAB_NO_BROWSER=1 PATH=/usr/bin:/bin:/usr/sbin:/sbin SSB_LAB_DATA_DIR="$RUNNER_TEMP/ssb-data" SSB_LAB_PORT=50029
           cd "$RUNNER_TEMP/manager/SSB Speech Lab.app/Contents/Resources/Receiver"
           .venv/bin/python app.py >"$RUNNER_TEMP/server.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/server.log"' EXIT
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:50029/ -o /dev/null; then exit 0; fi
+            if curl -fsS http://127.0.0.1:50029/ -o /dev/null &&
+               curl -fsSk https://localhost:50030/ -o /dev/null; then exit 0; fi
             sleep 1
           done
           exit 1
