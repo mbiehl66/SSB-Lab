@@ -6,7 +6,7 @@ const source=between('async function livePlay(){','function liveSeek(v)')
 function page(state){
  const elements={};
  const $=id=>elements[id]??={textContent:'',selectedOptions:[{text:'CF'}],setAttribute(){}};
- const live={sourceMode:'usb',playing:true,muted:false,ctx:{state,currentTime:0},muteGain:{gain:{setTargetAtTime(v){this.value=v;}}}};
+ const live={sourceMode:'usb',playing:true,muted:false,ctx:{state,currentTime:0,suspend:async()=>{},resume:async()=>{}},muteGain:{gain:{setTargetAtTime(v){this.value=v;}}}};
  const f=new Function('$','live','resumeLiveContext','liveSay','usbStart',source+between('// Live input can run while','async function toggleRecord')+
   '\nreturn {livePlay,playButtonLabel,soundStateChanged};');
  const api=f($,live,async()=>{live.ctx.state='running';api.soundStateChanged();},t=>{$('live-status').textContent=t;},()=>{});
@@ -22,4 +22,11 @@ test('the button mutes and unmutes sound that is already playing',async()=>{
  const p=page('running');
  await p.api.livePlay();assert.equal(p.live.muted,true);assert.equal(p.button.textContent,'Unmute');
  await p.api.livePlay();assert.equal(p.live.muted,false);assert.equal(p.button.textContent,'Mute');
+});
+test('unmuting reopens the connection to the speakers, without showing Play',async()=>{
+ const p=page('running'),calls=[],labels=[];
+ for(const [k,s] of [['suspend','suspended'],['resume','running']])p.live.ctx[k]=async()=>{calls.push(k);p.live.ctx.state=s;p.api.soundStateChanged();labels.push(p.button.textContent);};
+ await p.api.livePlay();assert.deepEqual(calls,[]);
+ await p.api.livePlay();await new Promise(r=>setTimeout(r,20));
+ assert.deepEqual(calls,['suspend','resume']);assert(!labels.includes('▶ Play'));assert.equal(p.button.textContent,'Mute');
 });

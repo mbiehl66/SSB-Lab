@@ -2440,10 +2440,11 @@ async function switchLiveEnhancement(){
   fadeLiveOutput(1,85);
  }
 }
-async function neuralEngineChanged(){
+async function neuralEngineChanged(fallback=false){
  if($('live-engine').value==='conventional'){
   if(live.neuralStream)live.neuralStream.stopping=true;
-  live.neuralFailure='';
+  // After an automatic fallback, keep the reason on screen.
+  if(!fallback)live.neuralFailure='';
   neuralQuickStatus();
   if($('live-status').textContent.startsWith('DPDF'))liveSay('');
  }
@@ -3979,7 +3980,7 @@ function failNeural(ss,node,reason){
  live.neuralFailure='DPDF stopped: '+reason+' — CF fallback. Select DPDF to retry.';
  try{localStorage.setItem('ssbLastDpdfFailure',JSON.stringify({time:new Date().toISOString(),reason,packet_ms:ss.packetMs,seq:ss.nextSeq||0}));}catch(e){}
  $('neural-perf').textContent=live.neuralFailure;neuralQuickStatus();
- if(live.playing&&live.neuralNode===node){$('live-engine').value='conventional';refreshProcessingPanels();neuralEngineChanged();}
+ if(live.playing&&live.neuralNode===node){$('live-engine').value='conventional';refreshProcessingPanels();neuralEngineChanged(true).then(reopenSpeakers);}
  else liveSay(live.neuralFailure,true);
 }
 async function startNeuralOrCF(){
@@ -4249,12 +4250,16 @@ async function livePcmStart(node){
  const capture=live.capture;
  if(ac.signal.aborted||capture?.abort!==ac)return;
  if(performance.now()-started>15000)capture.retries=0;
- while(capture.retries<3){
-  capture.retries++;
+ // Three quick attempts, then keep trying slowly until listening is stopped.
+ for(;;){
+  const slow=++capture.retries>3;
   liveSay('USB audio stopped. Reconnecting to '+capture.name+'…',true);
-  await new Promise(resolve=>setTimeout(resolve,750));
+  await new Promise(resolve=>setTimeout(resolve,slow?3000:750));
   if(ac.signal.aborted||live.capture!==capture)return;
   try{
+   // Find an input that was unplugged; refused, harmlessly, while in use.
+   if(slow)await api('/api/audio/reset','POST',{}).catch(()=>{});
+   if(ac.signal.aborted||live.capture!==capture)return;
    const reopening=api('/api/audio/start','POST',{name:capture.name,strict_name:true});
    audioStopPending=reopening;
    const state=await reopening;
@@ -4265,7 +4270,6 @@ async function livePcmStart(node){
    return;
   }catch(e){if(!ac.signal.aborted)console.warn('USB audio reconnect failed',e);}
  }
- if(!ac.signal.aborted&&live.capture===capture)liveSay('USB audio could not reconnect. Check the input connection and restart listening.',true);
 }
 function livePcmStop(){
  const c=live.capture;
@@ -4314,6 +4318,38 @@ function liveUpdateClock(){showAudioDelay();if(live.sourceMode==='usb')return;
  const now=liveElapsed();$('live-seek').value=Math.round(1000*now/Math.max(.001,live.buffer.duration));
  $('live-clock').textContent=fmtTime(now)+' / '+fmtTime(live.buffer.duration);
 }
+/* Restart the page's audio if it stops producing sound while the radio signal
+   still arrives, or if its clock stops. Mute cannot bring either back. */
+let soundLostAt=0,soundClock=-1,soundClockAt=0,soundRestarts=[],soundRestarting=false;
+function soundLost(now){
+ const peak=an=>{const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);let p=0;for(const v of b){if(v!==v)return NaN;p=Math.max(p,Math.abs(v));}return p;};
+ if(live.sourceMode!=='usb'||!live.playing||engineSwitching||!live.ctx||live.ctx.state!=='running'){soundLostAt=0;soundClock=-1;return false;}
+ if(live.ctx.currentTime!==soundClock){soundClock=live.ctx.currentTime;soundClockAt=now;}
+ else if(now-soundClockAt>3000)return true;
+ if(!(peak(live.analyser)>1e-3)||peak(live.finalAnalyser)>1e-7){soundLostAt=0;return false;}
+ if(!soundLostAt)soundLostAt=now;
+ return now-soundLostAt>2000;
+}
+async function checkSound(){
+ if(soundRestarting||remotePage())return;
+ const now=performance.now();
+ if(!soundLost(now))return;
+ soundLostAt=0;soundClock=-1;
+ soundRestarts=soundRestarts.filter(t=>now-t<120000);
+ if(soundRestarts.length>=3){liveSay('The sound keeps stopping. Reload this page.',true);return;}
+ soundRestarts.push(now);soundRestarting=true;
+ try{
+  const muted=live.muted,failure=live.neuralFailure;
+  console.warn('Live sound stopped; restarting it');
+  live.preserveSolarRestart=true;liveClose();
+  await usbStart();
+  if(!live.playing)return;
+  if(muted)toggleMute();
+  if(failure&&!live.neuralFailure){live.neuralFailure=failure;neuralQuickStatus();}
+  liveSay('The sound had stopped and was restarted.',true);
+ }finally{soundRestarting=false;}
+}
+setInterval(checkSound,500);
 async function livePlay(){
  // On a remote page Play is a transport command for the host pipeline; playing
  // a local copy would bypass the processed radio audio entirely.
@@ -4374,7 +4410,18 @@ async function startWaitingSound(){
  if(live.muted)toggleMute();
  await resumeLiveContext();
 }
+// Have the browser close and reopen its connection to the speakers. The app can
+// keep processing audio after that connection has died, and cannot detect it.
+let speakersReopening=false;
+async function reopenSpeakers(){
+ const ctx=live.ctx;if(speakersReopening||live.sourceMode!=='usb'||!live.playing||ctx?.state!=='running')return;
+ speakersReopening=true;
+ const settle=p=>Promise.race([p.catch(()=>{}),new Promise(r=>setTimeout(r,500))]);
+ try{await settle(ctx.suspend());if(live.ctx===ctx)await settle(ctx.resume());}
+ finally{speakersReopening=false;soundStateChanged();}
+}
 function soundStateChanged(){
+ if(speakersReopening)return;
  if(live.sourceMode!=='usb'||!live.playing)return;
  playButtonLabel();
  if(soundWaiting())return;
@@ -4393,6 +4440,7 @@ function toggleMute(){
  live.muted=!live.muted;
  live.muteGain.gain.setTargetAtTime(live.muted?0:1,live.ctx.currentTime,0.02);
  playButtonLabel();
+ if(!live.muted)reopenSpeakers();
 }
 async function toggleRecord(){
  const b=$('live-record');

@@ -2,7 +2,12 @@
 
 - Fix received audio staying silent while the graph moves. Browsers hold back the sound of a newly opened page until it is clicked. The button already said **Mute** at that point, so pressing it to start the sound muted it instead. It now says **▶ Play** until sound can be heard, and the first press starts it.
 - When macOS has selected the radio's own USB Audio CODEC as the sound output, Messages now says that sound is going to the radio and where to choose the speakers. macOS can select a newly connected USB device by itself. Playback still follows the macOS output; Speech Lab does not change that setting.
-- Audio processing, levels, transmit and digital routing are unchanged. Checked in Chrome with simulated devices. Not yet tested with a radio on macOS.
+- Restart the page's audio when the radio signal still arrives but no sound has come out for 2 s, or the audio clock has stopped for 3 s. At most three restarts in two minutes; Mute is kept. Reported after an automatic switch from DPDF to CF. That switch kept its sound in our tests, so the trigger on macOS is not yet known.
+- After DPDF switches back to CF, and on **Unmute**, have the browser close and reopen its connection to the speakers. This covers sound lost after the application's processing, which the check above cannot see.
+- An invalid (non-finite) sample can no longer silence the shared output stage permanently.
+- Keep the reason on screen after DPDF switches back to CF. It was erased immediately.
+- Keep trying to reopen a lost radio input every 3 s. Previously it gave up after three attempts.
+- Suppression, levels, transmit and digital routing are unchanged. Checked in Chrome with simulated devices. Not yet tested with a radio on macOS.
 
 ## Radio audio found after connecting, live audio by default — 2026-12-28
 
