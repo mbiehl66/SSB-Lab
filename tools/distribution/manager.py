@@ -183,7 +183,9 @@ def cleanup(target, policy):
     for directory, dirs, files in os.walk(root, followlinks=False):
         folder = Path(directory)
         for d in list(dirs):
-            if folder == root and (d in preserve | {'.ssb-git-updater'} or d.startswith('.ssb-venv-backup-')):
+            if d == '__pycache__':
+                dirs.remove(d)  # Python recreates these on every run
+            elif folder == root and (d in preserve | {'.ssb-git-updater'} or d.startswith('.ssb-venv-backup-')):
                 dirs.remove(d)
             elif (folder/d).is_symlink():
                 dirs.remove(d)
