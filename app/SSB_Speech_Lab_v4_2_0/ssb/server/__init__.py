@@ -5,19 +5,22 @@ full set of packages.
 """
 from __future__ import annotations
 
+import json
 import os
+import signal
 import subprocess
 import sys
 import threading
 import time
 import webbrowser
+from http.client import HTTPConnection, HTTPException
 
 from ssb import config
 from ssb.server import lan
 from ssb.server import http as http_transport
 from ssb.server.http import Handler, Server
 from ssb.server.state import SERVERS
-from ssb.server.lifecycle import ACTIVITY, INACTIVE_TIMEOUT
+from ssb.server.lifecycle import supervise
 
 _shutdown_started = threading.Event()
 _shutdown_done = threading.Event()
@@ -50,7 +53,39 @@ def _open_browser(url):
             except OSError:
                 pass
         webbrowser.open(url)
-    threading.Thread(target=launch, daemon=True).start()
+    thread = threading.Thread(target=launch, daemon=True)
+    thread.start()
+    return thread
+
+
+def _already_running(port):
+    """True when this same installation is already serving on ``port``."""
+    connection = HTTPConnection('127.0.0.1', port, timeout=2)
+    try:
+        connection.request('GET', '/api/app/instance')
+        response = connection.getresponse()
+        return (response.status == 200 and
+                json.loads(response.read()).get('app_directory') == str(config.APP_DIR))
+    except (OSError, HTTPException, ValueError, AttributeError):
+        return False
+    finally:
+        connection.close()
+
+
+def _exit_cleanly_on_signals():
+    """Closing Terminal must release the radio, not just kill the process."""
+    def stop(*_):
+        # A second signal must not interrupt the cleanup.
+        for number in numbers:
+            signal.signal(number, signal.SIG_IGN)
+        # The Terminal may already be gone, so logging to it could fail.
+        http_transport.set_logging(False)
+        raise KeyboardInterrupt
+
+    numbers = [getattr(signal, name) for name in ('SIGHUP', 'SIGTERM') if hasattr(signal, name)]
+    numbers = [n for n in numbers if signal.getsignal(n) != signal.SIG_IGN]
+    for number in numbers:
+        signal.signal(number, stop)
 
 
 def _release_and_close():
@@ -74,6 +109,11 @@ def _release_and_close():
             VOICE.stop()
         except Exception:
             pass
+        for transmitter in (digital_routes.DIGITAL_TX.stop, digital_routes.MANUAL_PTT.release):
+            try:
+                transmitter()
+            except Exception:
+                pass
         try:
             AUDIO.stop()
         except Exception:
@@ -166,12 +206,14 @@ def stop_network_listener():
 
 
 def main():
-    try:
-        saved_minutes = float(config.setting('auto_off_minutes', INACTIVE_TIMEOUT / 60.0))
-        ACTIVITY.set_timeout(saved_minutes * 60.0)
-    except (TypeError, ValueError):
-        pass
     port = int(os.environ.get('SSB_LAB_PORT', '50029'))
+    if _already_running(port):
+        # The app keeps running after its page is closed: show that one again.
+        url = f'http://127.0.0.1:{port}/'
+        print('SSB Speech Lab is already running at', url, flush=True)
+        if not os.environ.get('SSB_LAB_NO_BROWSER'):
+            _open_browser(url).join(5)
+        return
     try:
         server = Server(('127.0.0.1', port), Handler)
     except OSError:
@@ -193,15 +235,15 @@ def main():
     threading.Thread(target=lambda: RECORDER.devices(force=True), daemon=True).start()
     threading.Thread(target=ownership.radio_watch, daemon=True).start()
 
-    def activity_watchdog():
-        while True:
-            time.sleep(2.0)
-            if ACTIVITY.should_shutdown():
-                print('Browser inactive; releasing devices and shutting down.', flush=True)
-                _release_and_close()
-                return
+    def watchdog():
+        while not _shutdown_started.wait(1.0):
+            try:
+                supervise(VOICE, digital_routes.DIGITAL_TX, digital_routes.MANUAL_PTT, AUDIO)
+            except Exception as e:
+                print('[watchdog]', e, flush=True)
 
-    threading.Thread(target=activity_watchdog, daemon=True).start()
+    threading.Thread(target=watchdog, daemon=True).start()
+    _exit_cleanly_on_signals()
     try:
         server.serve_forever(poll_interval=0.3)
     except KeyboardInterrupt:

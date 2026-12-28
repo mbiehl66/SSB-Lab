@@ -9,6 +9,7 @@ import numpy as np
 
 from ssb import config
 from ssb.digital import digital
+from ssb.digital.manual_ptt import ManualPTT
 from ssb.radio import flrig
 from ssb.suppression.cf.job import JOB
 from ssb.support import tools
@@ -16,6 +17,7 @@ from ssb.support.router import ROUTER
 
 DIGITAL = digital.DigitalSession()
 DIGITAL_TX = digital.Transmitter(flrig.FLRIG)
+MANUAL_PTT = ManualPTT(flrig.FLRIG)
 _RX_LIFECYCLE_LOCK = Lock()
 
 
@@ -163,7 +165,7 @@ def digital_tx_stop(self, u):
 @ROUTER.post('/api/digital/ptt')
 def digital_ptt(self, u):
     obj = self._read_json()
-    ok = flrig.FLRIG.key(bool(obj.get('on')))
+    ok = MANUAL_PTT.key(bool(obj.get('on')))
     return self._respond_json({'ok': ok, 'ptt': flrig.FLRIG.status()})
 
 

@@ -1,6 +1,6 @@
 # SSB RX Survey v1.3 — IC-7300 receive-only shared-stream recorder
 
-Restart Speech Lab if the previous recorder timed out. Preserve the previous session directory and the original LiveAudio WAV files. Do not overwrite them. Start live USB audio using USB Audio CODEC (device 5, or the actual ID after reconnecting). Select AF output, NR/NB/notches and VOX off, squelch open; keep antenna, gain and AGC settings fixed. Set Auto-off to at least 90 minutes. No typed confirmation is required. Enter receiver and interference-source notes when requested.
+Restart Speech Lab if the previous recorder timed out. Preserve the previous session directory and the original LiveAudio WAV files. Do not overwrite them. Start live USB audio using USB Audio CODEC (device 5, or the actual ID after reconnecting). Select AF output, NR/NB/notches and VOX off, squelch open; keep antenna, gain and AGC settings fixed. If your version has an Auto-off setting, set it to at least 90 minutes. No typed confirmation is required. Enter receiver and interference-source notes when requested.
 
 Double-click Record_HF.command, or use:
 
