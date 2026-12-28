@@ -9,7 +9,7 @@ import stat
 import zipfile
 
 HERE = Path(__file__).resolve().parent
-VERSION = '1.4'
+VERSION = '1.5'
 NAME = 'SSB Speech Lab Manager.app'
 ASSET = 'SSB_Speech_Lab_Manager.zip'
 DOWNLOAD = HERE / 'download' / ASSET

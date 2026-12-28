@@ -1,3 +1,9 @@
+## Manager 1.5 — 2026-12-28
+
+- Fix macOS installation stopping with "Too many open files". When the app-only snapshot was older than main, the Manager used a blob-filtered clone. Git then fetched runtime files one at a time and could exceed the macOS limit of 256 open files.
+- The fallback now makes one depth-one clone of main and still installs only allowlisted runtime files. It downloads more data than the app-only snapshot.
+- Tested on Linux with Git 2.24.3 and a reduced open-file limit. Installation on macOS 10.15 remains to be confirmed.
+
 ## LAN access key enforcement — 2026-12-28
 
 - Treat a request as local only when its connection comes from a loopback address and its Host header is local. Previously the Host header alone decided, so a LAN device sending `Host: localhost` could use the API, including transmit and radio control, without the access key.

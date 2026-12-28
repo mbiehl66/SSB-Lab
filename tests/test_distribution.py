@@ -75,6 +75,33 @@ class DistributionTests(unittest.TestCase):
             self.assertEqual(data[name], b'custom')
             self.assertEqual(new['files'][name], old['files'][name])
 
+    def test_stale_snapshot_uses_one_complete_download(self):
+        # A blob-filtered clone makes Git fetch each file separately, which
+        # exceeds the default macOS open-file limit.
+        calls = []
+
+        class Stop(Exception):
+            pass
+
+        def run(*args, cwd=None, capture=False):
+            calls.append([str(a) for a in args])
+            if 'ls-remote' in args:
+                return b'current\trefs/heads/main\n'
+            if 'clone' in args and 'app-only' in args:
+                args[-1].mkdir()
+                (args[-1]/'SOURCE_COMMIT').write_text('stale\n')
+            elif 'clone' in args:
+                raise Stop
+
+        with tempfile.TemporaryDirectory() as td, patch.object(manager, 'run', run), \
+                patch.object(manager.shutil, 'which', lambda name: None if name == 'gh' else '/usr/bin/git'):
+            with self.assertRaises(Stop):
+                manager.clone_runtime(Path(td))
+        fallback = calls[-1]
+        self.assertIn('main', fallback)
+        self.assertIn('--depth=1', fallback)
+        self.assertFalse([a for a in fallback if a.startswith('--filter')])
+
     def test_uninstall_requires_confirmation(self):
         with tempfile.TemporaryDirectory() as td:
             target = Path(td)/'SSB Speech Lab.app'

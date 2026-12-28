@@ -72,7 +72,9 @@ def clone_runtime(work):
         print('Using Git credentials. Sign in with an account that has SSB-Lab access if prompted.')
     main_sha = run(*git, 'ls-remote', REPO, 'refs/heads/main', capture=True).decode().split()[0]
     # A shallow checkout of app-only contains no research blobs or history.
-    # If publication is stale, fetch just the allowlisted runtime blobs from main.
+    # If publication is stale, use a shallow clone of main and check out only the
+    # allowlisted runtime files. Do not use --filter=blob:none: Git may then
+    # fetch every file separately and exceed the macOS limit of 256 open files.
     try:
         run(*git, 'clone', '--depth=1', '--single-branch', '--branch', 'app-only', REPO, repo)
         if (repo/'SOURCE_COMMIT').read_text().strip() != main_sha:
@@ -81,8 +83,8 @@ def clone_runtime(work):
     except (OSError, RuntimeError, subprocess.CalledProcessError):
         if repo.exists():
             shutil.rmtree(repo)
-        print('App-only snapshot unavailable or stale; fetching runtime files only from main.')
-        run(*git, 'clone', '--filter=blob:none', '--no-checkout', '--depth=1', '--single-branch', '--branch', 'main', REPO, repo)
+        print('App-only snapshot unavailable or stale; downloading the current main snapshot instead.')
+        run(*git, 'clone', '--no-checkout', '--depth=1', '--single-branch', '--branch', 'main', REPO, repo)
         if use_gh:
             run('git', 'config', 'credential.helper', '!gh auth git-credential', cwd=repo)
         sha = run('git', 'rev-parse', 'HEAD', cwd=repo, capture=True).decode().strip()
@@ -246,7 +248,7 @@ def main():
     if sys.platform != 'darwin':
         raise RuntimeError('This management app is for macOS')
     target_receiver(TARGET)
-    print('SSB Speech Lab Manager 1.4\nLocation:', TARGET)
+    print('SSB Speech Lab Manager 1.5\nLocation:', TARGET)
     print('1. Install / Update and clean unused files\n2. Uninstall application\n3. Exit')
     choice = input('Choose action [1]: ').strip() or '1'
     if choice == '1':
