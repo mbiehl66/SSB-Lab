@@ -73,6 +73,14 @@ def _already_running(port):
         connection.close()
 
 
+def _show_running(port):
+    """The app keeps running after its page is closed: show that one again."""
+    url = f'http://127.0.0.1:{port}/'
+    print('SSB Speech Lab is already running at', url, flush=True)
+    if not os.environ.get('SSB_LAB_NO_BROWSER'):
+        _open_browser(url).join(5)
+
+
 def _exit_cleanly_on_signals():
     """Closing Terminal must release the radio, not just kill the process."""
     def stop(*_):
@@ -213,15 +221,13 @@ def main():
     sys.setswitchinterval(0.0005)
     port = int(os.environ.get('SSB_LAB_PORT', '50029'))
     if _already_running(port):
-        # The app keeps running after its page is closed: show that one again.
-        url = f'http://127.0.0.1:{port}/'
-        print('SSB Speech Lab is already running at', url, flush=True)
-        if not os.environ.get('SSB_LAB_NO_BROWSER'):
-            _open_browser(url).join(5)
-        return
+        return _show_running(port)
     try:
         server = Server(('127.0.0.1', port), Handler)
     except OSError:
+        # Two launches in quick succession: the other one took the port first.
+        if _already_running(port):
+            return _show_running(port)
         server = Server(('127.0.0.1', 0), Handler)
     SERVERS.append(server)
     url = f'http://127.0.0.1:{server.server_port}/'

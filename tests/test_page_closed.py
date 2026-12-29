@@ -175,6 +175,17 @@ class RunningAppTest(unittest.TestCase):
         self.call('/api/quit', {})
         self.assertEqual(first.wait(15), 0)
 
+    def test_two_launches_at_once_leave_one_app(self):
+        processes = [self.launch(f'{n}.log') for n in range(2)]
+        deadline = time.monotonic() + 40
+        while time.monotonic() < deadline and all(p.poll() is None for p in processes):
+            time.sleep(0.2)
+        self.assertEqual(sorted(str(p.poll()) for p in processes), ['0', 'None'])
+        self.call('/api/app/instance')
+        logs = ''.join((self.folder / f'{n}.log').read_text() for n in range(2))
+        self.assertEqual(logs.count('available at'), 1)
+        self.assertIn('already running at', logs)
+
     def test_another_program_on_the_port_is_not_mistaken_for_the_app(self):
         class Other(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
