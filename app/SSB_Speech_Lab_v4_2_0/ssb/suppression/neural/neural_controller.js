@@ -2,4 +2,4 @@
 // Rebuild executable AudioWorklets with: python3 build_worklets.py
 // Named interface expected by AudioWorkletNode and existing clients.
 class SsbNeuralMonitor extends NeuralSuppressionCore {}
-registerProcessor('ssb-neural-monitor', SsbNeuralMonitor);
+registerManagedProcessor('ssb-neural-monitor', SsbNeuralMonitor);

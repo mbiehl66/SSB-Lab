@@ -7,6 +7,7 @@ from ssb import config
 from ssb.audio.feed import AUDIO
 from ssb.audio.tx_spectrum import tx_spectrum
 from ssb.audio.rx_output import RX_OUTPUT, output_devices
+from ssb.audio.system_output import system_output
 from urllib.parse import parse_qs
 from ssb.audio.voice import VOICE, _UNSET as _VOICE_UNSET
 from ssb.support.router import ROUTER
@@ -147,6 +148,11 @@ ROUTER.asset('/pcm_source_worklet.js', config.WORKLET_DIR / 'pcm_source_worklet.
 def audio_outputs(self,u):
     if not self._is_local(): raise PermissionError('RX outputs belong to the host')
     return self._respond_json({'devices':output_devices()})
+
+@ROUTER.get('/api/audio/system-output')
+def audio_system_output(self,u):
+    if not self._is_local(): raise PermissionError('The sound output belongs to the host')
+    return self._respond_json(system_output())
 
 @ROUTER.post('/api/audio/output/config')
 def audio_output_config(self,u):
