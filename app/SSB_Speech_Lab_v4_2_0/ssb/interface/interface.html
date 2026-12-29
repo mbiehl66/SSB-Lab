@@ -1104,6 +1104,30 @@ async function updateSpectrum(){
  try{const d=await api('/api/spectrum');spectrumData=Array.isArray(d.db)?d.db.slice(0,SPECTRUM_MAX_HZ/10+1):d.db; $('spectrum-kind').textContent='Recording · mean input level (approx.)';drawSpectrum();}
  catch(e){spectrumData=null;drawSpectrum();}
 }
+/* Drawn input and output curves only: the strongest level in each 50 Hz band, so
+   a weak narrow signal is not averaged away, then a short average over time. The
+   waterfall and meters keep their own data. */
+const CURVE_BAND_HZ=50,CURVE_AVERAGE_MS=200,calmCurves={};
+function calmCurve(key,points,step,now=performance.now()){
+ if(!points?.length||!(step>0)||step>=CURVE_BAND_HZ)return {points,step};
+ const last=calmCurves[key];
+ // Repainting for a control change must not advance the average.
+ if(last?.source===points)return last;
+ const out=[],width=CURVE_BAND_HZ;
+ for(let f=0;f<=(points.length-1)*step+1e-6;f+=width){
+  let peak=NaN;
+  for(let i=Math.max(0,Math.ceil((f-width/2)/step));i<points.length&&i*step<=f+width/2;i++)
+   if(Number.isFinite(points[i])&&!(points[i]<=peak))peak=points[i];
+  out.push(Math.max(-120,peak));
+ }
+ // A new source or a pause starts afresh instead of fading from old audio.
+ const age=last?now-last.at:Infinity;
+ if(age<1000&&last.length===points.length){
+  const a=1-Math.exp(-age/CURVE_AVERAGE_MS);
+  for(let i=0;i<out.length;i++)if(Number.isFinite(last.points[i]))out[i]=last.points[i]+a*(out[i]-last.points[i]);
+ }
+ return calmCurves[key]={source:points,length:points.length,points:out,step:width,at:now};
+}
 function paintSpectrum(src={}){
  const canvas=$('spectrum');if(!canvas)return;
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,left=58,right=w-15,top=14,bottom=h-31;
@@ -1118,8 +1142,8 @@ function paintSpectrum(src={}){
  c.fillStyle='rgba(33,48,61,.55)';c.fillRect(left,top,x(low)-left,bottom-top);c.fillRect(x(high),top,right-x(high),bottom-top);
  c.fillStyle='rgba(67,165,203,.12)';c.fillRect(x(low),top,x(high)-x(low),bottom-top);
  }
- const raw=src.raw??(liveSpectrum||spectrumData);
- const rawStep=src.rawStep??(liveSpectrum&&raw?.length?SPECTRUM_MAX_HZ/Math.max(1,raw.length-1):10);
+ const rawPoints=src.raw??(liveSpectrum||spectrumData);
+ const {points:raw,step:rawStep}=calmCurve('raw',rawPoints,src.rawStep??(liveSpectrum&&rawPoints?.length?SPECTRUM_MAX_HZ/Math.max(1,rawPoints.length-1):10));
  if(raw&&raw.length){
   c.strokeStyle='#a0dcec';c.lineWidth=1.4;c.beginPath();let started=false;
   for(let i=0;i<raw.length;i++){
@@ -1130,8 +1154,8 @@ function paintSpectrum(src={}){
   }
   c.stroke();
  }
- const proc=src.proc??liveProcessedSpectrum;
- const procStep=src.procStep??(proc?SPECTRUM_MAX_HZ/Math.max(1,proc.length-1):0);
+ const procPoints=src.proc??liveProcessedSpectrum;
+ const {points:proc,step:procStep}=calmCurve('proc',procPoints,src.procStep??(procPoints?SPECTRUM_MAX_HZ/Math.max(1,procPoints.length-1):0));
  if(proc&&proc.length){
   c.strokeStyle='#83d3a1';c.lineWidth=1.6;c.beginPath();let started=false;
   for(let i=0;i<proc.length;i++){
@@ -3903,9 +3927,9 @@ async function resumeLiveContext(){
  // Without a gesture resume() may never settle; never stall the stream start.
  await Promise.race([live.ctx.resume().catch(()=>{}),new Promise(r=>setTimeout(r,300))]);
 }
-// The graph and waterfall only. A shorter window or less smoothing shows sounds
-// sooner, but 8192 and .5 made the curves too jumpy.
-const DISPLAY_FFT=16384,DISPLAY_SMOOTHING=.78;
+// The graph and waterfall only. A longer window or more smoothing hides short
+// signals. calmCurve() keeps the drawn curves steady instead.
+const DISPLAY_FFT=8192,DISPLAY_SMOOTHING=.5;
 async function livePrepareAudio(){
  if(live.ctx)return;
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
@@ -4799,9 +4823,27 @@ function displaySpectrum(an){
   return a+(b-a)*(bin-lo);
  });
 }
+/* When the browser runs the audio slowly, a window of the same length spans more
+   real time and the curves lag. Halve it then; shorter still would blur weak CW. */
+let displayClock=null,displayFftNext=0;
+function fitDisplayWindow(now=performance.now()){
+ const audio=live.ctx.currentTime*1000;
+ if(!Number.isFinite(audio))return;
+ if(!displayClock||displayClock.ctx!==live.ctx||audio<displayClock.audio){displayClock={ctx:live.ctx,now,audio};return;}
+ const elapsed=now-displayClock.now;
+ if(elapsed<1000)return;
+ const speed=(audio-displayClock.audio)/elapsed;
+ displayClock={ctx:live.ctx,now,audio};
+ if(speed<.05)return;
+ const fft=speed<.7?DISPLAY_FFT/2:DISPLAY_FFT;
+ // Two equal readings in a row, so that one hiccup changes nothing.
+ if(fft===displayFftNext)for(const an of [live.analyser,live.inputCurveAnalyser,live.procAnalyser,live.preGainAnalyser])if(an&&an.fftSize!==fft)an.fftSize=fft;
+ displayFftNext=fft;
+}
 function liveScan(){
  if(!live.playing||!live.analyser||!live.frontNode){liveProcessedSpectrum=null;clearSnrMeter();return;}
  checkOutputBoost();
+ fitDisplayWindow();
  const an=live.analyser;
  // Raw demodulated AF before blanking, bandpass, AFN, solar/furnace or NR.
  // The post-front-end reference remains separate for the existing SNR/level meters.
