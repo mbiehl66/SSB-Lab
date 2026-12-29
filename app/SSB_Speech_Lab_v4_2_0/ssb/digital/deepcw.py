@@ -39,6 +39,8 @@ MIN_PROMINENCE_DB = 6
 MAX_CANDIDATE_DYNAMIC_RANGE_DB = 35
 DECODE_INTERVAL_MS = 1000
 KEEP_SECONDS = 16
+# ONNX Runtime 1.16.3, the last version for macOS 10.15, reads IR versions up to 9.
+MAX_IR_VERSION = 9
 
 _sessions = None
 _sessions_lock = threading.Lock()
@@ -55,6 +57,19 @@ def available():
                             'model.onnx.json', 'model_narrow.onnx.json'))
 
 
+def _model_bytes(path):
+    """Model file contents, labelled with an IR version every supported runtime reads.
+
+    The published files declare IR version 10 but use nothing newer than 9. The
+    files stay identical to upstream; only the in-memory copy is relabelled.
+    """
+    data = bytearray(path.read_bytes())
+    # ModelProto starts with field 1 (ir_version): tag 0x08, then a one-byte varint.
+    if data[0] == 0x08 and MAX_IR_VERSION < data[1] < 0x80:
+        data[1] = MAX_IR_VERSION
+    return bytes(data)
+
+
 def _load_sessions():
     global _sessions
     with _sessions_lock:
@@ -63,9 +78,9 @@ def _load_sessions():
         import onnxruntime as ort
         wide_meta = json.loads((MODEL_DIR / 'model.onnx.json').read_text())
         narrow_meta = json.loads((MODEL_DIR / 'model_narrow.onnx.json').read_text())
-        wide = ort.InferenceSession(str(MODEL_DIR / 'model.onnx'),
+        wide = ort.InferenceSession(_model_bytes(MODEL_DIR / 'model.onnx'),
                                     providers=['CPUExecutionProvider'])
-        narrow = ort.InferenceSession(str(MODEL_DIR / 'model_narrow.onnx'),
+        narrow = ort.InferenceSession(_model_bytes(MODEL_DIR / 'model_narrow.onnx'),
                                       providers=['CPUExecutionProvider'])
         _sessions = {'wide': wide, 'narrow': narrow,
                      'wide_meta': wide_meta, 'narrow_meta': narrow_meta}
