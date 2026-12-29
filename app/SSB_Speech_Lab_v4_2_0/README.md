@@ -137,7 +137,7 @@ Network access starts automatically with the app: the desktop window keeps using
 ## Features retained
 
 - Modular receiver chain with conventional noise reduction, live audio/file input, browser real-time audio, and Contest/Casual modes.
-- **Auto-off** beside the Quit button sets how many minutes the app may run without an active window before it releases the radio and audio devices and exits. The value is saved in `~/Music/SSB Speech Lab/settings.json`.
+- The app keeps running until you press **Quit** or close its Terminal window. Closing the browser tab stops the sound, because the page does the audio processing, and ends any transmission. Open the app again, or go to http://127.0.0.1:50029, to return to it.
 - Exact evaluated adaptive blanker v3 (12 ms lookahead) in Casual, plus classic zero-lookahead blanker in Contest; blanking precedes bandpass filtering.
 - In-band S/N estimate (~0.3 s, 300-3100 Hz, -30 to +30 dB with 0 dB at centre, 0.1 dB display steps), measured on the filtered signal after blanking, bandpass, notches and enhancement, plus two RMS bars (input and speaker output) with their difference. Noise-only audio reads at the -30 dB floor instead of blanking. Measurement only; these meters never change processing.
 - Conventional chain default order is **time-frequency mask → spectral → two-frame Wiener** with strengths mask 25 %, spectral 50 %, Wiener 10 % (suppression level 4); the W5/T30/S65 listening profile and the other presets are unchanged.

@@ -1,3 +1,14 @@
+## The app runs until Quit — 2026-12-28
+
+- Closing the browser tab no longer leads to the app shutting itself down. **Auto-off**, which ended the app after 10 minutes without a focused window, is removed. Only **Quit** or closing its Terminal window stops the app.
+- Sound still stops with the tab, because the page does the audio processing. Opening the app again returns to the running copy instead of starting a second one on another port. Copies in other folders remain separate.
+- Closing the tab now ends a digital transmission as well as a voice transmission. If the browser crashes, the app ends the transmission itself after 15 s, or 75 s if the page was in the background. The 120 s limit of the Digital **TX** button is now enforced by the app, not only by the page.
+- Closing the Terminal window during a transmission now releases the radio before the app ends. Previously the radio could stay keyed.
+- With no page and no recording, the audio input is released after 10 minutes. A running recording continues until it is stopped.
+- Starting the app twice in quick succession no longer opens two copies, each with its own page.
+- A closed browser connection no longer prints a "Connection reset by peer" error in Terminal.
+- Tested with a simulated radio on Linux. Not yet tested with a radio on macOS.
+
 ## Show weak signals quickly in steady audio curves — 2026-12-28
 
 - With the settings restored in build 91.1, the input and output curves were too sluggish to show signals. The graph and waterfall use the 8192-point window and 0.5 smoothing of build 90.1 again.
