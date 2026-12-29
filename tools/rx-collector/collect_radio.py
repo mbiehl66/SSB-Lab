@@ -320,7 +320,8 @@ def main():
     if st.get('busy') is not False or st.get('recording',{}).get('active') is not False: raise Abort('Stop current recording/processing before running.')
     if audio.get('running') not in (True,False): raise Abort('Live audio state unconfirmed')
     if audio.get('running'): feed_state(api,dev); print('Using the existing live USB audio feed.')
-    if float(timeout.get('minutes') or 0)<minutes+5: raise Abort('Increase Speech Lab Auto-off time to at least '+str(math.ceil(minutes+5))+' minutes before running.')
+    # Versions without Auto-off report no limit (null).
+    if timeout.get('minutes','missing') is not None and float(timeout.get('minutes') or 0)<minutes+5: raise Abort('Increase Speech Lab Auto-off time to at least '+str(math.ceil(minutes+5))+' minutes before running.')
     print('\nRadio:',rig.get('source'),rig.get('hz'),'Hz; input:',dev['name'])
     print('Set IC-7300 USB output AF (not IF); NR/NB/AN/notch/VOX OFF, DATA mode OFF; squelch fully open; FIL1 (or plan filter) ~300–3100 Hz; fixed antenna, RF/AF/USB level and AGC setting. Disable external PTT/VOX and close other rig-control/TX apps. Never touch PTT or tuner during collection.')
     print('All labels are provisional speech/noise candidates; active stations may be present. No transmission, PTT or tuner commands are sent. Physical TX from other controls cannot be prevented by this script.')

@@ -413,6 +413,7 @@ async function digitalSend(){
   return;
  }
  try{
+  digitalTextSent=true;
   await api('/api/digital/tx','POST',{text,mode:$('digital-mode').value,wpm:Number($('digital-wpm').value),tone_hz:nativeModem($('digital-mode').value)?Number($('digital-tone').value):700,ptt:$('digital-ptt').checked});
   digitalTextRaw+='\nTX ▸ '+text+'\n';
   renderDigitalText();
