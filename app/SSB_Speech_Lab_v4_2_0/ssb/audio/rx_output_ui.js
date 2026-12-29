@@ -1,6 +1,17 @@
 /* Host receive audio output, independent of PTT/TX and digital decoder feed. */
 let rxOutputConfig=null,rxOutputPromise=Promise.resolve(),rxOutputGeneration=0,rxOutputFeed=null,rxOutputBusy=false;
 function rxOutputNotice(text){const e=$('rx-output-status');e.textContent=text;e.hidden=!text;}
+/* The browser plays through the computer's sound output. macOS may select the
+   radio's own USB codec there when it is connected; say so instead of silence. */
+let systemOutputTimer=null;
+async function checkSystemOutput(epoch){
+ clearTimeout(systemOutputTimer);
+ const o=await api('/api/audio/system-output').catch(()=>null);
+ if(epoch!==rxOutputGeneration||!live.playing)return;
+ rxOutputNotice(o?.radio?'The Mac is sending sound to the radio ('+o.name+'), not to its speakers. Choose the speakers under Sound → Output in the Mac’s settings.':'');
+ // Clear the notice soon after the setting is corrected.
+ if(o?.radio)systemOutputTimer=setTimeout(()=>{if(epoch===rxOutputGeneration)checkSystemOutput(epoch);},5000);
+}
 function detachRxOutput(){
  if(!rxOutputFeed)return;
  try{live.finalAnalyser?.disconnect(rxOutputFeed);}catch(e){}
@@ -22,6 +33,7 @@ function syncRxOutput(){
   if(!live.playing||!fldigi){
    await api('/api/audio/output/stop','POST',{});
    rxOutputNotice('');
+   if(live.playing)checkSystemOutput(epoch);
    return;
   }
   const c=await api('/api/audio/output/config','POST',{monitor:'',fldigi:true});

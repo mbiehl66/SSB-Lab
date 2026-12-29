@@ -5,8 +5,51 @@
 - Closing the tab now ends a digital transmission as well as a voice transmission. If the browser crashes, the app ends the transmission itself after 15 s, or 75 s if the page was in the background. The 120 s limit of the Digital **TX** button is now enforced by the app, not only by the page.
 - Closing the Terminal window during a transmission now releases the radio before the app ends. Previously the radio could stay keyed.
 - With no page and no recording, the audio input is released after 10 minutes. A running recording continues until it is stopped.
+- Starting the app twice in quick succession no longer opens two copies, each with its own page.
 - A closed browser connection no longer prints a "Connection reset by peer" error in Terminal.
 - Tested with a simulated radio on Linux. Not yet tested with a radio on macOS.
+
+## Show weak signals quickly in steady audio curves — 2026-12-28
+
+- With the settings restored in build 91.1, the input and output curves were too sluggish to show signals. The graph and waterfall use the 8192-point window and 0.5 smoothing of build 90.1 again.
+- To avoid the jumpiness of build 90.1, the two drawn curves show the strongest level in each 50 Hz band (71 points instead of 1,751), averaged over 0.2 s. The strongest level is used because an average over the band would hide a weak, narrow signal such as CW.
+- When the browser runs the audio slowly, the analysis window covers more real time and the curves lag. The page now compares the audio clock with real time once a second and halves the window (4096 points) below 0.7 times normal speed. This does not repair slow audio itself.
+- Simulated with recorded receiver noise and a weak synthetic voice signal 3 dB below the noise. Time until the curve showed it, and until it was gone, for builds 91.1 / 90.1 / this one: normal speed 0.3 / 0.1 / 0.2 s and 0.35 / 0.05 / 0.15 s; audio at 0.23 times speed 1.1 / 0.6 / 0.5 s and 1.2 / 0.55 / 0.5 s. Movement between scans at normal speed: 0.8 / 2.1 / 0.6 dB.
+- Limitations: a very weak steady CW tone stands out less than with the long window of build 91.1. Noise reads a few dB higher in the curves, because they show the strongest level per band.
+- The transmit curve, meters, automatic notches and received audio are unchanged.
+- Tests: `tests/spectrum_curves.test.cjs`, and the application in Chromium with a weak signal in recorded noise. Not yet tested with a radio, in Firefox or on macOS.
+
+## CW decoding on macOS 10.15 — 2026-12-28
+
+- Fix CW decoding not starting on macOS 10.15. The DeepCW model files declare ONNX IR version 10, but ONNX Runtime 1.16.3, the version installed there, reads at most 9. The files use nothing newer, so the app now labels them as version 9 while loading. Both runtimes give the same output to within 0.00002. The files themselves are unchanged.
+- The 100 Hz to 1 kHz bandwidth buttons centre on 700 Hz in the CW modes when pressed from a filter wider than 1 kHz. From the full 80–3000 Hz band they used its middle, about 1540 Hz, so a 700 Hz note was filtered out. They never search for a signal. A filter of 1 kHz or less keeps its centre, as do the other digital modes.
+- Moving the filter while decoding no longer leaves the CW decoder searching only the earlier range.
+- A slow computer no longer stops decoding. Waiting audio is sent in one request instead of one request per 43 ms block, and up to 2 s may wait instead of 0.34 s. This applies to all built-in digital modes. With 60 ms added to every request, decoding previously stopped permanently and now continues.
+- The CW decoding algorithm, speech processing, SSB mode and transmit are unchanged.
+- Tested with synthetic CW and a simulated radio input in Chromium, and with ONNX Runtime 1.16.3 on Linux. CI now decodes CW with that version. Not yet tested on macOS 10.15 or with a radio.
+
+## Live audio slowing down until nothing is heard — 2026-12-28
+
+- Fix live audio overloading the computer. On the owner's Intel Mac (macOS 10.15.7, Firefox 162) the page's audio clock ran at 0.23 times real time, so the graph moved but nothing usable reached the speakers.
+- Every switch between DPDF and CF, and every restart of the input, left the old audio processors running until the page was reloaded. They are now stopped.
+- Recursive filters that receive exact silence, as from a muted or band-switching radio or in a processor that is no longer connected, decay into subnormal numbers, which Intel processors calculate very slowly. Samples below -180 dBFS are now replaced with noise at -180 dBFS before each processor. All other samples pass unchanged.
+- The CF branch stops calculating 1 s after it is disconnected, while DPDF is in use.
+- The sound check now also restarts the audio if its clock runs below 0.8 times real time for 4 s, with the same limit of three restarts in two minutes. If that does not help, Messages says that the computer is too busy.
+- Measured in Firefox 162 on Linux, audio thread load as a share of one core: 9% at the start; after three DPDF/CF round trips 50% before and 10% now; after three input restarts 34% before and 10% now. After three switches between DPDF-8 and DPDF-2 and back to CF: 90% before and 10% now. With a deliberately overloaded processor, after two round trips and three band changes, the audio clock ran at 0.48 times real time before and 1.0 now.
+- `tests/worklet_load.test.cjs` covers stopping, silence and unchanged signals. The silence check in `tests/cf_mvdr_candidate.test.cjs` now allows noise at -180 dBFS instead of requiring exact zeros.
+- Suppression settings, latency, Contest mode, levels and digital routing are unchanged. Not yet confirmed on the owner's Mac.
+
+## Sound held back when the page opens — 2026-12-28
+
+- Fix received audio staying silent while the graph moves. Browsers hold back the sound of a newly opened page until it is clicked. The button already said **Mute** at that point, so pressing it to start the sound muted it instead. It now says **▶ Play** until sound can be heard, and the first press starts it.
+- Fix the same fault on a page opened from another device or through the network address: the first press of the button started the sound and muted it at once.
+- When macOS has selected the radio's own USB Audio CODEC as the sound output, Messages now says that sound is going to the radio and where to choose the speakers. macOS can select a newly connected USB device by itself. Playback still follows the macOS output; Speech Lab does not change that setting.
+- Restart the page's audio when the radio signal still arrives but no sound has come out for 2 s, or the audio clock has stopped for 3 s. At most three restarts in two minutes; Mute is kept. Reported after an automatic switch from DPDF to CF. That switch kept its sound in our tests, so the trigger on macOS is not yet known.
+- After DPDF switches back to CF, and on **Unmute**, have the browser close and reopen its connection to the speakers. This covers sound lost after the application's processing, which the check above cannot see.
+- An invalid (non-finite) sample can no longer silence the shared output stage permanently.
+- Keep the reason on screen after DPDF switches back to CF. It was erased immediately.
+- Keep trying to reopen a lost radio input every 3 s. Previously it gave up after three attempts.
+- Suppression, levels, transmit and digital routing are unchanged. Checked in Chrome with simulated devices. Not yet tested with a radio on macOS.
 
 ## DPDF survives short pauses, DPDF-8 by default — 2026-12-28
 

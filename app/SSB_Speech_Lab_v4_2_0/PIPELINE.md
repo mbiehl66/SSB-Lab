@@ -26,6 +26,7 @@ Radio/file capture → optional IF demodulation → impulse blanker → input ba
 | `ssb/interference/front_controller.js` | Registers receiver front-end AudioWorklet | public front-end name only |
 | `ssb/suppression/neural/neural_controller.js` | Registers neural AudioWorklet | public neural name only |
 | `ssb/audio/output_controller.js` | Registers shared RMS AudioWorklet | public output name only |
+| `ssb/audio/managed_processor.js` | Stops retired processors; keeps silence out of the subnormal range | first in every bundle |
 | `ssb/interface/interface.html` | Main app graph wiring, engine selection, VAD control and UI | high-level flow between stages |
 | `ssb/suppression/neural/neural_stream.py` | Python neural model inference/resampling backend | model output continuity, resampling and CPU timing |
 | `ssb/suppression/cf/broadband_chain.py`, `ssb/suppression/cf/dsp.py` | Offline conventional DSP | offline algorithms |

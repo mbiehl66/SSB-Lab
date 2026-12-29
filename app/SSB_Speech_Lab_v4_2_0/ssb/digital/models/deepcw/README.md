@@ -13,6 +13,9 @@ commit `f3bea57f7ccb2aa817b7810a20bd60bb85087edb`, also MIT licensed.
 | `model.onnx.json` | `4e7729dcc64c2a208deb28beac4ded55632d11cb70337a9c0ddce523e73bdd9c` |
 | `model_narrow.onnx.json` | `83f0a2e9458c3e71e88652a6d257af4616e9c5a046e1305c32ce97cba9835d59` |
 
+The files declare ONNX IR version 10. `deepcw.py` relabels them as version 9 in
+memory, because ONNX Runtime 1.16.3 (macOS 10.15) reads nothing newer.
+
 ## Model contract
 
 - Input rate: 3200 Hz mono.
