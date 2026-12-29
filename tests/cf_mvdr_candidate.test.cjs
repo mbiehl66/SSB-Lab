@@ -38,7 +38,8 @@ function runCandidateChecks(source){
     for(const low of [false,true]){
       const bypass=run({enabled:false,low});
       assert(bypass.error<1e-7,'NR off must preserve delayed reference');
-      const silence=run({zero:true,low});assert(silence.error===0,'silence');
+      const silence=run({zero:true,low});// The processor lifts exact zeros to noise at -180 dBFS (managed_processor.js).
+      assert(silence.error<2e-9,'silence '+silence.error);
       const dynamic=run({dynamic:true,low});assert(dynamic.node.mvdrState.t>0,'dynamic dial state');
       const sweep=Array.from({length:10},(_,i)=>run({level:i+1,low}));
       const noise=sweep.map(r=>r.db);

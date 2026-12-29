@@ -405,7 +405,9 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
   const sig=input[0],ref=input[1],pre=outputs[1]?.[0];
   this.bandLimit.prepareBlock();
   for(let i=0;i<out.length;i++){
-   const x=sig?sig[i]:0;const original=ref?ref[i]:x;
+   // One invalid sample would stay in the filters below and silence every
+   // later sample, whichever engine is selected.
+   const x=sig&&Number.isFinite(sig[i])?sig[i]:0;const original=ref&&Number.isFinite(ref[i])?ref[i]:x;
    // Copy reference for an asynchronous HTTP VAD call on the MAIN thread.
    // No HTTP or model inference runs on the real-time audio thread.
    if((this.vadEnabled||this.gateVadEnabled)&&!this.qso){
