@@ -1,3 +1,9 @@
+## Only one app page at a time — 2026-12-29
+
+- An earlier app page no longer wakes up beside the new one. After **Quit**, its tab used to stay alive, reload when the app started again and process the radio audio a second time. A tab that Firefox restores at start did the same.
+- **Quit** now replaces the page with a short notice. When a new app page opens on this computer, an older one stops its sound and any transmission, and shows a notice that the app is open in another tab. Reloading the only page works as before. Pages on other devices are not affected.
+- Tested in Chromium with a simulated radio. Not yet tested in Firefox or on macOS.
+
 ## The app runs until Quit — 2026-12-28
 
 - Closing the browser tab no longer leads to the app shutting itself down. **Auto-off**, which ended the app after 10 minutes without a focused window, is removed. Only **Quit** or closing its Terminal window stops the app.

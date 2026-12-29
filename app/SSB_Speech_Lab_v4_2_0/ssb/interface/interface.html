@@ -764,6 +764,31 @@ function staleReload(){
  remoteNotice('This page is out of date; reloading…');
  setTimeout(()=>location.reload(),600);
 }
+/* One local page at a time. A browser rarely lets a page close its own tab, so
+   an old tab would wake up at the next start and process the radio audio beside
+   the new page. A page that must stop is replaced by a short notice instead:
+   that ends its audio, its requests and any transmission. */
+function leavePage(text){
+ const html='<!doctype html><meta charset="utf-8"><title>SSB Speech Lab</title><body style="font:16px system-ui;background:#101a27;color:#dfeaf2;padding:40px"><p>'+text+'</p>';
+ location.replace(URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'})));
+}
+let pageChannel=null;
+function keepOnePage(){
+ if(!isLocalHost()||!window.BroadcastChannel)return;
+ const at=performance.timeOrigin,reloaded=performance.getEntriesByType('navigation')[0]?.type==='reload';
+ const elsewhere=()=>leavePage('SSB Speech Lab is open in another tab. You can close this one.');
+ pageChannel=new BroadcastChannel('ssb-local-page');
+ pageChannel.onmessage=({data})=>{
+  if(data.type==='quit')leavePage('SSB Speech Lab has quit. You can close this tab.');
+  // Tabs that a browser restores together can announce themselves out of order.
+  else if(data.type==='opened'){if(at<data.at)elsewhere();else pageChannel.postMessage({type:'here',to:data.at});}
+  // A reloaded page is an old one coming back, so a page already here stays.
+  else if(data.type==='reloaded'&&at<data.at)pageChannel.postMessage({type:'here',to:data.at});
+  else if(data.type==='here'&&data.to===at)elsewhere();
+ };
+ pageChannel.postMessage({type:reloaded?'reloaded':'opened',at});
+}
+keepOnePage();
 let suppressionEnabled=true;
 let active=false, busy=false;
 let streamInfo=null;
@@ -2489,7 +2514,7 @@ async function poll(){try{
  if(active&&r.warning)msg('Recording warning: '+r.warning,true);
  }catch(e){/* app closing */}
 }
-async function quitApp(){if(confirm('Quit SSB Speech Lab?')){try{await api('/api/quit','POST',{});}catch(e){}window.close();}}
+async function quitApp(){if(confirm('Quit SSB Speech Lab?')){try{await api('/api/quit','POST',{});}catch(e){}pageChannel?.postMessage({type:'quit'});window.close();leavePage('SSB Speech Lab has quit. You can close this tab.');}}
 function bestLanUrl(v){
  const urls=v.lan_urls||[];
  // The numeric address avoids mDNS, which can advertise loopback and IPv6
