@@ -30,10 +30,8 @@ class IfAutoClassifier {
     this.smoothing=1-Math.exp(-1/(fs*.09));
   }
   step(x){
-    let a=x,i=x;
-    for(const f of this.af)a=f.tick(a);
-    for(const f of this.ih)i=f.tick(i);
-    for(const f of this.il)i=f.tick(i);
+    const [a1,a2]=this.af,[h1,h2]=this.ih,[l1,l2]=this.il;
+    const a=a2.tick(a1.tick(x)),i=l2.tick(l1.tick(h2.tick(h1.tick(x))));
     this.afEnergy+=this.smoothing*(a*a-this.afEnergy);
     this.ifEnergy+=this.smoothing*(i*i-this.ifEnergy);
     this.samples++;
@@ -84,6 +82,9 @@ class SsbIfAuto extends AudioWorkletProcessor {
     // After 12 kHz mixing, reject the 24 kHz image before producing baseband.
     this.baseLP=qs6.map(q=>new IfAutoBiquad(this.fs,'lp',3400,q));
     this.baseHP=qs4.map(q=>new IfAutoBiquad(this.fs,'hp',165,q));
+    // Input history: starts the IF filters settled when IF audio appears.
+    this.history=new Float32Array(2048);this.historyAt=0;this.decoding=false;
+    this.mixAlpha=1-Math.exp(-1/(this.fs*.015));
     this.clock=0;this.state='detecting';this.mix=0;this.outputPeak=0;
     // Carrier is estimated by the host from the raw USB spectrum (300-2700 Hz
     // audio window search); 12 kHz is only the initial guess.
@@ -107,32 +108,42 @@ class SsbIfAuto extends AudioWorkletProcessor {
       }
     };
   }
+  // One sample of decoded IF audio.
+  advancePhase(){this.phase+=this.omega;if(this.phase>2*Math.PI)this.phase-=2*Math.PI;}
+  demodulate(x){
+    this.advancePhase();
+    let bb=this.side==='usb'?this.usbFilter.tick(x):this.side==='lsb'?this.lsbFilter.tick(x):x;
+    bb*=2*Math.cos(this.phase);
+    for(const f of this.baseLP)bb=f.tick(bb);
+    for(const f of this.baseHP)bb=f.tick(bb);
+    return bb;
+  }
+  startDecoding(){
+    for(const f of [...this.baseLP,...this.baseHP])f.z1=f.z2=0;
+    this.phase=(this.phase-2048*this.omega)%(2*Math.PI);
+    for(let k=0;k<2048;k++)this.demodulate(this.history[(this.historyAt+k)&2047]);
+    this.decoding=true;
+  }
   process(inputs,outputs){
     if(this.stopped)return false; // otherwise it would run until the page's audio closes
     const input=inputs[0]?.[0],output=outputs[0]?.[0];
     if(!output)return true;
-    // Numerically controlled oscillator at the tracked IF carrier.
     for(let n=0;n<output.length;n++){
       const x=input?input[n]:0;
       const state=this.detect.step(x);
       if(state && (state.changed || this.detect.samples%24000<128)){
         this.port.postMessage({type:'input-mode',mode:state.mode,confidenceDb:+state.db.toFixed(1),present:state.signalPresent,carrierHz:+this.carrier.toFixed(0)});
       }
-      this.phase+=this.omega;
-      if(this.phase>2*Math.PI)this.phase-=2*Math.PI;
-      let bb;
-      if(this.side==='usb'||this.side==='lsb'){
-        const xf=this.side==='usb'?this.usbFilter.tick(x):this.lsbFilter.tick(x);
-        bb=xf*(2*Math.cos(this.phase));
-      }else{
-        bb=x*(2*Math.cos(this.phase));
-      }
-      for(const f of this.baseLP)bb=f.tick(bb);
-      for(const f of this.baseHP)bb=f.tick(bb);
       // For AF, preserve original samples exactly; for IF, output decoded AF.
       // Crossfade over 15ms to avoid clicks if radio's USB output setting changes.
       const target=this.detect.mode==='if'?1:0;
-      this.mix+=(target-this.mix)*(1-Math.exp(-1/(this.fs*.015)));
+      this.mix+=(target-this.mix)*this.mixAlpha;
+      // Normal audio needs no decoding, which is the costly part of this stage.
+      if(!target&&this.mix<1e-7){this.mix=0;this.decoding=false;}
+      else if(!this.decoding)this.startDecoding();
+      let bb=0;
+      if(this.decoding)bb=this.demodulate(x);else this.advancePhase();
+      this.history[this.historyAt]=x;this.historyAt=(this.historyAt+1)&2047;
       const amp=this.detect.mode==='detecting'?0:1;
       output[n]=amp*((1-this.mix)*x+this.mix*bb);
     }

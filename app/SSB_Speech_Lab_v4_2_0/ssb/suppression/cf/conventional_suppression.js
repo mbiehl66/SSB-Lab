@@ -1,6 +1,17 @@
 // SSB Speech Lab v4aw.10 — maintained source module.
 // Rebuild executable AudioWorklets with: python3 build_worklets.py
 class RealFFT {
+  // Twiddle factors from the original recurrence, kept per size and direction.
+  static twiddles(n,inverse){
+    const key=inverse?-n:n;let t=(this.tables||=new Map()).get(key);if(t)return t;
+    t={re:new Float64Array(n),im:new Float64Array(n)};
+    for(let size=2;size<=n;size<<=1){
+      const h=size>>>1,theta=(inverse?2:-2)*Math.PI/size,wr=Math.cos(theta),wi=Math.sin(theta);
+      let cr=1,ci=0;
+      for(let j=0;j<h;j++){t.re[h+j]=cr;t.im[h+j]=ci;const q=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=q;}
+    }
+    this.tables.set(key,t);return t;
+  }
   static transform(re, im, inverse=false) {
     const n=re.length;
     for(let i=1,j=0;i<n;i++){
@@ -9,17 +20,15 @@ class RealFFT {
       j^=b;
       if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}
     }
+    const {re:tr,im:ti}=this.twiddles(n,inverse);
     for(let size=2;size<=n;size<<=1){
-      const h=size>>>1, theta=(inverse?2:-2)*Math.PI/size;
-      const wr=Math.cos(theta),wi=Math.sin(theta);
+      const h=size>>>1;
       for(let k=0;k<n;k+=size){
-        let cr=1,ci=0;
         for(let j=0;j<h;j++){
-          const a=k+j,b=a+h;
+          const a=k+j,b=a+h,cr=tr[h+j],ci=ti[h+j];
           const vr=re[b]*cr-im[b]*ci, vi=re[b]*ci+im[b]*cr;
           re[b]=re[a]-vr;im[b]=im[a]-vi;
           re[a]+=vr;im[a]+=vi;
-          const q=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=q;
         }
       }
     }

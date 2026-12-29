@@ -1,3 +1,13 @@
+## Lighter audio filters, and a second route to the speakers — 2026-12-29
+
+- On the owner's two-core Intel Mac, Firefox 162 needed 3.4 times real time for the filters of build 93, so no usable sound was heard. The same code needs about 0.1 times real time in Firefox 162 on the development computer. Switching off Firefox's optimizing JavaScript compiler there gives a similar slowdown; whether that is the cause on the Mac is not yet confirmed.
+- The IF decoder now runs only while IF audio is present. It ran for ordinary receiver audio too, and its result was discarded. It starts from the last 43 ms of input, so it is settled when IF audio appears.
+- The 8th-order bandpass filters run only while selected or fading. Level diagnostics are calculated when they are displayed instead of for every sample. The CF stage no longer runs its own bandpass and gate while they are off, and FFT factors are calculated once.
+- Output compared with build 93 sample by sample: identical for ordinary audio at CF levels 3 and 10, with the CF gate, and with digital output matching; within -187 dB for IF audio. Turning the 8th-order filter on starts it from rest under its existing 30 ms fade (-76 dB difference).
+- Processing load in Firefox 162 on the development computer: 8% before, 4% now. Without the optimizing compiler: 113% before, 38% now.
+- New route for a browser whose audio callback cannot keep up: the same processors run in a worker and Firefox plays the finished sound (`worker_audio.js`, `dsp_worker.js`). It is selected after the sound check measures a slow audio clock, and kept for that browser version. It adds a buffer of 50 ms in Contest and 120 ms in Casual, which grows up to 400 ms after gaps. Computers that keep up are not affected. Audio files still use the normal route.
+- Not yet tested on the owner's Mac.
+
 ## CW decoding on macOS 10.15 — 2026-12-28
 
 - Fix CW decoding not starting on macOS 10.15. The DeepCW model files declare ONNX IR version 10, but ONNX Runtime 1.16.3, the version installed there, reads at most 9. The files use nothing newer, so the app now labels them as version 9 while loading. Both runtimes give the same output to within 0.00002. The files themselves are unchanged.

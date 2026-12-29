@@ -471,6 +471,18 @@ class RxBiquad {
  }
  tick(x){const y=this.b0*x+this.z1;this.z1=this.b1*x-this.a1*y+this.z2;this.z2=this.b2*x-this.a2*y;return y;}
 }
+// The 8th-order filter runs only while it is selected or fading out. When it is
+// selected, it starts from rest under the 30 ms fade.
+function sharpBandpass(ctx,x,standard,selected){
+ if(!selected&&ctx.sharpBlend<1e-6){
+  if(ctx.sharpBlend||!ctx.sharpRested){ctx.sharpBlend=0;ctx.sharpRested=true;for(const f of ctx.hpSharp)f.z1=f.z2=0;for(const f of ctx.lpSharp)f.z1=f.z2=0;}
+  return standard;
+ }
+ ctx.sharpRested=false;
+ let y=x;for(const f of ctx.hpSharp)y=f.tick(y);for(const f of ctx.lpSharp)y=f.tick(y);
+ ctx.sharpBlend+=((selected?1:0)-ctx.sharpBlend)*ctx.sharpFade;
+ return y;
+}
 class RxFrontEnd {
  constructor(fs){this.fs=fs;this.envelope=.015;this.lastSample=0;this.blankRun=0;this.impulses=0;this.v3Blanker=fs===48000?new AdaptiveRingBlankerV3(fs,{lookaheadMs:12}):null;this.params={enable_bandpass:true,enable_blanker:true,enable_notch:true,band_low:250,band_high:2950,band_order:4,blank_threshold:11,blank_max_ms:2,blanker_mode:'classic',notch:.7,notch_width:8};
   this.hp=[.5411961001,1.3065629649].map(q=>new RxBiquad(fs,'hp',q));
@@ -492,8 +504,7 @@ class RxFrontEnd {
   const thr=Number(p.blank_threshold),maxRun=Math.max(1,Math.round(Number(p.blank_max_ms)*this.fs/1000));
   const raw=blankReceiverSample(x,this,p.enable_blanker,thr,maxRun,this.envAlpha,p.blanker_mode);
   let bp=raw;for(const f of this.hp)bp=f.tick(bp);for(const f of this.lp)bp=f.tick(bp);
-  let bs=raw;for(const f of this.hpSharp)bs=f.tick(bs);for(const f of this.lpSharp)bs=f.tick(bs);
-  this.sharpBlend+=((p.band_order===8?1:0)-this.sharpBlend)*this.sharpFade;
+  const bs=sharpBandpass(this,raw,bp,p.band_order===8);
   let y=p.enable_bandpass?(bp+(bs-bp)*this.sharpBlend):raw;
   y=this.bank.tick(y,p.enable_notch?Math.max(0,Math.min(1,Number(p.notch))):0);
   this.inputPower+=(x*x-this.inputPower)*this.alpha;
@@ -545,8 +556,7 @@ class CommonFrontEndCore extends AudioWorkletProcessor {
    const x=input?input[i]:0;
    const raw=blankReceiverSample(x,this,this.params.enable_blanker,thr,maxRun,envAlpha,this.params.blanker_mode);
    let bp=raw;for(const f of this.hp)bp=f.tick(bp);for(const f of this.lp)bp=f.tick(bp);
-   let bs=raw;for(const f of this.hpSharp)bs=f.tick(bs);for(const f of this.lpSharp)bs=f.tick(bs);
-   this.sharpBlend+=( (this.params.band_order===8?1:0)-this.sharpBlend)*this.sharpFade;
+   const bs=sharpBandpass(this,raw,bp,this.params.band_order===8);
    let y=this.params.enable_bandpass?(bp+(bs-bp)*this.sharpBlend):raw;
    y=this.bank.tick(y,this.params.enable_notch?strength:0);
    if(outputs[1]?.[0])outputs[1][0][i]=this.bank.afterFurnace;
@@ -592,10 +602,11 @@ function updateConventionalNotches(ctx,m){
       });
 }
 function filterConventionalBandpass(ctx,x){
+      if(!ctx.params.enable_bandpass)return x;
       let filtered=x;
       for(const f of ctx.hp)filtered=f.tick(filtered);
       for(const f of ctx.lp)filtered=f.tick(filtered);
-      return ctx.params.enable_bandpass?filtered:x;
+      return filtered;
 }
 function applyConventionalNotches(ctx,xb){
       if(ctx.params.enable_notch){

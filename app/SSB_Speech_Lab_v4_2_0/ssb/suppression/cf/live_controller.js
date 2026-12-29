@@ -43,7 +43,10 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
       const newLow=Object.prototype.hasOwnProperty.call(m.params||{},'low_latency')?!!m.params.low_latency:oldLow;
       const oldKey=JSON.stringify([this.params.chain_order,this.params.chain_enabled,this.params.mvdr_candidate,this.params.enable_nr]);
       const oldBlanker=this.params.blanker_mode,oldBlankEnabled=this.params.enable_blanker;
+      const bandpassWas=this.params.enable_bandpass;
       Object.assign(this.params,m.params);
+      // The bandpass does not run while it is off, so it starts from rest.
+      if(!bandpassWas&&this.params.enable_bandpass)for(const f of [...this.hp,...this.lp])f.z1=f.z2=0;
       if(oldLow!==newLow){
         // Contest uses a 1024-sample STFT (21 ms) so conventional suppression
         // still runs while the total remains inside the 50 ms latency budget.
@@ -80,11 +83,19 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
     const input=in0[0], L=out0[0]?.length||128;
     if(!out0.length)return true;
     const a=1-Math.exp(-1/(this.fs*.085));
+    // Blanking before IIR bandpass limits ringing from short impulses.
+    const thr=Number(this.params.blank_threshold);
+    const maxRun=Math.max(1,Math.round(this.params.blank_max_ms*this.fs/1000));
+    const gateEnabled=!this.params.fast_path && this.params.enable_nr &&
+      this.params.enable_gate &&
+      this.params.gate_depth>0;
+    const levelAlphaUp=1-Math.exp(-1/(this.fs*.006)),levelAlphaDown=1-Math.exp(-1/(this.fs*.035));
+    const threshold=Math.pow(10,Number(this.params.gate_threshold)/20),closeThreshold=threshold*Math.pow(10,-3/20);
+    const holdSamples=Math.round(this.params.gate_hold*this.fs/1000),floor=Math.pow(10,-Math.max(0,this.params.gate_depth)/20);
+    const openAlpha=1-Math.exp(-1/(this.fs*.003)),closeAlpha=1-Math.exp(-1/(this.fs*Math.max(0.020,this.params.gate_release/1000)));
+    if(!gateEnabled){this.gatePower=0;this.gateGain=1;this.gateOpened=true;this.gateHoldCount=0;this.gateAttenuationDb=0;}
     for(let i=0;i<L;i++){
       const x=input?input[i]:0;
-      // Blanking before IIR bandpass limits ringing from short impulses.
-      const thr=Number(this.params.blank_threshold);
-      const maxRun=Math.max(1,Math.round(this.params.blank_max_ms*this.fs/1000));
       const blanked=blankReceiverSample(x,this,this.params.enable_blanker,thr,maxRun,a,
         this.params.fast_path?'classic':this.params.blanker_mode);
       let xb=filterConventionalBandpass(this,blanked);
@@ -121,29 +132,21 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
       // ~35 ms fall). A 3 dB hysteresis reduces gate chatter.
       // No lookahead: it adds no extra gate buffering, at the cost of a
       // potential short onset loss if threshold is set too high.
-      const gateEnabled=!this.params.fast_path && this.params.enable_nr &&
-        this.params.enable_gate &&
-        this.params.gate_depth>0;
-      const levelAlphaUp=1-Math.exp(-1/(this.fs*.006));
-      const levelAlphaDown=1-Math.exp(-1/(this.fs*.035));
+      if(gateEnabled){
       const power=proc*proc;
       this.gatePower+=(power-this.gatePower)*(power>this.gatePower?levelAlphaUp:levelAlphaDown);
-      const threshold=Math.pow(10,Number(this.params.gate_threshold)/20);
       const env=Math.sqrt(Math.max(this.gatePower,1.e-14));
       if(env>=threshold){this.gateOpened=true;this.gateHoldCount=0;}
       else if(this.gateOpened){
-        const closeThreshold=threshold*Math.pow(10,-3/20);
         if(env<closeThreshold){
           this.gateHoldCount++;
-          if(this.gateHoldCount>Math.round(this.params.gate_hold*this.fs/1000))this.gateOpened=false;
+          if(this.gateHoldCount>holdSamples)this.gateOpened=false;
         } else this.gateHoldCount=0;
       }
-      const floor=gateEnabled?Math.pow(10,-Math.max(0,this.params.gate_depth)/20):1;
-      const target=this.gateOpened||!gateEnabled?1:floor;
-      const tc=target>this.gateGain?0.003:Math.max(0.020,this.params.gate_release/1000);
-      this.gateGain+=(target-this.gateGain)*(1-Math.exp(-1/(this.fs*tc)));
-      if(gateEnabled)proc*=this.gateGain;
-      this.gateAttenuationDb=gateEnabled?-20*Math.log10(Math.max(this.gateGain,1e-5)):0;
+      const target=this.gateOpened?1:floor;
+      this.gateGain+=(target-this.gateGain)*(target>this.gateGain?openAlpha:closeAlpha);
+      proc*=this.gateGain;
+      }
       // Engine output only: shared post-enhancement worklet owns RMS,
       // output gain, limiter and final speaker meter for ALL engines.
       this.dryWet+=.001*(this.dryWetTarget-this.dryWet);
@@ -151,6 +154,7 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
       out0[0][i]=mixed;
       if(out0[1])out0[1][i]=post12;
     }
+    if(gateEnabled)this.gateAttenuationDb=-20*Math.log10(Math.max(this.gateGain,1e-5));
     if((this.samples%(this.H*20))<L)this.port.postMessage({type:'meter',impulses:this.impulses,notches:this.notches.length,nr_attenuation_db:Math.round(this.nrAttenuationDb*10)/10,gate_attenuation_db:Math.round(this.gateAttenuationDb*10)/10,multi_attenuation_db:Math.round(this.multiAttenuationDb*10)/10,latency_ms:this.params.fast_path?0:Math.round(1000*this.N/this.fs),vad_guided_bins:this.vadGuidedBins,vad_agreement:this.vadAgree,vad_guidance_active:this.vadGuide && (this.samples-this.vadLastSample)<this.fs*.35});
     return true;
   }
