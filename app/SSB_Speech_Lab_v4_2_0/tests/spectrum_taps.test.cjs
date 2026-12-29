@@ -11,7 +11,7 @@ test('raw AF and pre-gain output stay independent for every engine and comb stat
  const dpdf=Float32Array.from(raw,v=>v-20);
  const live={playing:true,frontNode:{},analyser:analyser(raw),inputCurveAnalyser:analyser(notched),preGainAnalyser:analyser(notched),ctx:{sampleRate:48000}};
  const elements={solar_comb:{checked:false},furnace_comb:{checked:false},'live-engine':{selectedOptions:[{text:'CF'}]},'spectrum-kind':{}};
- const c=vm.createContext({live,SPECTRUM_MAX_HZ:3500,$:id=>elements[id],checkOutputBoost(){},showAfMeterPair(){},drawSpectrum(){},txDisplayActive:()=>false,clearSnrMeter(){}});
+ const c=vm.createContext({live,performance,SPECTRUM_MAX_HZ:3500,$:id=>elements[id],checkOutputBoost(){},showAfMeterPair(){},drawSpectrum(){},txDisplayActive:()=>false,clearSnrMeter(){}});
  vm.runInContext('let liveSpectrum,liveProcessedSpectrum,wfSource;'+extract('displaySpectrum','liveScan')+extract('liveScan','runAutoNotchScan').split(" const solarOn=")[0]+'}\nfunction scan(){liveScan();return [liveSpectrum,liveProcessedSpectrum]}',c);
  for(const [engine,output] of [['CF',raw],['CF solar',notched],['DPDF only',dpdf],['DPDF + solar',Float32Array.from(notched,v=>v-15)]]){
   elements['live-engine'].selectedOptions[0].text=engine;
