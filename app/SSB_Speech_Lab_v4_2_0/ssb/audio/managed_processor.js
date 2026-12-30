@@ -13,7 +13,12 @@ const QUIET_NOISE=(()=>{
  for(let i=0;i<noise.length;i++){seed=(Math.imul(seed,1103515245)+12345)>>>0;noise[i]=(seed/2147483648-1)*QUIET_LIMIT;}
  return noise;
 })();
+const LIFT=(()=>{const k=Kernel.create(2);if(!k)return null;k.array('noise',Float32Array,8192).set(QUIET_NOISE);return {lift:k.run.lift,noise:k.arrays.get('noise').at,block:k.array('block',Float32Array,128)};})();
 function liftSilence(source,target,position){
+ if(LIFT&&target.length===128){
+  if(source)LIFT.block.set(source);else LIFT.block.fill(0);
+  LIFT.lift(LIFT.block.byteOffset,128,LIFT.noise,position&8191);target.set(LIFT.block);return target;
+ }
  for(let i=0;i<target.length;i++){
   const x=source?source[i]:0;
   target[i]=x<QUIET_LIMIT&&x>-QUIET_LIMIT?QUIET_NOISE[(position+i)&8191]:x;

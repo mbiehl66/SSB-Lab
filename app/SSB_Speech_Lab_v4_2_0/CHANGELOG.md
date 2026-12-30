@@ -1,3 +1,24 @@
+## Sound on slow browsers: filters in WebAssembly — 2026-12-30
+
+- On the owner's two-core Intel Mac, Firefox 162 needs 303% of real time for the filters of build 93 and 118% with the lighter filters below, so the speakers stayed silent. Firefox runs JavaScript about 12 times more slowly there than WebAssembly (183 and 15 ns for the same step). The cause of the slow JavaScript is not known; both of Firefox's compiler settings are on.
+- The per-sample loops of the receive filters, blankers, notches, IF decoder, furnace spectrum, CF, DPDF alignment and mixing, and the SSB output stage now run in WebAssembly, which does not depend on that. The algorithms, settings and delays are unchanged.
+- Compared with the JavaScript loops sample by sample in `tests/kernel.test.cjs`: identical for the receive filters with both blankers and moving notches, CF including Contest, the output stage and the DPDF path with late and missing packets; within 0.0000001 for decoded IF audio.
+- The MVDR, mask, multi-frame and wideband-noise trial options, the CF stage's own gate and digital output matching still run in JavaScript and may be too slow on such a browser. Browsers without WebAssembly use the JavaScript loops.
+- Processing load in Firefox 162 on the development computer: 4 to 6% before, 3% now. With Firefox's JavaScript compilers switched off: 345% before, 5% now.
+- With the compilers switched off, build 96.1 is silent in this test and its audio clock almost stands still, as on the Mac. This version plays at normal speed in Casual, Contest, DPDF-8 and DPDF-2, and after restarts.
+- Switching to Contest while the second route below is in use now shortens its buffer from 120 to 50 ms at once.
+- Not yet tested on the owner's Mac.
+
+## Lighter audio filters, and a second route to the speakers — 2026-12-29
+
+- On the owner's two-core Intel Mac, Firefox 162 needed 3.4 times real time for the filters of build 93, so no usable sound was heard. The same code needs about 0.1 times real time in Firefox 162 on the development computer. Switching off Firefox's optimizing JavaScript compiler there gives a similar slowdown; whether that is the cause on the Mac is not yet confirmed.
+- The IF decoder now runs only while IF audio is present. It ran for ordinary receiver audio too, and its result was discarded. It starts from the last 43 ms of input, so it is settled when IF audio appears.
+- The 8th-order bandpass filters run only while selected or fading. Level diagnostics are calculated when they are displayed instead of for every sample. The CF stage no longer runs its own bandpass and gate while they are off, and FFT factors are calculated once.
+- Output compared with build 93 sample by sample: identical for ordinary audio at CF levels 3 and 10, with the CF gate, and with digital output matching; within -187 dB for IF audio. Turning the 8th-order filter on starts it from rest under its existing 30 ms fade (-76 dB difference).
+- Processing load in Firefox 162 on the development computer: 8% before, 4% now. Without the optimizing compiler: 113% before, 38% now.
+- New route for a browser whose audio callback cannot keep up: the same processors run in a worker and Firefox plays the finished sound (`worker_audio.js`, `dsp_worker.js`). It is selected after the sound check measures a slow audio clock, and kept for that browser version. It adds a buffer of 50 ms in Contest and 120 ms in Casual, which grows up to 400 ms after gaps. Computers that keep up are not affected. Audio files still use the normal route.
+- Not yet tested on the owner's Mac.
+
 ## The app runs until Quit — 2026-12-28
 
 - Closing the browser tab no longer leads to the app shutting itself down. **Auto-off**, which ended the app after 10 minutes without a focused window, is removed. Only **Quit** or closing its Terminal window stops the app.
