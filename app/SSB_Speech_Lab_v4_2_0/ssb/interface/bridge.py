@@ -13,6 +13,26 @@ class RemoteBridge:
         self.seq = 0
         self.commands = deque(maxlen=64)
         self.cmd_seq = 0
+        self.viewed_at = None
+
+    def viewed(self):
+        """A remote page asked for the state; it does so four times a second."""
+        with self.cond:
+            first = not self._watching()
+            self.viewed_at = time.monotonic()
+            if first:
+                self.cond.notify_all()
+
+    def _watching(self, window=5.0):
+        return self.viewed_at is not None and time.monotonic() - self.viewed_at < window
+
+    def watching(self):
+        with self.cond:
+            return self._watching()
+
+    def wake(self):
+        with self.cond:
+            self.cond.notify_all()
 
     def publish(self, state):
         with self.cond:
