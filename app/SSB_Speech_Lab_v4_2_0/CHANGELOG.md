@@ -8,6 +8,27 @@
 - New route for a browser whose audio callback cannot keep up: the same processors run in a worker and Firefox plays the finished sound (`worker_audio.js`, `dsp_worker.js`). It is selected after the sound check measures a slow audio clock, and kept for that browser version. It adds a buffer of 50 ms in Contest and 120 ms in Casual, which grows up to 400 ms after gaps. Computers that keep up are not affected. Audio files still use the normal route.
 - Not yet tested on the owner's Mac.
 
+## The app runs until Quit — 2026-12-28
+
+- Closing the browser tab no longer leads to the app shutting itself down. **Auto-off**, which ended the app after 10 minutes without a focused window, is removed. Only **Quit** or closing its Terminal window stops the app.
+- Sound still stops with the tab, because the page does the audio processing. Opening the app again returns to the running copy instead of starting a second one on another port. Copies in other folders remain separate.
+- Closing the tab now ends a digital transmission as well as a voice transmission. If the browser crashes, the app ends the transmission itself after 15 s, or 75 s if the page was in the background. The 120 s limit of the Digital **TX** button is now enforced by the app, not only by the page.
+- Closing the Terminal window during a transmission now releases the radio before the app ends. Previously the radio could stay keyed.
+- With no page and no recording, the audio input is released after 10 minutes. A running recording continues until it is stopped.
+- Starting the app twice in quick succession no longer opens two copies, each with its own page.
+- A closed browser connection no longer prints a "Connection reset by peer" error in Terminal.
+- Tested with a simulated radio on Linux. Not yet tested with a radio on macOS.
+
+## Show weak signals quickly in steady audio curves — 2026-12-28
+
+- With the settings restored in build 91.1, the input and output curves were too sluggish to show signals. The graph and waterfall use the 8192-point window and 0.5 smoothing of build 90.1 again.
+- To avoid the jumpiness of build 90.1, the two drawn curves show the strongest level in each 50 Hz band (71 points instead of 1,751), averaged over 0.2 s. The strongest level is used because an average over the band would hide a weak, narrow signal such as CW.
+- When the browser runs the audio slowly, the analysis window covers more real time and the curves lag. The page now compares the audio clock with real time once a second and halves the window (4096 points) below 0.7 times normal speed. This does not repair slow audio itself.
+- Simulated with recorded receiver noise and a weak synthetic voice signal 3 dB below the noise. Time until the curve showed it, and until it was gone, for builds 91.1 / 90.1 / this one: normal speed 0.3 / 0.1 / 0.2 s and 0.35 / 0.05 / 0.15 s; audio at 0.23 times speed 1.1 / 0.6 / 0.5 s and 1.2 / 0.55 / 0.5 s. Movement between scans at normal speed: 0.8 / 2.1 / 0.6 dB.
+- Limitations: a very weak steady CW tone stands out less than with the long window of build 91.1. Noise reads a few dB higher in the curves, because they show the strongest level per band.
+- The transmit curve, meters, automatic notches and received audio are unchanged.
+- Tests: `tests/spectrum_curves.test.cjs`, and the application in Chromium with a weak signal in recorded noise. Not yet tested with a radio, in Firefox or on macOS.
+
 ## CW decoding on macOS 10.15 — 2026-12-28
 
 - Fix CW decoding not starting on macOS 10.15. The DeepCW model files declare ONNX IR version 10, but ONNX Runtime 1.16.3, the version installed there, reads at most 9. The files use nothing newer, so the app now labels them as version 9 while loading. Both runtimes give the same output to within 0.00002. The files themselves are unchanged.

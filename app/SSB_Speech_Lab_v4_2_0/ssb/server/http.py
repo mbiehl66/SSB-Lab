@@ -32,6 +32,12 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = True
     tls_context = None
 
+    def handle_error(self, request, client_address):
+        # Browsers drop open connections when a page closes; that is not a fault.
+        if not _LOGGING or isinstance(sys.exc_info()[1], ConnectionError):
+            return
+        super().handle_error(request, client_address)
+
     def get_request(self):
         """Accept TLS or plain HTTP on one port.
 
