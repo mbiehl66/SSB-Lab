@@ -4,6 +4,15 @@
 - **Quit** now replaces the page with a short notice. When a new app page opens on this computer, an older one stops its sound and any transmission, and shows a notice that the app is open in another tab. Reloading the only page works as before. Pages on other devices are not affected.
 - Tested in Chromium with a simulated radio. Not yet tested in Firefox or on macOS.
 
+## Finer and quicker audio curves — 2026-12-30
+
+- The input and output curves of build 96.1 were still too slow and too coarse. They now have 176 points, each the strongest level in a 20 Hz band, instead of 71 points and 50 Hz.
+- The averaging over time now depends on the change. Below 4 dB, which is mostly noise, it is 0.25 s. Above 10 dB it is 0.03 s, so signals show almost at once. It was 0.2 s for everything. The smoothing of the measured spectrum goes from 0.5 to 0.3, which also makes the audio waterfall slightly quicker.
+- Simulated with recorded receiver noise and a synthetic voice, for builds 90.1 / 96.1 / this one. A voice 12 dB above the noise appears after 0.1 / 0.2 / 0.1 s, or 0.3 / 0.4 / 0.3 s with audio at a third of normal speed. The curve follows its syllables by 2.2 / 2.1 / 3.4 dB. With a voice 3 dB below the noise, movement between scans is 2.1 / 0.6 / about 0.85 dB: livelier than 96.1, but far calmer than the jumpy 90.1.
+- Limitation: slow audio still delays the curves and discards received sound.
+- The transmit curve, meters, automatic notches and received audio are unchanged.
+- Tests: `tests/spectrum_curves.test.cjs`, and the application in Chromium with a recorded signal. Not yet tested with a radio, in Firefox or on macOS.
+
 ## Sound on slow browsers: filters in WebAssembly — 2026-12-30
 
 - On the owner's two-core Intel Mac, Firefox 162 needs 303% of real time for the filters of build 93 and 118% with the lighter filters below, so the speakers stayed silent. Firefox runs JavaScript about 12 times more slowly there than WebAssembly (183 and 15 ns for the same step). The cause of the slow JavaScript is not known; both of Firefox's compiler settings are on.
