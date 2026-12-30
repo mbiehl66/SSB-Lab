@@ -1,3 +1,8 @@
+## Application guide rewritten — 2026-12-30
+
+- `README.md` now describes the current application. It still named DPDFNet-2 as the default, described the three-stage conventional chain removed in 4.6.02 and offered a buffered QSO output mode that the interface no longer has. The notes for versions 4.2 to 4.6.00 moved unchanged to the repository's `docs/APP_HISTORY.md`.
+- Documentation only. No change to processing, settings or the interface.
+
 ## Finer and quicker audio curves — 2026-12-30
 
 - The input and output curves of build 96.1 were still too slow and too coarse. They now have 176 points, each the strongest level in a 20 Hz band, instead of 71 points and 50 Hz.
