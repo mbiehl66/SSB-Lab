@@ -328,6 +328,40 @@ class LufsTarget {
  gainDb(){return Math.round(200*Math.log10(Math.max(this.gain,1e-8)))/10;}
 }
 
+// The fixed-gain output (SSB) in WebAssembly. Field order: Output in kernel.c.
+const OUTPUT_FIELDS={
+ alc:[['fastPower','floorPower','modBasePower','refPower','procPower','gain','pauseGain','seen','hang','quiet','active','highEvidenceSamples','trustedSpeech','limited',
+  'fs','aFast','aModBase','aOutput','aSlow','aReset','aGainDown','aGainUp','pauseClose','pauseOpen'],14,['active','trustedSpeech','limited']],
+ timeGate:[['power','gain','opened','count','up','down','th','close','floor','holdSamples','openAlpha','closeAlpha'],4,['opened']],
+ stage:[['manualGain','fade','peakGain','softLimitCount','bypass','gain','manualAlpha','fadeTarget','fadeRate','aPeakAttack','aPeakRelease'],4],
+ bandLimit:[['sharpBlend','sharpRested','mix','sharpAlpha','enabled','mixAlpha'],3,['sharpRested']],
+};
+class OutputKernel{
+ static create(stage){const kernel=Kernel.create(2);return kernel&&new OutputKernel(stage,kernel);}
+ constructor(stage,kernel){
+  this.stage=stage;this.kernel=kernel;this.state=kernel.array('state',Float64Array,64);this.filters=kernel.array('filters',Float64Array,12*7);
+  let at=0;this.groups=Object.entries(OUTPUT_FIELDS).map(([name,[names,changing,flags]])=>{const g=[name==='stage'?stage:stage[name],new KernelFields(this.state,at,names,changing,flags)];at+=names.length;return g;});
+  this.rest=at;for(const name of ['input','reference','output','pre'])this[name]=kernel.array(name,Float32Array,128);
+ }
+ run(input,reference,out,pre){
+  const s=this.stage,{alc,bandLimit:b,timeGate}=s,v=this.state,r=this.rest;
+  if(input)this.input.set(input);else this.input.fill(0);
+  if(reference)this.reference.set(reference);
+  for(const [object,fields] of this.groups)fields.push(object);
+  v[r]=alc.levels[0];v[r+1]=alc.levels[2];v[r+2]=alc.aFloor.start;v[r+3]=alc.aFloor.down;v[r+4]=alc.aFloor.active;v[r+5]=alc.aFloor.idle;
+  v[r+6]=timeGate.enabled&&timeGate.depth!==0?1:0;v[r+7]=b.order===8?1:0;
+  // The 8th-order sections matter only while they are heard.
+  const sections=[...b.standardHP,...b.standardLP,...(b.order===8||b.sharpBlend>0||!b.sharpRested?[...b.sharpHP,...b.sharpLP]:[])];
+  kernelBiquads(this.filters,sections,true);
+  this.kernel.run.output(this.input.byteOffset,reference?this.reference.byteOffset:0,128,v.byteOffset,this.filters.byteOffset,this.output.byteOffset,pre?this.pre.byteOffset:0);
+  for(const [object,fields] of this.groups)fields.pull(object);
+  sections.forEach((f,i)=>{f.z1=this.filters[7*i+5];f.z2=this.filters[7*i+6];});
+  alc.levels[0]=v[r];alc.levels[1]=NaN;alc.levels[2]=v[r+1];
+  out.set(this.output);if(pre)pre.set(this.pre);
+  s.vadAge+=128;s.gateVadAge+=128;s.vadQuietSamples=0;s.vadInhibitGain=false;s.samples+=128;
+ }
+}
+
 // All output metering, speech/classic RMS, peak control and final band limiting.
 class OutputRmsProcessorCore extends AudioWorkletProcessor {
  constructor(){
@@ -346,7 +380,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
   this.vadEnabled=false;this.vadScore=0;this.vadAge=this.fs;this.gateVadEnabled=false;this.gateVadProtected=false;this.gateVadAge=this.fs;
   this.vadGainGuard=false;this.vadQuietSamples=0;this.vadInhibitGain=false;
   this.vadSamples=new Float32Array(4800);this.vadFill=0;
-  this.qso=null;
+  this.qso=null;this.kernel=OutputKernel.create(this);
 
   this.aPeakAttack=1-Math.exp(-1/(this.fs*.003));
   this.aPeakRelease=1-Math.exp(-1/(this.fs*.25));
@@ -420,7 +454,8 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
   if(!out)return true;
   const sig=input[0],ref=input[1],pre=outputs[1]?.[0];
   this.bandLimit.prepareBlock();
-  for(let i=0;i<out.length;i++){
+  if(this.kernel&&this.fixedOutput&&out.length===128&&!this.gateVadEnabled&&!this.vadEnabled&&!this.lufs.enabled)this.kernel.run(sig,ref,out,pre);
+  else for(let i=0;i<out.length;i++){
    // One invalid sample would stay in the filters below and silence every
    // later sample, whichever engine is selected.
    const x=sig&&Number.isFinite(sig[i])?sig[i]:0;const original=ref&&Number.isFinite(ref[i])?ref[i]:x;

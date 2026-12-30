@@ -142,18 +142,44 @@ class CfMvdrState {
   }
 }
 
+// Arrays shared with the kernel, or ordinary ones without it.
+function cfArray(ctx,name,Type,length){return ctx.kernel?ctx.kernel.array(name,Type,length):new Type(length);}
+// Sample numbers for the kernel stay below 2^31, also after 12 hours.
+const cfPosition=n=>n<2**30?n:2**29+n%2**29;
+// Array addresses, in the order of kernel.c.
+function bindCfKernel(ctx){
+    const table=(name,inverse)=>{const t=RealFFT.twiddles(ctx.N,inverse);return ['re','im'].map(p=>{const a=cfArray(ctx,name+p,Float64Array,ctx.N);a.set(t[p]);return a;});};
+    const s=ctx.stageStates.spectral;
+    ctx.kernelArrays=cfArray(ctx,'arrays',Int32Array,16);
+    ctx.kernelArrays.set([ctx.ring,ctx.win,ctx.re,ctx.im,...table('forward',false),...table('inverse',true),ctx.outRing,ctx.normRing,
+      s.noise,s.smooth,s.power,s.gain,ctx.dry,ctx.post12].map(a=>a.byteOffset));
+    ctx.kernelGuided=cfArray(ctx,'guided',Int32Array,1);
+}
+// The normal case: only the spectral stage, without the trial options.
+function cfFrameInKernel(ctx){
+    const p=ctx.params,order=p.chain_order||['spectral'],enabled=p.chain_enabled||{spectral:true},strengths=p.chain_strength||{spectral:.3};
+    const strength=stage=>p.enable_nr&&enabled[stage]&&order.includes(stage)?Math.max(0,Math.min(1,Number(strengths[stage]||0))):0;
+    if(strength('mask')||strength('multi')||p.mvdr_candidate||p.adaptive_wide_noise)return false;
+    const state=ctx.stageStates.spectral,amount=strength('spectral');
+    const guided=ctx.vadGuide&&ctx.samples-ctx.vadLastSample<ctx.fs*.35&&ctx.vadAgree>=.80;
+    ctx.kernelGuided[0]=0;
+    ctx.nrAttenuationDb=ctx.kernel.run.cf_frame(cfPosition(ctx.samples)-ctx.N,ctx.N,ctx.kernelArrays.byteOffset,state.count===0?1:0,guided?1:0,
+      ctx.fs,ctx.H/ctx.fs,amount,ctx.kernelGuided.byteOffset);
+    if(amount)state.count++;
+    ctx.vadGuidedBins=ctx.kernelGuided[0];ctx.multiAttenuationDb=0;ctx.frames++;
+    return true;
+}
 function initializeConventionalState(ctx, frameSize=2048){
-  const self=ctx;
     ctx.N=frameSize;ctx.H=frameSize>>2;ctx.mask=ctx.N-1;
-    ctx.ring=new Float64Array(ctx.N);
-    ctx.dry=new Float32Array(ctx.N*2);
-    ctx.post12=new Float32Array(ctx.N*2);
-    ctx.outRing=new Float64Array(ctx.N*4);
-    ctx.normRing=new Float64Array(ctx.N*4);
+    ctx.ring=cfArray(ctx,'ring',Float64Array,ctx.N);
+    ctx.dry=cfArray(ctx,'dry',Float32Array,ctx.N*2);
+    ctx.post12=cfArray(ctx,'post12',Float32Array,ctx.N*2);
+    ctx.outRing=cfArray(ctx,'outRing',Float64Array,ctx.N*4);
+    ctx.normRing=cfArray(ctx,'normRing',Float64Array,ctx.N*4);
     ctx.outMask=ctx.outRing.length-1;
-    ctx.win=new Float64Array(ctx.N);
+    ctx.win=cfArray(ctx,'win',Float64Array,ctx.N);
     for(let i=0;i<ctx.N;i++)ctx.win[i]=0.5-0.5*Math.cos(2*Math.PI*i/ctx.N);
-    ctx.re=new Float64Array(ctx.N);ctx.im=new Float64Array(ctx.N);
+    ctx.re=cfArray(ctx,'re',Float64Array,ctx.N);ctx.im=cfArray(ctx,'im',Float64Array,ctx.N);
     ctx.noise=new Float64Array(ctx.N/2+1);
     ctx.smoothP=new Float64Array(ctx.N/2+1);
     ctx.gains=new Float64Array(ctx.N/2+1).fill(1);
@@ -175,8 +201,13 @@ function initializeConventionalControls(ctx){
       p0:new Float64Array(ctx.N/2+1),p1:new Float64Array(ctx.N/2+1),
       oldRe:Array.from({length:4},()=>new Float64Array(ctx.N/2+1)),
       oldIm:Array.from({length:4},()=>new Float64Array(ctx.N/2+1)), count:0};
+    if(ctx.kernel){
+      for(const name of ['noise','smooth','power','gain'])ctx.stageStates.spectral[name]=cfArray(ctx,'spectral-'+name,Float64Array,ctx.N/2+1);
+      ctx.stageStates.spectral.gain.fill(1);bindCfKernel(ctx);
+    }
 }
 function conventionalProcessFrame(){
+    if(this.kernel&&cfFrameInKernel(this))return;
     this.vadGuidedBins=0; // Number of protected bins in the most recent frame.
     const N=this.N,re=this.re,im=this.im,start=this.samples-N;
     for(let i=0;i<N;i++){re[i]=this.ring[(start+i)&this.mask]*this.win[i];im[i]=0;}

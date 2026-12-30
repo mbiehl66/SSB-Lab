@@ -4,6 +4,8 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
   constructor(){
     super();
     this.fs=sampleRate;
+    this.kernel=Kernel.create(12);
+    if(this.kernel){this.blockIn=this.kernel.array('in',Float32Array,128);this.blockOut=this.kernel.array('out',Float32Array,128);this.blockRef=this.kernel.array('reference',Float32Array,128);this.blend=this.kernel.array('blend',Float64Array,4);}
     initializeConventionalState(this);
     this.envelope=0.015;
     this.lastSample=0;this.blankRun=0;this.v3Blanker=this.fs===48000?new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12}):null;
@@ -77,6 +79,20 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
       updateConventionalNotches(this,m);
     } else if(m.type==='bypass')this.dryWetTarget=m.enabled?0:1;
   }
+  // The normal case: the shared receiver has already filtered this input.
+  processKernel(input,out){
+    const {cf_write,cf_read}=this.kernel.run,fast=this.params.fast_path?1:0,b=this.blend,arrays=this.kernelArrays.byteOffset;
+    if(input)this.blockIn.set(input);else this.blockIn.fill(0);
+    b[0]=this.cfWet;b[1]=this.cfWetTarget;b[2]=this.dryWet;b[3]=this.dryWetTarget;
+    for(let at=0;at<128;){
+      const count=Math.min(128-at,this.H-this.samples%this.H),position=cfPosition(this.samples),from=this.blockIn.byteOffset+4*at;
+      cf_write(from,count,position,this.N,arrays);this.samples+=count;
+      if(!fast&&this.samples%this.H===0)this.processFrame();
+      cf_read(from,this.blockOut.byteOffset+4*at,this.blockRef.byteOffset+4*at,count,position,this.N,fast,arrays,b.byteOffset);at+=count;
+    }
+    this.cfWet=b[0];this.dryWet=b[2];
+    out[0].set(this.blockOut);if(out[1])out[1].set(this.blockRef);
+  }
   processFrame(){return conventionalProcessFrame.call(this);}
   process(inputs,outputs){
     const in0=inputs[0]||[],out0=outputs[0]||[];
@@ -94,7 +110,8 @@ class SsbLiveProcessor extends AudioWorkletProcessor {
     const holdSamples=Math.round(this.params.gate_hold*this.fs/1000),floor=Math.pow(10,-Math.max(0,this.params.gate_depth)/20);
     const openAlpha=1-Math.exp(-1/(this.fs*.003)),closeAlpha=1-Math.exp(-1/(this.fs*Math.max(0.020,this.params.gate_release/1000)));
     if(!gateEnabled){this.gatePower=0;this.gateGain=1;this.gateOpened=true;this.gateHoldCount=0;this.gateAttenuationDb=0;}
-    for(let i=0;i<L;i++){
+    if(this.kernel&&L===128&&!gateEnabled&&!this.params.enable_blanker&&!this.params.enable_bandpass&&!(this.params.enable_notch&&this.notches.length))this.processKernel(input,out0);
+    else for(let i=0;i<L;i++){
       const x=input?input[i]:0;
       const blanked=blankReceiverSample(x,this,this.params.enable_blanker,thr,maxRun,a,
         this.params.fast_path?'classic':this.params.blanker_mode);

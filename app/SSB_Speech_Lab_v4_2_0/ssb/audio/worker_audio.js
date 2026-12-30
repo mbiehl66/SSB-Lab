@@ -25,6 +25,8 @@ class WorkerAudio{
   if(m.error){console.warn('Audio worker:',m.error);node.onprocessorerror?.(Error(m.error));return;}
   node.port.onmessage?.({data:m.data});
  }
+ // Contest or Casual selected during playback: a shorter buffer drops what is queued beyond it.
+ setProfile(contest){this.lead=contest?.05:.12;this.shorten=contest;}
  load(url){return new Promise((resolve,reject)=>{this.loading.set(url,{resolve,reject});this.worker.postMessage({op:'load',url});});}
  node(name,options={}){const n=new WorkerAudioNode(this,this.nextId++,name,options);this.nodes.set(n.id,n);if(name==='pcm-source')this.source=n;return n;}
  play({audio,slots,ms}){
@@ -35,7 +37,9 @@ class WorkerAudio{
   if(this.next<now+.003){
    if(this.next){this.gaps++;this.lead=Math.min(.4,this.lead+.04);}
    this.next=now+this.lead;
-  }else if(this.next-now>this.lead+.1){this.droppedSamples+=frames;return;} // the radio's clock runs ahead
+   this.shorten=false;
+  }else if(this.next-now>this.lead+(this.shorten?.02:.1)){this.droppedSamples+=frames;return;} // the radio's clock runs ahead
+  this.shorten=false;
   const buffer=ctx.createBuffer(slots,frames,ctx.sampleRate),player=ctx.createBufferSource();
   for(let c=0;c<slots;c++)buffer.copyToChannel(audio.subarray(c*frames,(c+1)*frames),c);
   player.buffer=buffer;player.channelInterpretation='discrete';player.connect(this.splitter);player.start(this.next);this.next+=length;
@@ -70,6 +74,7 @@ class WorkerAudioNode{
   this.port={onmessage:null,close(){},postMessage:(data,transfer)=>{
    host.worker.postMessage({op:'message',id,data},transfer||[]);
    if(data?.type==='stop')host.forget(this);
+   if(data?.type==='buffer-profile')host.setProfile(!!data.contest);
   }};
  }
  connect(target,output=0,input=0){

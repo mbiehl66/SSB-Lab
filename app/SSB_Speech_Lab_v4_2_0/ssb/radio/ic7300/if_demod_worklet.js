@@ -36,6 +36,9 @@ class IfAutoClassifier {
     this.ifEnergy+=this.smoothing*(i*i-this.ifEnergy);
     this.samples++;
     if(this.samples-this.updateAt < Math.round(this.fs*.10)) return null;
+    return this.decide();
+  }
+  decide(){
     this.updateAt=this.samples;
     this.db=10*Math.log10(Math.max(this.ifEnergy,1e-16)/Math.max(this.afEnergy,1e-16));
     if(this.manual){this.mode=this.manual;return {mode:this.mode,db:this.db,changed:false,signalPresent:true};}
@@ -92,10 +95,12 @@ class SsbIfAuto extends AudioWorkletProcessor {
     this.side='usb';
     this.usbFilter=new IfSideFilter(this.fs,12300,16000);
     this.lsbFilter=new IfSideFilter(this.fs,8000,11700);
+    this.kernel=typeof Kernel==='function'?Kernel.create(2):null;
+    if(this.kernel)this.prepareKernel();
     this.port.onmessage=e=>{
       const d=e.data;
       if(d?.type==='stop'){this.stopped=true;return;}
-      if(d?.type==='reset'){this.detect=new IfAutoClassifier(this.fs);this.state='detecting';this.mix=0;}
+      if(d?.type==='reset'){this.detect=new IfAutoClassifier(this.fs);this.state='detecting';this.mix=0;if(this.kernel)this.values[5]=0;}
       else if(d?.type==='carrier'&&Number.isFinite(d.hz)){this.carrier=Math.max(8000,Math.min(16000,d.hz));this.omega=2*Math.PI*this.carrier/this.fs;}
       else if(d?.type==='sideband'&&['usb','lsb','auto'].includes(d.side)){this.side=d.side==='auto'?'usb':d.side;}
       else if(d?.type==='mode'&&['auto','if','af'].includes(d.mode)){
@@ -124,16 +129,47 @@ class SsbIfAuto extends AudioWorkletProcessor {
     for(let k=0;k<2048;k++)this.demodulate(this.history[(this.historyAt+k)&2047]);
     this.decoding=true;
   }
+  // Order in kernel.c: afEnergy, ifEnergy, smoothing, phase, omega, mix, mixAlpha,
+  // target, amp, decoding, side, at, filterAt, then the filters and buffers.
+  prepareKernel(){
+    const v=this.values=this.kernel.array('if',Float64Array,13+7*11+255*2+1024);
+    v[2]=this.detect.smoothing;v[6]=this.mixAlpha;
+    kernelBiquads(v.subarray(13+42),[...this.baseLP,...this.baseHP]);
+    const fir=new Float32Array(v.buffer,v.byteOffset+8*90,510);fir.set(this.usbFilter.h);fir.set(this.lsbFilter.h,255);
+    this.blockIn=this.kernel.array('in',Float32Array,128);this.blockOut=this.kernel.array('out',Float32Array,128);
+  }
+  processKernel(input,output){
+    const v=this.values,n=output.length,{if_classify,if_decode}=this.kernel.run,every=Math.round(this.fs*.10);
+    if(input)this.blockIn.set(input);else this.blockIn.fill(0);
+    if(this.loaded!==this.detect){this.loaded=this.detect;v[0]=v[1]=0;v.fill(0,13,55);kernelBiquads(v.subarray(13),[...this.detect.af,...this.detect.ih,...this.detect.il]);}
+    v[4]=this.omega;v[10]=this.side==='usb'?0:1;
+    let decoded=0;
+    const decode=to=>{
+      if(to<=decoded)return;
+      v[7]=this.detect.mode==='if'?1:0;v[8]=this.detect.mode==='detecting'?0:1;
+      if_decode(this.blockIn.byteOffset+4*decoded,this.blockOut.byteOffset+4*decoded,to-decoded,v.byteOffset);decoded=to;
+    };
+    for(let at=0;at<n;){
+      const d=this.detect,count=Math.min(n-at,Math.max(1,every-(d.samples-d.updateAt)));
+      if_classify(this.blockIn.byteOffset+4*at,count,v.byteOffset);at+=count;d.samples+=count;
+      if(d.samples-d.updateAt<every)continue;
+      decode(at-1); // the decision applies from this sample on
+      d.afEnergy=v[0];d.ifEnergy=v[1];this.report(d.decide());
+    }
+    decode(n);this.mix=v[5];output.set(this.blockOut);
+  }
+  report(state){
+    if(state && (state.changed || this.detect.samples%24000<128))
+      this.port.postMessage({type:'input-mode',mode:state.mode,confidenceDb:+state.db.toFixed(1),present:state.signalPresent,carrierHz:+this.carrier.toFixed(0)});
+  }
   process(inputs,outputs){
     if(this.stopped)return false; // otherwise it would run until the page's audio closes
     const input=inputs[0]?.[0],output=outputs[0]?.[0];
     if(!output)return true;
+    if(this.kernel&&output.length===128){this.processKernel(input,output);return true;}
     for(let n=0;n<output.length;n++){
       const x=input?input[n]:0;
-      const state=this.detect.step(x);
-      if(state && (state.changed || this.detect.samples%24000<128)){
-        this.port.postMessage({type:'input-mode',mode:state.mode,confidenceDb:+state.db.toFixed(1),present:state.signalPresent,carrierHz:+this.carrier.toFixed(0)});
-      }
+      this.report(this.detect.step(x));
       // For AF, preserve original samples exactly; for IF, output decoded AF.
       // Crossfade over 15ms to avoid clicks if radio's USB output setting changes.
       const target=this.detect.mode==='if'?1:0;

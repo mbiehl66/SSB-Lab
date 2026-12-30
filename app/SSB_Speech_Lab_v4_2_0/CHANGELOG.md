@@ -1,3 +1,14 @@
+## Sound on slow browsers: filters in WebAssembly — 2026-12-30
+
+- On the owner's two-core Intel Mac, Firefox 162 needs 303% of real time for the filters of build 93 and 118% with the lighter filters below, so the speakers stayed silent. Firefox runs JavaScript about 12 times more slowly there than WebAssembly (183 and 15 ns for the same step). The cause of the slow JavaScript is not known; both of Firefox's compiler settings are on.
+- The per-sample loops of the receive filters, blankers, notches, IF decoder, furnace spectrum, CF, DPDF alignment and mixing, and the SSB output stage now run in WebAssembly, which does not depend on that. The algorithms, settings and delays are unchanged.
+- Compared with the JavaScript loops sample by sample in `tests/kernel.test.cjs`: identical for the receive filters with both blankers and moving notches, CF including Contest, the output stage and the DPDF path with late and missing packets; within 0.0000001 for decoded IF audio.
+- The MVDR, mask, multi-frame and wideband-noise trial options, the CF stage's own gate and digital output matching still run in JavaScript and may be too slow on such a browser. Browsers without WebAssembly use the JavaScript loops.
+- Processing load in Firefox 162 on the development computer: 4 to 6% before, 3% now. With Firefox's JavaScript compilers switched off: 345% before, 5% now.
+- With the compilers switched off, build 96.1 is silent in this test and its audio clock almost stands still, as on the Mac. This version plays at normal speed in Casual, Contest, DPDF-8 and DPDF-2, and after restarts.
+- Switching to Contest while the second route below is in use now shortens its buffer from 120 to 50 ms at once.
+- Not yet tested on the owner's Mac.
+
 ## Lighter audio filters, and a second route to the speakers — 2026-12-29
 
 - On the owner's two-core Intel Mac, Firefox 162 needed 3.4 times real time for the filters of build 93, so no usable sound was heard. The same code needs about 0.1 times real time in Firefox 162 on the development computer. Switching off Firefox's optimizing JavaScript compiler there gives a similar slowdown; whether that is the cause on the Mac is not yet confirmed.

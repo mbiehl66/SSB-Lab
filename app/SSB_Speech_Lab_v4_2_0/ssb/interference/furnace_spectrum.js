@@ -22,6 +22,22 @@ class FurnaceSpectrum {
     }
     for(let i=0;i<n/2;i++){this.cos[i]=Math.cos(2*Math.PI*i/n);this.sin[i]=-Math.sin(2*Math.PI*i/n);}
     this.hp=0;this.rp=0;this.phase=0;this.hop=0;
+    this.kernel=Kernel.create(2);
+    if(this.kernel){
+      const at=this.kernel.array('furnace',Uint8Array,this.kernel.run.furnace_size()).byteOffset;
+      // Order in kernel.c: fir, history, ring, re, im, window, cos, sin, mag, db, reverse, ...
+      const values=new Float64Array(this.kernel.memory.buffer,at,97*2+1024*4+512*3),db=at+values.byteLength;
+      values.set(this.fir);values.set(this.window,194+3072);values.set(this.cos,194+4096);values.set(this.sin,194+4608);
+      new Int32Array(this.kernel.memory.buffer,db+2048,n).set(this.reverse);
+      this.at=at;this.kernelDb=new Float32Array(this.kernel.memory.buffer,db,512);this.block=this.kernel.array('block',Float32Array,128);
+    }
+  }
+  // At most one new spectrum per 128 samples: they are 384 samples apart.
+  pushBlock(input){
+    if(!this.kernel){let ready=false;for(const x of input)ready=this.push(x)||ready;return ready;}
+    this.block.set(input);
+    if(!this.kernel.run.furnace_push(this.block.byteOffset,128,this.at))return false;
+    this.db.set(this.kernelDb);return true;
   }
   push(x){
     this.history[this.hp]=x;this.hp=(this.hp+1)%97;
