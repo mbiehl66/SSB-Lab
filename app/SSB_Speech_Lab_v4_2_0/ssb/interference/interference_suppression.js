@@ -69,8 +69,25 @@ class RxBiquad {
  }
  tick(x){const y=this.b0*x+this.z1;this.z1=this.b1*x-this.a1*y+this.z2;this.z2=this.b2*x-this.a2*y;return y;}
 }
+// The 8th-order filter runs only while it is selected or fading out. When it is
+// selected, it starts from rest under the 30 ms fade.
+function sharpBandpass(ctx,x,standard,selected){
+ if(!selected&&ctx.sharpBlend<1e-6){
+  if(ctx.sharpBlend||!ctx.sharpRested){ctx.sharpBlend=0;ctx.sharpRested=true;for(const f of ctx.hpSharp)f.z1=f.z2=0;for(const f of ctx.lpSharp)f.z1=f.z2=0;}
+  return standard;
+ }
+ ctx.sharpRested=false;
+ let y=x;for(const f of ctx.hpSharp)y=f.tick(y);for(const f of ctx.lpSharp)y=f.tick(y);
+ ctx.sharpBlend+=((selected?1:0)-ctx.sharpBlend)*ctx.sharpFade;
+ return y;
+}
+// A cleared ring blanker: in the kernel when it runs there.
+function clearBlanker(owner){
+ if(owner.receiver){owner.receiver.resetBlanker();return null;}
+ return owner.fs===48000?new AdaptiveRingBlankerV3(owner.fs,{lookaheadMs:12}):null;
+}
 class RxFrontEnd {
- constructor(fs){this.fs=fs;this.envelope=.015;this.lastSample=0;this.blankRun=0;this.impulses=0;this.v3Blanker=fs===48000?new AdaptiveRingBlankerV3(fs,{lookaheadMs:12}):null;this.params={enable_bandpass:true,enable_blanker:true,enable_notch:true,band_low:250,band_high:2950,band_order:4,blank_threshold:11,blank_max_ms:2,blanker_mode:'classic',notch:.7,notch_width:8};
+ constructor(fs){this.fs=fs;this.envelope=.015;this.lastSample=0;this.blankRun=0;this.impulses=0;this.params={enable_bandpass:true,enable_blanker:true,enable_notch:true,band_low:250,band_high:2950,band_order:4,blank_threshold:11,blank_max_ms:2,blanker_mode:'classic',notch:.7,notch_width:8};
   this.hp=[.5411961001,1.3065629649].map(q=>new RxBiquad(fs,'hp',q));
   this.lp=[.5411961001,1.3065629649].map(q=>new RxBiquad(fs,'lp',q));
   const qs=[.5097955791,.6013448869,.8999762231,2.5629154477];
@@ -81,17 +98,18 @@ class RxFrontEnd {
   this.sharpBlend=0;this.sharpFade=1-Math.exp(-1/(fs*.03));
   this.bank=new ReceiverNotchBank(this.fs);this.notches=this.bank.all;this.furnaceSpectrum=null;this.inputPower=1e-7;this.outputPower=1e-7;this.alpha=1-Math.exp(-1/(fs*.45));
   this.envAlpha=1-Math.exp(-1/(fs*.085));this.notchFadeAlpha=1-Math.exp(-1/(fs*.03));
+  this.receiver=ReceiverKernel.create(this);this.v3Blanker=clearBlanker(this);
  }
- configure(params){const previous=this.params.blanker_mode,oldEnabled=this.params.enable_blanker;Object.assign(this.params,params||{});configureFurnaceSpectrum(this,this.params.furnace_detector);if((previous!==this.params.blanker_mode || oldEnabled!==this.params.enable_blanker) && this.fs===48000)this.v3Blanker=new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12});for(const h of [...this.hp,...this.hpSharp])h.set(this.params.band_low);for(const l of [...this.lp,...this.lpSharp])l.set(this.params.band_high);}
+ configure(params){const previous=this.params.blanker_mode,oldEnabled=this.params.enable_blanker;Object.assign(this.params,params||{});configureFurnaceSpectrum(this,this.params.furnace_detector);if((previous!==this.params.blanker_mode || oldEnabled!==this.params.enable_blanker))this.v3Blanker=clearBlanker(this);for(const h of [...this.hp,...this.hpSharp])h.set(this.params.band_low);for(const l of [...this.lp,...this.lpSharp])l.set(this.params.band_high);if(this.receiver)this.receiver.stale=true;}
  setNotches(items,solarComb){
-  this.bank.set(items);this.notches=this.bank.all;
+  if(this.receiver)this.receiver.setNotches(items);else this.bank.set(items);
+  this.notches=this.bank.all;
  }
  tick(x){const p=this.params;
   const thr=Number(p.blank_threshold),maxRun=Math.max(1,Math.round(Number(p.blank_max_ms)*this.fs/1000));
   const raw=blankReceiverSample(x,this,p.enable_blanker,thr,maxRun,this.envAlpha,p.blanker_mode);
   let bp=raw;for(const f of this.hp)bp=f.tick(bp);for(const f of this.lp)bp=f.tick(bp);
-  let bs=raw;for(const f of this.hpSharp)bs=f.tick(bs);for(const f of this.lpSharp)bs=f.tick(bs);
-  this.sharpBlend+=((p.band_order===8?1:0)-this.sharpBlend)*this.sharpFade;
+  const bs=sharpBandpass(this,raw,bp,p.band_order===8);
   let y=p.enable_bandpass?(bp+(bs-bp)*this.sharpBlend):raw;
   y=this.bank.tick(y,p.enable_notch?Math.max(0,Math.min(1,Number(p.notch))):0);
   this.inputPower+=(x*x-this.inputPower)*this.alpha;
@@ -105,7 +123,7 @@ class RxFrontEnd {
 // Shared front-end processor used by the conventional/receiver graph.
 class CommonFrontEndCore extends AudioWorkletProcessor {
  constructor(){
-  super();this.fs=sampleRate;this.samples=0;this.envelope=.015;this.impulses=0;this.lastSample=0;this.blankRun=0;this.v3Blanker=this.fs===48000?new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12}):null;
+  super();this.fs=sampleRate;this.samples=0;this.envelope=.015;this.impulses=0;this.lastSample=0;this.blankRun=0;
   const qs=[.5411961001,1.3065629649];
   this.hp=qs.map(q=>new Biquad(this.fs,'hp',q));
   this.lp=qs.map(q=>new Biquad(this.fs,'lp',q));
@@ -117,23 +135,31 @@ class CommonFrontEndCore extends AudioWorkletProcessor {
   this.sharpBlend=0;this.sharpFade=1-Math.exp(-1/(this.fs*.03));
   this.params={enable_bandpass:true,enable_blanker:true,enable_notch:true,band_low:250,band_high:2950,band_order:4,blank_threshold:11,blank_max_ms:2,blanker_mode:'classic',notch:.7,notch_width:8};
   this.bank=new ReceiverNotchBank(this.fs);this.notches=this.bank.all;this.furnaceSpectrum=null;this.inputPower=1e-7;this.outputPower=1e-7;this.alpha=1-Math.exp(-1/(this.fs*.45));
+  this.receiver=ReceiverKernel.create(this);this.v3Blanker=clearBlanker(this);
   this.port.onmessage=e=>this.onMessage(e.data);
  }
  onMessage(m){
-  if(m.type==='resetBlanker'){if(this.fs===48000)this.v3Blanker=new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12});return;}
+  if(m.type==='resetBlanker'){this.v3Blanker=clearBlanker(this);return;}
   if(m.type==='parameters'){
    const previous=this.params.blanker_mode,oldEnabled=this.params.enable_blanker;
    Object.assign(this.params,m.params||{});configureFurnaceSpectrum(this,this.params.furnace_detector);
-   if((previous!==this.params.blanker_mode || oldEnabled!==this.params.enable_blanker) && this.fs===48000)this.v3Blanker=new AdaptiveRingBlankerV3(this.fs,{lookaheadMs:12});
+   if((previous!==this.params.blanker_mode || oldEnabled!==this.params.enable_blanker))this.v3Blanker=clearBlanker(this);
    for(const h of [...this.hp,...this.hpSharp])h.set(this.params.band_low);
    for(const l of [...this.lp,...this.lpSharp])l.set(this.params.band_high);
+   if(this.receiver)this.receiver.stale=true;
   } else if(m.type==='notches'){
-   this.bank.set(m.notches);this.notches=this.bank.all;
+   if(this.receiver)this.receiver.setNotches(m.notches);else this.bank.set(m.notches);
+   this.notches=this.bank.all;
   }
  }
  process(inputs,outputs){
   const input=inputs[0]?.[0],out=outputs[0]?.[0];
   if(!out)return true;
+  if(this.receiver&&out.length===128){
+   out.set(this.receiver.run(input,outputs));this.samples+=128;
+   if(input&&this.furnaceSpectrum?.pushBlock(input))this.reportFurnace();
+   this.reportLevels(128);return true;
+  }
   const envAlpha=1-Math.exp(-1/(this.fs*.085));
   const thr=Number(this.params.blank_threshold);
   const maxRun=Math.max(1,Math.round(this.params.blank_max_ms*this.fs/1000));
@@ -143,22 +169,25 @@ class CommonFrontEndCore extends AudioWorkletProcessor {
    const x=input?input[i]:0;
    const raw=blankReceiverSample(x,this,this.params.enable_blanker,thr,maxRun,envAlpha,this.params.blanker_mode);
    let bp=raw;for(const f of this.hp)bp=f.tick(bp);for(const f of this.lp)bp=f.tick(bp);
-   let bs=raw;for(const f of this.hpSharp)bs=f.tick(bs);for(const f of this.lpSharp)bs=f.tick(bs);
-   this.sharpBlend+=( (this.params.band_order===8?1:0)-this.sharpBlend)*this.sharpFade;
+   const bs=sharpBandpass(this,raw,bp,this.params.band_order===8);
    let y=this.params.enable_bandpass?(bp+(bs-bp)*this.sharpBlend):raw;
    y=this.bank.tick(y,this.params.enable_notch?strength:0);
    if(outputs[1]?.[0])outputs[1][0][i]=this.bank.afterFurnace;
    if(outputs[2]?.[0])outputs[2][0][i]=this.bank.afterSolar;
-   if(this.furnaceSpectrum?.push(x))this.port.postMessage({type:'furnaceSpectrum',db:this.furnaceSpectrum.db,hz:12000/1024});
+   if(this.furnaceSpectrum?.push(x))this.reportFurnace();
    out[i]=y;
    this.inputPower+=(x*x-this.inputPower)*this.alpha;
    this.outputPower+=(y*y-this.outputPower)*this.alpha;
    this.samples++;
   }
-  if(this.samples%15360<out.length) this.port.postMessage({type:'meter',impulses:this.impulses,notches:this.notches.length,
+  this.reportLevels(out.length);
+  return true;
+ }
+ reportFurnace(){this.port.postMessage({type:'furnaceSpectrum',db:this.furnaceSpectrum.db,hz:12000/1024});}
+ reportLevels(length){
+  if(this.samples%15360<length) this.port.postMessage({type:'meter',impulses:this.impulses,notches:this.notches.length,
    rms_demod_db:10*Math.log10(Math.max(this.inputPower,1e-14)),
    rms_stage12_db:10*Math.log10(Math.max(this.outputPower,1e-14))});
-  return true;
  }
 }
 
@@ -190,10 +219,11 @@ function updateConventionalNotches(ctx,m){
       });
 }
 function filterConventionalBandpass(ctx,x){
+      if(!ctx.params.enable_bandpass)return x;
       let filtered=x;
       for(const f of ctx.hp)filtered=f.tick(filtered);
       for(const f of ctx.lp)filtered=f.tick(filtered);
-      return ctx.params.enable_bandpass?filtered:x;
+      return filtered;
 }
 function applyConventionalNotches(ctx,xb){
       if(ctx.params.enable_notch){

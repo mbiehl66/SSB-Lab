@@ -174,4 +174,6 @@ def audio_output_feed(self,u):
     if int(self.headers.get('Content-Length','0'))!=2048*4:raise ValueError('Unexpected RX output packet length')
     return self._respond_json(RX_OUTPUT.feed(token,self._read_body(),muted))
 
+ROUTER.asset('/worker_audio.js', config.APP_DIR / 'ssb/audio/worker_audio.js')
+ROUTER.asset('/dsp_worker.js', config.APP_DIR / 'ssb/audio/dsp_worker.js')
 ROUTER.asset('/rx_output_ui.js', config.APP_DIR / 'ssb/audio/rx_output_ui.js')
