@@ -159,6 +159,7 @@ def status(self, u):
 
 @ROUTER.get('/api/remote/state')
 def remote_state(self, u):
+    BRIDGE.viewed()
     snap = BRIDGE.snapshot()
     snap['host_connected'] = not host_free()
     snap['ui_build'] = config.ui_build()
@@ -210,15 +211,22 @@ def remote_commands(self, u):
         _, seq = BRIDGE.commands_since(0)
         return self._respond_json({'commands': [], 'seq': seq, 'owner': False})
     since = int(q.get('since', ['0'])[0] or 0)
+
+    def demand():
+        return BRIDGE.watching(), monitor.MONITOR.listeners > 0
+
+    known = tuple(q[k][0] == '1' if k in q else now for k, now in zip(('watching', 'listening'), demand()))
     if q.get('wait', [''])[0] in ('1', 'true'):
         # Long-poll: deliver instantly even when the host tab's JavaScript
         # timers are throttled in the background.
         deadline = time.monotonic() + 5.0
         with BRIDGE.cond:
-            while BRIDGE.cmd_seq <= since and time.monotonic() < deadline:
+            while BRIDGE.cmd_seq <= since and demand() == known and time.monotonic() < deadline:
                 BRIDGE.cond.wait(0.5)
     cmds, seq = BRIDGE.commands_since(since)
-    return self._respond_json({'commands': cmds, 'seq': seq, 'owner': True})
+    watching, listening = demand()
+    return self._respond_json({'commands': cmds, 'seq': seq, 'owner': True,
+                               'watching': watching, 'listening': listening})
 
 
 @ROUTER.post('/api/remote/command')
