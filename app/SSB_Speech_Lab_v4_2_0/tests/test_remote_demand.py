@@ -1,12 +1,23 @@
 """The host page learns at once whether a remote page is open or listening."""
+import sys
 import threading
 import time
 import unittest
+from unittest import mock
 from urllib.parse import urlparse
 
-from ssb import config
-from ssb.interface import monitor, routes
-from ssb.interface.bridge import BRIDGE, host_claim
+# Loading the routes lists the sound devices; a test computer may have none.
+_real = sys.modules.get('sounddevice')
+sys.modules['sounddevice'] = mock.MagicMock(query_devices=lambda *a, **k: [])
+try:
+    from ssb import config
+    from ssb.interface import monitor, routes
+    from ssb.interface.bridge import BRIDGE, host_claim
+finally:
+    if _real is None:
+        del sys.modules['sounddevice']
+    else:
+        sys.modules['sounddevice'] = _real
 
 
 class FakeRequest:
