@@ -746,6 +746,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <script src="/solar_comb.js?v=3.34"></script>
 <script src="/furnace_comb.js?v=4"></script>
 <script src="/digital_ui.js?v=4.6.02-__UI_BUILD__"></script>
+<script src="/worker_audio.js?v=__UI_BUILD__"></script>
 <script src="/rx_output_ui.js?v=__UI_BUILD__"></script>
 <script src="/neural_transport_ui.js?v=__UI_BUILD__"></script>
 <script>
@@ -3911,6 +3912,7 @@ function liveStop(){
 }
 function liveClose(){liveStop();if(live.node)try{live.node.disconnect();}catch(e){};if(live.outputNode)try{live.outputNode.disconnect();live.outputNode.port.close();}catch(e){};if(live.frontNode)try{live.frontNode.disconnect();live.frontNode.port.close();}catch(e){};if(live.analyser)try{live.analyser.disconnect();}catch(e){};if(live.combAnalyser)try{live.combAnalyser.disconnect();}catch(e){};if(live.furnaceAnalyser)try{live.furnaceAnalyser.disconnect();}catch(e){};if(live.procAnalyser)try{live.procAnalyser.disconnect();}catch(e){};
  if(live.silent)try{live.silent.disconnect();}catch(e){};
+ live.workerAudio?.close();live.workerAudio=null;
  if(live.ctx){let c=live.ctx;live.ctx=null;c.close().catch(()=>{});}live.buffer=null;live.loaded=false;live.node=null;live.frontNode=null;live.frontMeter=null;live.outputNode=null;live.outputMeter=null;live.ifCarrierLocked=false;live.ifEstimate=null;live.neuralModuleLoaded=false;live.tracks=[];live.solarTracker.reset();live.furnaceTracker?.reset();live.preserveSolarRestart=false;live.restartIfMode=null;live.position=0;live.fileDuration=0;live.pendingSeekRatio=null;
  $('live-play').disabled=false;$('live-seek').value=0;$('live-seek').disabled=true;$('live-clock').textContent='00:00 / 00:00';liveSpectrum=null;liveProcessedSpectrum=null;autoNotches=[];drawSpectrum();
 }
@@ -3922,15 +3924,22 @@ async function resumeLiveContext(){
 // The graph and waterfall only. A longer window or more smoothing hides short
 // signals. calmCurve() keeps the drawn curves steady instead.
 const DISPLAY_FFT=8192,DISPLAY_SMOOTHING=.5;
-async function livePrepareAudio(){
+// The filters normally run in AudioWorklets, or in a worker: see worker_audio.js.
+function loadProcessor(url){return live.workerAudio?live.workerAudio.load(url):live.ctx.audioWorklet.addModule(url);}
+function createProcessor(name,options){return live.workerAudio?live.workerAudio.node(name,options):new AudioWorkletNode(live.ctx,name,options);}
+async function livePrepareAudio(source='file'){
+ // An audio file is a native source, which only AudioWorklets can process.
+ const separate=source==='usb'&&workerAudioWanted();
+ if(live.ctx&&separate!==!!live.workerAudio)liveClose();
  if(live.ctx)return;
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
  if(live.ctx.sampleRate!==48000)throw Error('Neural preview requires a browser AudioContext at 48 kHz');
  live.ctx.onstatechange=soundStateChanged;
+ live.workerAudio=separate?new WorkerAudio(live.ctx,'/dsp_worker.js?v=__UI_BUILD__',{contest:listeningMode==='contest'}):null;
  if(!live.ctx.audioWorklet)throw Error('This browser does not support AudioWorklet. Try current Safari or Chrome.');
- await live.ctx.audioWorklet.addModule('/live_worklet.js?v=4.6.02-__UI_BUILD__');
- await live.ctx.audioWorklet.addModule('/front_end_worklet.js?v=4.6.02-__UI_BUILD__');
- await live.ctx.audioWorklet.addModule('/output_worklet.js?v=4.6.02-__UI_BUILD__');
+ await loadProcessor('/live_worklet.js?v=4.6.02-__UI_BUILD__');
+ await loadProcessor('/front_end_worklet.js?v=4.6.02-__UI_BUILD__');
+ await loadProcessor('/output_worklet.js?v=4.6.02-__UI_BUILD__');
  // A page loaded without a gesture starts the context suspended. Keep the
  // stream running and resume playback on the first interaction.
  if(!live.gestureArmed){
@@ -3944,8 +3953,8 @@ async function livePrepareAudio(){
   document.addEventListener('pointerdown',resume);
   document.addEventListener('keydown',resume);
  }
- live.node=new AudioWorkletNode(live.ctx,'ssb-live-dsp',{outputChannelCount:[2]});
- live.outputNode=new AudioWorkletNode(live.ctx,'ssb-output-rms',{channelCountMode:'explicit',channelCount:2,numberOfOutputs:2,outputChannelCount:[1,1]});
+ live.node=createProcessor('ssb-live-dsp',{outputChannelCount:[2]});
+ live.outputNode=createProcessor('ssb-output-rms',{channelCountMode:'explicit',channelCount:2,numberOfOutputs:2,outputChannelCount:[1,1]});
  live.outputNode.port.onmessage=e=>{if(e.data?.type==='meter'){live.outputMeter=e.data;showLiveMeters(live.neuralNode?.lastMeter || live.node?.lastMeter || {},!!live.neuralNode);}else if(e.data?.type==='vad_audio'){processVadAudio(e.data.audio);}else if(e.data?.type==='qso_audio'){processQsoAudio(e.data);}};
  live.muteGain=live.ctx.createGain();live.muteGain.gain.value=1;live.muted=false;
  live.outputNode.connect(live.matchGain=live.ctx.createGain());live.matchGain.gain.value=1;live.matchLimiter=live.ctx.createDynamicsCompressor();live.matchLimiter.threshold.value=-3;live.matchLimiter.knee.value=0;live.matchLimiter.ratio.value=20;live.matchLimiter.attack.value=0.003;live.matchLimiter.release.value=0.15;
@@ -3958,7 +3967,7 @@ async function livePrepareAudio(){
  // Mute sits after the monitor tap so the laptop can be silent while remote
  // listeners still receive the processed audio.
  live.finalAnalyser.connect(live.muteGain);live.browserOutputGain=live.ctx.createGain();live.muteGain.connect(live.browserOutputGain);live.browserOutputGain.connect(live.ctx.destination);
- live.frontNode=new AudioWorkletNode(live.ctx,'ssb-front-end',{numberOfOutputs:3,outputChannelCount:[1,1,1]});
+ live.frontNode=createProcessor('ssb-front-end',{numberOfOutputs:3,outputChannelCount:[1,1,1]});
  live.frontNode.port.onmessage=e=>{
   if(e.data?.type==='meter')live.frontMeter=e.data;
   else if(e.data?.type==='furnaceSpectrum'&&live.residualNode===live.frontNode)runFurnaceScan(e.data.db,e.data.hz);
@@ -4030,11 +4039,11 @@ async function neuralStart(){
  if(engine==='conventional')return;
  live.neuralDiagnostics=[];live.neuralFailure='';neuralQuickStatus('DPDF initializing…');
  $('neural-perf').textContent='Initializing '+engine+' (first use may download a model)…';
- if(!live.neuralModuleLoaded){await live.ctx.audioWorklet.addModule('/neural_worklet.js?v=4.6.02-__UI_BUILD__');live.neuralModuleLoaded=true;}
+ if(!live.neuralModuleLoaded){await loadProcessor('/neural_worklet.js?v=4.6.02-__UI_BUILD__');live.neuralModuleLoaded=true;}
  const packetMs=Number($('neural-block').value);
  const dpdfModel=engine==='dpdfnet'?selectedDpdfModel():null;
   const session=await api('/api/neural/open','POST',{engine,packet_ms:packetMs,model_variant:'pretrained',dpdf_model:dpdfModel});
- const node=new AudioWorkletNode(live.ctx,'ssb-neural-monitor',{
+ const node=createProcessor('ssb-neural-monitor',{
    numberOfOutputs:3,outputChannelCount:[2,1,1],processorOptions:{bufferMs:Number($('neural-buffer').value),packetMs,engine}});
  const ss={id:session.id,engine,dpdfModel,modelVariant:'pretrained',packetMs,packetSamples:session.packet_samples,queueDepth:0,stopped:false,times:[],roundtrips:[],misses:0};
  live.neuralNode=node;live.neuralStream=ss;
@@ -4202,15 +4211,15 @@ async function usbStart(){
   // still listed but does not open is an error: never listen to another instead.
   cap=await openSelected().catch(async()=>{await refresh();return openSelected();});
   await usbDevices(true).catch(()=>{});
-  await livePrepareAudio();await resumeLiveContext();
+  await livePrepareAudio('usb');await resumeLiveContext();
   if($('live-engine').value!=='conventional')await startNeuralOrCF();
-  await live.ctx.audioWorklet.addModule('/pcm_source_worklet.js?v=__UI_BUILD__');
-  live.usbSource=new AudioWorkletNode(live.ctx,'pcm-source',{numberOfInputs:0,outputChannelCount:[1],processorOptions:{contest:listeningMode==='contest'}});
+  await loadProcessor('/pcm_source_worklet.js?v=__UI_BUILD__');
+  live.usbSource=createProcessor('pcm-source',{numberOfInputs:0,outputChannelCount:[1],processorOptions:{contest:listeningMode==='contest'}});
   live.usbSource.port.onmessage=e=>{if(e.data?.type==='state'){live.pcmQueuedSamples=e.data.queuedSamples;live.pcmUnderruns=e.data.underruns;live.pcmDropped=e.data.droppedSamples;}};
   live.capture={device:cap.device,name:cap.name,abort:null,retries:0};
   livePcmStart(live.usbSource);
-  await live.ctx.audioWorklet.addModule('/if_demod_worklet.js?v=auto-1-__UI_BUILD__');
-  live.ifNode=new AudioWorkletNode(live.ctx,'ssb-if-auto',{outputChannelCount:[1]});
+  await loadProcessor('/if_demod_worklet.js?v=auto-1-__UI_BUILD__');
+  live.ifNode=createProcessor('ssb-if-auto',{outputChannelCount:[1]});
   if(live.ifCarrier)try{live.ifNode.port.postMessage({type:'carrier',hz:live.ifCarrier});}catch(e){}
   live.ifAutoSide=null;
   try{live.ifNode.port.postMessage({type:'sideband',side:effectiveIfSide()});}catch(e){}
@@ -4389,6 +4398,8 @@ async function checkSound(){
  soundRestarts=soundRestarts.filter(t=>now-t<120000);
  if(soundRestarts.length>=3){liveSay(slow?'This computer is too busy to play the sound. Close other programs, then reload this page.':'The sound keeps stopping. Reload this page.',true);return;}
  soundRestarts.push(now);soundRestarting=true;
+ // This browser cannot run the filters in its audio callback: move them out.
+ if(slow)chooseWorkerAudio();
  try{
   const muted=live.muted,failure=live.neuralFailure;
   console.warn(slow?'Live sound ran too slowly; restarting it':'Live sound stopped; restarting it');
