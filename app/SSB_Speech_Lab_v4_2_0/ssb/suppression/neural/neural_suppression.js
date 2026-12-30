@@ -20,6 +20,9 @@ class DpdfInputPeakGuard {
   }
 }
 
+// Order: Neural in kernel.c. The first 17 are changed there.
+const NEURAL_FIELDS=['samples','packetIndex','lagFade','inputPeak','checked','misses','playedSamples','missingSamples','dropoutRuns','inDropout','packetAvailableMix',
+  'softLP','softLP2','blendRawPower','blendNeuralPower','blendSmooth','mix','fs','packetSize','delay','lagSamples','previousLag','packetMixAlpha','blendEnergyAlpha','blendWetAlpha','bypass','adaptiveWet','wet'];
 class NeuralSuppressionCore extends AudioWorkletProcessor {
   constructor(opts) {
     super();
@@ -29,10 +32,17 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
     this.packetSize = Math.round(sampleRate * this.packetMs / 1000);
     this.delay = Math.round(sampleRate * ((opts.processorOptions?.bufferMs || 120) / 1000));
     this.mask = 262143; // about 5.46s at 48k
-    this.raw = new Float32Array(this.mask + 1);
-    this.enhanced = new Float32Array(this.mask + 1);
-    this.stamps = new Float64Array(this.mask + 1).fill(-1);
-    this.outgoing = new Float32Array(this.packetSize);
+    this.kernel = this.front.receiver ? Kernel.create(72) : null;
+    const array = (name, Type, length) => this.kernel ? this.kernel.array(name, Type, length) : new Type(length);
+    this.raw = array('raw', Float32Array, this.mask + 1);
+    this.enhanced = array('enhanced', Float32Array, this.mask + 1);
+    this.stamps = array('stamps', Float64Array, this.mask + 1).fill(-1);
+    this.outgoing = array('outgoing', Float32Array, this.packetSize);
+    if (this.kernel) {
+      this.blockIn = array('in', Float64Array, 128); this.blockOut = array('out', Float32Array, 128); this.blockRef = array('reference', Float32Array, 128);
+      this.received = array('received', Float32Array, this.packetSize); this.values = array('values', Float64Array, NEURAL_FIELDS.length + 10);
+      this.fields = new KernelFields(this.values, 0, NEURAL_FIELDS, 17, ['inDropout']);
+    }
     this.samples = 0; this.packetIndex = 0; this.activated = false;
     this.bypass = false; this.wet = 1;
     // Experimental energy-loss protection: causal, no lookahead and off by default.
@@ -57,7 +67,7 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
     this.port.onmessage = e => {
       const m = e.data;
       if (m.type === 'activate') {this.activated = true; return;}
-      if (m.type === 'resetBlanker') {if(this.front.v3Blanker)this.front.v3Blanker=new AdaptiveRingBlankerV3(48000,{lookaheadMs:12});return;}
+      if (m.type === 'resetBlanker') {this.front.v3Blanker=clearBlanker(this.front);return;}
       if (m.type === 'frontParameters'){this.front.configure(m.params);return;}
       if (m.type === 'frontNotches'){this.front.setNotches(m.notches,m.solarComb);return;}
       if (m.type === 'buffer') {
@@ -90,7 +100,10 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
         const playCursor=this.samples-this.delay;
         this.receivedPackets++;
         if(start<playCursor){this.latePackets++;this.lateSamples+=Math.min(a.length,Math.max(0,playCursor-start));}
-        for (let i=0;i<a.length;i++) {
+        if(this.kernel){
+          this.received.set(a);
+          this.kernel.run.receive(this.received.byteOffset,a.length,start,this.samples,this.delay,this.mask,this.enhanced.byteOffset,this.stamps.byteOffset);
+        }else for (let i=0;i<a.length;i++) {
           const absolute = start + i, k = absolute & this.mask;
           if(absolute >= this.samples - this.mask && absolute < this.samples + this.delay) {
             this.enhanced[k] = a[i]; this.stamps[k] = absolute;
@@ -111,6 +124,7 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
     const state=this.alignmentScan;
     if(!state)return;
     const corr=(lag,step)=>{
+      if(this.kernel)return this.kernel.run.correlate(state.last,lag,step,this.mask,this.raw.byteOffset,this.enhanced.byteOffset,this.stamps.byteOffset);
       let xy=0,xx=0,yy=0,n=0;
       for(let j=0;j<6000;j+=step){
         const t=state.last-j,k=t&this.mask;
@@ -146,6 +160,28 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
       }
     }
   }
+  sendPacket(audio) {
+    if(this.transportPort)this.transportPort.postMessage({type:'chunk', start: this.samples - this.packetSize, audio:audio.buffer}, [audio.buffer]);
+    this.packetIndex = 0;
+  }
+  processKernel(input, outputs, adaptiveTarget) {
+    this.blockIn.set(this.front.receiver.run(input, outputs));
+    if(input&&this.front.furnaceSpectrum?.pushBlock(input))this.port.postMessage({type:'furnaceSpectrum',db:this.front.furnaceSpectrum.db,hz:12000/1024});
+    const v=this.values,at=NEURAL_FIELDS.length,g=this.inputGuard,mild=this.artifactMode==='mild';
+    v[at]=g.gain;v[at+1]=g.limited;v[at+2]=g.attack;v[at+3]=g.release;
+    v[at+4]=this.dpdfInputGuard&&this.engine==='dpdfnet'?1:0;v[at+5]=this.artifactMode==='off'?0:1;
+    v[at+6]=1-Math.exp(-2*Math.PI*(mild?2750:2350)/this.fs);v[at+7]=mild?.35:.65;
+    v[at+8]=this.adaptiveWet?adaptiveTarget:this.wet;v[at+9]=1-Math.exp(-1/(this.fs*.015));
+    this.fields.push(this);
+    for(let done=0;done<128;){
+      done=this.kernel.run.neural(this.blockIn.byteOffset,done,128,v.byteOffset,this.mask,this.raw.byteOffset,this.enhanced.byteOffset,this.stamps.byteOffset,
+        this.outgoing.byteOffset,this.blockOut.byteOffset,this.blockRef.byteOffset);
+      if(v[1]===this.packetSize){this.samples=v[0];this.sendPacket(this.outgoing.slice());v[1]=0;}
+    }
+    this.fields.pull(this);this.effectiveWet=this.mix;
+    g.gain=g.lastGain=v[at];g.limited=v[at+1];
+    outputs[0][0].set(this.blockOut);if(outputs[0][1])outputs[0][1].set(this.blockRef);
+  }
   process(inputs, outputs) {
     const input = inputs[0]?.[0];
     const out = outputs[0]?.[0];
@@ -160,7 +196,8 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
     const manualBase=Math.max(.85,Math.min(.95,this.wet));
     const adaptiveTarget=this.blendRawPower>1e-8?
       Math.max(.85,Math.min(.95,manualBase+.05-.10*lossFraction)):manualBase;
-    for (let i=0;i<out.length;i++) {
+    if(this.kernel&&out.length===128)this.processKernel(input,outputs,adaptiveTarget);
+    else for (let i=0;i<out.length;i++) {
       const raw=input?input[i]:0;
       const x=this.front.tick(raw);
       if(outputs[1]?.[0])outputs[1][0][i]=this.front.bank.afterFurnace;
@@ -174,10 +211,8 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
         this.engine==='dpdfnet' ? this.inputGuard.step(x):x;
       this.outgoing[this.packetIndex++] = toModel;
       if (this.packetIndex === this.packetSize) {
-        const frame = this.outgoing;
-        if(this.transportPort)this.transportPort.postMessage({type:'chunk', start: now + 1 - this.packetSize, audio:frame.buffer}, [frame.buffer]);
+        this.sendPacket(this.outgoing);
         this.outgoing = new Float32Array(this.packetSize);
-        this.packetIndex = 0;
       }
       const index = now - this.delay;
       let original = 0, processed = 0, available = false;

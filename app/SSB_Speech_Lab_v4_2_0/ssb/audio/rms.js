@@ -7,7 +7,7 @@ class SpeechAwareRMS {
     this.aModBase=1-Math.exp(-1/(fs*.75));
     this.gain=1;this.hang=0;this.quiet=0;this.seen=0;this.active=false;this.limited=false;
     this.highEvidenceSamples=0;this.trustedSpeech=false;this.pauseGain=1;
-    this.pauseAttenuationDb=0;this.snrProxy=0;this.suppressionDb=0;
+    
     this.pauseOpen=1-Math.exp(-1/(fs*.012)); // reopen promptly at speech onset
     this.pauseClose=1-Math.exp(-1/(fs*.20));
     this.levels=[1e-7,1e-7,1e-7];
@@ -25,10 +25,20 @@ class SpeechAwareRMS {
     // (both set from the UI). The floor keeps weak speech audible after the
     // model has attenuated it; the final limiter absorbs the extra peaks.
     this.restoreTaperDb=12;this.restoreFloor=0;
-    this.targetDb=0;this.modulationDb=0;
+    this.targetDb=0;
     this.audibleTargetEnabled=false;this.audibleTargetDb=-24;
     this.absoluteGainDb=0;
+    const rate=t=>1-Math.exp(-1/(fs*t));
+    this.aFloor={start:rate(.12),down:rate(.30),active:rate(15),idle:rate(3)};
+    this.pauseFloors=[Math.pow(10,-30/20),Math.pow(10,-10/20)];
   }
+  // Diagnostics in dB, calculated when read instead of for every sample.
+  get modulationDb(){return 10*Math.log10(this.modulation());}
+  get snrProxy(){return 10*Math.log10(Math.max(1e-6,this.floorRatio()));}
+  get suppressionDb(){return 10*Math.log10(Math.max(this.refPower,1e-12)/Math.max(this.procPower,1e-12));}
+  get pauseAttenuationDb(){return Math.round(200*Math.log10(Math.max(this.pauseGain,1e-8)))/10;}
+  modulation(){return Math.max(1e-10,this.fastPower)/Math.max(1e-10,this.modBasePower);}
+  floorRatio(){return this.fastPower/Math.max(1e-10,this.floorPower);}
   step(ref,post12,proc,enabled=true,hasPost12=true,vadSpeechFraction=0,vadInhibitGain=false) {
     const pow=ref*ref;
     this.fastPower+=(pow-this.fastPower)*this.aFast;
@@ -42,24 +52,24 @@ class SpeechAwareRMS {
     const calibrating=this.seen<this.fs*.60;
     if(calibrating)this.modBasePower=f;
     else this.modBasePower+=(f-this.modBasePower)*this.aModBase;
-    this.modulationDb=10*Math.log10(Math.max(1e-10,f)/Math.max(1e-10,this.modBasePower));
+    const modulation=this.modulation();
     this.seen++;
     // During initial calibration use the receiver noise itself as baseline,
     // rather than treating the startup envelope rise as a voice onset.
-    const floorTc=calibrating?.12:(f<this.floorPower?.30:(this.active?15.0:3.0));
-    this.floorPower+=(f-this.floorPower)*(1-Math.exp(-1/(this.fs*floorTc)));
-    const ratio=f/Math.max(1e-10,this.floorPower);
-    this.snrProxy=10*Math.log10(Math.max(1e-6,ratio));
+    const aFloor=calibrating?this.aFloor.start:(f<this.floorPower?this.aFloor.down:(this.active?this.aFloor.active:this.aFloor.idle));
+    this.floorPower+=(f-this.floorPower)*aFloor;
+    const ratio=this.floorRatio();
+    // Thresholds are power ratios of 0.21, 0.55, 0.30 and 2.1 dB.
     // Optional WebRTC GMM evidence supplements (never vetoes) the proven
     // modulation detector. Mild modulation or energy-rise corroboration is
     // required to reduce false positives from narrow-band noise and carriers.
     const vadEvidence=vadSpeechFraction>=.80 &&
-      (this.modulationDb>0.21 || this.snrProxy>0.55);
+      (modulation>1.0495424286523 || ratio>1.1350108156723);
     const evidence=!calibrating && f>1e-8 &&
-      (ratio>2.2 || this.modulationDb>0.30 || vadEvidence);
+      (ratio>2.2 || modulation>1.0715193052376 || vadEvidence);
     // Require persistent, strong speech energy above the estimated floor
     // before allowing stronger pause attenuation. This is NOT a voice classifier.
-    const strong=evidence && (ratio>4.0 || this.modulationDb>2.1);
+    const strong=evidence && (ratio>4.0 || modulation>1.6218100973589);
     this.highEvidenceSamples=strong?Math.min(this.fs,this.highEvidenceSamples+1):Math.max(0,this.highEvidenceSamples-3);
     if(this.highEvidenceSamples>this.fs*.075)this.trustedSpeech=true;
     // Never train suppression from a constant noise-only baseline.
@@ -81,7 +91,7 @@ class SpeechAwareRMS {
     // A large processed/reference gap is the signature of a model that has
     // removed stationary noise. Use it to close the noise-only gate even when
     // the energy detector mistakes blower modulation for speech.
-    this.suppressionDb=10*Math.log10(Math.max(this.refPower,1e-12)/Math.max(this.procPower,1e-12));
+    const suppressionDb=enabled?this.suppressionDb:0; // only used when enabled
     let target=1;
     if(enabled){
       target=Math.sqrt(Math.max(this.refPower,1e-12)/Math.max(this.procPower,1e-12));
@@ -96,7 +106,7 @@ class SpeechAwareRMS {
       target=Math.max(this.minGain,Math.min(this.audibleTargetEnabled?Math.pow(10,36/20):this.maxBoost,target));
       // Do not restore what a strong suppressor removed.  Otherwise small
       // suppression fluctuations swing the AGC by many dB (audible pumping).
-      const restore=Math.max(this.restoreFloor,Math.min(1,1-this.suppressionDb/this.restoreTaperDb));
+      const restore=Math.max(this.restoreFloor,Math.min(1,1-suppressionDb/this.restoreTaperDb));
       target=1+(target-1)*restore;
       this.targetDb=20*Math.log10(target);
       this.absoluteGainDb=this.audibleTargetEnabled?this.targetDb:0;
@@ -125,15 +135,14 @@ class SpeechAwareRMS {
     // Gate only after a real speech pause: at strong suppression the
     // processed/reference gap stays high between syllables, and gating on that
     // alone closed and reopened the output every syllable (audible pumping).
-    const suppressedNoise=!this.trustedSpeech && this.suppressionDb>12;
+    const suppressedNoise=!this.trustedSpeech && suppressionDb>12;
     const quietEnough=!this.active && this.quiet>this.fs*.45;
     const noiseOnly=suppressedNoise && !this.active && this.quiet>this.fs*2.0;
     const safePause=enabled && quietEnough &&
       (this.trustedSpeech || this.quiet>this.fs*2.0 || suppressedNoise);
-    const pauseTarget=safePause?Math.pow(10,(noiseOnly?-30:-10)/20):1;
+    const pauseTarget=safePause?this.pauseFloors[noiseOnly?0:1]:1;
     const aPause=pauseTarget<this.pauseGain?this.pauseClose:this.pauseOpen;
     this.pauseGain+=(pauseTarget-this.pauseGain)*aPause;
-    this.pauseAttenuationDb=Math.round(200*Math.log10(Math.max(this.pauseGain,1e-8)))/10;
     return proc*this.gain*this.pauseGain;
   }
   finalize(y) {
@@ -200,9 +209,16 @@ class FinalAudioBandLimit {
  }
  tick(x){
   const standard=this.cascade(x,this.standardHP,this.standardLP);
-  const sharp=this.cascade(x,this.sharpHP,this.sharpLP);
-  this.sharpBlend+=((this.order===8?1:0)-this.sharpBlend)*this.sharpAlpha;
-  const y=standard+(sharp-standard)*this.sharpBlend;
+  let y=standard;
+  // As in the receiver: the 8th-order filter runs only while it is audible.
+  if(this.order===8||this.sharpBlend>=1e-6){
+   const sharp=this.cascade(x,this.sharpHP,this.sharpLP);this.sharpRested=false;
+   this.sharpBlend+=((this.order===8?1:0)-this.sharpBlend)*this.sharpAlpha;
+   y=standard+(sharp-standard)*this.sharpBlend;
+  }else if(!this.sharpRested){
+   this.sharpBlend=0;this.sharpRested=true;
+   for(const s of this.sharpHP)s.z1=s.z2=0;for(const s of this.sharpLP)s.z1=s.z2=0;
+  }
   this.mix+=((this.enabled?1:0)-this.mix)*this.mixAlpha;
   return x+(y-x)*this.mix;
  }
@@ -312,6 +328,40 @@ class LufsTarget {
  gainDb(){return Math.round(200*Math.log10(Math.max(this.gain,1e-8)))/10;}
 }
 
+// The fixed-gain output (SSB) in WebAssembly. Field order: Output in kernel.c.
+const OUTPUT_FIELDS={
+ alc:[['fastPower','floorPower','modBasePower','refPower','procPower','gain','pauseGain','seen','hang','quiet','active','highEvidenceSamples','trustedSpeech','limited',
+  'fs','aFast','aModBase','aOutput','aSlow','aReset','aGainDown','aGainUp','pauseClose','pauseOpen'],14,['active','trustedSpeech','limited']],
+ timeGate:[['power','gain','opened','count','up','down','th','close','floor','holdSamples','openAlpha','closeAlpha'],4,['opened']],
+ stage:[['manualGain','fade','peakGain','softLimitCount','bypass','gain','manualAlpha','fadeTarget','fadeRate','aPeakAttack','aPeakRelease'],4],
+ bandLimit:[['sharpBlend','sharpRested','mix','sharpAlpha','enabled','mixAlpha'],3,['sharpRested']],
+};
+class OutputKernel{
+ static create(stage){const kernel=Kernel.create(2);return kernel&&new OutputKernel(stage,kernel);}
+ constructor(stage,kernel){
+  this.stage=stage;this.kernel=kernel;this.state=kernel.array('state',Float64Array,64);this.filters=kernel.array('filters',Float64Array,12*7);
+  let at=0;this.groups=Object.entries(OUTPUT_FIELDS).map(([name,[names,changing,flags]])=>{const g=[name==='stage'?stage:stage[name],new KernelFields(this.state,at,names,changing,flags)];at+=names.length;return g;});
+  this.rest=at;for(const name of ['input','reference','output','pre'])this[name]=kernel.array(name,Float32Array,128);
+ }
+ run(input,reference,out,pre){
+  const s=this.stage,{alc,bandLimit:b,timeGate}=s,v=this.state,r=this.rest;
+  if(input)this.input.set(input);else this.input.fill(0);
+  if(reference)this.reference.set(reference);
+  for(const [object,fields] of this.groups)fields.push(object);
+  v[r]=alc.levels[0];v[r+1]=alc.levels[2];v[r+2]=alc.aFloor.start;v[r+3]=alc.aFloor.down;v[r+4]=alc.aFloor.active;v[r+5]=alc.aFloor.idle;
+  v[r+6]=timeGate.enabled&&timeGate.depth!==0?1:0;v[r+7]=b.order===8?1:0;
+  // The 8th-order sections matter only while they are heard.
+  const sections=[...b.standardHP,...b.standardLP,...(b.order===8||b.sharpBlend>0||!b.sharpRested?[...b.sharpHP,...b.sharpLP]:[])];
+  kernelBiquads(this.filters,sections,true);
+  this.kernel.run.output(this.input.byteOffset,reference?this.reference.byteOffset:0,128,v.byteOffset,this.filters.byteOffset,this.output.byteOffset,pre?this.pre.byteOffset:0);
+  for(const [object,fields] of this.groups)fields.pull(object);
+  sections.forEach((f,i)=>{f.z1=this.filters[7*i+5];f.z2=this.filters[7*i+6];});
+  alc.levels[0]=v[r];alc.levels[1]=NaN;alc.levels[2]=v[r+1];
+  out.set(this.output);if(pre)pre.set(this.pre);
+  s.vadAge+=128;s.gateVadAge+=128;s.vadQuietSamples=0;s.vadInhibitGain=false;s.samples+=128;
+ }
+}
+
 // All output metering, speech/classic RMS, peak control and final band limiting.
 class OutputRmsProcessorCore extends AudioWorkletProcessor {
  constructor(){
@@ -330,7 +380,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
   this.vadEnabled=false;this.vadScore=0;this.vadAge=this.fs;this.gateVadEnabled=false;this.gateVadProtected=false;this.gateVadAge=this.fs;
   this.vadGainGuard=false;this.vadQuietSamples=0;this.vadInhibitGain=false;
   this.vadSamples=new Float32Array(4800);this.vadFill=0;
-  this.qso=null;
+  this.qso=null;this.kernel=OutputKernel.create(this);
 
   this.aPeakAttack=1-Math.exp(-1/(this.fs*.003));
   this.aPeakRelease=1-Math.exp(-1/(this.fs*.25));
@@ -384,7 +434,7 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
  }
  resetMatching(){
    this.alc.gain=1;this.alc.refPower=1e-7;this.alc.procPower=1e-7;
-   this.alc.pauseGain=1;this.alc.pauseAttenuationDb=0;
+   this.alc.pauseGain=1;
    this.alc.trustedSpeech=false;this.alc.highEvidenceSamples=0;
    this.alc.quiet=0;this.alc.hang=0;this.alc.active=false;
    this.classicIn=1e-6;this.classicOut=1e-6;this.classicGain=1;
@@ -404,7 +454,8 @@ class OutputRmsProcessorCore extends AudioWorkletProcessor {
   if(!out)return true;
   const sig=input[0],ref=input[1],pre=outputs[1]?.[0];
   this.bandLimit.prepareBlock();
-  for(let i=0;i<out.length;i++){
+  if(this.kernel&&this.fixedOutput&&out.length===128&&!this.gateVadEnabled&&!this.vadEnabled&&!this.lufs.enabled)this.kernel.run(sig,ref,out,pre);
+  else for(let i=0;i<out.length;i++){
    // One invalid sample would stay in the filters below and silence every
    // later sample, whichever engine is selected.
    const x=sig&&Number.isFinite(sig[i])?sig[i]:0;const original=ref&&Number.isFinite(ref[i])?ref[i]:x;
