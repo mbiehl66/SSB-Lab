@@ -1,3 +1,26 @@
+## Interface audit: less work for the browser, and six fixes — 2026-12-30
+
+The audio processing, its settings and the layout are unchanged.
+
+Fixes:
+
+- With network access on, which is the default, the page could collect remote commands twice. A text sent from a remote page was then transmitted twice. Each command now runs once.
+- If the system interrupted a drag on the band slider, the radio was tuned to the lower band edge. It now keeps the last frequency.
+- A frequency reading requested before a tuning step could arrive after it and put the display back, so that the next step started from the old frequency. Such readings are ignored, also during a drag.
+- If a drag of a filter cutoff in the graph was interrupted, the whole passband jumped to another place. It now keeps the last cutoff.
+- The sound on a remote device could turn into noise when the network split a sample between two packets. "Stream unavailable" is now also shown long enough to read.
+- The download of the DPDF measurements could be cancelled by the page itself.
+
+Less work:
+
+- The graph is drawn 10 times a second, once per measurement, instead of 30 to 40 times. Notch marks therefore move 10 times a second. Several control changes cause one repaint.
+- The page layout is measured only after a size change, not for every drawing. Unchanged texts and scope labels are not written again. The curves are not drawn while the page is hidden; the waterfall continues.
+- Audio and state are sent to the app for remote devices only while one is listening or has the page open. Before, this was 23 audio blocks and 4 state updates a second, all the time.
+- A remote page draws 14 instead of 98 times a second.
+- The meters, curves and automatic notches use the same calculations with fewer steps. Old and new gave identical curves and notches for 2,400 simulated spectra.
+- Main thread load, measured in Chromium on Linux with simulated audio and radio: 16% before and 10% now; with both comb filters on 24% and 17%.
+- Tests: `tests/interface_efficiency.test.cjs` and `tests/test_remote_demand.py`. The position and size of all 755 page elements were compared with the previous version at three window widths. Not yet tested in Firefox, on macOS or with a radio.
+
 ## The app runs until Quit — 2026-12-28
 
 - Closing the browser tab no longer leads to the app shutting itself down. **Auto-off**, which ended the app after 10 minutes without a focused window, is removed. Only **Quit** or closing its Terminal window stops the app.
