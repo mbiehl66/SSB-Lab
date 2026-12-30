@@ -1104,16 +1104,17 @@ async function updateSpectrum(){
  try{const d=await api('/api/spectrum');spectrumData=Array.isArray(d.db)?d.db.slice(0,SPECTRUM_MAX_HZ/10+1):d.db; $('spectrum-kind').textContent='Recording · mean input level (approx.)';drawSpectrum();}
  catch(e){spectrumData=null;drawSpectrum();}
 }
-/* Drawn input and output curves only: the strongest level in each 50 Hz band, so
-   a weak narrow signal is not averaged away, then a short average over time. The
-   waterfall and meters keep their own data. */
-const CURVE_BAND_HZ=50,CURVE_AVERAGE_MS=200,calmCurves={};
+/* Drawn input and output curves only: the strongest level in each 20 Hz band, so
+   a weak narrow signal is not averaged away, then an average over time that
+   depends on the change: small changes are mostly noise and move slowly, large
+   ones are signals and show at once. The waterfall and meters keep their own data. */
+const CURVE_BAND_HZ=20,CURVE_CALM_MS=250,CURVE_QUICK_MS=30,CURVE_CALM_DB=4,CURVE_QUICK_DB=10,calmCurves={};
 function calmCurve(key,points,step,now=performance.now()){
- if(!points?.length||!(step>0)||step>=CURVE_BAND_HZ)return {points,step};
+ if(!points?.length||!(step>0))return {points,step};
  const last=calmCurves[key];
  // Repainting for a control change must not advance the average.
  if(last?.source===points)return last;
- const out=[],width=CURVE_BAND_HZ;
+ const out=[],width=Math.max(CURVE_BAND_HZ,step);
  for(let f=0;f<=(points.length-1)*step+1e-6;f+=width){
   let peak=NaN;
   for(let i=Math.max(0,Math.ceil((f-width/2)/step));i<points.length&&i*step<=f+width/2;i++)
@@ -1123,8 +1124,11 @@ function calmCurve(key,points,step,now=performance.now()){
  // A new source or a pause starts afresh instead of fading from old audio.
  const age=last?now-last.at:Infinity;
  if(age<1000&&last.length===points.length){
-  const a=1-Math.exp(-age/CURVE_AVERAGE_MS);
-  for(let i=0;i<out.length;i++)if(Number.isFinite(last.points[i]))out[i]=last.points[i]+a*(out[i]-last.points[i]);
+  for(let i=0;i<out.length;i++)if(Number.isFinite(last.points[i])){
+   const change=out[i]-last.points[i];
+   const quick=Math.max(0,Math.min(1,(Math.abs(change)-CURVE_CALM_DB)/(CURVE_QUICK_DB-CURVE_CALM_DB)));
+   out[i]=last.points[i]+change*(1-Math.exp(-age/(CURVE_CALM_MS+(CURVE_QUICK_MS-CURVE_CALM_MS)*quick)));
+  }
  }
  return calmCurves[key]={source:points,length:points.length,points:out,step:width,at:now};
 }
@@ -3921,7 +3925,7 @@ async function resumeLiveContext(){
 }
 // The graph and waterfall only. A longer window or more smoothing hides short
 // signals. calmCurve() keeps the drawn curves steady instead.
-const DISPLAY_FFT=8192,DISPLAY_SMOOTHING=.5;
+const DISPLAY_FFT=8192,DISPLAY_SMOOTHING=.3;
 async function livePrepareAudio(){
  if(live.ctx)return;
  live.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:48000});
