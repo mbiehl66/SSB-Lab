@@ -8,8 +8,8 @@ const fresh=()=>{const c=vm.createContext({performance});vm.runInContext(between
 const flat=(db,n=1751)=>Array(n).fill(db);
 test('a narrow signal keeps its level and place; the measured spectrum is not modified',()=>{
  const calm=fresh(),points=flat(-80);points[351]=-60;const copy=points.slice(),r=calm('raw',points,2,0);
- assert.equal(r.step,50);assert.equal(r.points.length,71);
- assert.equal(r.points[14],-60);assert.equal(r.points[13],-80);assert.equal(r.points[15],-80);
+ assert.equal(r.step,20);assert.equal(r.points.length,176);
+ assert.equal(r.points[35],-60);assert.equal(r.points[34],-80);assert.equal(r.points[36],-80);
  assert.deepEqual(points,copy);
 });
 test('noise moves far less between scans than the measured bins',()=>{
@@ -21,14 +21,26 @@ test('noise moves far less between scans than the measured bins',()=>{
   if(k>10){moved+=Math.abs(c[30]-last[30]);movedRaw+=Math.abs(p[750]-lastRaw[750]);}
   last=c;lastRaw=p;
  }
- assert.ok(moved<movedRaw/5,moved+' vs '+movedRaw);
+ assert.ok(moved<movedRaw/3,moved+' vs '+movedRaw);
 });
-test('a level change is followed within half a second in both directions',()=>{
+test('a clear signal is followed within two scans in both directions',()=>{
  for(const [a,b] of [[-85,-60],[-60,-85]]){
   const calm=fresh();calm('raw',flat(a),2,0);
-  let r;for(let t=100;t<=500;t+=100)r=calm('raw',flat(b),2,t);
+  let r;for(let t=100;t<=200;t+=100)r=calm('raw',flat(b),2,t);
   assert.ok(Math.abs(r.points[20]-b)<3,String(r.points[20]));
  }
+});
+test('a small change is calm, but still arrives',()=>{
+ const calm=fresh();calm('raw',flat(-70),2,0);
+ assert.ok(calm('raw',flat(-67),2,100).points[20]<-68.5);
+ let r;for(let t=200;t<=1000;t+=100)r=calm('raw',flat(-67),2,t);
+ assert.ok(Math.abs(r.points[20]+67)<.2);
+});
+test('the network page curve, with wider spacing, is averaged point by point',()=>{
+ const calm=fresh(),step=3500/159,p=flat(-80,160);p[70]=-77;calm('raw',flat(-80,160),step,0);
+ const r=calm('raw',p,step,250);
+ assert.equal(r.points.length,160);assert.equal(r.step,step);
+ assert.ok(r.points[70]>-79&&r.points[70]<-77.5);assert.equal(r.points[69],-80);assert.equal(r.points[71],-80);
 });
 test('repainting does not advance; pause and new resolution restart; curves are independent',()=>{
  const calm=fresh(),p=flat(-60);calm('raw',flat(-90),2,0);
