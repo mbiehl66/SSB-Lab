@@ -5,10 +5,10 @@ The application itself is unchanged. This is on the branch `claude/project-threa
 - New program `native/ssb-radio-host`: it reads the radio's sound, filters it on that computer, and sends the finished sound to browsers on any other computer. Until now the browser on the radio computer did the filtering. This is step 1 of `native/ssb-radio-host/PLAN.md`.
 - It contains the normal SSB receive filters: blanker v3 and classic, bandpass, notches, CF levels 1 to 10, Casual and Contest, output gain, gate and limiter. Settings and delays are those of the application (55 ms in Casual, 21 ms in Contest).
 - A simple test page plays the sound and has the main controls. It is not the application's interface. Playback over the network adds a buffer of 120 ms in Casual and 50 ms in Contest, which grows up to 400 ms after gaps.
-- Compared with the application's worklets sample by sample: more than 99.9% identical for simulated signals with changing settings, and more than 99.999% for a 28.6 s receiver recording. The largest difference is rounding, below 0.000000000000001.
+- Compared with the application's worklets sample by sample: more than 99.9% identical for simulated signals with changing settings, and more than 99.999% for a 28.6 s receiver recording. The largest difference is rounding, below 0.000000000000001; on Apple Silicon below 0.000000001.
 - Other computers need the application's access key. Sound and key are not encrypted yet.
 - Not included yet: the interface, radio control, IF decoding, DPDF, notch detection, digital modes, transmit and recording. DPDF, mask, MVDR and digital output settings are refused, not ignored.
-- Tests: `tests/compare.cjs`, `tests/network.cjs`, and Chromium with a simulated sound card and an uneven network. A new GitHub workflow builds and tests it on Linux, Windows, and Intel and Apple Macs. Not yet tested with a radio, on two real computers, or on macOS 10.15.
+- Tests: `tests/compare.cjs`, `tests/network.cjs`, and Chromium with a simulated sound card and an uneven network. A GitHub workflow builds and tests it on Linux, Windows, and Intel and Apple Macs. Not yet tested with a radio, on two real computers, or on macOS 10.15.
 
 ## DPDF needs about half the processor time — 2026-12-31
 

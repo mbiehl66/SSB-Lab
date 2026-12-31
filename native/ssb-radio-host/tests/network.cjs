@@ -52,8 +52,9 @@ test('a control in one browser changes the sound and the other browser',async()=
  const s=b.states.at(-1);assert.equal(s.settings.contest,true);assert.equal(s.settings.level,7);assert.equal(s.listeners,2);assert.equal(Math.round(s.filterDelayMs),21);
  assert.deepEqual(a.pongs,[{type:'pong',t:5}]);
  // Back within the fade: the sound must return.
- a.send({type:'set',contest:false});await wait(5);a.send({type:'set',contest:true});await wait(500);
- assert.ok(Math.max(...a.packets.slice(-20).flatMap(p=>[...p.pcm]))>1000,'there is sound');
+ a.send({type:'set',contest:false});await wait(5);a.send({type:'set',contest:true});await wait(900);
+ // 0.53 s: the tone pauses for 0.25 s at a time.
+ assert.ok(Math.max(...a.packets.slice(-50).flatMap(p=>[...p.pcm]))>1000,'there is sound');
  a.send({type:'set',contest:false,level:3});a.send({type:'nonsense'});a.socket.send('{');await wait(300);
  assert.equal(a.states.at(-1).settings.contest,false);a.socket.close();b.socket.close();
 });
