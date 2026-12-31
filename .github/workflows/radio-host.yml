@@ -5,6 +5,7 @@ on:
       - 'native/ssb-radio-host/**'
       - 'app/SSB_Speech_Lab_v4_2_0/worklets/**'
       - 'app/SSB_Speech_Lab_v4_2_0/ssb/audio/dsp_worker.js'
+      - 'app/SSB_Speech_Lab_v4_2_0/ssb/radio/**'
       - '.github/workflows/radio-host.yml'
   workflow_dispatch:
 permissions:
@@ -42,6 +43,9 @@ jobs:
       - run: cargo test --release --locked
       - name: Same sound as the application, and the network connection
         run: node --test tests/compare.cjs tests/graph.cjs tests/network.cjs tests/interface.cjs
+      - name: Same radio control as the application, and safe transmit
+        if: runner.os != 'Windows'
+        run: python3 tests/rig.py
       - name: Works on macOS 10.15
         if: matrix.name == 'mac-intel'
         run: |

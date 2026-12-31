@@ -1,3 +1,16 @@
+## Rust program: radio control, shared settings, several laptops — 2026-12-31
+
+The application itself is unchanged. This is step 3 of `native/ssb-radio-host/PLAN.md`, version 0.3.0, on the branch `claude/project-thread-tewt17`, not in the released version. The owner reports that step 2 works with the radio.
+
+- The Rust program now holds the radio's serial port: CI-V with band scope for the IC-7300, `rigctld` for the KX2/KX3, and flrig. Addresses, answers and commands are those of the application, so the page needs no change.
+- It starts the installed application with `launcher.py`, which only replaces its connection to the radio in memory. Voice and digital transmit there key the radio through the Rust program. A running application is closed first, except while it records or transmits. `--app-radio` keeps the previous arrangement.
+- A transmission ends when its page closes, when the page is silent for 6 s, when either program ends or is killed, and when an unplugged radio returns.
+- An unplugged radio is noticed and connected again. The application keeps a dead port in that case.
+- Several laptops can listen at once with their own filters. Frequency, sideband and settings follow on all pages. One page at a time transmits, decodes text or feeds fldigi. Meter readings are shared, so more pages do not slow the serial port.
+- The page's settings are kept in `interface-settings.json` on the radio computer, except choices that belong to one computer.
+- Tests: `tests/rig.py` compares answers and CI-V commands with the application's own modules, on a simulated IC-7300, `rigctld` and flrig; it found and corrected a wrong span request and a mixed-up answer after a lost connection. Two pages in Chromium with the real application and a simulated radio.
+- Limitations: not tested with a real radio, Windows serial ports or on the air. On Windows, `SSB_LAB_CIV_PORT` must name the port, as in the application. Python is still needed.
+
 ## Rust program: the usual interface with the filters on the radio computer — 2026-12-31
 
 The application itself is unchanged. This is step 2 of `native/ssb-radio-host/PLAN.md`, on the branch `claude/project-thread-tewt17`, not in the released version.

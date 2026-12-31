@@ -1,6 +1,6 @@
 [package]
 name = "ssb-radio-host"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 rust-version = "1.85"
 description = "SSB Speech Lab: audio filters and network sound on the computer at the radio"
@@ -9,6 +9,7 @@ publish = false
 [dependencies]
 # cpal 0.17 and later need macOS 14; 0.16 still runs on macOS 10.15.
 cpal = "0.16"
+ctrlc = { version = "3.5", features = ["termination"] }
 getrandom = "0.3"
 hound = "3.5"
 # The same mathematical functions on every system, so that they all give the same samples.
@@ -17,6 +18,12 @@ rcgen = { version = "0.14.7", default-features = false, features = ["ring", "pem
 rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
 serde_json = "1"
 tungstenite = "0.30"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+serialport = { version = "4.7", default-features = false }
 
 [profile.release]
 debug = 1

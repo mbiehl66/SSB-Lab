@@ -1,15 +1,16 @@
-//! The installed application. It still controls the radio, reads the sound card
-//! and runs DPDF and the digital modes; this program filters the sound and
-//! passes everything else on.
+//! The installed application. It still reads the sound card and runs DPDF, the
+//! digital modes and the transmit audio; this program controls the radio, filters
+//! the sound and passes everything else on.
 
 use crate::net::{Buffered, Conn, Head};
 use crate::settings;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::io::{ErrorKind, Read, Result, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{sync_channel, RecvTimeoutError};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy)]
@@ -41,68 +42,138 @@ fn installed() -> Option<PathBuf> {
     places.into_iter().find(|p| python(p).is_some())
 }
 
-impl App {
-    /// Uses the running application, or starts the installed one without its
-    /// own page. None if there is no application on this computer.
-    pub fn open(folder: Option<PathBuf>) -> std::result::Result<Option<App>, String> {
-        let app = App { port: port() };
-        if app.version().is_some() {
-            println!("Using the SSB Speech Lab application that is already running.");
-            return Ok(Some(app));
+const LAUNCHER: &str = include_str!("launcher.py");
+
+/// The application that this program uses.
+pub struct Started {
+    pub app: App,
+    pub folder: Option<PathBuf>,
+    /// Whether this program controls the radio, not the application.
+    pub radio_here: bool,
+    child: Mutex<Option<Child>>,
+}
+
+/// Starts the application without its own page. None if there is none on this
+/// computer. With `its_radio`, the application controls the radio, and one that
+/// is already running is used as it is.
+pub fn start(folder: Option<PathBuf>, its_radio: bool, port_here: u16) -> std::result::Result<Option<Started>, String> {
+    let app = App { port: port() };
+    let running = app.version();
+    if let Some(f) = &folder {
+        python(f).ok_or(format!("No installed SSB Speech Lab in {}", f.display()))?;
+    }
+    let its_folder = running.as_ref().and_then(|v| Some(PathBuf::from(v["app_directory"].as_str()?)));
+    let folder = folder.or(its_folder.clone().filter(|f| python(f).is_some())).or_else(installed);
+    if running.is_some() {
+        if its_radio || folder.is_none() {
+            println!("Using the SSB Speech Lab application that is already running. It also controls the radio.");
+            return Ok(Some(Started { app, folder: its_folder, radio_here: false, child: Mutex::new(None) }));
         }
-        let (folder, python) = match folder {
-            Some(f) => {
-                let python = python(&f).ok_or(format!("No installed SSB Speech Lab in {}", f.display()))?;
-                (f, python)
-            }
-            None => match installed() {
-                Some(f) => (f.clone(), python(&f).unwrap()),
-                None => return Ok(None),
-            },
-        };
-        let log = settings::folder()?.join("radio-host-application.log");
-        let file = std::fs::File::create(&log).map_err(|e| format!("{}: {e}", log.display()))?;
-        println!("Starting the SSB Speech Lab application. This can take a minute.");
-        let mut child = Command::new(python)
-            .arg("app.py")
-            .current_dir(&folder)
-            // This program shows the page and serves the network.
-            .envs([("SSB_LAB_NO_BROWSER", "1"), ("SSB_LAB_LAN", "0"), ("PYTHONUNBUFFERED", "1")])
-            .stdin(Stdio::null())
-            .stderr(file.try_clone().map_err(|e| e.to_string())?)
-            .stdout(file)
-            .spawn()
-            .map_err(|e| format!("The application could not start: {e}"))?;
+        app.quit()?;
+    }
+    let Some(folder) = folder else { return Ok(None) };
+    let python = python(&folder).ok_or("The application has no Python")?;
+    let log = settings::folder()?.join("radio-host-application.log");
+    let file = std::fs::File::create(&log).map_err(|e| format!("{}: {e}", log.display()))?;
+    println!("Starting the SSB Speech Lab application. This can take a minute.");
+    let mut command = Command::new(python);
+    if its_radio {
+        command.arg("app.py");
+    } else {
+        command.args(["-c", LAUNCHER, &port_here.to_string()]);
+    }
+    let mut child = command
+        .current_dir(&folder)
+        // This program shows the page and serves the network.
+        .envs([("SSB_LAB_NO_BROWSER", "1"), ("SSB_LAB_LAN", "0"), ("PYTHONUNBUFFERED", "1")])
+        // Its end tells the application that this program has ended.
+        .stdin(Stdio::piped())
+        .stderr(file.try_clone().map_err(|e| e.to_string())?)
+        .stdout(file)
+        .spawn()
+        .map_err(|e| format!("The application could not start: {e}"))?;
+    let started = Instant::now();
+    while app.version().is_none() {
+        std::thread::sleep(Duration::from_millis(300));
+        let ended = child.try_wait().ok().flatten().is_some();
+        if ended || started.elapsed() > Duration::from_secs(180) {
+            let _ = child.kill();
+            return Err(format!("The application did not start. Its messages are in {}. If it is an old version, update it.", log.display()));
+        }
+    }
+    Ok(Some(Started { app, folder: Some(folder), radio_here: !its_radio, child: Mutex::new(Some(child)) }))
+}
+
+impl Started {
+    /// Whether the application that was started here has ended.
+    pub fn ended(&self) -> bool {
+        self.child.lock().unwrap().as_mut().is_some_and(|c| !matches!(c.try_wait(), Ok(None)))
+    }
+
+    /// Ends it and waits until it has released its devices.
+    pub fn end(&self) {
+        let Some(mut child) = self.child.lock().unwrap().take() else { return };
+        drop(child.stdin.take());
         let started = Instant::now();
-        loop {
-            std::thread::sleep(Duration::from_millis(300));
-            if app.version().is_some() {
-                break;
-            }
-            let ended = child.try_wait().ok().flatten().is_some();
-            if ended || started.elapsed() > Duration::from_secs(180) {
+        while matches!(child.try_wait(), Ok(None)) {
+            if started.elapsed() > Duration::from_secs(12) {
                 let _ = child.kill();
-                return Err(format!("The application did not start. Its messages are in {}", log.display()));
             }
+            std::thread::sleep(Duration::from_millis(50));
         }
-        std::thread::spawn(move || {
-            let _ = child.wait();
-            println!("The SSB Speech Lab application has ended. Start this program again to use the radio.");
-        });
-        Ok(Some(app))
+    }
+}
+
+impl App {
+    #[cfg(test)]
+    pub fn at(port: u16) -> App {
+        App { port }
+    }
+
+    /// Ends an application that runs without this program, so that it releases
+    /// the radio. Not while it records or transmits.
+    fn quit(&self) -> std::result::Result<(), String> {
+        let is = |path: &str, field: &str| self.read(path).is_some_and(|v| v.pointer(field) == Some(&json!(true)));
+        if is("/api/status", "/recording/active") || is("/api/voice/status", "/ptt") || is("/api/digital/rx-status", "/tx/active") {
+            return Err("SSB Speech Lab is recording or transmitting. Stop that, then start this program again.".into());
+        }
+        println!("SSB Speech Lab is already running. It is closed now and started again by this program.");
+        let _ = self.post("/api/quit", &json!({}));
+        let started = Instant::now();
+        while self.connect().is_ok() {
+            if started.elapsed() > Duration::from_secs(20) {
+                return Err("The running SSB Speech Lab does not close. Quit it in its page, then start this program again.".into());
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        // The serial port and the sound card are released just after that.
+        std::thread::sleep(Duration::from_secs(1));
+        Ok(())
     }
 
     fn version(&self) -> Option<Value> {
-        let mut c = self.connect().ok()?;
-        c.stream.set_read_timeout(Some(Duration::from_secs(10))).ok()?;
-        c.stream.write_all(self.get("/api/version").as_bytes()).ok()?;
-        let length = c.head().ok()??.length().ok()?;
-        let version: Value = serde_json::from_slice(&c.body(length, 1 << 20).ok()?).ok()?;
-        version["app_directory"].is_string().then_some(version)
+        self.read("/api/version").filter(|v| v["app_directory"].is_string())
+    }
+
+    fn read(&self, path: &str) -> Option<Value> {
+        self.exchange(&self.get(path)).ok()
+    }
+
+    pub fn post(&self, path: &str, body: &Value) -> Result<Value> {
+        let body = body.to_string();
+        self.exchange(&format!("POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", self.port, body.len()))
+    }
+
+    fn exchange(&self, request: &str) -> Result<Value> {
+        let mut c = self.connect()?;
+        c.stream.set_read_timeout(Some(Duration::from_secs(10)))?;
+        c.stream.write_all(request.as_bytes())?;
+        let length = c.head()?.ok_or(ErrorKind::UnexpectedEof)?.length()?;
+        Ok(serde_json::from_slice(&c.body(length, 1 << 20)?)?)
     }
 
     fn get(&self, target: &str) -> String {
-        format!("GET {target} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\n\r\n", self.port)
+        format!("GET {target} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Radio-Host: 1\r\n\r\n", self.port)
     }
 
     pub fn connect(&self) -> Result<Buffered<TcpStream>> {
@@ -136,8 +207,8 @@ impl App {
         head
     }
 
-    /// Passes a request on. Returns whether the browser's connection can be used again.
-    pub fn forward(&self, head: &Head, browser: &mut Buffered<Conn>, link: &mut Option<Buffered<TcpStream>>) -> Result<bool> {
+    /// Passes a request on, with its body if that was read already. Returns whether the browser's connection can be used again.
+    pub fn forward(&self, head: &Head, browser: &mut Buffered<Conn>, link: &mut Option<Buffered<TcpStream>>, body: Option<Vec<u8>>) -> Result<bool> {
         let request = self.as_local(head).bytes();
         let length = head.length()?;
         let mut app = match link.take() {
@@ -145,7 +216,9 @@ impl App {
             None => self.connect()?,
         };
         app.stream.write_all(&request)?;
-        if length > 0 {
+        if let Some(body) = body {
+            app.stream.write_all(&body)?;
+        } else if length > 0 {
             browser.copy(Some(length), &mut app.stream)?;
         }
         let mut answer = app.head()?.ok_or(ErrorKind::UnexpectedEof)?;

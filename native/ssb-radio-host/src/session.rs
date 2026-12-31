@@ -3,6 +3,7 @@
 
 use crate::dsp::graph::{Graph, Reply, STEP};
 use crate::net::{Buffered, Conn};
+use crate::share::Share;
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::io::{ErrorKind, Write};
@@ -15,6 +16,8 @@ use tungstenite::{Message, WebSocket};
 
 /// A page that falls further behind loses the oldest sound (0.34 s).
 const BACKLOG: usize = 16;
+/// A page that transmits reports every 2 s. After this time its transmission ends.
+const SILENCE: Duration = Duration::from_secs(6);
 
 enum Work {
     Operation(Value),
@@ -62,31 +65,36 @@ pub struct Session {
     input: AtomicU64,
 }
 
-/// All open pages. One of them uses the receiver.
-#[derive(Default)]
+/// All open pages.
 pub struct Pages {
     open: Mutex<Vec<Arc<Session>>>,
-    user: Mutex<String>,
+    pub share: Share,
 }
 
 impl Pages {
+    pub fn new(share: Share) -> Self {
+        Pages { open: Mutex::default(), share }
+    }
+
     pub fn find(&self, id: &str) -> Option<Arc<Session>> {
         self.open.lock().unwrap().iter().find(|s| s.id == id).cloned()
     }
 
-    /// Gives the receiver to this page. Without `force`, only if no other open page uses it.
-    fn claim(&self, page: &Arc<Session>, force: bool) {
-        let mut user = self.user.lock().unwrap();
-        let other = self.find(&user).filter(|s| s.id != page.id);
-        match other {
-            Some(other) if !force => page.outgoing.json(json!({"taken": other.place})),
-            other => {
-                *user = page.id.clone();
-                if let Some(other) = other {
-                    other.outgoing.json(json!({"taken": page.place}));
-                }
-                page.outgoing.json(json!({"claimed": true}));
-            }
+    /// The computer of an open page.
+    pub fn place(&self, id: &str) -> Option<String> {
+        self.find(id).map(|s| s.place.clone())
+    }
+
+    pub fn tell(&self, id: &str, news: Value) {
+        if let Some(page) = self.find(id) {
+            page.outgoing.json(news);
+        }
+    }
+
+    /// Tells all other pages what one page changed.
+    pub fn tell_others(&self, id: &str, news: &Value) {
+        for page in self.open.lock().unwrap().iter().filter(|s| s.id != id) {
+            page.outgoing.json(news.clone());
         }
     }
 
@@ -128,6 +136,10 @@ impl Pages {
         let result = self.talk(browser, &page);
         page.input.fetch_add(1, Ordering::SeqCst);
         self.open.lock().unwrap().retain(|s| !Arc::ptr_eq(s, &page));
+        // Unless it has already connected again.
+        if self.find(id).is_none() {
+            self.share.left(id);
+        }
         result
     }
 
@@ -135,7 +147,12 @@ impl Pages {
         let config = WebSocketConfig::default().max_message_size(Some(65536)).max_frame_size(Some(65536));
         let mut socket = WebSocket::from_partially_read(browser.stream, browser.held, Role::Server, Some(config));
         let failed = |e: tungstenite::Error| std::io::Error::other(e.to_string());
+        let mut heard = Instant::now();
         loop {
+            // A lost Wi-Fi does not end the connection by itself.
+            if heard.elapsed() > SILENCE && self.share.transmits(&page.id) {
+                return Err(ErrorKind::TimedOut.into());
+            }
             for (_, message) in page.outgoing.take(Duration::from_millis(8)) {
                 socket.write(message).map_err(failed)?;
             }
@@ -145,10 +162,10 @@ impl Pages {
             let ended = loop {
                 match socket.read() {
                     Ok(Message::Text(text)) => {
+                        heard = Instant::now();
                         let m: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
                         match m["op"].as_str() {
                             Some("ping") => page.outgoing.json(json!({"pong": true})),
-                            Some("claim") => self.claim(page, m["force"] == true),
                             _ => {
                                 if m["op"] == "reset" {
                                     page.input.fetch_add(1, Ordering::SeqCst);

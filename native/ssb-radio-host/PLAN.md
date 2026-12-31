@@ -24,8 +24,8 @@ The size is relative to step 1.
 | Step | Result | Size |
 |---|---|---|
 | **1. Sound over the network** (done) | Normal SSB filters in Rust, a simple test page for any laptop, builds for all systems | 1 |
-| **2. The real interface** (built) | The present page uses the Rust filters. Adds 12 kHz IF decoding, the curves and waterfall, automatic notches and comb filters, encrypted connection. The Python program still runs beside it for everything else | 2 to 3 |
-| **3. Radio control** | IC-7300 (CI-V and band scope) and Hamlib radios. Settings kept in the program; several laptops at once | 2 to 3 |
+| **2. The real interface** (done) | The present page uses the Rust filters. Adds 12 kHz IF decoding, the curves and waterfall, automatic notches and comb filters, encrypted connection. The Python program still runs beside it for everything else | 2 to 3 |
+| **3. Radio control** (built) | IC-7300 (CI-V and band scope), Hamlib radios and flrig. Settings kept on the radio computer; several laptops at once | 2 to 3 |
 | **4. DPDF and voice detection** | The same models, run by the Rust program | 2 |
 | **5. Transmit, digital modes, recording** | CW, RTTY and PSK decoding, transmit audio and safety limits | 3 to 4 |
 | **6. Installer** | The Manager installs one program; Python is no longer needed | 1 to 2 |
@@ -55,3 +55,11 @@ After each step you test with your radio before the next one starts. Main change
 - Tested in Chromium on Linux with a simulated sound card: Casual, Contest, DPDF, digital mode, furnace comb, change of laptop, restart of the program, a radio connected later, no radio, Quit. No gaps in 12 s with 3 to 33 ms of varying network delay in each direction.
 - Delay from input to speaker, as shown by the page: about 250 ms in Casual and 120 to 160 ms in Contest. Today's application showed about 160 ms in Casual on the same computer. The difference is the buffer against an uneven network.
 - Not tested: a real radio or sound card, two real computers, Firefox, Safari, transmit from another laptop, macOS 10.15.
+
+## Results of step 3
+
+- The owner reports that step 2 works with the real radio.
+- Same control: with a simulated IC-7300, all tested requests give the same answers and the same CI-V commands as the application, also when the radio refuses or does not confirm. The same holds for the KX2/KX3 commands to a simulated `rigctld` and for flrig.
+- Transmit ends within about 1.5 s when its page closes, after 6 s when its network fails, and also when either program is killed.
+- In Chromium, two pages at once: own filters without gaps, shared frequency and sideband, DPDF on one of them, the text decoder moving between them, network failure, restart of the program.
+- Not tested: a real IC-7300, KX2/KX3 or flrig with this version, Windows serial ports, transmit audio on the air, two real laptops at once.

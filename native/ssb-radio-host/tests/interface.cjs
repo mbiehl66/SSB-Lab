@@ -1,6 +1,6 @@
 // The interface part of the program, with a stand-in for the application: the
-// page addition, access rules, passing on requests, the filters for a page and
-// the change from one page to another.
+// page addition, access rules, passing on requests, the filters for a page, and
+// what several pages can do at once. Radio control: see rig.py.
 // Needs the program: cargo build --release. Run with: node --test tests/interface.cjs
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http'),https=require('node:https'),{spawn}=require('node:child_process');
 const program=path.join(__dirname,'../target/release/ssb-radio-host'+(process.platform==='win32'?'.exe':'')),PORT=50142,APP=50143,KEY='test-key',STEP=1024;
@@ -42,8 +42,8 @@ const remote={Host:'192.168.1.5:'+PORT};
 
 test('the page of the application gets the addition inside its last script',async()=>{
  const {status,text}=await ask('/');assert.equal(status,200);
- assert.ok(text.startsWith('<html><script>const first=1;</script><script>let live={};'),text.slice(0,80));
- assert.equal(text.split('</script>').length,3);assert.ok(text.includes('ssbRadioHost'));assert.ok(text.endsWith('</script></body></html>'));
+ assert.ok(text.startsWith('<html><script>/* Added by the Rust program before'),text.slice(0,80));assert.ok(text.includes('</script><script>const first=1;</script><script>let live={};'));
+ assert.equal(text.split('</script>').length,4);assert.ok(text.includes('ssbRadioHost'));assert.ok(text.endsWith('</script></body></html>'));
  assert.equal((await ask('/',{secure:true})).text,text);
 });
 test('other computers need the key, other websites are refused',async()=>{
@@ -63,18 +63,25 @@ test('the chosen input is remembered',async()=>{
  const body=JSON.stringify({name:'USB Audio CODEC'});assert.equal((await ask('/native/choose-input',{method:'POST',body,headers:{'Content-Length':body.length}})).status,200);
  assert.equal(JSON.parse((await ask('/native/info')).text).input,'USB Audio CODEC');
 });
-test('a page gets filtered sound, and the receiver moves to the next page',async()=>{
- const a=await page('a');a.send({op:'claim',force:true});a.send({op:'reset',generation:5});
+test('several pages get filtered sound, and one of them transmits',async()=>{
+ const a=await page('a');a.send({op:'reset',generation:5});
  for(const m of [{op:'create',id:1,name:'pcm-source',channels:[1]},{op:'create',id:2,name:'ssb-front-end',channels:[1,1,1]},{op:'link',from:1,output:0,to:2},{op:'tap',from:2,output:0,slot:0,channels:1},{op:'tap',from:1,output:0,slot:1,channels:1},{op:'tap',from:2,output:1,slot:2,channels:1},{op:'create',id:3,name:'ssb-neural-monitor',channels:[2]}])a.send(m);
  await wait(200);const input=http.get({host:'127.0.0.1',port:PORT,path:'/native/input?id=a',agent:false},r=>r.resume());input.on('error',()=>{});
- await wait(2500);assert.ok(a.messages.some(m=>m.claimed));assert.ok(a.messages.some(m=>m.id===3&&m.error));assert.ok(a.messages.some(m=>m.id===2&&m.data?.type==='meter'));
+ await wait(2500);assert.ok(a.messages.some(m=>m.id===3&&m.error));assert.ok(a.messages.some(m=>m.id===2&&m.data?.type==='meter'));
  const rate=a.audio.length*STEP/2.5;assert.ok(rate>40000&&rate<56000,rate+' samples per second');
  const last=decode(a.audio.at(-1)),level=x=>Math.sqrt(2*x.reduce((s,v)=>s+v*v,0)/STEP);assert.equal(last.generation,5);assert.equal(last.slots.length,3);
  assert.ok(Math.abs(level(last.slots[1])-.2)<.005,'the input '+level(last.slots[1]));assert.ok(Math.abs(level(last.slots[0])-.2)<.01,'the filtered sound '+level(last.slots[0]));
- const b=await page('b');b.send({op:'claim',force:false});await wait(200);assert.equal(b.messages.at(-1).taken,'the radio computer');
- b.send({op:'claim',force:true});await wait(200);assert.ok(b.messages.at(-1).claimed);assert.ok(a.messages.some(m=>m.taken==='the radio computer'));
- b.socket.close();await wait(200);a.messages.length=0;a.send({op:'claim',force:false});await wait(200);assert.ok(a.messages.some(m=>m.claimed),'a closed page gives the receiver back');
- a.socket.close();input.destroy();
+ // The second page has its own filters and does not disturb the first.
+ const b=await page('b');b.send({op:'reset',generation:1});for(const m of [{op:'create',id:1,name:'pcm-source',channels:[1]},{op:'tap',from:1,output:0,slot:0,channels:1}])b.send(m);await wait(200);
+ const second=http.get({host:'127.0.0.1',port:PORT,path:'/native/input?id=b',agent:false},r=>r.resume());second.on('error',()=>{});
+ a.audio.length=0;await wait(1000);assert.ok(a.audio.length>30&&b.audio.length>30,a.audio.length+' and '+b.audio.length);assert.equal(decode(b.audio.at(-1)).slots.length,1);
+ const post=(id,target,m={})=>{const body=JSON.stringify(m);return ask(target,{method:'POST',body,headers:{'X-Ssb-Page':id,'Content-Length':body.length}});},reached=target=>seen.filter(s=>s.url===target).length;
+ await post('b','/api/audio/stop');assert.equal(reached('/api/audio/stop'),0,'the input stays open for the other page');
+ assert.equal((await post('a','/api/voice/ptt',{on:true})).status,200);const refusal=await post('b','/api/voice/ptt',{on:true});assert.equal(refusal.status,409);assert.match(refusal.text,/used on the radio computer/);
+ await post('b','/api/voice/stop');await post('b','/api/app/heartbeat',{active:false});assert.equal(reached('/api/voice/stop')+reached('/api/app/heartbeat'),0,'another page must not end or keep the transmission');
+ await post('b','/native/settings',{ssbTest:'1'});await wait(100);assert.deepEqual(a.messages.at(-1),{settings:{ssbTest:'1'}});assert.ok((await ask('/')).text.includes('"ssbTest":"1"'));
+ a.socket.close();input.destroy();await wait(500);assert.equal(reached('/api/voice/stop'),1,'a closed page ends its transmission');
+ assert.equal((await post('b','/api/voice/ptt',{on:true})).status,200);b.socket.close();second.destroy();
 });
 test('Quit in the page also ends this program',async()=>{
  const ended=new Promise(r=>child.on('exit',r));assert.equal((await ask('/api/quit',{method:'POST'})).status,200);assert.equal(await Promise.race([ended,wait(5000).then(()=>'still running')]),0);

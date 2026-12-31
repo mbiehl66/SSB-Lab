@@ -3,8 +3,10 @@
 use crate::app::App;
 use crate::engine::Engine;
 use crate::net::{Buffered, Conn, Head};
+use crate::rig::Rig;
 use crate::session::Pages;
 use crate::settings;
+use crate::share::{Decision, Share};
 use rustls::ServerConfig;
 use serde_json::{json, Value};
 use std::io::{ErrorKind, Write};
@@ -18,6 +20,8 @@ use tungstenite::{Message, WebSocket};
 const PAGE: &str = include_str!("page.html");
 /// Added to the application's page.
 const ADDITION: &str = include_str!("page_addition.js");
+/// Goes before the page's scripts: the settings that all browsers share.
+const PAGE_SETTINGS: &str = include_str!("page_settings.js");
 const COOKIE: &str = "ssbhost=";
 const MAX_CONNECTIONS: usize = 100;
 
@@ -30,7 +34,7 @@ pub fn lan_address() -> Option<IpAddr> {
 
 /// What is served: the application's interface, or the simple test page.
 pub enum Site {
-    App { app: App, pages: Pages, address: String },
+    App { app: App, pages: Pages, address: String, end: Box<dyn Fn() + Send + Sync> },
     Simple(Arc<Engine>),
 }
 
@@ -73,6 +77,11 @@ impl Request {
 
     fn is_websocket(&self) -> bool {
         !self.head.get("sec-websocket-key").is_empty()
+    }
+
+    /// The page that sent it, as its addition tells.
+    fn page(&self) -> &str {
+        Some(self.head.get("x-ssb-page")).filter(|p| !p.is_empty()).unwrap_or(self.value("page"))
     }
 
     fn value(&self, name: &str) -> &str {
@@ -136,7 +145,7 @@ fn converse(conn: Conn, site: &Site, key: &str) -> std::io::Result<()> {
                     _ => page(&mut browser.stream, "404 Not Found", "", "Not found"),
                 }
             }
-            Site::App { app, pages, address } => match request.path.as_str() {
+            Site::App { app, pages, address, end } => match request.path.as_str() {
                 "/" => return interface(&mut browser.stream, app, &cookie),
                 "/native/session" if request.is_websocket() => {
                     upgrade(&mut browser.stream, &request)?;
@@ -153,10 +162,11 @@ fn converse(conn: Conn, site: &Site, key: &str) -> std::io::Result<()> {
                     }
                     write!(browser.stream, "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n")?;
                     browser.stream.flush()?;
+                    let _listening = pages.share.listen(request.value("id"));
                     return open.feed(source, &mut browser.stream);
                 }
                 "/native/info" => {
-                    let info = json!({"version": env!("CARGO_PKG_VERSION"), "address": address, "input": settings::chosen_input()});
+                    let info = json!({"version": env!("CARGO_PKG_VERSION"), "address": address, "input": settings::chosen_input(), "radio": pages.share.rig.is_some()});
                     return json_answer(&mut browser.stream, "200 OK", &info);
                 }
                 "/native/choose-input" if request.is_post() => {
@@ -167,18 +177,87 @@ fn converse(conn: Conn, site: &Site, key: &str) -> std::io::Result<()> {
                         Err(e) => json_answer(&mut browser.stream, "500 Internal Server Error", &json!({"error": e})),
                     };
                 }
+                "/native/settings" if request.is_post() => {
+                    let body = browser.body(request.head.length()?, 1 << 20)?;
+                    let changes: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+                    match settings::save_of_page(&changes) {
+                        Ok(()) => {
+                            pages.tell_others(request.page(), &json!({"settings": changes}));
+                            json_reply(&mut browser.stream, "200 OK", &json!({"saved": true}), true)?;
+                        }
+                        Err(e) => json_reply(&mut browser.stream, "400 Bad Request", &json!({"error": e}), true)?,
+                    }
+                }
+                // The application's transmitters key the radio through these.
+                "/native/rig/key" | "/native/rig/set" | "/native/rig/status" if local && request.is_post() => {
+                    let body = browser.body(request.head.length()?, 4096)?;
+                    let body: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+                    let Some(rig) = &pages.share.rig else {
+                        return json_answer(&mut browser.stream, "404 Not Found", &json!({"error": "The application controls the radio"}));
+                    };
+                    let answer = match request.path.as_str() {
+                        "/native/rig/key" => Ok(json!({"ok": rig.key(body["on"] == true), "port": rig.port()})),
+                        "/native/rig/set" => rig.post("/api/rig/set", &body).unwrap_or(Ok(Value::Null)),
+                        _ => Ok(rig.status()),
+                    };
+                    result_answer(&mut browser.stream, answer)?;
+                }
+                path if pages.share.rig.is_some() && Rig::serves(path) => {
+                    let rig = pages.share.rig.as_ref().unwrap();
+                    let answer = if request.is_post() {
+                        let body = browser.body(request.head.length()?, 1 << 16)?;
+                        rig.post(path, &serde_json::from_slice(&body).unwrap_or(Value::Null))
+                    } else {
+                        rig.get(path)
+                    };
+                    let Some(answer) = answer else {
+                        return json_answer(&mut browser.stream, "404 Not Found", &json!({"error": "Unknown address"}));
+                    };
+                    if let (true, Ok(v)) = (request.is_post(), &answer) {
+                        let news = match path {
+                            "/api/rig/set" => json!({"hz": v["hz"]}),
+                            "/api/rig/mode" => json!({"mode": v["mode"], "hz": rig.vfo()}),
+                            "/api/radio/owner" => json!({"owner": v["owner"]}),
+                            _ => Value::Null,
+                        };
+                        if !news.is_null() {
+                            pages.tell_others(request.page(), &json!({"radio": news}));
+                        }
+                    }
+                    result_answer(&mut browser.stream, answer)?;
+                }
                 _ if request.is_websocket() => return app.tunnel(&request.head, browser),
                 path => {
                     let quit = path == "/api/quit" && request.is_post();
+                    let mut body = None;
+                    if request.is_post() && Share::concerns(path) {
+                        let data = browser.body(request.head.length()?, 8 << 20)?;
+                        // Sound is not JSON, and its content does not matter here.
+                        let m = serde_json::from_slice(&data).unwrap_or(Value::Null);
+                        let wanted = !request.head.get("x-ssb-wanted").is_empty();
+                        match pages.share.decide(request.page(), path, &m, wanted, |p| pages.place(p)) {
+                            Decision::Pass => {}
+                            Decision::PassAndTell(lost) => {
+                                let place = pages.place(request.page()).unwrap_or("another computer".into());
+                                pages.tell(&lost, json!({"decoder": place}));
+                            }
+                            Decision::Answer(status, v) => {
+                                json_reply(&mut browser.stream, status, &v, true)?;
+                                continue;
+                            }
+                        }
+                        body = Some(data);
+                    }
+                    let _listening = (path == "/api/audio/stream").then(|| pages.share.listen(request.page()));
+                    // An application that has ended also ended the kept connection.
                     let reachable = link.is_some() || app.connect().map(|c| link = Some(c)).is_ok();
                     if !reachable {
                         return json_answer(&mut browser.stream, "502 Bad Gateway", &json!({"error": "The SSB Speech Lab application on the radio computer has ended"}));
                     }
-                    let again = app.forward(&request.head, &mut browser, &mut link)?;
+                    let again = app.forward(&request.head, &mut browser, &mut link, body)?;
                     if quit {
                         println!("Stopped from the page.");
-                        std::thread::sleep(Duration::from_millis(500));
-                        std::process::exit(0);
+                        end();
                     }
                     if !again {
                         return Ok(());
@@ -199,10 +278,15 @@ fn interface(browser: &mut Conn, app: &App, cookie: &str) -> std::io::Result<()>
         return page(browser, "502 Bad Gateway", "", "The SSB Speech Lab application on the radio computer has ended. Start the program there again.");
     };
     let text = String::from_utf8_lossy(&text);
-    match text.rfind("</script>") {
-        // In the same script, so that nothing of the page runs between the two.
-        Some(end) => page(browser, "200 OK", cookie, &format!("{}\n;{ADDITION}\n{}", &text[..end], &text[end..])),
-        None => page(browser, "502 Bad Gateway", "", "The application sent an unknown page."),
+    match (text.find("<script"), text.rfind("</script>")) {
+        (Some(start), Some(end)) if start < end => {
+            // "<" could end the script or start a comment.
+            let known = settings::of_page().to_string().replace('<', "\\u003c").replace('\u{2028}', "\\u2028").replace('\u{2029}', "\\u2029");
+            let first = PAGE_SETTINGS.replace("{/*known*/}", &known);
+            // The addition is in the same script as the page's own last part, so that nothing runs between the two.
+            page(browser, "200 OK", cookie, &format!("{}<script>{first}</script>{}\n;{ADDITION}\n{}", &text[..start], &text[start..end], &text[end..]))
+        }
+        _ => page(browser, "502 Bad Gateway", "", "The application sent an unknown page."),
     }
 }
 
@@ -212,20 +296,36 @@ fn upgrade(browser: &mut Conn, request: &Request) -> std::io::Result<()> {
     browser.flush()
 }
 
-fn answer(browser: &mut Conn, status: &str, kind: &str, extra: &str, body: &str) -> std::io::Result<()> {
-    let head = format!("HTTP/1.1 {status}\r\nContent-Type: {kind}; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: same-origin\r\nConnection: close\r\n{extra}\r\n", body.len());
+/// `again`: the browser can use the connection for its next request.
+fn answer(browser: &mut Conn, status: &str, kind: &str, extra: &str, body: &str, again: bool) -> std::io::Result<()> {
+    let connection = if again { "keep-alive" } else { "close" };
+    let head = format!("HTTP/1.1 {status}\r\nContent-Type: {kind}; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: same-origin\r\nConnection: {connection}\r\n{extra}\r\n", body.len());
     browser.write_all((head + body).as_bytes())?;
     browser.flush()?;
-    browser.finish();
+    if !again {
+        browser.finish();
+    }
     Ok(())
 }
 
 fn page(browser: &mut Conn, status: &str, extra: &str, body: &str) -> std::io::Result<()> {
-    answer(browser, status, "text/html", extra, body)
+    answer(browser, status, "text/html", extra, body, false)
 }
 
 fn json_answer(browser: &mut Conn, status: &str, body: &Value) -> std::io::Result<()> {
-    answer(browser, status, "application/json", "", &body.to_string())
+    json_reply(browser, status, body, false)
+}
+
+fn json_reply(browser: &mut Conn, status: &str, body: &Value, again: bool) -> std::io::Result<()> {
+    answer(browser, status, "application/json", "", &body.to_string(), again)
+}
+
+/// In the form of the application.
+fn result_answer(browser: &mut Conn, result: Result<Value, String>) -> std::io::Result<()> {
+    match result {
+        Ok(v) => json_reply(browser, "200 OK", &v, true),
+        Err(e) => json_reply(browser, "400 Bad Request", &json!({"error": e}), true),
+    }
 }
 
 /// Sends sound and state, and receives control changes, until the browser leaves.

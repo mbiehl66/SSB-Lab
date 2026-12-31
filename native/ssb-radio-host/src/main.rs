@@ -7,9 +7,11 @@ mod engine;
 mod input;
 mod net;
 mod render;
+mod rig;
 mod server;
 mod session;
 mod settings;
+mod share;
 
 use std::net::TcpListener;
 use std::sync::Arc;
@@ -17,6 +19,7 @@ use std::sync::Arc;
 const HELP: &str = "Use:
   ssb-radio-host                     the SSB Speech Lab interface with the filters of this program
   ssb-radio-host --app FOLDER        the application is installed in this folder
+  ssb-radio-host --app-radio         the application controls the radio, not this program
   ssb-radio-host --simple            only a simple test page, without the application
   ssb-radio-host --device \"NAME\"     simple test page with this audio input
   ssb-radio-host --file SOUND.wav    simple test page with a 48 kHz WAV file instead of the radio
@@ -34,6 +37,7 @@ fn run(arguments: Vec<String>) -> Result<(), String> {
     let mut arguments = arguments.into_iter();
     let mut simple = None;
     let mut folder = None;
+    let mut its_radio = false;
     let mut port = 50040u16;
     let mut address = "0.0.0.0";
     while let Some(a) = arguments.next() {
@@ -54,6 +58,7 @@ fn run(arguments: Vec<String>) -> Result<(), String> {
             "--simple" => simple = Some(input::Source::Device(settings::chosen_input())),
             "--device" => simple = Some(input::Source::Device(value()?)),
             "--file" => simple = Some(input::read_file(&value()?)?),
+            "--app-radio" => its_radio = true,
             "--app" => folder = Some(value()?.into()),
             "--port" => port = value()?.parse().map_err(|_| "--port needs a number")?,
             "--local" => address = "127.0.0.1",
@@ -69,12 +74,30 @@ fn run(arguments: Vec<String>) -> Result<(), String> {
         eprintln!("No encrypted connection: {e}");
     }
     let tls = tls.ok();
-    let app = if simple.is_none() { app::App::open(folder)? } else { None };
+    let app = if simple.is_none() { app::start(folder, its_radio, port)? } else { None };
     let site = match app {
-        Some(app) => {
+        Some(started) => {
             let scheme = if tls.is_some() { "https" } else { "http" };
             let address = network.map_or(String::new(), |ip| format!("{scheme}://{ip}:{port}/?key={key}"));
-            server::Site::App { app, pages: Default::default(), address }
+            let rig = started.radio_here.then(|| rig::Rig::new(started.folder.clone()));
+            if let Some(rig) = &rig {
+                rig.start();
+            }
+            let started = Arc::new(started);
+            let end = ending(started.clone(), rig.clone());
+            let on_signal = end.clone();
+            ctrlc::set_handler(move || on_signal()).map_err(|e| e.to_string())?;
+            let (watched, radio) = (started.clone(), rig.clone());
+            std::thread::spawn(move || {
+                while !watched.ended() {
+                    std::thread::sleep(std::time::Duration::from_millis(500));
+                }
+                // Its transmitters can no longer end a transmission.
+                radio.iter().for_each(|r| r.release());
+                println!("The SSB Speech Lab application has ended. Start this program again.");
+            });
+            let share = share::Share::new(started.app, rig);
+            server::Site::App { app: started.app, pages: session::Pages::new(share), address, end: Box::new(move || end()) }
         }
         None => {
             if simple.is_none() {
@@ -105,4 +128,19 @@ fn run(arguments: Vec<String>) -> Result<(), String> {
     println!("Close this window or press Ctrl+C to stop.");
     server::serve(listener, site, key, tls);
     Ok(())
+}
+
+/// Ends everything, however the program is asked to end: the transmission first,
+/// then the application, then the radio connection that it needs until then.
+fn ending(started: Arc<app::Started>, rig: Option<Arc<rig::Rig>>) -> Arc<dyn Fn() + Send + Sync> {
+    let once = std::sync::Once::new();
+    Arc::new(move || {
+        once.call_once(|| {
+            println!("Stopping...");
+            rig.iter().for_each(|r| r.no_more_keying());
+            started.end();
+            rig.iter().for_each(|r| r.end());
+            std::process::exit(0);
+        });
+    })
 }

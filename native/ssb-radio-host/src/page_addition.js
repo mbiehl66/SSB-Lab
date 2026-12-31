@@ -5,14 +5,14 @@
    (WorkerAudio in worker_audio.js). What the program does not have yet, such as
    DPDF and digital modes, runs in this browser as in the application. */
 (()=>{
-const PAGE=Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>b.toString(16).padStart(2,'0')).join('');
+const PAGE=window.ssbShared?.page||Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>b.toString(16).padStart(2,'0')).join('');
 const HERE=['127.0.0.1','localhost','[::1]'].includes(location.hostname);
 const NO_INPUT='The radio’s sound input was not found. Connect the radio and switch it on, or choose its input in the list. The microphone is never used by itself.';
 const realFetch=window.fetch.bind(window);
-const send=(path,body)=>realFetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+const send=(path,body)=>realFetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Ssb-Page':PAGE},body:JSON.stringify(body)});
 const answer=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
-let socket=null,opening=null,heard=0,claimed=null,generation=0;
-let missing=false,useProgram=false,refused='',taken='',held=null,restarting=false,savedInput='';
+let socket=null,opening=null,heard=0,generation=0;
+let missing=false,useProgram=false,refused='',held=null,restarting=false,savedInput='';
 
 /* ---- connection to the program ---- */
 function connect(){
@@ -27,27 +27,25 @@ function connect(){
  }));
 }
 const tell=m=>{if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(m));};
-// Only one page uses the receiver. Without force, a page that uses it keeps it.
-async function claim(force){
- await connect();
- return new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>{claimed=null;reject(Error('The radio computer does not answer'));},5000);
-  claimed=ok=>{clearTimeout(timer);claimed=null;if(ok)taken='';resolve(ok);};
-  tell({op:'claim',force});
- });
-}
 function receiveText(m){
- if(m.claimed){claimed?.(true);return;}
- if(m.taken){
-  const by=m.taken;
-  if(claimed){claimed(false);return;}
-  taken=by;held=null;
-  if(live.playing&&live.sourceMode==='usb')liveClose();
-  showTaken();return;
- }
- if(!m.pong)program()?.receiveReply(m);
+ if(m.pong)return;
+ if(m.settings){window.ssbShared?.apply(m.settings);return;}
+ if(m.radio){radioChanged(m.radio);return;}
+ if(m.decoder){$('digital-status').textContent='The decoder is now used on '+m.decoder+'. Reset decode to use it here.';return;}
+ program()?.receiveReply(m);
 }
-function showTaken(){const text='The receiver is now used on '+taken+'. Press Play to use it here.';$('usb-monitor-status').textContent=text;liveSay(text,true);}
+// Another laptop tuned the radio or changed its mode. This page follows without
+// sending anything to the radio itself.
+function radioChanged({hz,mode,owner}){
+ if(owner)loadRadioOwner();
+ const known=Number.isFinite(hz),select=$('if-sideband'),usual=sidebandForFrequency(known?hz:live.rigHz,appMode==='digital');
+ if((mode==='usb'||mode==='lsb')&&(select.value==='auto'?usual:select.value)!==mode){select.value=usual===mode?'auto':mode;updateIfSideband();}
+ if(select.value==='auto'||mode){
+  live.ifAutoSide=select.value==='auto'?usual:select.value;
+  try{live.ifNode?.port.postMessage({type:'sideband',side:live.ifAutoSide});}catch(e){}
+ }
+ if(known&&!live.rigDragging)updateRigBar(hz);
+}
 function receiveData(buffer){
  const view=new DataView(buffer),kind=view.getUint8(0),host=program();if(!host)return;
  if(kind===2){
@@ -139,9 +137,7 @@ async function connectionLost(){
   await new Promise(r=>setTimeout(r,1000));
   try{
    await connect();
-   const mine=await claim(false);
    if(!held)return;
-   if(!mine){held=null;taken='another computer';showTaken();return;}
    await resume();if(live.playing)liveSay('The connection to the radio computer is back.');
    return;
   }catch(e){}
@@ -149,7 +145,7 @@ async function connectionLost(){
 }
 // DPDF, digital modes and trial options move the filters to this browser and back.
 setInterval(()=>{
- if(restarting||held||taken||!socket||!live.playing||live.sourceMode!=='usb'||engineSwitching||soundRestarting||speakersReopening)return;
+ if(restarting||held||!socket||!live.playing||live.sourceMode!=='usb'||engineSwitching||soundRestarting||speakersReopening)return;
  if(!!program()!==filtersFit())restart();
 },500);
 const engineChanged=neuralEngineChanged;
@@ -158,21 +154,27 @@ neuralEngineChanged=async fallback=>{
  syncNeuralButtons();return restart();
 };
 
-/* ---- the radio's sound input ---- */
+/* ---- requests ---- */
+// The program lets only one page transmit and decode text. A page takes that over
+// only when its operator asks for it, not when it recovers by itself.
+let touched=-1e9;
+for(const type of ['pointerdown','keydown','change'])addEventListener(type,()=>{touched=performance.now();},true);
+const beacon=navigator.sendBeacon.bind(navigator);
+navigator.sendBeacon=(url,data)=>beacon(url+(url.includes('?')?'&':'?')+'page='+PAGE,data);
 window.fetch=async(url,options)=>{
- const path=typeof url==='string'?url.split('?')[0]:'',post=options?.method==='POST';
- // This page must not stop the sound of the page that took over.
- if(taken&&post&&(path==='/api/audio/stop'||path.startsWith('/api/audio/output/')||path==='/api/digital/stop'))return answer({});
- if(path==='/api/audio/start'&&post){
+ const path=typeof url==='string'?url.split('?')[0]:'';
+ if(!path.startsWith('/api/'))return realFetch(url,options);
+ if(path==='/api/audio/start'){
   const wanted=JSON.parse(options.body||'{}');
   if(!wanted.name&&(wanted.device===null||wanted.device===undefined)){missing=true;return answer({error:NO_INPUT},400);}
   missing=false;
-  // A reconnection of the page itself does not take the receiver from another page.
-  if(!await claim(!wanted.strict_name))return answer({error:'The receiver is used on another computer'},409);
   if(usbManualDevice&&wanted.name&&wanted.name!==savedInput){savedInput=wanted.name;send('/native/choose-input',{name:savedInput}).catch(()=>{});}
  }
- return realFetch(path==='/api/audio/stream'&&program()?'/native/input?id='+PAGE:url,options);
+ const headers=new Headers(options?.headers);headers.set('X-Ssb-Page',PAGE);if(performance.now()-touched<3000)headers.set('X-Ssb-Wanted','1');
+ return realFetch(path==='/api/audio/stream'&&program()?'/native/input?id='+PAGE:url,{...options,headers});
 };
+
+/* ---- the radio's sound input ---- */
 const info=realFetch('/native/info').then(r=>r.json()).catch(()=>({}));
 info.then(i=>{savedInput=i.input||'';showAddress();});
 const listDevices=usbDevices,automaticChoice=usbAutomaticChoice;
@@ -190,10 +192,10 @@ usbAutomaticChoice=async()=>{savedInput='';send('/native/choose-input',{name:''}
 
 // Choosing an input starts it, also when nothing was playing.
 const applyDevice=applyUsbDevice;
-applyUsbDevice=async()=>{await applyDevice();if(!live.playing&&!taken&&$('tabusb').checked&&$('usb-monitor-device').value)await usbStart();};
+applyUsbDevice=async()=>{await applyDevice();if(!live.playing&&$('tabusb').checked&&$('usb-monitor-device').value)await usbStart();};
 // A radio that is connected later starts by itself.
 setInterval(async()=>{
- if(!missing||live.playing||taken||held||!socket||!$('tabusb').checked||$('usb-device-details')?.open)return;
+ if(!missing||live.playing||held||!socket||!$('tabusb').checked||$('usb-device-details')?.open)return;
  await send('/api/audio/reset',{}).catch(()=>{});await usbDevices(true);
  if(missing&&!live.playing&&$('usb-monitor-device').value){missing=false;await usbStart();}
 },5000);
@@ -201,7 +203,7 @@ setInterval(async()=>{
 const play=livePlay;
 livePlay=async()=>{if(!live.playing&&$('tabusb').checked)live.sourceMode='usb';return play();};
 
-/* ---- this page controls the receiver, on whichever computer it is open ---- */
+/* ---- every page is a full interface, on whichever computer it is open ---- */
 let voiceHere=false;
 isLocalHost=()=>true;
 remotePage=()=>voiceHere;
@@ -219,5 +221,5 @@ async function showAddress(){
 }
 renderLanAddress=()=>{showAddress();};
 connect().catch(()=>connectionLost());
-window.ssbRadioHost={state:()=>({program:!!program(),refused,taken,connected:!!socket,gaps:live.workerAudio?.gaps??null,lead:live.workerAudio?.lead??null,share:live.workerAudio?.loadShare??null})};
+window.ssbRadioHost={state:()=>({program:!!program(),refused,connected:!!socket,gaps:live.workerAudio?.gaps??null,lead:live.workerAudio?.lead??null,share:live.workerAudio?.loadShare??null})};
 })();

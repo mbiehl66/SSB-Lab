@@ -1,7 +1,9 @@
 //! What this program keeps, in the application's folder.
 
+use serde_json::{json, Map, Value};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 /// `~/Music/SSB Speech Lab`, as in the application.
 pub fn folder() -> Result<PathBuf, String> {
@@ -50,4 +52,49 @@ pub fn chosen_input() -> String {
 pub fn choose_input(name: &str) -> Result<(), String> {
     let file = folder()?.join(INPUT);
     std::fs::write(&file, format!("{}\n", name.trim())).map_err(|e| format!("{}: {e}", file.display()))
+}
+
+fn read(file: &str) -> Map<String, Value> {
+    let text = folder().ok().and_then(|f| std::fs::read(f.join(file)).ok()).unwrap_or_default();
+    serde_json::from_slice(&text).unwrap_or_default()
+}
+
+/// Adds the changes to a file of settings. A value of null removes a setting.
+fn change(file: &str, changes: &Value) -> Result<(), String> {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap();
+    let mut all = read(file);
+    for (name, value) in changes.as_object().into_iter().flatten() {
+        all.insert(name.clone(), value.clone());
+    }
+    let (file, new) = (folder()?.join(file), folder()?.join(format!("{file}.new")));
+    let text = serde_json::to_string_pretty(&all).map_err(|e| e.to_string())?;
+    // A power failure must not leave half a file.
+    std::fs::write(&new, text).and_then(|_| std::fs::rename(&new, &file)).map_err(|e| format!("{}: {e}", file.display()))
+}
+
+const APPLICATION: &str = "settings.json";
+
+/// A setting of the application, such as the choice of the radio connection.
+pub fn get(name: &str) -> Value {
+    read(APPLICATION).remove(name).unwrap_or(Value::Null)
+}
+
+pub fn save(changes: Value) {
+    if let Err(e) = change(APPLICATION, &changes) {
+        println!("A setting was not saved: {e}");
+    }
+}
+
+const PAGE: &str = "interface-settings.json";
+
+/// The settings of the page, which each browser kept for itself before.
+/// Removed ones are null, so that other browsers remove them too.
+pub fn of_page() -> Value {
+    json!(read(PAGE))
+}
+
+pub fn save_of_page(changes: &Value) -> Result<(), String> {
+    let valid = changes.as_object().is_some_and(|c| c.iter().all(|(k, v)| k.starts_with("ssb") && k.len() < 100 && (v.is_string() || v.is_null())));
+    if valid { change(PAGE, changes) } else { Err("Invalid settings".into()) }
 }
