@@ -78,9 +78,14 @@ def _load_sessions():
         import onnxruntime as ort
         wide_meta = json.loads((MODEL_DIR / 'model.onnx.json').read_text())
         narrow_meta = json.loads((MODEL_DIR / 'model_narrow.onnx.json').read_text())
-        wide = ort.InferenceSession(_model_bytes(MODEL_DIR / 'model.onnx'),
+        # One thread is as fast for these small models. More only wait busily,
+        # which takes processor time from the live audio.
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = 1
+        options.inter_op_num_threads = 1
+        wide = ort.InferenceSession(_model_bytes(MODEL_DIR / 'model.onnx'), sess_options=options,
                                     providers=['CPUExecutionProvider'])
-        narrow = ort.InferenceSession(_model_bytes(MODEL_DIR / 'model_narrow.onnx'),
+        narrow = ort.InferenceSession(_model_bytes(MODEL_DIR / 'model_narrow.onnx'), sess_options=options,
                                       providers=['CPUExecutionProvider'])
         _sessions = {'wide': wide, 'narrow': narrow,
                      'wide_meta': wide_meta, 'narrow_meta': narrow_meta}
@@ -265,6 +270,12 @@ def _lane_text(spans, prepend_space):
             pending_space = False
         text += span['char']
     return {'text': text, 'prepend_space': has_leading_space}
+
+
+def _pending_text(pending, has_text):
+    """Text decoded so far but not final: its last letters may still change."""
+    text = pending['text']
+    return ' ' + text if text and pending['prepend_space'] and has_text else text
 
 
 class PosteriorStitcher:
@@ -564,7 +575,7 @@ class MultiCwTracker:
             if channel is None:
                 anchor = max(0, math.ceil((total_samples - self.min_channel_samples) / hop))
                 channel = {'id': track['id'], 'hz': int(round(live['frequency'])),
-                           'frequency': live['frequency'], 'text': '',
+                           'frequency': live['frequency'], 'text': '', 'pending': '',
                            'stitcher': PosteriorStitcher(self.narrow_meta, anchor),
                            'last_run_ms': -math.inf}
                 self.channels[track['id']] = channel
@@ -586,7 +597,10 @@ class MultiCwTracker:
         tensor = _narrow_tensor(samples[start_sample:], self.narrow_meta, channel['frequency'])
         logits = _run(self.narrow, self.narrow_meta, tensor)
         channel['stitcher'].add_window(start_frame, logits.reshape(-1), logits.shape[1], False)
-        committed = channel['stitcher'].take(False)['committed']
+        result = channel['stitcher'].take(False)
+        committed = result['committed']
+        # Replaced before the final text is added, so no letter ever shows twice.
+        channel['pending'] = _pending_text(result['pending'], bool(channel['text'] or committed))
         self._append(channel, committed)
 
     def _append(self, channel, committed):
@@ -605,6 +619,7 @@ class MultiCwTracker:
         self.channels.clear()
 
     def _finish_channel(self, channel):
+        channel['pending'] = ''
         committed = channel['stitcher'].take(True)['committed']
         self._append(channel, committed)
         if self.on_channel_close:
@@ -641,6 +656,7 @@ class DeepCwDecoder:
         self.total_samples = 0
         self.last_window_end = 0
         self.transcript = ''
+        self._pending = ''
         self.closed = False
         self.stitcher = None
         self.tracker = None
@@ -662,6 +678,13 @@ class DeepCwDecoder:
                                           on_channel_text=on_channel_text,
                                           min_hz=self.lo_hz, max_hz=self.hi_hz,
                                           input_rate=self.input_rate)
+
+    def pending(self):
+        """Text that is not final yet: [(hz or None for the single decoder, text)]."""
+        if self.mode == 'single':
+            return [(None, self._pending)] if self._pending else []
+        return [(channel['hz'], channel['pending'])
+                for channel in list(self.tracker.channels.values()) if channel['pending']]
 
     def feed(self, samples, now_ms):
         if self.closed:
@@ -716,7 +739,10 @@ class DeepCwDecoder:
             tensor = _narrow_tensor(self.audio[start_sample:], self.narrow_meta, self.tone_hz)
             logits = _run(self.sessions['narrow'], self.narrow_meta, tensor)
         self.stitcher.add_window(start_frame, logits.reshape(-1), logits.shape[1], final)
-        committed = self.stitcher.take(final)['committed']
+        result = self.stitcher.take(final)
+        committed = result['committed']
+        self._pending = '' if final else _pending_text(
+            result['pending'], bool(self.transcript or committed))
         if committed and committed['text']:
             text = committed['text']
             if committed['prepend_space'] and self.transcript:
