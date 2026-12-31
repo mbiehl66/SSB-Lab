@@ -47,7 +47,10 @@ def digital_status(self, u):
 @ROUTER.get('/api/digital/text')
 def digital_text(self, u):
     since = int(parse_qs(u.query).get('since', ['0'])[0] or 0)
-    return self._respond_json({'entries': DIGITAL.text_since(since), 'seq': DIGITAL.seq})
+    entries = DIGITAL.text_since(since)
+    # Read after the final text: a letter may be missing for one poll, but never shows twice.
+    return self._respond_json({'entries': entries, 'seq': entries[-1]['seq'] if entries else since,
+                               'pending': DIGITAL.pending_text()})
 
 
 @ROUTER.post('/api/digital/tune')

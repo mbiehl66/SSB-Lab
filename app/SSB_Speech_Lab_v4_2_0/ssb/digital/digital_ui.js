@@ -1,21 +1,23 @@
 /* Digital-mode UI subsystem. Adds to the base app. */
 let digitalLastFldigiRaw='';
 let digitalChannels={},digitalPreviousChannels={},digitalResetBusy=false,digitalPollBusy=false,digitalDecodeEpoch=0,digitalFeedGeneration=0,digitalFeedQueue=[],digitalFeedPumping=false;
+// CW text that is not final yet, by channel ('' for a single decoder). Its last letters may still change.
+let digitalPending={};
 function digitalIsMulti(){return String($('digital-mode')?.value||'').endsWith('_multi');}
 /* The transcript as one string: a single decoder stream, or the per-channel
    text of the multi decoder. The remote page mirrors exactly this, so it must
    not read digitalTextRaw alone (that is empty in multi mode). */
-function digitalTranscriptText(){
- if(!digitalIsMulti())return digitalTextRaw;
+function digitalTranscriptText(format=(text,pending)=>text+pending){
+ if(!digitalIsMulti())return format(digitalTextRaw,digitalPending['']||'');
  return Object.keys(digitalChannels).sort((a,b)=>Number(a)-Number(b))
-  .map(hz=>`[${hz} Hz] ${digitalChannels[hz]}`).join('\n');
+  .map(hz=>format(`[${hz} Hz] ${digitalChannels[hz]}`,digitalPending[hz]||'')).join('\n');
 }
 function renderDigitalText(){
  const el=$('digital-text');if(!el)return;
- const raw=digitalTranscriptText();
- const safe=raw.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
- const html=safe.replace(CALL_RE,m=>'<mark class="call">'+m+'</mark>');
- el.innerHTML=html;el.scrollTop=el.scrollHeight;
+ const safe=text=>text.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ el.innerHTML=digitalTranscriptText((text,pending)=>
+  safe(text).replace(CALL_RE,m=>'<mark class="call">'+m+'</mark>')+(pending?'<span class="pending">'+safe(pending)+'</span>':''));
+ el.scrollTop=el.scrollHeight;
 }
 let digitalWpmTimer=null;
 function digitalWpmHint(v){clearTimeout(digitalWpmTimer);digitalWpmTimer=setTimeout(()=>{api('/api/digital/wpm','POST',{wpm:Number(v)}).catch(()=>{});},350);}
@@ -342,7 +344,7 @@ function digitalFeedStop(stopServer=true){
 }
 async function digitalReset(clearText=false){
  if(remotePage()){remoteCommand({type:'digital_reset',...digitalSettings(),clearText:!!clearText});$('digital-status').textContent='Decoder reset on host.';return;}
- if(digitalResetBusy)return;digitalResetBusy=true;++digitalDecodeEpoch;
+ if(digitalResetBusy)return;digitalResetBusy=true;++digitalDecodeEpoch;digitalPending={};
  if(!digitalRxRecovering){digitalRxRecoveries=0;digitalRxHealthyAt=0;}
  try{
   digitalFeedStop(false);
@@ -387,11 +389,15 @@ async function digitalPollText(){
   const s=await api(cw?'/api/digital/rx-status':'/api/digital/status');
   if(digitalResetBusy||epoch!==digitalDecodeEpoch)return;
   if(digitalIsMulti()){
-   digitalChannels={...digitalPreviousChannels};
-   (s.channels||[]).forEach(c=>{digitalChannels[c.hz]=(digitalPreviousChannels[c.hz]||'')+c.text;});
+   digitalChannels={...digitalPreviousChannels};digitalPending={};
+   (s.channels||[]).forEach(c=>{digitalPending[c.hz]=c.pending||'';digitalChannels[c.hz]=(digitalPreviousChannels[c.hz]||'')+c.text;});
    digitalCursor=r.seq;
    renderDigitalText();
-  }else if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;renderDigitalText();}
+  }else if(r.entries.length||(r.pending||'')!==(digitalPending['']||'')){
+   digitalPending={'':r.pending||''};
+   if(r.entries.length){digitalTextRaw+=r.entries.map(e=>e.text).join('');digitalCursor=r.seq;}
+   renderDigitalText();
+  }
   digitalTxState(s.tx);
   if(cw){await checkCwReceive(s.session);if(!digitalFreqManual&&Number.isFinite(live.rigHz))$('digital-freq').value=(live.rigHz/1e6).toFixed(3);}else{const diag=$('digital-rx-health');if(diag)diag.textContent='';updateFldigiMode(s);}
   if(s.ptt&&s.ptt.vfo_hz&&!digitalFreqManual)$('digital-freq').value=(s.ptt.vfo_hz/1e6).toFixed(3);

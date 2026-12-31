@@ -68,3 +68,25 @@ test('The live decoder is not limited to the filter position at its start', () =
   assert.match(part('async function digitalFeedStart(', 'function digitalFeedStop('),
     /\{\.\.\.digitalSettings\(\),lo:null,hi:null,stream:true\}/);
 });
+
+test('Unfinished CW text is shown dimmed, escaped and replaced, and is mirrored to remote pages', async () => {
+  const replies = [
+    {text:{entries:[], seq:0, pending:'C'}},
+    {text:{entries:[{seq:1, text:'CQ'}], seq:1, pending:' <E'}},
+    {text:{entries:[], seq:1, pending:''}},
+  ];
+  const pane = {}, controls = {'digital-text':pane, 'digital-mode':{value:'cw_deepcw'}, 'digital-freq':{}};
+  let reply;
+  const ctx = {$:id => controls[id] || {}, live:{}, CALL_RE:/VA3MQS/g, appMode:'digital',
+    digitalTextRaw:'', digitalCursor:0, digitalFreqManual:true, digitalTxState(){}, checkCwReceive:async() => {},
+    builtInCwSelected:() => true, api:async url => url.includes('/text') ? reply.text : {channels:reply.channels}};
+  runInNewContext(part('let digitalChannels=', 'let digitalWpmTimer') + part('async function digitalPollText(', 'function digitalTxState('), ctx);
+  const seen = [];
+  for(reply of replies){ await ctx.digitalPollText(); seen.push(pane.innerHTML); }
+  assert.deepEqual(seen, ['<span class="pending">C</span>', 'CQ<span class="pending"> &lt;E</span>', 'CQ']);
+  controls['digital-mode'].value = 'cw_deepcw_multi';
+  reply = {text:{entries:[], seq:1, pending:''}, channels:[{hz:700, text:'TEST', pending:' DE'}, {hz:900, text:'', pending:'K'}]};
+  await ctx.digitalPollText();
+  assert.equal(pane.innerHTML, '[700 Hz] TEST<span class="pending"> DE</span>\n[900 Hz] <span class="pending">K</span>');
+  assert.equal(ctx.digitalTranscriptText(), '[700 Hz] TEST DE\n[900 Hz] K');
+});
