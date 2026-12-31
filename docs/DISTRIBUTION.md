@@ -1,8 +1,8 @@
 # Application distribution
 
-## Single user-facing download
+## macOS download
 
-[SSB Speech Lab Manager.zip](https://github.com/mbiehl66/SSB-Lab/blob/main/tools/distribution/download/SSB_Speech_Lab_Manager.zip?raw=true) is the only project download required. Extract it and open the macOS Manager.app. It installs into the Applications folder. The application can be moved afterwards; updates find it again. Option 1 is the default Install/Update; option 2 uninstalls after explicit confirmation. The Manager can be kept for later receiver updates. The checked-in small ZIP is built reproducibly by tools/distribution/build_manager.py; its adjacent SHA-256 file and a CI test verify the archive against the tracked source. It is also attached to each future automatic release. The stable repository download remains available even when Actions cannot publish releases.
+[SSB Speech Lab Manager.zip](https://github.com/mbiehl66/SSB-Lab/blob/main/tools/distribution/download/SSB_Speech_Lab_Manager.zip?raw=true) is the only download macOS users need. Linux and Windows have their own single-file installers: see [Linux](https://github.com/mbiehl66/SSB-Lab/blob/main/docs/LINUX_INSTALL.md) and [Windows](https://github.com/mbiehl66/SSB-Lab/blob/main/docs/WINDOWS_INSTALL.md). Extract it and open the macOS Manager.app. It installs into the Applications folder. The application can be moved afterwards; updates find it again. Option 1 is the default Install/Update; option 2 uninstalls after explicit confirmation. The Manager can be kept for later receiver updates. The checked-in small ZIP is built reproducibly by tools/distribution/build_manager.py; its adjacent SHA-256 file and a CI test verify the archive against the tracked source. It is also attached to each future automatic release. The stable repository download remains available even when Actions cannot publish releases.
 
 The Manager requires Git. It downloads a private, checksum-verified Python when no compatible version is installed. No GitHub account is needed. The unsigned Mac launcher has not been notarized. Do not disable macOS security features.
 

@@ -15,6 +15,11 @@
 - 20 ms blocks gain less than 40 ms blocks. The models and the script that rebuilt them are in `experiments/dpdf-multiframe-20261231`.
 - Not yet tested on the owner's Mac.
 
+## Application guide rewritten — 2026-12-30
+
+- `README.md` now describes the current application. It still named DPDFNet-2 as the default, described the three-stage conventional chain removed in 4.6.02 and offered a buffered QSO output mode that the interface no longer has. The notes for versions 4.2 to 4.6.00 moved unchanged to the repository's `docs/APP_HISTORY.md`.
+- Documentation only. No change to processing, settings or the interface.
+
 ## Interface audit: less work for the browser, and six fixes — 2026-12-30
 
 The audio processing, its settings and the layout are unchanged.
