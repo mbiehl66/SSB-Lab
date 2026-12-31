@@ -4,6 +4,29 @@
 - **Quit** now replaces the page with a short notice. When a new app page opens on this computer, an older one stops its sound and any transmission, and shows a notice that the app is open in another tab. Reloading the only page works as before. Pages on other devices are not affected.
 - Tested in Chromium with a simulated radio. Not yet tested in Firefox or on macOS.
 
+## Interface audit: less work for the browser, and six fixes — 2026-12-30
+
+The audio processing, its settings and the layout are unchanged.
+
+Fixes:
+
+- With network access on, which is the default, the page could collect remote commands twice. A text sent from a remote page was then transmitted twice. Each command now runs once.
+- If the system interrupted a drag on the band slider, the radio was tuned to the lower band edge. It now keeps the last frequency.
+- A frequency reading requested before a tuning step could arrive after it and put the display back, so that the next step started from the old frequency. Such readings are ignored, also during a drag.
+- If a drag of a filter cutoff in the graph was interrupted, the whole passband jumped to another place. It now keeps the last cutoff.
+- The sound on a remote device could turn into noise when the network split a sample between two packets. "Stream unavailable" is now also shown long enough to read.
+- The download of the DPDF measurements could be cancelled by the page itself.
+
+Less work:
+
+- The graph is drawn 10 times a second, once per measurement, instead of 30 to 40 times. Notch marks therefore move 10 times a second. Several control changes cause one repaint.
+- The page layout is measured only after a size change, not for every drawing. Unchanged texts and scope labels are not written again. The curves are not drawn while the page is hidden; the waterfall continues.
+- Audio and state are sent to the app for remote devices only while one is listening or has the page open. Before, this was 23 audio blocks and 4 state updates a second, all the time.
+- A remote page draws 14 instead of 98 times a second.
+- The meters, curves and automatic notches use the same calculations with fewer steps. Old and new gave identical curves and notches for 2,400 simulated spectra.
+- Main thread load, measured in Chromium on Linux with simulated audio and radio: 16% before and 10% now; with both comb filters on 24% and 17%.
+- Tests: `tests/interface_efficiency.test.cjs` and `tests/test_remote_demand.py`. The position and size of all 755 page elements were compared with the previous version at three window widths. Not yet tested in Firefox, on macOS or with a radio.
+
 ## Finer and quicker audio curves — 2026-12-30
 
 - The input and output curves of build 96.1 were still too slow and too coarse. They now have 176 points, each the strongest level in a 20 Hz band, instead of 71 points and 50 Hz.

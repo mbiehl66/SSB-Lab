@@ -6,6 +6,7 @@ from collections import deque
 from urllib.parse import parse_qs
 
 from ssb import config
+from ssb.interface.bridge import BRIDGE
 from ssb.support.router import ROUTER
 
 
@@ -80,6 +81,7 @@ def monitor_stream(self, u):
         if pos <= 0 or pos < MONITOR.total - MONITOR.rate * 10:
             pos = MONITOR.total
         rate = MONITOR.rate
+    BRIDGE.wake()  # the host page sends audio only while someone listens
     try:
         self.send_response(200)
         self.send_header('Content-Type', 'application/octet-stream')
