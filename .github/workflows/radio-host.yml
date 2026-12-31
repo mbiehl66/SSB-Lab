@@ -1,0 +1,55 @@
+name: Rust program for the radio computer
+on:
+  push:
+    paths:
+      - 'native/ssb-radio-host/**'
+      - 'app/SSB_Speech_Lab_v4_2_0/worklets/**'
+      - '.github/workflows/radio-host.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-22.04, name: linux-x64}
+          - {os: windows-2022, name: windows-x64}
+          - {os: macos-15, name: mac-apple-silicon}
+          - {os: macos-15-intel, name: mac-intel}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: native/ssb-radio-host
+    env:
+      # The owner's Intel Mac runs macOS 10.15; Apple Silicon starts at 11.
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.name == 'mac-intel' && '10.15' || '11.0' }}
+      # Windows computers then need no separate Visual C++ runtime.
+      RUSTFLAGS: ${{ matrix.name == 'windows-x64' && '-C target-feature=+crt-static' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: cargo build --release --locked
+      - run: cargo test --release --locked
+      - name: Same sound as the application, and the network connection
+        run: node --test tests/compare.cjs tests/network.cjs
+      - name: Works on macOS 10.15
+        if: matrix.name == 'mac-intel'
+        run: |
+          otool -l target/release/ssb-radio-host | grep -A4 -E 'LC_BUILD_VERSION|LC_VERSION_MIN' | tee /dev/stderr | grep -qE '(minos|version) 10\.15'
+          otool -L target/release/ssb-radio-host
+      # tar keeps the permission to run the program.
+      - run: tar -czf "ssb-radio-host-${{ matrix.name }}.tar.gz" -C target/release "ssb-radio-host${{ runner.os == 'Windows' && '.exe' || '' }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ssb-radio-host-${{ matrix.name }}
+          path: native/ssb-radio-host/ssb-radio-host-*.tar.gz
+          if-no-files-found: error

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SSB Speech Lab · Rust test</title>
+<style>
+body{margin:0;background:#101a27;color:#dfeaf2;font:16px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:24px 18px}
+h1{font-size:22px;margin:0}p{margin:6px 0 18px;color:#9fb3c4}
+section{background:#182636;border:1px solid #2a3d52;border-radius:10px;padding:16px;margin:14px 0}
+button{font:inherit;color:inherit;background:#24384e;border:1px solid #3a536d;border-radius:8px;padding:10px 16px;cursor:pointer}
+button[aria-pressed=true],#play{background:#1c6e8c;border-color:#2f9bc2;color:#fff}
+#play{width:100%;font-size:18px;padding:14px}
+button:focus-visible,input:focus-visible{outline:3px solid #7fd4f5;outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+label{display:block;margin-top:12px}label output{float:right}
+input[type=range]{width:100%;accent-color:#2f9bc2}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#problem{color:#ffb4a2;font-weight:600}
+</style></head><body><main>
+<h1>SSB Speech Lab · Rust test</h1>
+<p>The computer at the radio filters the sound. This page only plays it.</p>
+<div id="problem" role="alert"></div>
+<button id="play">▶ Play</button>
+<section>
+<div class="row"><button id="suppression" aria-pressed="true">Noise suppression</button><button id="casual" aria-pressed="true">Casual</button><button id="contest" aria-pressed="false">Contest</button></div>
+<label>CF level<output id="level-out"></output><input type="range" id="level" min="1" max="10"></label>
+<label>Lower cutoff<output id="bandLow-out"></output><input type="range" id="bandLow" min="80" max="1000" step="10"></label>
+<label>Upper cutoff<output id="bandHigh-out"></output><input type="range" id="bandHigh" min="1800" max="3000" step="10"></label>
+<label>Volume<output id="volumeDb-out"></output><input type="range" id="volumeDb" min="-12" max="12"></label>
+</section>
+<section><dl>
+<dt>Audio input</dt><dd id="input">–</dd>
+<dt>Level in / out</dt><dd id="levels">–</dd>
+<dt>Processor time for the filters</dt><dd id="load">–</dd>
+<dt>Delay: filters</dt><dd id="filter-delay">–</dd>
+<dt>Delay: network, there and back</dt><dd id="network">–</dd>
+<dt>Delay: waiting sound in this browser</dt><dd id="waiting">–</dd>
+<dt>Gaps in the sound</dt><dd id="gaps">0</dd>
+<dt>Connected browsers</dt><dd id="listeners">–</dd>
+</dl></section>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id),RATE=48000;
+let socket=null,state=null,ctx=null,entry=null,playing=false,next=0,lead=.12,gaps=0,expected=null,trip=null;
+const send=m=>{if(socket?.readyState===1)socket.send(JSON.stringify(m));};
+const set=o=>{Object.assign(state?.settings||{},o);send({type:'set',...o});show();};
+function connect(){
+ socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/sound');socket.binaryType='arraybuffer';
+ socket.onmessage=e=>{
+  if(typeof e.data!=='string'){play(e.data);return;}
+  const m=JSON.parse(e.data);
+  if(m.type==='pong'){trip=trip===null?performance.now()-m.t:trip+.2*(performance.now()-m.t-trip);return;}
+  if(state&&state.settings.contest!==m.settings.contest)next=0;
+  if(!state||state.settings.contest!==m.settings.contest)lead=m.settings.contest?.05:.12;
+  state=m;show();
+ };
+ socket.onclose=()=>{expected=null;$('problem').textContent='No connection to the radio computer. Trying again…';setTimeout(connect,1000);};
+}
+// The page of the application plays the sound through the same limiter.
+function open(){
+ ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:RATE});
+ entry=ctx.createDynamicsCompressor();entry.threshold.value=-3;entry.knee.value=0;entry.ratio.value=20;entry.attack.value=.003;entry.release.value=.15;
+ entry.connect(ctx.destination);
+}
+function play(data){
+ const number=new DataView(data).getUint32(0,true),pcm=new Int16Array(data,4);
+ if(expected!==null&&number!==expected&&playing)gaps++;
+ expected=(number+1)>>>0;
+ if(!playing||ctx.state!=='running'){next=0;return;}
+ const now=ctx.currentTime,length=pcm.length/RATE;
+ if(next<now+.003){
+  if(next){gaps++;lead=Math.min(.4,lead+.04);}
+  next=now+lead;
+ }else if(next-now>lead+.1)return; // the radio's clock runs ahead
+ const buffer=ctx.createBuffer(1,pcm.length,RATE),out=buffer.getChannelData(0);
+ for(let i=0;i<pcm.length;i++)out[i]=pcm[i]/32768;
+ const player=ctx.createBufferSource();player.buffer=buffer;player.connect(entry);player.start(next);next+=length;
+}
+const units={level:v=>v,bandLow:v=>v+' Hz',bandHigh:v=>v+' Hz',volumeDb:v=>(v>0?'+':'')+v+' dB'};
+function show(){
+ if(!state)return;const s=state.settings,press=(id,on)=>$(id).setAttribute('aria-pressed',on);
+ press('suppression',s.suppression);press('contest',s.contest);press('casual',!s.contest);
+ for(const [id,text] of Object.entries(units)){if(document.activeElement!==$(id)||!$(id).matches(':active'))$(id).value=s[id];$(id+'-out').textContent=text(s[id]);}
+ $('problem').textContent=state.problem?'Audio input: '+state.problem:'';
+ $('input').textContent=state.input||'–';$('levels').textContent=state.inputDb.toFixed(1)+' / '+state.outputDb.toFixed(1)+' dBFS';
+ $('load').textContent=state.loadPercent.toFixed(1)+' %';$('filter-delay').textContent=state.filterDelayMs.toFixed(0)+' ms';
+ $('network').textContent=trip===null?'–':trip.toFixed(0)+' ms';$('listeners').textContent=state.listeners;
+ $('waiting').textContent=playing&&next?Math.max(0,1000*(next-ctx.currentTime)).toFixed(0)+' ms':'–';$('gaps').textContent=gaps;
+}
+$('play').onclick=()=>{
+ if(!ctx)open();
+ playing=!playing;next=0;if(playing){gaps=0;ctx.resume();}else ctx.suspend();
+ $('play').textContent=playing?'Ⅱ Stop':'▶ Play';
+};
+$('suppression').onclick=()=>set({suppression:!state?.settings.suppression});
+$('contest').onclick=()=>set({contest:true});$('casual').onclick=()=>set({contest:false});
+for(const id of Object.keys(units))$(id).oninput=()=>set({[id]:Number($(id).value)});
+setInterval(()=>send({type:'ping',t:performance.now()}),1000);
+connect();
+</script></body></html>
