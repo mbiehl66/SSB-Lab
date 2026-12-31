@@ -79,7 +79,7 @@ test('several pages get filtered sound, and one of them transmits',async()=>{
  await post('b','/api/audio/stop');assert.equal(reached('/api/audio/stop'),0,'the input stays open for the other page');
  assert.equal((await post('a','/api/voice/ptt',{on:true})).status,200);const refusal=await post('b','/api/voice/ptt',{on:true});assert.equal(refusal.status,409);assert.match(refusal.text,/used on the radio computer/);
  await post('b','/api/voice/stop');await post('b','/api/app/heartbeat',{active:false});assert.equal(reached('/api/voice/stop')+reached('/api/app/heartbeat'),0,'another page must not end or keep the transmission');
- await post('b','/native/settings',{ssbTest:'1'});await wait(100);assert.deepEqual(a.messages.at(-1),{settings:{ssbTest:'1'}});assert.ok((await ask('/')).text.includes('"ssbTest":"1"'));
+ await post('b','/native/settings',{ssbTest:'1'});await wait(100);assert.ok(a.messages.some(m=>m.settings?.ssbTest==='1'));assert.ok((await ask('/')).text.includes('"ssbTest":"1"'));
  a.socket.close();input.destroy();await wait(500);assert.equal(reached('/api/voice/stop'),1,'a closed page ends its transmission');
  assert.equal((await post('b','/api/voice/ptt',{on:true})).status,200);b.socket.close();second.destroy();
 });

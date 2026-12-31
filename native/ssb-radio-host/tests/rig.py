@@ -8,7 +8,7 @@ the real radio modules, so nothing has to be installed.
 Needs the program (cargo build --release) and Linux or macOS.
 Run with: python3 tests/rig.py
 """
-import http.client, json, os, pty, select, shutil, signal, socketserver, stat, subprocess, sys, tempfile, threading, time, tty, unittest
+import http.client, json, os, pty, select, shutil, signal, stat, subprocess, sys, tempfile, threading, time, tty, unittest
 from pathlib import Path
 from xmlrpc.server import SimpleXMLRPCServer
 
@@ -157,7 +157,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/voice/stop': return self.reply({'ok': flrig.FLRIG.key(False)})
         if path == '/api/digital/status': return self.reply(flrig.FLRIG.status())
         self.reply({'path': path})
-httpd = ThreadingHTTPServer(('127.0.0.1', int(os.environ['SSB_LAB_PORT'])), Handler)
+class Server(ThreadingHTTPServer):
+    def server_bind(self):  # without the look-up of the computer's name, which is slow on some Macs
+        import socketserver
+        socketserver.TCPServer.server_bind(self); self.server_name, self.server_port = self.server_address
+httpd = Server(('127.0.0.1', int(os.environ['SSB_LAB_PORT'])), Handler)
 httpd.daemon_threads = True
 try: httpd.serve_forever(.1)
 except KeyboardInterrupt: pass
@@ -212,8 +216,10 @@ class Host:
         self.output = FOLDER / 'output'
         self.process = subprocess.Popen([str(PROGRAM), '--app', str(app), '--port', str(PORT)], stdout=self.output.open('w'), stderr=subprocess.STDOUT,
                                         env={**os.environ, 'SSB_LAB_CIV_PORT': str(FOLDER / 'port')}, start_new_session=True)
-        assert until(lambda: 'Close this window' in self.output.read_text() or self.process.poll() is not None, 30)
-        assert self.process.poll() is None, self.output.read_text()
+        if not until(lambda: 'Close this window' in self.output.read_text() or self.process.poll() is not None, 40) or self.process.poll() is not None:
+            self.process.kill()
+            log = FOLDER / 'data/radio-host-application.log'
+            raise AssertionError(self.output.read_text() + '\nApplication:\n' + (log.read_text() if log.exists() else 'no messages'))
 
     def stop(self, how=signal.SIGTERM):
         self.process.send_signal(how)
