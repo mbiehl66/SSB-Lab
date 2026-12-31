@@ -7,6 +7,7 @@ from ssb import config
 from ssb.audio.feed import AUDIO
 from ssb.audio.tx_spectrum import tx_spectrum
 from ssb.audio.rx_output import RX_OUTPUT, output_devices
+from ssb.audio.system_output import system_output
 from urllib.parse import parse_qs
 from ssb.audio.voice import VOICE, _UNSET as _VOICE_UNSET
 from ssb.support.router import ROUTER
@@ -148,6 +149,11 @@ def audio_outputs(self,u):
     if not self._is_local(): raise PermissionError('RX outputs belong to the host')
     return self._respond_json({'devices':output_devices()})
 
+@ROUTER.get('/api/audio/system-output')
+def audio_system_output(self,u):
+    if not self._is_local(): raise PermissionError('The sound output belongs to the host')
+    return self._respond_json(system_output())
+
 @ROUTER.post('/api/audio/output/config')
 def audio_output_config(self,u):
     if not self._is_local(): raise PermissionError('RX outputs belong to the host')
@@ -168,4 +174,6 @@ def audio_output_feed(self,u):
     if int(self.headers.get('Content-Length','0'))!=2048*4:raise ValueError('Unexpected RX output packet length')
     return self._respond_json(RX_OUTPUT.feed(token,self._read_body(),muted))
 
+ROUTER.asset('/worker_audio.js', config.APP_DIR / 'ssb/audio/worker_audio.js')
+ROUTER.asset('/dsp_worker.js', config.APP_DIR / 'ssb/audio/dsp_worker.js')
 ROUTER.asset('/rx_output_ui.js', config.APP_DIR / 'ssb/audio/rx_output_ui.js')

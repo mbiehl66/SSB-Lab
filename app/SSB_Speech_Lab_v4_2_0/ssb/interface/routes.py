@@ -60,33 +60,29 @@ def app_heartbeat(self, u):
     obj = self._read_json()
     active = bool(obj.get('active'))
     ACTIVITY.touch(active)
-    # Heartbeats release the microphone when the browser is unfocused; the
-    # inactivity watchdog terminates the app after ten minutes without focus.
+    if obj.get('digital_tx'):
+        from ssb.digital.routes import MANUAL_PTT
+        MANUAL_PTT.renew()
+    # Release the microphone when the browser is unfocused. The app itself
+    # keeps running until Quit.
     if not active:
         from ssb.audio.voice import VOICE
         VOICE.stop()
     return self._respond_json({'ok': True, 'active': active})
 
 
+@ROUTER.get('/api/app/instance')
+def app_instance(self, u):
+    """Lets a second launch find the app that is already running."""
+    if not self._is_local():
+        raise PermissionError('Only available on this computer')
+    return self._respond_json({'app_directory': str(config.APP_DIR)})
+
+
 @ROUTER.get('/api/app/timeout')
 def app_timeout_get(self, u):
-    return self._respond_json({'minutes': ACTIVITY.timeout_minutes(), 'active': ACTIVITY.active})
-
-
-@ROUTER.post('/api/app/timeout')
-def app_timeout_post(self, u):
-    if not self._is_local():
-        raise PermissionError('Only the local window can change auto-off')
-    obj = self._read_json()
-    try:
-        minutes = float(obj.get('minutes'))
-    except (TypeError, ValueError):
-        raise ValueError('Auto-off must be a number of minutes')
-    if not 1 <= minutes <= 1440:
-        raise ValueError('Auto-off must be between 1 and 1440 minutes')
-    ACTIVITY.set_timeout(minutes * 60)
-    config.save_settings({'auto_off_minutes': minutes})
-    return self._respond_json({'minutes': ACTIVITY.timeout_minutes()})
+    # No Auto-off any more; the receive survey tool still asks.
+    return self._respond_json({'minutes': None, 'active': ACTIVITY.active})
 
 
 @ROUTER.get('/api/client-error')
@@ -163,6 +159,7 @@ def status(self, u):
 
 @ROUTER.get('/api/remote/state')
 def remote_state(self, u):
+    BRIDGE.viewed()
     snap = BRIDGE.snapshot()
     snap['host_connected'] = not host_free()
     snap['ui_build'] = config.ui_build()
@@ -214,15 +211,22 @@ def remote_commands(self, u):
         _, seq = BRIDGE.commands_since(0)
         return self._respond_json({'commands': [], 'seq': seq, 'owner': False})
     since = int(q.get('since', ['0'])[0] or 0)
+
+    def demand():
+        return BRIDGE.watching(), monitor.MONITOR.listeners > 0
+
+    known = tuple(q[k][0] == '1' if k in q else now for k, now in zip(('watching', 'listening'), demand()))
     if q.get('wait', [''])[0] in ('1', 'true'):
         # Long-poll: deliver instantly even when the host tab's JavaScript
         # timers are throttled in the background.
         deadline = time.monotonic() + 5.0
         with BRIDGE.cond:
-            while BRIDGE.cmd_seq <= since and time.monotonic() < deadline:
+            while BRIDGE.cmd_seq <= since and demand() == known and time.monotonic() < deadline:
                 BRIDGE.cond.wait(0.5)
     cmds, seq = BRIDGE.commands_since(since)
-    return self._respond_json({'commands': cmds, 'seq': seq, 'owner': True})
+    watching, listening = demand()
+    return self._respond_json({'commands': cmds, 'seq': seq, 'owner': True,
+                               'watching': watching, 'listening': listening})
 
 
 @ROUTER.post('/api/remote/command')

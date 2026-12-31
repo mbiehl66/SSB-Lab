@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
+from threading import Lock
 import numpy as np
 
 VERSION = '0.6.0 (vendored native stream)'
@@ -38,17 +39,45 @@ def local_model_path(filename, explicit=None):
     return path
 
 
+_SESSIONS = {}
+_SESSIONS_LOCK = Lock()
+
+
+def shared_session(path):
+    """Load each graph once; the recurrent state lives in NativeStream.
+
+    ONNX Runtime 1.16.3, the version for macOS 10.15, holds the Python
+    interpreter while it loads a graph. Loading during reception froze the
+    whole server and ended a DPDF stream that was already playing.
+    """
+    import onnxruntime as ort
+    stat = path.stat()
+    key = (str(path), stat.st_mtime_ns, stat.st_size)
+    with _SESSIONS_LOCK:
+        if key not in _SESSIONS:
+            options = ort.SessionOptions()
+            options.intra_op_num_threads = 1
+            options.inter_op_num_threads = 1
+            options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+            _SESSIONS[key] = ort.InferenceSession(str(path), sess_options=options,
+                                                  providers=['CPUExecutionProvider'])
+        return _SESSIONS[key]
+
+
+def preload_listening_models():
+    """Load both models before reception starts. Errors surface on selection."""
+    from .neural_stream import DPDF_MODEL_DIR, DPDF_MODEL_FILES
+    for filename, _ in DPDF_MODEL_FILES.values():
+        try:
+            shared_session(local_model_path('', DPDF_MODEL_DIR / filename))
+        except Exception as exc:
+            print('DPDF model not preloaded:', filename, exc, file=sys.stderr, flush=True)
+
+
 class NativeStream:
     def __init__(self, onnx_path, sample_rate):
         os.environ['ORT_DISABLE_TELEMETRY'] = '1'
-        import onnxruntime as ort
-        path = local_model_path('', onnx_path)
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 1
-        options.inter_op_num_threads = 1
-        options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-        self.session = ort.InferenceSession(str(path), sess_options=options,
-                                            providers=['CPUExecutionProvider'])
+        self.session = shared_session(local_model_path('', onnx_path))
         if 'CPUExecutionProvider' not in self.session.get_providers():
             raise RuntimeError('DPDFNet requires ONNX CPUExecutionProvider')
         inputs, outputs = self.session.get_inputs(), self.session.get_outputs()
@@ -63,6 +92,9 @@ class NativeStream:
         self._initial_state[:erb_size] = np.array([float(x) for x in meta['erb_norm_init'].split(',')], dtype=np.float32)
         self._initial_state[erb_size:erb_size+spec_size] = np.array([float(x) for x in meta['spec_norm_init'].split(',')], dtype=np.float32)
         self._model_sr = int(sample_rate)
+        # Rebuilt listening models accept several 10 ms frames per run, which
+        # needs about half the time. Other graphs accept one.
+        self._max_frames = int(meta.get('max_frames', 1))
         shape = inputs[0].shape
         bins = shape[-2] if len(shape) >= 2 else None
         self._win_len = (bins-1)*2 if isinstance(bins,int) and bins>1 else round(self._model_sr*.02)
@@ -88,21 +120,25 @@ class NativeStream:
             return np.zeros(0, dtype=np.float32)
         self._in_buf = np.concatenate([self._in_buf, x])
         frames = []
-        while len(self._in_buf) >= self._win_len:
-            windowed = self._in_buf[:self._win_len] * self._window
+        waiting = 1 + (len(self._in_buf) - self._win_len) // self._hop_size
+        while waiting > 0:
+            count = min(waiting, self._max_frames)
+            starts = np.arange(count) * self._hop_size
+            windowed = self._in_buf[starts[:, None] + np.arange(self._win_len)] * self._window
             spec = np.fft.rfft(windowed, n=self._win_len)
             ri = np.stack([spec.real.astype(np.float32), spec.imag.astype(np.float32)], axis=-1)
             enhanced, self._state = self.session.run(
                 [self._out_spec, self._out_state],
-                {self._in_spec: ri[np.newaxis,np.newaxis,:,:], self._in_state: self._state})
-            ri = enhanced[0,0]
-            complex_frame = ri[:,0] + 1j * ri[:,1]
-            frame = (np.fft.irfft(complex_frame, n=self._win_len) * self._window).astype(np.float32)
-            self._out_buf += frame
-            frames.append(self._out_buf[:self._hop_size].copy())
-            self._out_buf[:self._win_len-self._hop_size] = self._out_buf[self._hop_size:]
-            self._out_buf[self._win_len-self._hop_size:] = 0.0
-            self._in_buf = self._in_buf[self._hop_size:]
+                {self._in_spec: ri[np.newaxis], self._in_state: self._state})
+            ri = enhanced[0]
+            complex_frames = ri[..., 0] + 1j * ri[..., 1]
+            for frame in (np.fft.irfft(complex_frames, n=self._win_len) * self._window).astype(np.float32):
+                self._out_buf += frame
+                frames.append(self._out_buf[:self._hop_size].copy())
+                self._out_buf[:self._win_len-self._hop_size] = self._out_buf[self._hop_size:]
+                self._out_buf[self._win_len-self._hop_size:] = 0.0
+            self._in_buf = self._in_buf[count * self._hop_size:]
+            waiting -= count
         return np.concatenate(frames) if frames else np.zeros(0, dtype=np.float32)
 
     def close(self):

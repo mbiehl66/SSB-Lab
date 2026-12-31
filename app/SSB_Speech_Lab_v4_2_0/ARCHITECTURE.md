@@ -48,7 +48,9 @@ python3 build_worklets.py --check  # verify, used by the launcher
 
 Bundles: `front_end_worklet.js` and `live_worklet.js` share the interference
 stages; `neural_worklet.js` adds the neural stage; `output_worklet.js` and
-`pcm_source_worklet.js` come from `ssb/audio/`.
+`pcm_source_worklet.js` come from `ssb/audio/`; `if_demod_worklet.js` comes
+from `ssb/radio/ic7300/`. Each bundle also contains the WebAssembly kernel in
+`ssb/kernel/` (see `PIPELINE.md` for how to change it).
 
 ## Adding a feature
 

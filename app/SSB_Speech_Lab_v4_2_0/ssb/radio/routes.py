@@ -300,4 +300,4 @@ def if_carrier_post(self, u):
     return self._respond_json({'hz': hz, 'manual': config.if_carrier_manual()})
 
 
-ROUTER.asset('/if_demod_worklet.js', Path(__file__).resolve().parent / 'ic7300' / 'if_demod_worklet.js')
+ROUTER.asset('/if_demod_worklet.js', config.WORKLET_DIR / 'if_demod_worklet.js')
