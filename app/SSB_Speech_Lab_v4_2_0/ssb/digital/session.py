@@ -101,7 +101,17 @@ class DigitalSession:
                     block = self._feed_q.get(timeout=0.1)
                 except queue.Empty:
                     continue
-                sample_index += len(block)
+                # Take everything that is waiting, up to 2 s, so that a decoder
+                # that fell behind catches up instead of staying late.
+                blocks, size = [block], len(block)
+                while size < 2 * self.sample_rate:
+                    try:
+                        blocks.append(self._feed_q.get_nowait())
+                    except queue.Empty:
+                        break
+                    size += len(blocks[-1])
+                block = np.concatenate(blocks)
+                sample_index += size
                 decoder.feed(block, sample_index * 1000.0 / self.sample_rate)
                 self._feed_processed = sample_index
             decoder.finish()
@@ -462,7 +472,21 @@ class DigitalSession:
         with self.lock:
             return [e for e in self.entries if e['seq'] > int(since)]
 
+    def _pending(self):
+        decoder = self.decoder
+        return decoder.pending() if isinstance(decoder, DeepCwDecoder) else []
+
+    def pending_text(self):
+        """Newest text of the single CW decoder, which may still change."""
+        return ''.join(text for hz, text in self._pending() if hz is None)
+
     def channels(self):
         with self.lock:
-            return [{'hz': int(hz), 'text': self._multi_text[hz]}
-                    for hz in sorted(self._multi_text)]
+            rows = {hz: {'hz': int(hz), 'text': text, 'pending': ''}
+                    for hz, text in list(self._multi_text.items())}
+            for hz, text in self._pending():
+                if hz is None:
+                    continue
+                key = next((k for k in rows if abs(k - hz) <= 30), hz)
+                rows.setdefault(key, {'hz': int(hz), 'text': '', 'pending': ''})['pending'] = text
+            return [rows[hz] for hz in sorted(rows)]

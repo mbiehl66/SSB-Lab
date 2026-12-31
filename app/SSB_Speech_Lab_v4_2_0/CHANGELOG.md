@@ -1,3 +1,11 @@
+## CW text appears sooner — 2026-12-31
+
+- Built-in CW text appears about 0.5 s after each letter instead of about 2.5 s. The decoder already produced this text, but the app waited until it was final. The newest letters are now shown dimmed and turn bright when final, 2 to 3 s after they were sent. A dimmed letter can still change, mostly the last one.
+- A decoder that falls behind on a busy computer now takes up to 2 s of waiting audio at once and catches up. Previously the delay kept growing. In a test with three signals and 0.5 s added to every decoding step, 6 s of audio were waiting after 20 s before the change, and 2 to 3 s now.
+- The CW models use one processor thread. The speed is the same, and the processor time is about one third with the ONNX Runtime version for macOS 10.15.
+- The models, the decoding calculations and the final text are unchanged. Remote pages show the newest letters too, not dimmed.
+- Tested with synthetic CW and a simulated radio input in Chromium. Not yet tested on the owner's Mac.
+
 ## DPDF needs about half the processor time — 2026-12-31
 
 - On the owner's two-core Intel Mac, DPDF-8 and DPDF-2 stopped soon after they were selected. The likely reason is processor time: since build 97 the audio runs at full speed there, so DPDF must also process all of it. The message shown on the Mac has not been checked yet.
@@ -6,6 +14,11 @@
 - Tested in Firefox with its JavaScript compilers switched off, on two processor cores that were also 50% or 80% busy with other work. The previous build switched from DPDF-8 to DPDF-2 within seconds. This one kept DPDF-8 for the whole test (about 25 s per model), with 0.0% of the audio missing at 50% and 0.6% at 80%. The previous build kept DPDF-2 in this test, so the test does not reproduce that failure.
 - 20 ms blocks gain less than 40 ms blocks. The models and the script that rebuilt them are in `experiments/dpdf-multiframe-20261231`.
 - Not yet tested on the owner's Mac.
+
+## Application guide rewritten — 2026-12-30
+
+- `README.md` now describes the current application. It still named DPDFNet-2 as the default, described the three-stage conventional chain removed in 4.6.02 and offered a buffered QSO output mode that the interface no longer has. The notes for versions 4.2 to 4.6.00 moved unchanged to the repository's `docs/APP_HISTORY.md`.
+- Documentation only. No change to processing, settings or the interface.
 
 ## Interface audit: less work for the browser, and six fixes — 2026-12-30
 
