@@ -11,8 +11,8 @@ const STALLED: Duration = Duration::from_secs(2);
 
 #[derive(Clone)]
 pub enum Source {
-    /// An input by name, or the system's standard input.
-    Device(Option<String>),
+    /// An input by name. An empty name means: find the radio.
+    Device(String),
     File(Vec<f32>, String),
 }
 
@@ -22,6 +22,35 @@ pub struct Status {
     pub name: String,
     /// Empty while sound arrives.
     pub problem: String,
+    /// The inputs to choose from.
+    pub available: Vec<String>,
+    /// Chosen on a page, not opened yet.
+    pub wanted: Option<String>,
+}
+
+/// The name that the sound card inside most radios has. Other inputs, such as
+/// the computer's microphone, are used only if somebody chose them.
+fn is_radio(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    let words: Vec<&str> = name.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    words.windows(3).any(|w| w == ["usb", "audio", "codec"])
+}
+
+/// The input to open: the chosen one, or the only one that looks like a radio.
+fn select(wanted: &str, available: &[String]) -> Result<String, String> {
+    if !wanted.is_empty() {
+        // macOS reports some names with a space at the end. A chosen input is
+        // never replaced with another one.
+        let found = available.iter().find(|n| n.trim() == wanted.trim());
+        return found.cloned().ok_or(format!("\"{wanted}\" is not connected"));
+    }
+    let mut radios: Vec<&String> = available.iter().filter(|n| is_radio(n)).collect();
+    radios.dedup();
+    match radios[..] {
+        [one] => Ok(one.clone()),
+        [] => Err("The radio's sound input was not found. Connect the radio, or choose the input".into()),
+        _ => Err("There is more than one radio input. Choose one".into()),
+    }
 }
 
 pub fn device_names() -> Result<Vec<String>, String> {
@@ -56,9 +85,13 @@ pub fn start(source: Source, status: Arc<Mutex<Status>>) -> Receiver<Vec<f32>> {
     let (send, receive) = sync_channel(64);
     std::thread::spawn(move || match source {
         Source::File(samples, name) => play_file(&samples, name, &send, &status),
-        Source::Device(wanted) => loop {
-            let problem = match record(wanted.as_deref(), &send, &status) {
-                Ok(()) => return,
+        Source::Device(mut wanted) => loop {
+            if let Some(name) = status.lock().unwrap().wanted.take() {
+                wanted = name;
+            }
+            let problem = match record(&wanted, &send, &status) {
+                Ok(End::Closed) => return,
+                Ok(End::Chosen) => continue,
                 Err(e) => e,
             };
             let mut s = status.lock().unwrap();
@@ -67,7 +100,10 @@ pub fn start(source: Source, status: Arc<Mutex<Status>>) -> Receiver<Vec<f32>> {
             }
             s.problem = problem;
             drop(s);
-            std::thread::sleep(Duration::from_secs(2));
+            let again = Instant::now() + Duration::from_secs(2);
+            while Instant::now() < again && status.lock().unwrap().wanted.is_none() {
+                std::thread::sleep(Duration::from_millis(100));
+            }
         },
     });
     receive
@@ -89,19 +125,23 @@ fn play_file(samples: &[f32], name: String, send: &SyncSender<Vec<f32>>, status:
     }
 }
 
-fn record(wanted: Option<&str>, send: &SyncSender<Vec<f32>>, status: &Mutex<Status>) -> Result<(), String> {
-    let host = cpal::default_host();
-    let device = match wanted {
-        // macOS reports some names with a space at the end. A named input is
-        // never replaced with another one.
-        Some(name) => host
-            .input_devices()
-            .map_err(|e| e.to_string())?
-            .find(|d| d.name().is_ok_and(|n| n.trim() == name.trim()))
-            .ok_or(format!("\"{name}\" is not connected"))?,
-        None => host.default_input_device().ok_or("this computer has no audio input")?,
-    };
-    status.lock().unwrap().name = device.name().unwrap_or_default().trim().to_string();
+enum End {
+    Closed,
+    /// Another input was chosen on a page.
+    Chosen,
+}
+
+fn record(wanted: &str, send: &SyncSender<Vec<f32>>, status: &Mutex<Status>) -> Result<End, String> {
+    let available = device_names()?;
+    let name = select(wanted, &available);
+    {
+        let mut s = status.lock().unwrap();
+        s.available = available;
+        s.name = name.clone().unwrap_or(wanted.into()).trim().into();
+    }
+    let name = name?;
+    let mut devices = cpal::default_host().input_devices().map_err(|e| e.to_string())?;
+    let device = devices.find(|d| d.name().is_ok_and(|n| n == name)).ok_or(format!("\"{name}\" is not connected"))?;
     let rate = cpal::SampleRate(RATE);
     let preference = |f| match f {
         SampleFormat::F32 => 0,
@@ -128,7 +168,10 @@ fn record(wanted: Option<&str>, send: &SyncSender<Vec<f32>>, status: &Mutex<Stat
         match heard.recv_timeout(STALLED) {
             Ok(()) => status.lock().unwrap().problem.clear(),
             Err(RecvTimeoutError::Timeout) => return Err("no sound arrives from the input".into()),
-            Err(RecvTimeoutError::Disconnected) => return Ok(()),
+            Err(RecvTimeoutError::Disconnected) => return Ok(End::Closed),
+        }
+        if status.lock().unwrap().wanted.is_some() {
+            return Ok(End::Chosen);
         }
         if let Ok(e) = failed.try_recv() {
             return Err(e);
@@ -168,4 +211,23 @@ where
         .build_input_stream(&small, deliver.clone(), on_error.clone(), None)
         .or_else(|_| device.build_input_stream(config, deliver, on_error, None))
         .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::select;
+
+    #[test]
+    fn the_microphone_is_never_selected_by_itself() {
+        let names = |n: &[&str]| n.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        let microphone = "MacBook Pro Microphone";
+        assert!(select("", &names(&[microphone])).is_err());
+        assert!(select("", &[]).is_err());
+        assert_eq!(select("", &names(&[microphone, "USB Audio CODEC "])).unwrap(), "USB Audio CODEC ");
+        assert_eq!(select("", &names(&["Microphone (2- USB AUDIO  CODEC)"])).unwrap(), "Microphone (2- USB AUDIO  CODEC)");
+        assert!(select("", &names(&["USB Audio CODEC", "USB Audio CODEC (2)"])).is_err());
+        // A chosen input is not replaced, and may be any input.
+        assert!(select("USB Audio CODEC", &names(&[microphone])).is_err());
+        assert_eq!(select(microphone, &names(&[microphone, "USB Audio CODEC"])).unwrap(), microphone);
+    }
 }

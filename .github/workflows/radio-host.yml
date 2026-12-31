@@ -4,6 +4,7 @@ on:
     paths:
       - 'native/ssb-radio-host/**'
       - 'app/SSB_Speech_Lab_v4_2_0/worklets/**'
+      - 'app/SSB_Speech_Lab_v4_2_0/ssb/audio/dsp_worker.js'
       - '.github/workflows/radio-host.yml'
   workflow_dispatch:
 permissions:
@@ -40,7 +41,7 @@ jobs:
       - run: cargo build --release --locked
       - run: cargo test --release --locked
       - name: Same sound as the application, and the network connection
-        run: node --test tests/compare.cjs tests/network.cjs
+        run: node --test tests/compare.cjs tests/graph.cjs tests/network.cjs tests/interface.cjs
       - name: Works on macOS 10.15
         if: matrix.name == 'mac-intel'
         run: |

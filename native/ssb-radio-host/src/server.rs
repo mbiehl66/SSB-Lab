@@ -1,10 +1,14 @@
 //! The web page and the sound connection for browsers on the network.
 
+use crate::app::App;
 use crate::engine::Engine;
+use crate::net::{Buffered, Conn, Head};
+use crate::session::Pages;
+use crate::settings;
+use rustls::ServerConfig;
 use serde_json::{json, Value};
-use std::io::{ErrorKind, Read, Write};
-use std::net::{IpAddr, TcpListener, TcpStream, UdpSocket};
-use std::path::PathBuf;
+use std::io::{ErrorKind, Write};
+use std::net::{IpAddr, TcpListener, UdpSocket};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -12,33 +16,10 @@ use tungstenite::protocol::{Role, WebSocketConfig};
 use tungstenite::{Message, WebSocket};
 
 const PAGE: &str = include_str!("page.html");
-const MAX_CONNECTIONS: usize = 32;
-
-/// The application's access key, so that both use the same one.
-pub fn access_key() -> Result<String, String> {
-    let folder = std::env::var_os("SSB_LAB_DATA_DIR").map(PathBuf::from).or_else(|| {
-        let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })?;
-        Some(PathBuf::from(home).join("Music").join("SSB Speech Lab"))
-    });
-    let folder = folder.ok_or("no home folder for the access key")?;
-    let file = folder.join("access-key.txt");
-    if let Ok(key) = std::fs::read_to_string(&file) {
-        if !key.trim().is_empty() {
-            return Ok(key.trim().to_string());
-        }
-    }
-    let mut random = [0u8; 12];
-    getrandom::fill(&mut random).map_err(|e| e.to_string())?;
-    let key: String = random.iter().map(|b| format!("{b:02x}")).collect();
-    let error = |e: std::io::Error| format!("{}: {e}", file.display());
-    std::fs::create_dir_all(&folder).map_err(error)?;
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    options.open(&file).and_then(|mut f| writeln!(f, "{key}")).map_err(error)?;
-    Ok(key)
-}
+/// Added to the application's page.
+const ADDITION: &str = include_str!("page_addition.js");
+const COOKIE: &str = "ssbhost=";
+const MAX_CONNECTIONS: usize = 100;
 
 /// This computer's address on the local network. Nothing is sent.
 pub fn lan_address() -> Option<IpAddr> {
@@ -47,120 +28,208 @@ pub fn lan_address() -> Option<IpAddr> {
     Some(probe.local_addr().ok()?.ip()).filter(|ip| !ip.is_loopback() && !ip.is_unspecified())
 }
 
-pub fn serve(listener: TcpListener, engine: Arc<Engine>, key: String) {
+/// What is served: the application's interface, or the simple test page.
+pub enum Site {
+    App { app: App, pages: Pages, address: String },
+    Simple(Arc<Engine>),
+}
+
+pub fn serve(listener: TcpListener, site: Site, key: String, tls: Option<Arc<ServerConfig>>) {
     let open = Arc::new(AtomicUsize::new(0));
-    let key: Arc<str> = key.into();
+    let shared = Arc::new((site, key, tls));
     for stream in listener.incoming().flatten() {
         if open.fetch_add(1, Ordering::SeqCst) >= MAX_CONNECTIONS {
             open.fetch_sub(1, Ordering::SeqCst);
             continue;
         }
-        let (engine, key, open) = (engine.clone(), key.clone(), open.clone());
+        let (shared, open) = (shared.clone(), open.clone());
         std::thread::spawn(move || {
+            let (site, key, tls) = &*shared;
             // A browser that closes its connection is not a fault.
-            let _ = answer(stream, &engine, &key);
+            let _ = Conn::accept(stream, tls.as_ref()).and_then(|c| converse(c, site, key));
             open.fetch_sub(1, Ordering::SeqCst);
         });
     }
 }
 
 struct Request {
+    head: Head,
     path: String,
     query: String,
-    headers: Vec<(String, String)>,
 }
 
 impl Request {
-    fn read(stream: &mut TcpStream) -> std::io::Result<Request> {
-        let bad = || std::io::Error::from(ErrorKind::InvalidData);
-        let deadline = Instant::now() + Duration::from_secs(5);
-        let mut head = Vec::new();
-        let mut part = [0; 2048];
-        while !head.windows(4).any(|w| w == b"\r\n\r\n") {
-            let n = stream.read(&mut part)?;
-            if n == 0 || head.len() > 16384 || Instant::now() > deadline {
-                return Err(bad());
-            }
-            head.extend_from_slice(&part[..n]);
-        }
-        let head = String::from_utf8_lossy(&head);
-        let mut lines = head.split("\r\n");
-        let mut first = lines.next().unwrap_or("").split(' ');
-        if first.next() != Some("GET") {
-            return Err(bad());
-        }
-        let target = first.next().ok_or_else(bad)?;
+    fn new(head: Head) -> Option<Request> {
+        let mut first = head.first.split(' ');
+        let target = first.nth(1)?;
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
-        let headers = lines
-            .take_while(|l| !l.is_empty())
-            .filter_map(|l| l.split_once(':'))
-            .map(|(name, value)| (name.to_ascii_lowercase(), value.trim().to_string()))
-            .collect();
-        Ok(Request { path: path.into(), query: query.into(), headers })
+        let (path, query) = (path.to_string(), query.to_string());
+        Some(Request { head, path, query })
     }
 
-    fn header(&self, name: &str) -> &str {
-        self.headers.iter().find(|h| h.0 == name).map_or("", |h| &h.1)
+    fn is_post(&self) -> bool {
+        self.head.first.starts_with("POST ")
+    }
+
+    fn is_websocket(&self) -> bool {
+        !self.head.get("sec-websocket-key").is_empty()
+    }
+
+    fn value(&self, name: &str) -> &str {
+        self.query.split('&').filter_map(|p| p.split_once('=')).find(|p| p.0 == name).map_or("", |p| p.1)
     }
 
     /// The browser on this computer needs no key. The browser chooses the Host
     /// header, so the connection must come from this computer too; the check of
     /// the header stops foreign pages that point their own name to this computer.
     fn is_local(&self, peer: IpAddr) -> bool {
-        let host = self.header("host");
-        let name = if host.starts_with('[') { host.split(']').next().unwrap_or("") } else { host.split(':').next().unwrap_or("") };
-        peer.is_loopback() && ["localhost", "127.0.0.1", "[::1"].contains(&name.to_ascii_lowercase().as_str())
+        let host = self.head.get("host");
+        let name = if host.starts_with('[') { host.split(']').next() } else { host.split(':').next() };
+        peer.is_loopback() && ["localhost", "127.0.0.1", "[::1"].contains(&name.unwrap_or("").to_ascii_lowercase().as_str())
     }
 
     fn has_key(&self, key: &str) -> bool {
-        self.query.split('&').any(|p| p.strip_prefix("key=") == Some(key))
-            || self.header("cookie").split(';').any(|c| c.trim().strip_prefix("ssbkey=") == Some(key))
+        self.value("key") == key || self.head.get("cookie").split(';').any(|c| c.trim().strip_prefix(COOKIE) == Some(key))
     }
 
-    /// A page of another website must not open the connection.
+    /// Another website must not use the receiver through this browser.
     fn is_same_site(&self) -> bool {
-        let origin = self.header("origin");
+        let origin = self.head.get("origin");
         let host = origin.strip_prefix("http://").or(origin.strip_prefix("https://"));
-        origin.is_empty() || host == Some(self.header("host"))
+        // Browsers always name the origin of a WebSocket and of a POST from another site.
+        origin.is_empty() || host == Some(self.head.get("host"))
     }
 }
 
-fn answer(mut stream: TcpStream, engine: &Engine, key: &str) -> std::io::Result<()> {
-    stream.set_nodelay(true)?;
-    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
-    stream.set_write_timeout(Some(Duration::from_secs(5)))?;
-    let peer = stream.peer_addr()?.ip();
-    let request = Request::read(&mut stream)?;
-    let local = request.is_local(peer);
-    if !local && !request.has_key(key) {
-        let text = "<!doctype html><meta charset=\"utf-8\"><title>SSB Speech Lab</title><p>Open the link shown by the program on the radio computer, including its <code>?key=</code> part.</p>";
-        return page(&mut stream, "403 Forbidden", "", text);
-    }
-    match request.path.as_str() {
-        "/" => {
-            // The key travels unencrypted; see README.md.
-            let cookie = if local { String::new() } else { format!("Set-Cookie: ssbkey={key}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000\r\n") };
-            page(&mut stream, "200 OK", &cookie, PAGE)
+/// Answers the requests of one connection.
+fn converse(conn: Conn, site: &Site, key: &str) -> std::io::Result<()> {
+    let peer = conn.tcp().peer_addr()?.ip();
+    let mut browser = Buffered::new(conn);
+    let mut link = None;
+    loop {
+        browser.stream.tcp().set_read_timeout(Some(Duration::from_secs(60)))?;
+        let Some(head) = browser.head()? else { return Ok(()) };
+        browser.stream.tcp().set_read_timeout(Some(Duration::from_secs(10)))?;
+        let Some(request) = Request::new(head) else { return Ok(()) };
+        let refuse = |b: &mut Buffered<Conn>, text| page(&mut b.stream, "403 Forbidden", "", text);
+        let local = request.is_local(peer);
+        if !local && !request.has_key(key) {
+            return refuse(&mut browser, "<!doctype html><meta charset=\"utf-8\"><title>SSB Speech Lab</title><p>Open the link shown by the program on the radio computer, including its <code>?key=</code> part.</p>");
         }
-        "/sound" if !request.is_same_site() => page(&mut stream, "403 Forbidden", "", "Other websites are not allowed"),
-        "/sound" if !request.header("sec-websocket-key").is_empty() => {
-            let accept = tungstenite::handshake::derive_accept_key(request.header("sec-websocket-key").as_bytes());
-            write!(stream, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n")?;
-            let listener = engine.listen();
-            let result = sound(stream, engine, &listener);
-            engine.leave(&listener);
-            result
+        if (request.is_post() || request.is_websocket() || request.path.starts_with("/native/")) && !request.is_same_site() {
+            return refuse(&mut browser, "Other websites are not allowed");
         }
-        _ => page(&mut stream, "404 Not Found", "", "Not found"),
+        // The key has its own cookie, because the application marks its cookie as
+        // "only encrypted" and both are on the same computer.
+        let cookie = if local { String::new() } else { format!("Set-Cookie: {COOKIE}{key}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000\r\n") };
+        match site {
+            Site::Simple(engine) => {
+                return match request.path.as_str() {
+                    "/" => page(&mut browser.stream, "200 OK", &cookie, PAGE),
+                    "/sound" if request.is_websocket() => {
+                        upgrade(&mut browser.stream, &request)?;
+                        let listener = engine.listen();
+                        let result = sound(browser.stream, engine, &listener);
+                        engine.leave(&listener);
+                        result
+                    }
+                    _ => page(&mut browser.stream, "404 Not Found", "", "Not found"),
+                }
+            }
+            Site::App { app, pages, address } => match request.path.as_str() {
+                "/" => return interface(&mut browser.stream, app, &cookie),
+                "/native/session" if request.is_websocket() => {
+                    upgrade(&mut browser.stream, &request)?;
+                    let place = if peer.is_loopback() { "the radio computer".into() } else { peer.to_string() };
+                    return pages.serve(browser, request.value("id"), place);
+                }
+                "/native/input" => {
+                    let Some(open) = pages.find(request.value("id")) else {
+                        return json_answer(&mut browser.stream, "404 Not Found", &json!({"error": "This page is not connected"}));
+                    };
+                    let (head, source) = app.open_stream("/api/audio/stream")?;
+                    if !head.first.contains(" 200 ") {
+                        return json_answer(&mut browser.stream, "503 Service Unavailable", &json!({"error": "The audio input is not running"}));
+                    }
+                    write!(browser.stream, "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n")?;
+                    browser.stream.flush()?;
+                    return open.feed(source, &mut browser.stream);
+                }
+                "/native/info" => {
+                    let info = json!({"version": env!("CARGO_PKG_VERSION"), "address": address, "input": settings::chosen_input()});
+                    return json_answer(&mut browser.stream, "200 OK", &info);
+                }
+                "/native/choose-input" if request.is_post() => {
+                    let body = browser.body(request.head.length()?, 4096)?;
+                    let m: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+                    return match settings::choose_input(m["name"].as_str().unwrap_or("")) {
+                        Ok(()) => json_answer(&mut browser.stream, "200 OK", &json!({"saved": true})),
+                        Err(e) => json_answer(&mut browser.stream, "500 Internal Server Error", &json!({"error": e})),
+                    };
+                }
+                _ if request.is_websocket() => return app.tunnel(&request.head, browser),
+                path => {
+                    let quit = path == "/api/quit" && request.is_post();
+                    let reachable = link.is_some() || app.connect().map(|c| link = Some(c)).is_ok();
+                    if !reachable {
+                        return json_answer(&mut browser.stream, "502 Bad Gateway", &json!({"error": "The SSB Speech Lab application on the radio computer has ended"}));
+                    }
+                    let again = app.forward(&request.head, &mut browser, &mut link)?;
+                    if quit {
+                        println!("Stopped from the page.");
+                        std::thread::sleep(Duration::from_millis(500));
+                        std::process::exit(0);
+                    }
+                    if !again {
+                        return Ok(());
+                    }
+                }
+            },
+        }
     }
 }
 
-fn page(stream: &mut TcpStream, status: &str, extra: &str, body: &str) -> std::io::Result<()> {
-    write!(stream, "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n{extra}\r\n{body}", body.len())
+/// The application's own page. An addition at its end connects it to the filters here.
+fn interface(browser: &mut Conn, app: &App, cookie: &str) -> std::io::Result<()> {
+    let text = app.open_stream("/").and_then(|(head, mut source)| {
+        let length = head.length()?;
+        source.body(length, 64 << 20)
+    });
+    let Ok(text) = text else {
+        return page(browser, "502 Bad Gateway", "", "The SSB Speech Lab application on the radio computer has ended. Start the program there again.");
+    };
+    let text = String::from_utf8_lossy(&text);
+    match text.rfind("</script>") {
+        // In the same script, so that nothing of the page runs between the two.
+        Some(end) => page(browser, "200 OK", cookie, &format!("{}\n;{ADDITION}\n{}", &text[..end], &text[end..])),
+        None => page(browser, "502 Bad Gateway", "", "The application sent an unknown page."),
+    }
+}
+
+fn upgrade(browser: &mut Conn, request: &Request) -> std::io::Result<()> {
+    let accept = tungstenite::handshake::derive_accept_key(request.head.get("sec-websocket-key").as_bytes());
+    write!(browser, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n")?;
+    browser.flush()
+}
+
+fn answer(browser: &mut Conn, status: &str, kind: &str, extra: &str, body: &str) -> std::io::Result<()> {
+    let head = format!("HTTP/1.1 {status}\r\nContent-Type: {kind}; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: same-origin\r\nConnection: close\r\n{extra}\r\n", body.len());
+    browser.write_all((head + body).as_bytes())?;
+    browser.flush()?;
+    browser.finish();
+    Ok(())
+}
+
+fn page(browser: &mut Conn, status: &str, extra: &str, body: &str) -> std::io::Result<()> {
+    answer(browser, status, "text/html", extra, body)
+}
+
+fn json_answer(browser: &mut Conn, status: &str, body: &Value) -> std::io::Result<()> {
+    answer(browser, status, "application/json", "", &body.to_string())
 }
 
 /// Sends sound and state, and receives control changes, until the browser leaves.
-fn sound(stream: TcpStream, engine: &Engine, listener: &crate::engine::Listener) -> std::io::Result<()> {
+fn sound(stream: Conn, engine: &Engine, listener: &crate::engine::Listener) -> std::io::Result<()> {
     let config = WebSocketConfig::default().max_message_size(Some(4096)).max_frame_size(Some(4096));
     let mut socket = WebSocket::from_raw_socket(stream, Role::Server, Some(config));
     let failed = |e: tungstenite::Error| std::io::Error::other(e.to_string());
@@ -175,13 +244,14 @@ fn sound(stream: TcpStream, engine: &Engine, listener: &crate::engine::Listener)
         }
         socket.flush().map_err(failed)?;
         // Read what has arrived without waiting.
-        socket.get_ref().set_nonblocking(true)?;
+        socket.get_ref().tcp().set_nonblocking(true)?;
         let mut answers = Vec::new();
         let ended = loop {
             match socket.read() {
                 Ok(Message::Text(text)) => {
                     let m: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
                     match m["type"].as_str() {
+                        Some("input") => engine.choose_input(m["name"].as_str().unwrap_or("")),
                         Some("set") => {
                             engine.update(&m);
                             reported = None; // confirm at once
@@ -198,7 +268,7 @@ fn sound(stream: TcpStream, engine: &Engine, listener: &crate::engine::Listener)
         if let Some(e) = ended {
             return Err(failed(e));
         }
-        socket.get_ref().set_nonblocking(false)?;
+        socket.get_ref().tcp().set_nonblocking(false)?;
         for a in answers {
             socket.write(Message::text(a)).map_err(failed)?;
         }

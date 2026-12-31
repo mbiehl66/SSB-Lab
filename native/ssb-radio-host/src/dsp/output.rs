@@ -2,8 +2,8 @@
 //! Level matching, loudness control and the voice detector's gate protection,
 //! which the page uses for digital modes and trial options, are not ported.
 
-use super::{js_round, rate, Biquad, Block, Lift, FS, Q4, Q8};
-use serde_json::Value;
+use super::{js_round, rate, Biquad, Block, Lift, BLOCK, FS, Q4, Q8};
+use serde_json::{json, Value};
 use std::f64::consts::PI;
 
 /// Shared receive time gate: closes in quiet intervals.
@@ -140,6 +140,10 @@ pub struct Output {
     level_alpha: f64,
     input_power: f64,
     output_power: f64,
+    limited: usize,
+    samples: usize,
+    /// The sound before volume and limiter, for the display.
+    pub before_gain: Block,
 }
 
 impl Default for Output {
@@ -190,6 +194,9 @@ impl Default for Output {
             level_alpha: rate(0.45),
             input_power: 1e-7,
             output_power: 1e-7,
+            limited: 0,
+            samples: 0,
+            before_gain: [0.0; BLOCK],
         }
     }
 }
@@ -258,6 +265,19 @@ impl Output {
         (db(self.input_power), db(self.output_power))
     }
 
+    /// The values that the page shows for SSB, twice a second.
+    pub fn meter(&self) -> Option<Value> {
+        let db = |gain: f64| 20.0 * libm::log10(f64::max(gain, 1e-8));
+        let gate = if self.gate.enabled && !self.bypass { -db(self.gate.gain) } else { 0.0 };
+        (self.samples % 24000 < BLOCK).then(|| {
+            json!({"type": "meter", "qso_active": false, "qso_delay_ms": 0, "vad_enabled": false, "vad_fraction": null,
+                   "fixed_output": self.fixed, "rms_speaker_db": js_round(self.levels_db().1 * 10.0) / 10.0, "rms_gain_db": 0, "lufs_gain_db": 0,
+                   "manual_gain_db": db(self.manual_gain), "gate_attenuation_db": gate, "pause_attenuation_db": gate,
+                   "peak_guard_db": js_round(200.0 * libm::log10(self.peak_gain)) / 10.0,
+                   "limited_samples": self.limited, "clipped_samples": 0})
+        })
+    }
+
     /// `reference` is only metered: with fixed gain it does not affect the sound.
     pub fn process(&mut self, block: &mut Block, reference: &mut Block) {
         self.lift.apply(&mut [block, reference]);
@@ -269,7 +289,8 @@ impl Output {
         let floor = libm::pow(10.0, -g.depth / 20.0);
         let hold = js_round(g.hold * FS / 1000.0);
         let close_alpha = 1.0 - libm::exp(-1.0 / (FS * g.release / 1000.0));
-        for (sample, r) in block.iter_mut().zip(reference.iter()) {
+        self.samples += BLOCK;
+        for (i, (sample, r)) in block.iter_mut().zip(reference.iter()).enumerate() {
             // One invalid sample would stay in the filters and silence all later ones.
             let x = if sample.is_finite() { *sample as f64 } else { 0.0 };
             let r = if r.is_finite() { *r as f64 } else { x };
@@ -296,6 +317,7 @@ impl Output {
                 g.gain += (target - g.gain) * (if target > g.gain { g.open_alpha } else { close_alpha });
                 y = x * g.gain;
             }
+            self.before_gain[i] = y as f32;
             self.manual_gain += (self.gain - self.manual_gain) * self.manual_alpha;
             y *= self.manual_gain;
             if self.fade_target > self.fade {
@@ -308,7 +330,9 @@ impl Output {
             let target = if demand > 0.87 { 0.87 / demand } else { 1.0 };
             self.peak_gain +=
                 (target - self.peak_gain) * (if target < self.peak_gain { self.peak_attack } else { self.peak_release });
-            y = soft_limit(y * self.peak_gain, 0.82, 0.165);
+            y *= self.peak_gain;
+            self.limited += (y.abs() > 0.82) as usize;
+            y = soft_limit(y, 0.82, 0.165);
             y = soft_limit(self.band.tick(y), 0.90, 0.084);
             *sample = y as f32;
             self.output_power += (*sample as f64 * *sample as f64 - self.output_power) * self.level_alpha;

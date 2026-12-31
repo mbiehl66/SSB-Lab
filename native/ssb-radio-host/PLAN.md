@@ -23,8 +23,8 @@ The size is relative to step 1.
 
 | Step | Result | Size |
 |---|---|---|
-| **1. Sound over the network** (built) | Normal SSB filters in Rust, a simple test page for any laptop, builds for all systems | 1 |
-| **2. The real interface** | The present page uses the Rust filters. Adds 12 kHz IF decoding, the curves and waterfall, automatic notches and comb filters, encrypted connection | 2 to 3 |
+| **1. Sound over the network** (done) | Normal SSB filters in Rust, a simple test page for any laptop, builds for all systems | 1 |
+| **2. The real interface** (built) | The present page uses the Rust filters. Adds 12 kHz IF decoding, the curves and waterfall, automatic notches and comb filters, encrypted connection. The Python program still runs beside it for everything else | 2 to 3 |
 | **3. Radio control** | IC-7300 (CI-V and band scope) and Hamlib radios. Settings kept in the program; several laptops at once | 2 to 3 |
 | **4. DPDF and voice detection** | The same models, run by the Rust program | 2 |
 | **5. Transmit, digital modes, recording** | CW, RTTY and PSK decoding, transmit audio and safety limits | 3 to 4 |
@@ -39,7 +39,7 @@ After each step you test with your radio before the next one starts. Main change
 - **Unsigned programs.** macOS and Windows warn about programs without a paid signature.
 - **Two versions of the filters.** While both exist, a change must be made twice. An automatic comparison with the application's own filters reports any difference.
 - **Transmit.** If the network fails during a transmission, the radio computer must stop it by itself. That needs careful tests with a dummy load.
-- **Security.** In step 1 sound and key are not encrypted. Step 2 brings the application's encrypted connection.
+- **Security.** The connection is encrypted with a certificate made on the radio computer, so the browser warns once. An unencrypted link remains for browsers that refuse it.
 
 ## Results of step 1
 
@@ -47,3 +47,11 @@ After each step you test with your radio before the next one starts. Main change
 - Processor time for the filters: about 2% of one core on the development computer. The owner's Intel Mac is not measured yet.
 - In Chromium on Linux, with a simulated sound card and two pages at once: no gaps in 13 s, also with 5 to 65 ms of varying network delay in each direction.
 - Not tested: a real radio or sound card, two real computers, Firefox, Safari.
+
+## Results of step 2
+
+- The usual page runs on any computer with the filters in the Rust program. Its layout and controls are those of the installed application, because that page itself is served.
+- Same sound: the complete path with IF decoder, notches and the signals for the display gives the same samples as the application's filters (largest difference 0.000000000004 of full scale). All meter messages are the same too.
+- Tested in Chromium on Linux with a simulated sound card: Casual, Contest, DPDF, digital mode, furnace comb, change of laptop, restart of the program, a radio connected later, no radio, Quit. No gaps in 12 s with 3 to 33 ms of varying network delay in each direction.
+- Delay from input to speaker, as shown by the page: about 250 ms in Casual and 120 to 160 ms in Contest. Today's application showed about 160 ms in Casual on the same computer. The difference is the buffer against an uneven network.
+- Not tested: a real radio or sound card, two real computers, Firefox, Safari, transmit from another laptop, macOS 10.15.

@@ -67,12 +67,24 @@ impl Engine {
     pub fn update(&self, m: &Value) {
         self.settings.lock().unwrap().update(m);
     }
+    /// Changes the audio input now and at the next start.
+    pub fn choose_input(&self, name: &str) {
+        let mut input = self.input.lock().unwrap();
+        if !name.is_empty() && !input.available.iter().any(|n| n.trim() == name.trim()) {
+            return;
+        }
+        input.wanted = Some(name.trim().into());
+        input.problem = "Changing the input".into();
+        if let Err(e) = crate::settings::choose_input(name) {
+            eprintln!("{e}");
+        }
+    }
     pub fn state(&self) -> Value {
         let input = self.input.lock().unwrap().clone();
         let m = self.meters.lock().unwrap();
         let round = |v: f64| (v * 10.0).round() / 10.0;
         json!({"type": "state", "version": env!("CARGO_PKG_VERSION"), "settings": self.settings.lock().unwrap().json(),
-               "input": input.name, "problem": input.problem, "listeners": self.listeners.lock().unwrap().len(),
+               "input": input.name, "problem": input.problem, "inputs": input.available, "listeners": self.listeners.lock().unwrap().len(),
                "inputDb": round(m.input_db), "outputDb": round(m.output_db), "attenuationDb": round(m.attenuation_db),
                "impulses": m.impulses, "loadPercent": round(m.load * 100.0), "filterDelayMs": round(m.delay_ms)})
     }

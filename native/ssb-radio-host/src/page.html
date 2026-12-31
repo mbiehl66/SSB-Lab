@@ -12,6 +12,7 @@ button[aria-pressed=true],#play{background:#1c6e8c;border-color:#2f9bc2;color:#f
 button:focus-visible,input:focus-visible{outline:3px solid #7fd4f5;outline-offset:2px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 label{display:block;margin-top:12px}label output{float:right}
+select{display:block;width:100%;margin:6px 0 14px;padding:10px;font:inherit}
 input[type=range]{width:100%;accent-color:#2f9bc2}
 dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 #problem{color:#ffb4a2;font-weight:600}
@@ -19,6 +20,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0}dd{margin:0
 <h1>SSB Speech Lab · Rust test</h1>
 <p>The computer at the radio filters the sound. This page only plays it.</p>
 <div id="problem" role="alert"></div>
+<label>Radio's sound input<select id="input"></select></label>
 <button id="play">▶ Play</button>
 <section>
 <div class="row"><button id="suppression" aria-pressed="true">Noise suppression</button><button id="casual" aria-pressed="true">Casual</button><button id="contest" aria-pressed="false">Contest</button></div>
@@ -28,7 +30,6 @@ dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0}dd{margin:0
 <label>Volume<output id="volumeDb-out"></output><input type="range" id="volumeDb" min="-12" max="12"></label>
 </section>
 <section><dl>
-<dt>Audio input</dt><dd id="input">–</dd>
 <dt>Level in / out</dt><dd id="levels">–</dd>
 <dt>Processor time for the filters</dt><dd id="load">–</dd>
 <dt>Delay: filters</dt><dd id="filter-delay">–</dd>
@@ -80,12 +81,19 @@ function show(){
  if(!state)return;const s=state.settings,press=(id,on)=>$(id).setAttribute('aria-pressed',on);
  press('suppression',s.suppression);press('contest',s.contest);press('casual',!s.contest);
  for(const [id,text] of Object.entries(units)){if(document.activeElement!==$(id)||!$(id).matches(':active'))$(id).value=s[id];$(id+'-out').textContent=text(s[id]);}
- $('problem').textContent=state.problem?'Audio input: '+state.problem:'';
- $('input').textContent=state.input||'–';$('levels').textContent=state.inputDb.toFixed(1)+' / '+state.outputDb.toFixed(1)+' dBFS';
+ $('problem').textContent=state.problem?state.problem+'.':'';
+ showInputs();$('levels').textContent=state.inputDb.toFixed(1)+' / '+state.outputDb.toFixed(1)+' dBFS';
  $('load').textContent=state.loadPercent.toFixed(1)+' %';$('filter-delay').textContent=state.filterDelayMs.toFixed(0)+' ms';
  $('network').textContent=trip===null?'–':trip.toFixed(0)+' ms';$('listeners').textContent=state.listeners;
  $('waiting').textContent=playing&&next?Math.max(0,1000*(next-ctx.currentTime)).toFixed(0)+' ms':'–';$('gaps').textContent=gaps;
 }
+// The program never picks the microphone by itself; here it can be chosen.
+function showInputs(){
+ const list=$('input'),names=[...new Set([...(state.inputs||[]).map(n=>n.trim()),...(state.input?[state.input]:[])])],key=JSON.stringify(names);
+ if(list.dataset.key!==key){list.dataset.key=key;list.replaceChildren(new Option('Find the radio by itself',''),...names.map(n=>new Option(n,n)));}
+ if(document.activeElement!==list)list.value=state.input||'';
+}
+$('input').onchange=()=>{send({type:'input',name:$('input').value});$('input').blur();};
 $('play').onclick=()=>{
  if(!ctx)open();
  playing=!playing;next=0;if(playing){gaps=0;ctx.resume();}else ctx.suspend();

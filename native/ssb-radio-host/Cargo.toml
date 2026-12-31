@@ -1,6 +1,6 @@
 [package]
 name = "ssb-radio-host"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.85"
 description = "SSB Speech Lab: audio filters and network sound on the computer at the radio"
@@ -13,6 +13,8 @@ getrandom = "0.3"
 hound = "3.5"
 # The same mathematical functions on every system, so that they all give the same samples.
 libm = "0.2"
+rcgen = { version = "0.14.7", default-features = false, features = ["ring", "pem"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
 serde_json = "1"
 tungstenite = "0.30"
 

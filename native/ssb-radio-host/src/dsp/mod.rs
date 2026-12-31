@@ -12,6 +12,9 @@ pub mod blanker;
 pub mod cf;
 pub mod chain;
 pub mod front;
+pub mod furnace;
+pub mod graph;
+pub mod if_demod;
 pub mod output;
 
 pub const FS: f64 = 48000.0;

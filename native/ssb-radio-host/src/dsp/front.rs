@@ -1,8 +1,8 @@
 //! The receive filters: impulse blanker, bandpass and notches
 //! (interference_suppression.js, receiver_notch_bank.js, noise_blanking.js).
 
-use super::{blanker::Blanker, js_round, rate, Biquad, Block, Lift, FS, Q4, Q8};
-use serde_json::Value;
+use super::{blanker::Blanker, furnace::Furnace, js_round, rate, Biquad, Block, Lift, BLOCK, FS, Q4, Q8};
+use serde_json::{json, Value};
 use std::f64::consts::PI;
 
 struct Pass {
@@ -89,7 +89,7 @@ pub struct FrontEnd {
     envelope: f64,
     last_sample: f64,
     blank_run: f64,
-    classic_impulses: u32,
+    impulses: u32,
     hp: Vec<Pass>,
     lp: Vec<Pass>,
     hp_sharp: Vec<Pass>,
@@ -102,6 +102,13 @@ pub struct FrontEnd {
     enable_notch: bool,
     notch_strength: f64,
     notches: [Vec<Notch>; 5],
+    samples: usize,
+    input_power: f64,
+    output_power: f64,
+    furnace: Option<Furnace>,
+    /// The sound after the furnace notches and after the solar notches, for the display.
+    pub after_furnace: Block,
+    pub after_solar: Block,
 }
 
 impl Default for FrontEnd {
@@ -118,7 +125,7 @@ impl Default for FrontEnd {
             envelope: 0.015,
             last_sample: 0.0,
             blank_run: 0.0,
-            classic_impulses: 0,
+            impulses: 0,
             hp: bank(true, &Q4, 250.0),
             lp: bank(false, &Q4, 2950.0),
             hp_sharp: bank(true, &Q8, 250.0),
@@ -131,6 +138,12 @@ impl Default for FrontEnd {
             enable_notch: true,
             notch_strength: 0.7,
             notches: Default::default(),
+            samples: 0,
+            input_power: 1e-7,
+            output_power: 1e-7,
+            furnace: None,
+            after_furnace: [0.0; BLOCK],
+            after_solar: [0.0; BLOCK],
         }
     }
 }
@@ -173,6 +186,11 @@ impl FrontEnd {
         }
         if let Some(v) = p["band_high"].as_f64() {
             self.lp.iter_mut().chain(&mut self.lp_sharp).for_each(|f| f.set(v));
+        }
+        match p["furnace_detector"].as_bool() {
+            Some(true) if self.furnace.is_none() => self.furnace = Some(Furnace::default()),
+            Some(false) => self.furnace = None,
+            _ => {}
         }
         if old != (self.v3_mode, self.enable_blanker) {
             self.blanker = Blanker::new();
@@ -220,7 +238,22 @@ impl FrontEnd {
     }
 
     pub fn impulses(&self) -> u32 {
-        if self.v3_mode && self.enable_blanker { self.blanker.detected } else { self.classic_impulses }
+        self.impulses
+    }
+
+    /// The levels that the page shows, about three times a second.
+    pub fn meter(&self) -> Option<Value> {
+        let db = |p: f64| 10.0 * libm::log10(f64::max(p, 1e-14));
+        (self.samples % 15360 < BLOCK).then(|| {
+            json!({"type": "meter", "impulses": self.impulses, "notches": self.notches.iter().map(Vec::len).sum::<usize>(),
+                   "rms_demod_db": db(self.input_power), "rms_stage12_db": db(self.output_power)})
+        })
+    }
+
+    /// The spectrum of the last block, if the page asked for the detector and a new one is ready.
+    pub fn furnace_spectrum(&mut self, input: &Block) -> Option<&[f32]> {
+        let furnace = self.furnace.as_mut()?;
+        furnace.push(input).then_some(&furnace.db)
     }
 
     fn classic(&mut self, x: f64) -> f64 {
@@ -235,7 +268,7 @@ impl FrontEnd {
         {
             raw = self.last_sample;
             if self.blank_run == 0.0 {
-                self.classic_impulses += 1;
+                self.impulses += 1;
             }
             self.blank_run += 1.0;
         } else {
@@ -245,11 +278,14 @@ impl FrontEnd {
         raw
     }
 
-    pub fn process(&mut self, block: &mut Block) {
+    /// Filters `block` and returns the unfiltered input, in which silence is lifted.
+    pub fn process(&mut self, block: &mut Block) -> Block {
         self.lift.apply(&mut [block]);
+        let input = *block;
+        let alpha = rate(0.45);
         let v3 = self.enable_blanker && self.v3_mode;
         let strength = if self.enable_notch { self.notch_strength } else { 0.0 };
-        for sample in block.iter_mut() {
+        for (i, sample) in block.iter_mut().enumerate() {
             let x = *sample as f64;
             let raw = if v3 { self.blanker.tick(x) } else { self.classic(x) };
             let bp = self.hp.iter_mut().chain(&mut self.lp).fold(raw, |y, f| f.q.tick(y));
@@ -267,12 +303,26 @@ impl FrontEnd {
                 self.sharp_blend += ((if self.sharp { 1.0 } else { 0.0 }) - self.sharp_blend) * self.fade;
             }
             let mut y = if self.enable_bandpass { bp + (bs - bp) * self.sharp_blend } else { raw };
-            for n in self.notches.iter_mut().flatten() {
-                n.mix += self.fade * (n.depth - n.mix);
-                let filtered = n.q.tick(y);
-                y += (filtered - y) * strength * n.mix;
+            for (kind, notches) in self.notches.iter_mut().enumerate() {
+                for n in notches {
+                    n.mix += self.fade * (n.depth - n.mix);
+                    let filtered = n.q.tick(y);
+                    y += (filtered - y) * strength * n.mix;
+                }
+                match kind {
+                    0 => self.after_furnace[i] = y as f32,
+                    1 => self.after_solar[i] = y as f32,
+                    _ => {}
+                }
             }
             *sample = y as f32;
+            self.input_power += (x * x - self.input_power) * alpha;
+            self.output_power += (y * y - self.output_power) * alpha;
         }
+        if v3 {
+            self.impulses = self.blanker.detected;
+        }
+        self.samples += BLOCK;
+        input
     }
 }

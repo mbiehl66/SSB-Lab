@@ -2,17 +2,17 @@
 //! live_controller.js with the spectral stage. The trial options (mask,
 //! multi-frame, MVDR, wideband noise) and the CF stage's own gate are not ported.
 
-use super::{Block, Lift, BLOCK, FS};
-use serde_json::Value;
+use super::{js_round, Block, Lift, BLOCK, FS};
+use serde_json::{json, Value};
 use std::f64::consts::PI;
 
-struct Fft {
+pub struct Fft {
     re: Vec<f64>,
     im: Vec<f64>,
 }
 
 impl Fft {
-    fn new(n: usize, inverse: bool) -> Self {
+    pub fn new(n: usize, inverse: bool) -> Self {
         let mut t = Fft { re: vec![0.0; n], im: vec![0.0; n] };
         let mut size = 2;
         while size <= n {
@@ -31,7 +31,7 @@ impl Fft {
         }
         t
     }
-    fn run(&self, re: &mut [f64], im: &mut [f64]) {
+    pub fn run(&self, re: &mut [f64], im: &mut [f64]) {
         let n = self.re.len();
         let (re, im) = (&mut re[..n], &mut im[..n]);
         let mut j = 0;
@@ -174,6 +174,8 @@ impl Cf {
                 self.guide = (m["enabled"] == true)
                     .then(|| (m["agreement"].as_f64().unwrap_or(0.0).clamp(0.0, 1.0), self.samples));
             }
+            // The shared front end has the blanker.
+            Some("resetBlanker") => {}
             Some("bypass") => self.dry_wet_target = if m["enabled"] == true { 0.0 } else { 1.0 },
             Some("parameters") => return self.parameters(&m["params"], m["bypass"] == true),
             other => return Err(format!("CF: unknown message {other:?}")),
@@ -230,6 +232,15 @@ impl Cf {
         let enabled = self.stages[1].is_null() || self.stages[1]["spectral"] == true;
         let ordered = self.stages[0].as_array().is_none_or(|a| a.iter().any(|v| v == "spectral"));
         if self.enable_nr && enabled && ordered { self.strength } else { 0.0 }
+    }
+
+    /// What the page shows, every 20 frames.
+    pub fn meter(&self) -> Option<Value> {
+        (self.samples % (5 * self.frames.n) < BLOCK).then(|| {
+            json!({"type": "meter", "impulses": 0, "notches": 0, "gate_attenuation_db": 0, "multi_attenuation_db": 0,
+                   "nr_attenuation_db": js_round(self.attenuation_db * 10.0) / 10.0,
+                   "latency_ms": js_round(1000.0 * self.latency_samples() as f64 / FS)})
+        })
     }
 
     pub fn latency_samples(&self) -> usize {

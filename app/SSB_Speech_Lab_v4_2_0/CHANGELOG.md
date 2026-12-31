@@ -1,3 +1,18 @@
+## Rust program: the usual interface with the filters on the radio computer — 2026-12-31
+
+The application itself is unchanged. This is step 2 of `native/ssb-radio-host/PLAN.md`, on the branch `claude/project-thread-tewt17`, not in the released version.
+
+- The program now shows the usual interface instead of the simple test page, on the radio computer or any other laptop. It takes the page from the installed application and adds `page_addition.js`, so the layout and controls are the same and the application needs no update.
+- **Fixed: it listened to the microphone.** Without `--device` it took the system's standard input. It now opens only an input named `USB Audio CODEC`, or the one chosen by hand. The choice is kept in `radio-input.txt` on the radio computer. Without a radio nothing is played; a radio that is connected later starts by itself.
+- New in Rust: the 12 kHz IF decoder, the spectrum for the furnace comb, the display signals and the meter messages. Settings and filters are those of the application. The new test `tests/graph.cjs` runs the application's `dsp_worker.js` beside the program: largest difference 0.000000000004 of full scale, and the same messages.
+- The program starts the installed application if needed and passes everything else on to it: radio control, DPDF, digital modes, recording, transmit. While DPDF, a digital mode or a trial option is on, the filters run in the browser as before. The page changes over by itself in about a second.
+- One page uses the receiver at a time. A new page takes over; the other one says so and can take it back with Play. After a lost connection the page reconnects and continues.
+- Encrypted connection with the application's certificate (rustls), and an unencrypted link beside it. Requests of other websites are refused. The key is needed on other computers.
+- Voice transmit from another laptop uses that laptop's microphone, as the application's remote page does. Not tested with a radio.
+- Delay from input to speaker, as shown by the page: about 250 ms in Casual and 120 to 160 ms in Contest, against about 160 ms in Casual with the application on the same computer. The program needs about 2% of one processor core for the filters and 3.5 Mbit/s of network.
+- Limitations: settings are kept in each browser, so a new laptop starts with the normal ones. Python is still needed on the radio computer.
+- Tests: the comparison, network and interface tests, and Chromium with a simulated sound card in Casual, Contest, DPDF and digital mode, with an uneven network, a restart, a change of laptop, no radio and Quit. Not tested with a radio, on two real computers, in Firefox or Safari, or on macOS 10.15.
+
 ## Separate test program in Rust for the computer at the radio — 2026-12-31
 
 The application itself is unchanged. This is on the branch `claude/project-thread-tewt17`, not in the released version.
