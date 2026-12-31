@@ -1,6 +1,6 @@
 [package]
 name = "ssb-radio-host"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2021"
 rust-version = "1.85"
 description = "SSB Speech Lab: audio filters and network sound on the computer at the radio"

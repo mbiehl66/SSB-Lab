@@ -101,6 +101,8 @@ test('Noise S rolling 60 seconds excludes TX, expires samples, resets on receive
  assert.equal(read(rx(0),12250,'a'),'2.0');
  assert.equal(read(rx(7),60500,'a'),'7.0');
  assert.equal(read(rx(4),60750,'b'),'4.0');
+ // Below the range of the radio's meter: not a measured zero.
+ assert.equal(read(rx(0),60800,'z'),'<0.5');assert.equal(read(rx(.5),60850,'y'),'0.5');
  assert.equal(read({tx:true,s:0},61000,'c'),'—');
  assert.equal(read(rx(0),61250,'d'),'—');
  assert.equal(read({s:0},62000,'d'),'—');

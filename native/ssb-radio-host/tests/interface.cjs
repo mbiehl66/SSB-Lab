@@ -6,11 +6,13 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const program=path.join(__dirname,'../target/release/ssb-radio-host'+(process.platform==='win32'?'.exe':'')),PORT=50142,APP=50143,KEY='test-key',STEP=1024;
 const folder=fs.mkdtempSync(path.join(os.tmpdir(),'ssb-interface-')),wait=ms=>new Promise(r=>setTimeout(r,ms)),seen=[];
 const PAGE='<html><script>const first=1;</script><script>let live={};</script></body></html>';
+let worklet='// alignmentTick';
 const app=http.createServer(async(q,r)=>{
  const body=[];for await(const d of q)body.push(d);seen.push({method:q.method,url:q.url,headers:q.headers,body:Buffer.concat(body).toString()});
  const reply=(v,type='application/json')=>{const b=Buffer.from(typeof v==='string'?v:JSON.stringify(v));r.writeHead(200,{'Content-Type':type,'Content-Length':b.length,'Set-Cookie':'ssbkey=x'});r.end(b);};
  if(q.url==='/api/version')return reply({version:'test',app_directory:folder});
  if(q.url==='/')return reply(PAGE,'text/html');
+ if(q.url.startsWith('/neural_worklet.js'))return reply(worklet,'text/javascript');
  if(q.url!=='/api/audio/stream')return reply({url:q.url,body:Buffer.concat(body).toString()});
  // A tone in real time, in the chunks of the application.
  r.writeHead(200,{'Transfer-Encoding':'chunked',Connection:'close'});const from=Date.now();let n=0;
@@ -58,6 +60,11 @@ test('requests reach the application as those of its own page',async()=>{
  const body=JSON.stringify({device:1}),r=await ask('/api/audio/start?x=1',{method:'POST',body,headers:{...remote,Origin:'http://'+remote.Host,Cookie:'ssbhost='+KEY,'Content-Length':body.length}});
  assert.deepEqual(JSON.parse(r.text),{url:'/api/audio/start?x=1',body});assert.equal(r.headers['set-cookie'],undefined);
  const last=seen.at(-1);assert.equal(last.headers.host,'127.0.0.1:'+APP);assert.equal(last.headers.origin,'http://127.0.0.1:'+APP);assert.equal(last.headers.cookie,undefined);
+});
+test('an older application gets the corrected DPDF stage, a newer one keeps its own',async()=>{
+ const file=fs.readFileSync(path.join(__dirname,'../../../app/SSB_Speech_Lab_v4_2_0/worklets/neural_worklet.js'),'utf8');
+ assert.equal((await ask('/neural_worklet.js?v=1')).text,file);assert.ok(!file.includes('alignmentTick'));
+ worklet='// newer';assert.equal((await ask('/neural_worklet.js?v=2')).text,'// newer');
 });
 test('the chosen input is remembered',async()=>{
  const body=JSON.stringify({name:'USB Audio CODEC'});assert.equal((await ask('/native/choose-input',{method:'POST',body,headers:{'Content-Length':body.length}})).status,200);

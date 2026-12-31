@@ -22,6 +22,9 @@ const PAGE: &str = include_str!("page.html");
 const ADDITION: &str = include_str!("page_addition.js");
 /// Goes before the page's scripts: the settings that all browsers share.
 const PAGE_SETTINGS: &str = include_str!("page_settings.js");
+/// The DPDF stage of the page. Replaces that of an application from before the
+/// correction of the doubled voice, see `neural_worklet`.
+const NEURAL_WORKLET: &str = include_str!("../../../app/SSB_Speech_Lab_v4_2_0/worklets/neural_worklet.js");
 const COOKIE: &str = "ssbhost=";
 const MAX_CONNECTIONS: usize = 100;
 
@@ -147,6 +150,7 @@ fn converse(conn: Conn, site: &Site, key: &str) -> std::io::Result<()> {
             }
             Site::App { app, pages, address, end } => match request.path.as_str() {
                 "/" => return interface(&mut browser.stream, app, &cookie),
+                "/neural_worklet.js" => return neural_worklet(&mut browser.stream, app),
                 "/native/session" if request.is_websocket() => {
                     upgrade(&mut browser.stream, &request)?;
                     let place = if peer.is_loopback() { "the radio computer".into() } else { peer.to_string() };
@@ -269,6 +273,16 @@ fn converse(conn: Conn, site: &Site, key: &str) -> std::io::Result<()> {
 }
 
 /// The application's own page. An addition at its end connects it to the filters here.
+/// Older applications measured the delay of DPDF from the sound, which failed on
+/// weak signals and added the voice a second time. Newer ones keep their own file.
+fn neural_worklet(browser: &mut Conn, app: &App) -> std::io::Result<()> {
+    let (head, mut source) = app.open_stream("/neural_worklet.js")?;
+    let own = source.body(head.length()?, 16 << 20)?;
+    let own = String::from_utf8_lossy(&own);
+    let text = if own.contains("alignmentTick") { NEURAL_WORKLET } else { &own };
+    answer(browser, "200 OK", "text/javascript", "", text, false)
+}
+
 fn interface(browser: &mut Conn, app: &App, cookie: &str) -> std::io::Result<()> {
     let text = app.open_stream("/").and_then(|(head, mut source)| {
         let length = head.length()?;

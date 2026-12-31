@@ -65,6 +65,11 @@ function receiveData(buffer){
 // A sleeping computer or a lost Wi-Fi leaves a connection that never closes.
 setInterval(()=>{if(!socket)return;if(performance.now()-heard>7000){const ws=socket;socket=null;ws.onclose=null;ws.close();connectionLost();}else tell({op:'ping'});},2000);
 
+// Below about -98 dBm the radio's S-meter has no reading. Applications from
+// before this program's version 0.3.1 show that as a noise of 0.
+const pageNoiseS=noiseSReading;
+noiseSReading=(...a)=>{const text=pageNoiseS(...a);return text==='0.0'?'<0.5':text;};
+
 /* ---- filters in the program ---- */
 const program=()=>live.workerAudio instanceof ProgramAudio?live.workerAudio:null;
 const BrowserWorkerAudio=WorkerAudio,wantedByPage=workerAudioWanted;

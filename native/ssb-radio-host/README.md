@@ -53,6 +53,6 @@ python3 tests/rig.py   # Linux and macOS
 
 `tests/rig.py` sends the same requests to the application's own radio modules and to this program, with a simulated IC-7300, `rigctld` and flrig, and compares every answer and CI-V command. `src/rig/` is a port of `ssb/radio/`. `src/launcher.py` starts the application so that its transmitters key the radio through this program.
 
-`src/page_settings.js` is added before the page's scripts and `src/page_addition.js` after them. The latter is added to the application's page when it is served. It replaces functions of `interface.html` by name, so a change there can need a change here. The installed application needs no update for it. GitHub builds the program for Linux, Windows and both kinds of Mac after every push; the files are under Actions, at the bottom of a run.
+`src/page_settings.js` is added before the page's scripts and `src/page_addition.js` after them. The latter is added to the application's page when it is served. It replaces functions of `interface.html` by name, so a change there can need a change here. The installed application needs no update for it. The program also replaces the DPDF stage (`neural_worklet.js`) of applications from before the correction of the doubled voice. GitHub builds the program for Linux, Windows and both kinds of Mac after every push; the files are under Actions, at the bottom of a run.
 
 `cpal`, the library for sound cards, must stay at 0.16: version 0.18 needs macOS 14.
