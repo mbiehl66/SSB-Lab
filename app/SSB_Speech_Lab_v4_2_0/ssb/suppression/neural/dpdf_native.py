@@ -92,6 +92,9 @@ class NativeStream:
         self._initial_state[:erb_size] = np.array([float(x) for x in meta['erb_norm_init'].split(',')], dtype=np.float32)
         self._initial_state[erb_size:erb_size+spec_size] = np.array([float(x) for x in meta['spec_norm_init'].split(',')], dtype=np.float32)
         self._model_sr = int(sample_rate)
+        # Rebuilt listening models accept several 10 ms frames per run, which
+        # needs about half the time. Other graphs accept one.
+        self._max_frames = int(meta.get('max_frames', 1))
         shape = inputs[0].shape
         bins = shape[-2] if len(shape) >= 2 else None
         self._win_len = (bins-1)*2 if isinstance(bins,int) and bins>1 else round(self._model_sr*.02)
@@ -117,21 +120,25 @@ class NativeStream:
             return np.zeros(0, dtype=np.float32)
         self._in_buf = np.concatenate([self._in_buf, x])
         frames = []
-        while len(self._in_buf) >= self._win_len:
-            windowed = self._in_buf[:self._win_len] * self._window
+        waiting = 1 + (len(self._in_buf) - self._win_len) // self._hop_size
+        while waiting > 0:
+            count = min(waiting, self._max_frames)
+            starts = np.arange(count) * self._hop_size
+            windowed = self._in_buf[starts[:, None] + np.arange(self._win_len)] * self._window
             spec = np.fft.rfft(windowed, n=self._win_len)
             ri = np.stack([spec.real.astype(np.float32), spec.imag.astype(np.float32)], axis=-1)
             enhanced, self._state = self.session.run(
                 [self._out_spec, self._out_state],
-                {self._in_spec: ri[np.newaxis,np.newaxis,:,:], self._in_state: self._state})
-            ri = enhanced[0,0]
-            complex_frame = ri[:,0] + 1j * ri[:,1]
-            frame = (np.fft.irfft(complex_frame, n=self._win_len) * self._window).astype(np.float32)
-            self._out_buf += frame
-            frames.append(self._out_buf[:self._hop_size].copy())
-            self._out_buf[:self._win_len-self._hop_size] = self._out_buf[self._hop_size:]
-            self._out_buf[self._win_len-self._hop_size:] = 0.0
-            self._in_buf = self._in_buf[self._hop_size:]
+                {self._in_spec: ri[np.newaxis], self._in_state: self._state})
+            ri = enhanced[0]
+            complex_frames = ri[..., 0] + 1j * ri[..., 1]
+            for frame in (np.fft.irfft(complex_frames, n=self._win_len) * self._window).astype(np.float32):
+                self._out_buf += frame
+                frames.append(self._out_buf[:self._hop_size].copy())
+                self._out_buf[:self._win_len-self._hop_size] = self._out_buf[self._hop_size:]
+                self._out_buf[self._win_len-self._hop_size:] = 0.0
+            self._in_buf = self._in_buf[count * self._hop_size:]
+            waiting -= count
         return np.concatenate(frames) if frames else np.zeros(0, dtype=np.float32)
 
     def close(self):
