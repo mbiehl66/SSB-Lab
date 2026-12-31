@@ -10,8 +10,31 @@ import numpy as np
 from ssb.suppression.neural import neural_stream as n
 from ssb.suppression.neural.dpdf_native import NativeStream, local_model_path, verify_listening_models
 
+SOURCE_MODELS = Path(__file__).resolve().parents[1]/'experiments/dpdf-multiframe-20261231/source'
+
 
 class NativeRuntimeTest(unittest.TestCase):
+    def test_rebuilt_models_sound_like_their_source(self):
+        t = np.arange(16000*4)/16000
+        voice = np.sin(2*np.pi*620*t)*(.5+.5*np.sin(2*np.pi*3*t))*(np.sin(2*np.pi*.7*t) > -.2)
+        x = (.1*voice+.03*np.random.default_rng(3).normal(size=len(t))).astype(np.float32)
+        for name, _ in n.DPDF_MODEL_FILES.values():
+            source, rebuilt = NativeStream(SOURCE_MODELS/name, 16000), NativeStream(n.DPDF_MODEL_DIR/name, 16000)
+            self.assertEqual(source._max_frames, 1)
+            self.assertGreaterEqual(rebuilt._max_frames, 4)
+            expected = source.process(x)
+            for sizes in ((640,), (320,), (1, 159, 801, 1700, 17)):
+                rebuilt.reset()
+                parts, at, k = [], 0, 0
+                while at < len(x):
+                    parts.append(rebuilt.process(x[at:at+sizes[k % len(sizes)]]))
+                    at += sizes[k % len(sizes)]
+                    k += 1
+                y = np.concatenate(parts)
+                self.assertEqual(y.shape, expected.shape)
+                error = 10*np.log10(np.mean((y-expected)**2)/np.mean(expected**2))
+                self.assertLess(error, -90, f'{name} in blocks of {sizes}')
+
     def test_real_models_all_packet_sizes(self):
         verify_listening_models()
         rng = np.random.default_rng(20261213)
@@ -70,7 +93,7 @@ class NativeRuntimeTest(unittest.TestCase):
         t=np.arange(16000*3,dtype=np.float32)/16000
         samples=(.04*rng.normal(size=len(t))+.1*np.sin(2*np.pi*730*t)*(.5+.5*np.sin(2*np.pi*3*t))).astype(np.float32)
         for key,(name,_) in n.DPDF_MODEL_FILES.items():
-            path=n.DPDF_MODEL_DIR/name
+            path=SOURCE_MODELS/name  # one frame per run, as upstream
             old=StreamEnhancer(model='dpdfnet8',onnx_path=str(path))
             new=NativeStream(path,16000)
             try:

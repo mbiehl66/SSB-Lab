@@ -1,3 +1,12 @@
+## DPDF needs about half the processor time — 2026-12-31
+
+- On the owner's two-core Intel Mac, DPDF-8 and DPDF-2 stopped soon after they were selected. The likely reason is processor time: since build 97 the audio runs at full speed there, so DPDF must also process all of it. The message shown on the Mac has not been checked yet.
+- Both models now process the four 10 ms frames of a 40 ms block in one run instead of four. The weights, delays and settings are unchanged. The output differs from the earlier models by less than -90 dB in the tests (rounding).
+- Time per 40 ms block on the development computer: DPDF-8 31.8 ms before and 11.9 ms now, DPDF-2 12.8 and 6.0 ms. With the ONNX Runtime version for macOS 10.15: 21.2 and 10.9 ms, 8.7 and 6.1 ms.
+- Tested in Firefox with its JavaScript compilers switched off, on two processor cores that were also 50% or 80% busy with other work. The previous build switched from DPDF-8 to DPDF-2 within seconds. This one kept DPDF-8 for the whole test (about 25 s per model), with 0.0% of the audio missing at 50% and 0.6% at 80%. The previous build kept DPDF-2 in this test, so the test does not reproduce that failure.
+- 20 ms blocks gain less than 40 ms blocks. The models and the script that rebuilt them are in `experiments/dpdf-multiframe-20261231`.
+- Not yet tested on the owner's Mac.
+
 ## Interface audit: less work for the browser, and six fixes — 2026-12-30
 
 The audio processing, its settings and the layout are unchanged.
