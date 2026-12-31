@@ -8,7 +8,7 @@ the real radio modules, so nothing has to be installed.
 Needs the program (cargo build --release) and Linux or macOS.
 Run with: python3 tests/rig.py
 """
-import http.client, json, os, pty, select, shutil, signal, stat, subprocess, sys, tempfile, threading, time, tty, unittest
+import faulthandler, http.client, json, os, pty, select, shutil, signal, stat, subprocess, sys, tempfile, threading, time, tty, unittest
 from pathlib import Path
 from xmlrpc.server import SimpleXMLRPCServer
 
@@ -36,6 +36,7 @@ class Radio:
     def plug(self):
         self.master, slave = pty.openpty()
         tty.setraw(slave)
+        os.set_blocking(self.master, False)  # nobody may be reading
         self.link.unlink(missing_ok=True)
         self.link.symlink_to(os.ttyname(slave))
         self.slave = slave
@@ -426,6 +427,7 @@ class RigTest(unittest.TestCase):
 
 
 if __name__ == '__main__':
+    faulthandler.dump_traceback_later(240, exit=True)
     try:
         unittest.main(verbosity=2, warnings='ignore')
     finally:
