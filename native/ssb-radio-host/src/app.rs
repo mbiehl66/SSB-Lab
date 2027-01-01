@@ -53,6 +53,11 @@ pub struct Started {
     child: Mutex<Option<Child>>,
 }
 
+/// Whether this program already runs and shows the interface on this port.
+pub fn program_runs(port: u16) -> bool {
+    App { port }.read("/native/info").is_some_and(|v| v["version"].is_string())
+}
+
 /// Starts the application without its own page. None if there is none on this
 /// computer. With `its_radio`, the application controls the radio, and one that
 /// is already running is used as it is.

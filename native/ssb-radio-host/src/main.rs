@@ -14,6 +14,7 @@ mod settings;
 mod share;
 
 use std::net::TcpListener;
+use std::process::Stdio;
 use std::sync::Arc;
 
 const HELP: &str = "Use:
@@ -24,7 +25,7 @@ const HELP: &str = "Use:
   ssb-radio-host --device \"NAME\"     simple test page with this audio input
   ssb-radio-host --file SOUND.wav    simple test page with a 48 kHz WAV file instead of the radio
   ssb-radio-host devices             list the audio inputs
-Options: --port NUMBER (50040), --local (no access from other computers)";
+Options: --port NUMBER (50040), --local (no access from other computers), --no-browser (do not open the page)";
 
 fn main() {
     if let Err(e) = run(std::env::args().skip(1).collect()) {
@@ -40,6 +41,7 @@ fn run(arguments: Vec<String>) -> Result<(), String> {
     let mut its_radio = false;
     let mut port = 50040u16;
     let mut address = "0.0.0.0";
+    let mut browser = std::env::var_os("SSB_LAB_NO_BROWSER").is_none_or(|v| v.is_empty());
     while let Some(a) = arguments.next() {
         let mut value = || arguments.next().ok_or(format!("{a} needs a value\n{HELP}"));
         match a.as_str() {
@@ -61,13 +63,25 @@ fn run(arguments: Vec<String>) -> Result<(), String> {
             "--app-radio" => its_radio = true,
             "--app" => folder = Some(value()?.into()),
             "--port" => port = value()?.parse().map_err(|_| "--port needs a number")?,
+            "--no-browser" => browser = false,
             "--local" => address = "127.0.0.1",
             _ => return Err(HELP.into()),
         }
     }
     println!("SSB Speech Lab, Rust test version {}", env!("CARGO_PKG_VERSION"));
     let key = settings::access_key()?;
-    let listener = TcpListener::bind((address, port)).map_err(|e| format!("Port {port} is not available. Is this program already running? ({e})"))?;
+    let page = format!("http://127.0.0.1:{port}/");
+    let listener = match TcpListener::bind((address, port)) {
+        Ok(listener) => listener,
+        Err(_) if app::program_runs(port) => {
+            println!("This program is already running: {page}");
+            if browser {
+                open_page(&page);
+            }
+            return Ok(());
+        }
+        Err(e) => return Err(format!("Port {port} is not available. Is this program already running? ({e})")),
+    };
     let network = server::lan_address().filter(|_| address == "0.0.0.0");
     let tls = net::certificate(&settings::folder()?, network);
     if let Err(e) = &tls {
@@ -111,7 +125,7 @@ fn run(arguments: Vec<String>) -> Result<(), String> {
             server::Site::Simple(engine)
         }
     };
-    println!("\nOn this computer:       http://127.0.0.1:{port}/");
+    println!("\nOn this computer:       {page}");
     match network {
         Some(ip) => {
             if tls.is_some() {
@@ -126,8 +140,34 @@ fn run(arguments: Vec<String>) -> Result<(), String> {
         None => {}
     }
     println!("Close this window or press Ctrl+C to stop.");
+    if browser {
+        // The connection waits at the open port until serve() accepts it.
+        open_page(&page);
+    }
     server::serve(listener, site, key, tls);
     Ok(())
+}
+
+/// Opens the interface in the standard browser of this computer.
+fn open_page(address: &str) {
+    let (program, before): (&str, &[&str]) = if cfg!(target_os = "macos") {
+        ("/usr/bin/open", &[])
+    } else if cfg!(windows) {
+        ("rundll32", &["url.dll,FileProtocolHandler"])
+    } else {
+        ("xdg-open", &[])
+    };
+    let mut command = std::process::Command::new(program);
+    command.args(before).arg(address).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    // Ctrl+C in this window must not also close a browser that was started here.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    match command.spawn() {
+        Ok(mut child) => {
+            std::thread::spawn(move || child.wait());
+        }
+        Err(_) => println!("No browser could be opened. Open the first address above yourself."),
+    }
 }
 
 /// Ends everything, however the program is asked to end: the transmission first,

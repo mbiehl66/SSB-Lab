@@ -1,12 +1,26 @@
-## No second voice with DPDF on weak signals, and Noise S below the radio's range — 2026-12-31
+## Rust program: opens the interface by itself — 2026-12-31
 
-Changes the application, and the Rust program (0.3.1), which corrects both in an installed application of an earlier version. On the branch `claude/project-thread-tewt17`, not in the released version.
+Version 0.3.2 of `native/ssb-radio-host`, on the branch `claude/project-thread-tewt17`, not in the released version. The installed application already opened its page on start and is unchanged.
 
-- **Fixed: a weak second voice behind the DPDF voice.** With Wet at 95%, 5% of the unfiltered sound is mixed in. It must be delayed as much as DPDF delays its own output. That delay was estimated from the sound by correlation. It was taken as 0 for the first seconds or until a clear voice came, and jumped to wrong values on weak signals. The unfiltered voice was then up to 67 ms away from the filtered one, and as loud as or louder than it where DPDF attenuated strongly.
-- The delay of DPDF is constant: 2654 samples (55.3 ms), for DPDF-8 and DPDF-2, blocks of 20, 30 and 40 ms, and strong and weak voices. This value is now used from the first sample. The estimate and its code are removed, also from `kernel.c`. Models, Wet setting, filters and total delay are unchanged. Blocks that arrive too late are also replaced with aligned sound.
-- **Noise S** showed 0.0 when the band noise is below what the radio's S-meter can show. Published measurements of the IC-7300 give no reading below about -98 dBm with the preamp off. The page now shows `<0.5`. The estimate itself is unchanged, and correct with a simulated radio at S3 to S4. That this is the cause at the owner's radio is not confirmed.
-- Tests: `tests/test_dpdf_native.py` measures the delay of the real models; `tests/kernel.test.cjs` checks that mixed sound is aligned to the sample from the start. With speech in noise and the real models, the previous version had the second voice displaced in 4 of 57 half seconds with speech, the new one in none of 58. In Chromium the output of the complete interface has one voice path, in the application and through the Rust program.
-- Limitations: tested with recorded speech in generated noise, not with a radio. The remaining 5% of unfiltered sound is still there on purpose; Wet at 100% removes it.
+- The program opens the interface in the standard browser of the radio computer as soon as it is ready. Starting it again while it runs opens the page of the running program instead of an error message.
+- `--no-browser` or `SSB_LAB_NO_BROWSER=1` prevents it, for a radio computer without a screen.
+- Version 0.3.1 serves the corrected DPDF stage and Noise S display, described below, also to installed applications of an earlier version.
+- Test: `tests/interface.cjs` checks both starts with a stand-in for the browser on Linux. Not tested with a real desktop on macOS or Windows.
+
+## Shorter credits — 2026-12-31
+
+- Credits lists only the models, adapted code and radio programs that the application uses, each with one short line. The programming language and general libraries (Python, NumPy, SciPy, ONNX Runtime, the audio libraries and similar) are no longer listed, and neither are the application's own parts.
+- The libraries and their licences are recorded in `THIRD_PARTY_NOTICES.md`. All licence files stay in the application.
+- Receiving, transmitting and settings are unchanged.
+- Test: `tests/test_credits.py`, and the section in Chromium.
+
+## CW text appears sooner — 2026-12-31
+
+- Built-in CW text appears about 0.5 s after each letter instead of about 2.5 s. The decoder already produced this text, but the app waited until it was final. The newest letters are now shown dimmed and turn bright when final, 2 to 3 s after they were sent. A dimmed letter can still change, mostly the last one.
+- A decoder that falls behind on a busy computer now takes up to 2 s of waiting audio at once and catches up. Previously the delay kept growing. In a test with three signals and 0.5 s added to every decoding step, 6 s of audio were waiting after 20 s before the change, and 2 to 3 s now.
+- The CW models use one processor thread. The speed is the same, and the processor time is about one third with the ONNX Runtime version for macOS 10.15.
+- The models, the decoding calculations and the final text are unchanged. Remote pages show the newest letters too, not dimmed.
+- Tested with synthetic CW and a simulated radio input in Chromium. Not yet tested on the owner's Mac.
 
 ## Rust program: radio control, shared settings, several laptops — 2026-12-31
 
@@ -47,14 +61,6 @@ The application itself is unchanged. This is on the branch `claude/project-threa
 - Other computers need the application's access key. Sound and key are not encrypted yet.
 - Not included yet: the interface, radio control, IF decoding, DPDF, notch detection, digital modes, transmit and recording. DPDF, mask, MVDR and digital output settings are refused, not ignored.
 - Tests: `tests/compare.cjs`, `tests/network.cjs`, and Chromium with a simulated sound card and an uneven network. A GitHub workflow builds and tests it on Linux, Windows, and Intel and Apple Macs. Not yet tested with a radio, on two real computers, or on macOS 10.15.
-## CW text appears sooner — 2026-12-31
-
-- Built-in CW text appears about 0.5 s after each letter instead of about 2.5 s. The decoder already produced this text, but the app waited until it was final. The newest letters are now shown dimmed and turn bright when final, 2 to 3 s after they were sent. A dimmed letter can still change, mostly the last one.
-- A decoder that falls behind on a busy computer now takes up to 2 s of waiting audio at once and catches up. Previously the delay kept growing. In a test with three signals and 0.5 s added to every decoding step, 6 s of audio were waiting after 20 s before the change, and 2 to 3 s now.
-- The CW models use one processor thread. The speed is the same, and the processor time is about one third with the ONNX Runtime version for macOS 10.15.
-- The models, the decoding calculations and the final text are unchanged. Remote pages show the newest letters too, not dimmed.
-- Tested with synthetic CW and a simulated radio input in Chromium. Not yet tested on the owner's Mac.
-
 ## DPDF needs about half the processor time — 2026-12-31
 
 - On the owner's two-core Intel Mac, DPDF-8 and DPDF-2 stopped soon after they were selected. The likely reason is processor time: since build 97 the audio runs at full speed there, so DPDF must also process all of it. The message shown on the Mac has not been checked yet.
@@ -63,6 +69,11 @@ The application itself is unchanged. This is on the branch `claude/project-threa
 - Tested in Firefox with its JavaScript compilers switched off, on two processor cores that were also 50% or 80% busy with other work. The previous build switched from DPDF-8 to DPDF-2 within seconds. This one kept DPDF-8 for the whole test (about 25 s per model), with 0.0% of the audio missing at 50% and 0.6% at 80%. The previous build kept DPDF-2 in this test, so the test does not reproduce that failure.
 - 20 ms blocks gain less than 40 ms blocks. The models and the script that rebuilt them are in `experiments/dpdf-multiframe-20261231`.
 - Not yet tested on the owner's Mac.
+
+## Application guide rewritten — 2026-12-30
+
+- `README.md` now describes the current application. It still named DPDFNet-2 as the default, described the three-stage conventional chain removed in 4.6.02 and offered a buffered QSO output mode that the interface no longer has. The notes for versions 4.2 to 4.6.00 moved unchanged to the repository's `docs/APP_HISTORY.md`.
+- Documentation only. No change to processing, settings or the interface.
 
 ## Interface audit: less work for the browser, and six fixes — 2026-12-30
 

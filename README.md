@@ -4,6 +4,8 @@ SSB Speech Lab is a computer-based receiver and audio-processing application for
 
 The application runs locally on a computer with a browser-based operating interface. It can be used with live radio signals or previously recorded audio. It complements the radio's own receiver and does not require modified radio firmware.
 
+![SSB Speech Lab playing a receiver recording](https://raw.githubusercontent.com/mbiehl66/SSB-Lab/65e07791023aa3ee077b8ca07df6de9612e84b80/docs/images/ssb-speech-lab.png)
+
 ## Download and install SSB Speech Lab
 
 Download **one installer for your operating system**:
@@ -22,13 +24,14 @@ Do not use Code → Download ZIP for application installation.
 
 ## Main features
 
-- **Live receiver and IF/AF processing:** capture from a radio audio interface or play recordings; demodulate supported IF signals with USB/LSB selection and adjustable receive bandwidth.
-- **Speech enhancement:** adjustable conventional soft spectral noise reduction and trained 16 kHz DPDFNet-2 and DPDFNet-8 models; voice activity detection and speech-aware output level control.
-- **Interference suppression:** impulse noise blanking, independent solar and furnace comb filters, adaptive and manual notches, and bandpass filtering.
-- **Operating modes:** low-latency Contest SSB and Casual SSB with optional buffered QSO output regulation.
-- **Receiver displays and controls:** input/output spectra, waterfall, signal and noise meters, audio recording, and radio control via CI-V, flrig or supported Hamlib interfaces. Hardware features depend on the connected radio and platform.
-- **Digital operation:** built-in single- and multi-channel DeepCW decoding and CW encoding; optional fldigi integration for supported digital modes.
-- **Local network operation:** browser-based monitoring and control from another device on the local network.
+- **Live and recorded audio:** use the radio's USB audio or play a recording. Ordinary receiver audio and 12 kHz IF audio are detected automatically, with USB/LSB selection for IF.
+- **Speech enhancement:** a soft spectral noise filter with ten levels, and two neural models trained for SSB speech: DPDF-8 and the lighter DPDF-2. If the computer cannot keep up, the application changes to a lighter filter and says so.
+- **Interference removal:** impulse blanking, automatic and manual notches, adjustable bandpass, and experimental comb filters for solar inverter and furnace noise.
+- **Two listening modes:** Contest for the lowest delay, Casual for fuller processing.
+- **Displays:** input and output spectrum, audio waterfall, IC-7300 band scope, estimated S/N and level bars.
+- **Radio control and voice transmit:** CI-V for the Icom IC-7300, flrig for other radios, and Hamlib for the Elecraft KX2 and KX3. PTT, VOX, power, SWR and tuner controls depend on the radio.
+- **Digital modes:** built-in CW, PSK31/63 and RTTY receive and transmit. QPSK and some RTTY receivers are experimental. Other modes work through fldigi, which is installed separately.
+- **Use from another device:** listen and operate from a tablet, phone or second computer in the local network, protected by an access key.
 
 ## Documentation
 
@@ -38,6 +41,7 @@ Do not use Code → Download ZIP for application installation.
 | [Audio-processing architecture](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/PIPELINE.md) | Signal flow and modular implementation |
 | [Changelog](https://github.com/mbiehl66/SSB-Lab/blob/main/app/SSB_Speech_Lab_v4_2_0/CHANGELOG.md) | Application changes and validation limitations |
 | [Application source](https://github.com/mbiehl66/SSB-Lab/tree/main/app/SSB_Speech_Lab_v4_2_0) | Current working application (v4.6.02) |
+| [Application history](https://github.com/mbiehl66/SSB-Lab/blob/main/docs/APP_HISTORY.md) | Notes for versions 4.2 to 4.6.00 |
 | [Release history](https://github.com/mbiehl66/SSB-Lab/releases) | Published builds |
 
 ## Research and development

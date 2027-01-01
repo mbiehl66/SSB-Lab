@@ -10,7 +10,7 @@ The installed application is still needed on the radio computer: it reads the so
 ssb-radio-host
 ```
 
-It prints the address for this computer and the link with a key for every other computer. No page has to be open on the radio computer. The application's own icon and address then lead to this program's page.
+It opens the interface in the browser of this computer, and prints its address and the link with a key for every other computer. Starting it again opens the page of the running program. `--no-browser` starts it without a page. No page has to be open on the radio computer. The application's own icon and address then lead to this program's page.
 
 - **Certificate warning:** the link for other computers is encrypted with a certificate that this program or the application made itself. The browser warns once: choose Advanced, then continue. The second link works without the warning but is not encrypted. Never open the port to the internet.
 - **Sound input:** the radio's `USB Audio CODEC` is found by itself. If there is none, nothing is played, and the page asks you to choose the input under *Change device*. The choice is kept on the radio computer. The microphone is never used by itself.

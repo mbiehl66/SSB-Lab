@@ -216,7 +216,7 @@ class Host:
         (app / 'ended').unlink(missing_ok=True)
         self.output = FOLDER / 'output'
         self.process = subprocess.Popen([str(PROGRAM), '--app', str(app), '--port', str(PORT)], stdout=self.output.open('w'), stderr=subprocess.STDOUT,
-                                        env={**os.environ, 'SSB_LAB_CIV_PORT': str(FOLDER / 'port')}, start_new_session=True)
+                                        env={**os.environ, 'SSB_LAB_CIV_PORT': str(FOLDER / 'port'), 'SSB_LAB_NO_BROWSER': '1'}, start_new_session=True)
         if not until(lambda: 'Close this window' in self.output.read_text() or self.process.poll() is not None, 40) or self.process.poll() is not None:
             self.process.kill()
             log = FOLDER / 'data/radio-host-application.log'

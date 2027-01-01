@@ -2,7 +2,9 @@
 
 ## Design goal
 
-v4.5.8 replaces the cw-dit CW decoder with the DeepCW CNN+CTC engine (wide single-channel model plus one narrow decoder per detected carrier) and removes the bundled `cwdit` binary; v4.3.01 adds digital modes (built-in CW, external decoders, flrig PTT, RumLogNG logging) on a separate branch; v4.2.4 adds USB/LSB/Auto IF sideband selection with round-IF snapping and a drift-following solar comb tracker; v4.2.3 changes the interface layout (separate Display and Bandpass boxes, Noise blanking box, meters under the S/N bar) and the IF decoder now estimates the IF carrier from the raw USB spectrum instead of assuming 12 kHz. The audio DSP chain, worklet names, graph ports and control messages are otherwise unchanged. v4.2.2 derives from v4.2.1, 4.2.0 and 4.1.4, preserving worklet modularity, the Contest/Casual graph and CNN-GRU v7 VAD. v4.2.2 sets the measured conventional chain order (mask -> spectral -> multi-frame at 50/25/10), adds the stacked S-meter and in-band S/N meters under the spectrum, and removes the SNR-calibrated strength table, which measured worse than the fixed level-4 setting at -10 dB. All real-time worklet names, graph ports, and UI control messages remain unchanged. The primary purpose is to let future work target one subsystem without editing all worklets.
+Each subsystem can be changed without editing the others. Worklet names, graph ports and control messages stay stable. Changes by version are in `CHANGELOG.md` and, up to 4.6.00, in the repository's `docs/APP_HISTORY.md`.
+
+The conventional engine uses the soft spectral mask alone. The two-frame Wiener filter and the time-frequency mask remain in the source but are inactive. The neural engine uses the bundled 16 kHz DPDFNet-8 (default) or DPDFNet-2 model.
 
 ## Runtime signal graph (maintained by `ssb/interface/interface.html`)
 
@@ -20,7 +22,7 @@ Radio/file capture → optional IF demodulation → impulse blanker → input ba
 | `ssb/interference/noise_blanking.js`, `ssb/interference/burst_blanker_v2.js`, `ssb/interference/adaptive_ring_blanker_v3.js` | Classic zero-delay blanker and evaluated v3 12-ms dual-lane burst repair + ringing-template tracking in shared front end | blanker threshold logic / impulse handling |
 | `ssb/interference/interference_suppression.js` | Audio bandpass, biquad/notch definitions, neural and shared receiver front-end | narrow interference removal, filter roll-offs |
 | `ssb/suppression/cf/conventional_suppression.js` | FFT, Wiener/mask/spectral frame processing, noise PSD and VAD guidance | conventional NR and speech preservation |
-| `ssb/suppression/neural/neural_suppression.js` | Neural packet queue, A/B alignment, input peak guard, blending, fallback and metrics | DPDFNet-8/RNNoise real-time delivery issues |
+| `ssb/suppression/neural/neural_suppression.js` | Neural packet queue, A/B alignment, input peak guard, blending, fallback and metrics | DPDFNet real-time delivery issues |
 | `ssb/audio/rms.js` | Speech-aware/classic output RMS, level target, peak safety and matching final bandpass | audible gain and limiting |
 | `ssb/suppression/cf/live_controller.js` | Conventional audio-port orchestration, message forwarding, stage ordering and gate | conventional sequence and routing |
 | `ssb/interference/front_controller.js` | Registers receiver front-end AudioWorklet | public front-end name only |

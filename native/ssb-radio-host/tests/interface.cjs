@@ -32,10 +32,13 @@ function decode(buffer){
  for(let k=0;k<slots;k++){const same=v.getUint32(12+8*k,true),scale=v.getFloat32(16+8*k,true);if(same!==k)out.push(out[same]);else{out.push(Float32Array.from(new Int16Array(buffer,at,STEP),x=>x*scale));at+=2*STEP;}}
  assert.equal(at,buffer.byteLength);return {generation:v.getUint32(4,true),slots:out};
 }
+const linux=process.platform==='linux',opened=()=>fs.existsSync(path.join(folder,'opened'))?fs.readFileSync(path.join(folder,'opened'),'utf8').trim().split('\n'):[];
+const environment={...process.env,SSB_LAB_DATA_DIR:folder,SSB_LAB_PORT:String(APP),...(linux?{PATH:folder+':'+process.env.PATH,SSB_LAB_NO_BROWSER:''}:{SSB_LAB_NO_BROWSER:'1'})};
 let child,output='';
 test.before(async()=>{
  await new Promise(r=>app.listen(APP,'127.0.0.1',r));fs.writeFileSync(path.join(folder,'access-key.txt'),KEY+'\n');
- child=spawn(program,['--port',String(PORT)],{env:{...process.env,SSB_LAB_DATA_DIR:folder,SSB_LAB_PORT:String(APP)}});
+ if(linux)fs.writeFileSync(path.join(folder,'xdg-open'),'#!/bin/sh\necho "$1" >> "$SSB_LAB_DATA_DIR/opened"\n',{mode:0o755});
+ child=spawn(program,['--port',String(PORT)],{env:environment});
  for(const s of [child.stdout,child.stderr])s.on('data',d=>{output+=d;});
  for(let i=0;i<100&&!output.includes('Close this window');i++)await wait(100);
 });
@@ -47,6 +50,12 @@ test('the page of the application gets the addition inside its last script',asyn
  assert.ok(text.startsWith('<html><script>/* Added by the Rust program before'),text.slice(0,80));assert.ok(text.includes('</script><script>const first=1;</script><script>let live={};'));
  assert.equal(text.split('</script>').length,4);assert.ok(text.includes('ssbRadioHost'));assert.ok(text.endsWith('</script></body></html>'));
  assert.equal((await ask('/',{secure:true})).text,text);
+});
+test('the start opens the page, and a second start that of the running program',async()=>{
+ const address=`http://127.0.0.1:${PORT}/`,again=async(...more)=>{const c=spawn(program,['--port',String(PORT),...more],{env:environment});let text='';c.stdout.on('data',d=>{text+=d;});assert.equal(await new Promise(r=>c.on('close',r)),0);assert.ok(text.includes('already running: '+address),text);await wait(300);};
+ if(linux)assert.deepEqual(opened(),[address]);
+ await again();if(linux)assert.deepEqual(opened(),[address,address]);
+ await again('--no-browser');if(linux)assert.equal(opened().length,2);
 });
 test('other computers need the key, other websites are refused',async()=>{
  for(const target of ['/','/api/x','/native/info'])assert.equal((await ask(target,{headers:remote})).status,403);

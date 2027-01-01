@@ -16,7 +16,7 @@ function listen(){
 let child,output='';
 test.before(async()=>{
  fs.writeFileSync(path.join(folder,'access-key.txt'),KEY+'\n');fs.writeFileSync(path.join(folder,'sound.wav'),wav(sound));
- child=spawn(program,['--file',path.join(folder,'sound.wav'),'--port',String(PORT)],{env:{...process.env,SSB_LAB_DATA_DIR:folder}});
+ child=spawn(program,['--file',path.join(folder,'sound.wav'),'--port',String(PORT)],{env:{...process.env,SSB_LAB_DATA_DIR:folder,SSB_LAB_NO_BROWSER:'1'}});
  for(const s of [child.stdout,child.stderr])s.on('data',d=>{output+=d;});
  for(let i=0;i<50&&!output.includes('Close this window');i++)await wait(100);
 });
