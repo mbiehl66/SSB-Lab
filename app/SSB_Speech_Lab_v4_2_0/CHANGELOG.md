@@ -1,3 +1,10 @@
+## Shorter credits — 2026-12-31
+
+- Credits lists only the models, adapted code and radio programs that the application uses, each with one short line. The programming language and general libraries (Python, NumPy, SciPy, ONNX Runtime, the audio libraries and similar) are no longer listed, and neither are the application's own parts.
+- The libraries and their licences are recorded in `THIRD_PARTY_NOTICES.md`. All licence files stay in the application.
+- Receiving, transmitting and settings are unchanged.
+- Test: `tests/test_credits.py`, and the section in Chromium.
+
 ## CW text appears sooner — 2026-12-31
 
 - Built-in CW text appears about 0.5 s after each letter instead of about 2.5 s. The decoder already produced this text, but the app waited until it was final. The newest letters are now shown dimmed and turn bright when final, 2 to 3 s after they were sent. A dimmed letter can still change, mostly the last one.
@@ -149,7 +156,7 @@ Less work:
 - License the application's own code under the PolyForm Noncommercial License 1.0.0 (`LICENSE.md`).
 - Move the RTTY and PSK modems into `plugins/rtty_psk/`, a separate program under GPL-3.0-or-later that runs in its own process. Decoding, tuning and transmit audio are unchanged: synthetic signals with and without noise gave the same text and samples before and after. Not yet tested on the air.
 - Stop including Hamlib. The Interface menu has a new entry with instructions for installing it, and any radio that Hamlib supports can be added with a small settings file. macOS updates through the Manager keep an existing copy.
-- Credit wsproto and pySerial. List fldigi, flrig, Hamlib, BlackHole and RUMlogNG as integrations with separate programs.
+- Add wsproto and pySerial to `THIRD_PARTY_NOTICES.md`. List fldigi, flrig, Hamlib, BlackHole and RUMlogNG as integrations with separate programs.
 
 ## Radio audio found after connecting, live audio by default — 2026-12-28
 
