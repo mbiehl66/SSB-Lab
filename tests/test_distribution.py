@@ -45,7 +45,6 @@ class SnapshotTests(unittest.TestCase):
         self.origin = self.temp/'origin.git'
         self.main = self.temp/'main'
         self.git('init', '--quiet', '--bare', self.origin, cwd=self.temp)
-        self.git('config', 'uploadpack.allowFilter', 'true', cwd=self.origin)
         self.git('init', '--quiet', self.main, cwd=self.temp)
         self.git('checkout', '--quiet', '-b', 'main')
         self.git('remote', 'add', 'origin', self.origin.as_uri())
@@ -55,13 +54,19 @@ class SnapshotTests(unittest.TestCase):
             shutil.copy(TOOLS/name, tools/name)
         self.app = self.main/manager.APP
         for name in ('app.py', 'build_worklets.py', 'Run.command', 'Update.command',
-                     'Rollback.command', 'Update_or_Run_v4_2.command', BLANKER):
+                     'Rollback.command', 'Update_or_Run_v4_2.command', BLANKER,
+                     'ssb/interference/old.js'):
             self.write(self.app/name, 'original ' + name + '\n')
         self.write(self.app/'VERSION', '4.6.02\n')
         shutil.copy(TOOLS.parents[1]/manager.APP/'release_update.py', self.app/'release_update.py')
         self.write(self.main/'README.md', '# SSB Speech Lab\n')
         self.first = self.commit()
-        subprocess.run([sys.executable, tools/'publish_app_branch.py'], check=True, capture_output=True)
+        self.publish('app-test')
+        self.publish('app-only')
+
+    def publish(self, *args):
+        subprocess.run([sys.executable, self.main/'tools/distribution/publish_app_branch.py', *args],
+                       check=True, capture_output=True)
 
     def git(self, *args, cwd=None):
         return subprocess.run(['git', *map(str, args)], cwd=cwd or self.main, check=True,
@@ -77,51 +82,42 @@ class SnapshotTests(unittest.TestCase):
         self.git('push', '--quiet', 'origin', 'main')
         return self.git('rev-parse', 'HEAD')
 
-    def download(self):
-        """Return the manifest, files and branches cloned with file contents."""
-        clones = []
-        original = manager.run
-
-        def run(*args, **kwargs):
-            if 'clone' in args and '--filter=blob:none' not in args:
-                clones.append(args[args.index('--branch')+1])
-            return original(*args, **kwargs)
-
+    def download(self, branch=manager.OFFICIAL):
         with tempfile.TemporaryDirectory(dir=self.temp) as work, \
-                patch.object(manager, 'REPO', self.origin.as_uri()), patch.object(manager, 'run', run), \
+                patch.object(manager, 'REPO', self.origin.as_uri()), \
                 patch('socket.socket.connect_ex', return_value=1), \
                 patch.dict(sys.modules), patch('sys.stdout', io.StringIO()):
-            _, _, manifest, data = manager.clone_runtime(Path(work))
-        return manifest, data, clones
+            _, _, manifest, data = manager.clone_runtime(Path(work), branch)
+        return manifest['commit'], data
 
-    def test_current_snapshot_is_used(self):
-        manifest, _, clones = self.download()
-        self.assertEqual((manifest['commit'], clones), (self.first, ['app-only']))
-
-    def test_documentation_change_keeps_snapshot(self):
-        self.write(self.main/'docs/NOTES.md', 'research only\n')
-        self.commit()
-        manifest, _, clones = self.download()
-        self.assertEqual((manifest['commit'], clones), (self.first, ['app-only']))
-
-    def test_one_character_algorithm_change_is_delivered(self):
-        self.write(self.app/BLANKER, 'const threshold = 3.1;\n')
-        self.commit()
-        subprocess.run([sys.executable, self.main/'tools/distribution/publish_app_branch.py'],
-                       check=True, capture_output=True)
-        self.write(self.app/BLANKER, 'const threshold = 3.2;\n')
-        latest = self.commit()  # the snapshot still holds 3.1
-        manifest, data, clones = self.download()
-        self.assertEqual(data[BLANKER], b'const threshold = 3.2;\n')
-        self.assertEqual((manifest['commit'], clones), (latest, ['app-only', 'main']))
-
-    def test_added_and_deleted_algorithm_files_are_delivered(self):
-        (self.app/BLANKER).unlink()
+    def test_change_reaches_testers_first_and_others_after_approval(self):
+        self.write(self.app/BLANKER, 'const threshold = 3.2;\n')  # one character is enough
         self.write(self.app/'ssb/interference/new_blanker.js', 'new\n')
-        self.commit()
-        _, data, _ = self.download()
-        self.assertNotIn(BLANKER, data)
-        self.assertEqual(data['ssb/interference/new_blanker.js'], b'new\n')
+        (self.app/'ssb/interference/old.js').unlink()
+        latest = self.commit()
+        self.publish('app-test')
+        commit, data = self.download()
+        self.assertEqual(commit, self.first)
+        self.assertEqual(data[BLANKER], ('original '+BLANKER+'\n').encode())
+        commit, data = self.download(manager.TEST)
+        self.assertEqual(commit, latest)
+        self.assertEqual(data[BLANKER], b'const threshold = 3.2;\n')
+        self.assertNotIn('ssb/interference/old.js', data)
+        self.publish('app-only', '--commit', latest)
+        self.assertEqual(self.download(), (commit, data))
+
+    def test_an_older_build_can_be_approved_again(self):
+        original = self.download()
+        self.write(self.app/BLANKER, 'bad\n')
+        self.publish('app-only', '--commit', self.commit())
+        self.assertEqual(self.download()[1][BLANKER], b'bad\n')
+        self.publish('app-only', '--commit', self.first)
+        self.assertEqual(self.download(), original)
+
+    def test_missing_snapshot_never_installs_main(self):
+        self.git('push', '--quiet', 'origin', ':app-only')
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.download()
 
 
 class DistributionTests(unittest.TestCase):
@@ -147,6 +143,9 @@ class DistributionTests(unittest.TestCase):
         with patch.object(manager.sys,'platform','darwin'), patch.object(manager,'installed_copies', return_value=[Path('/x/SSB Speech Lab.app')]), patch.object(manager,'target_receiver'), patch.object(manager,'install_or_update') as install, patch('builtins.input', return_value=''):
             manager.main()
             install.assert_called_once_with(Path('/x/SSB Speech Lab.app'))
+            with patch('builtins.input', return_value='3'):
+                manager.main()
+            install.assert_called_with(Path('/x/SSB Speech Lab.app'), 'app-test')
 
     def test_original_checkpoint_not_retained(self):
         with tempfile.TemporaryDirectory() as td:

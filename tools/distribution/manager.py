@@ -16,6 +16,8 @@ APP = 'app/SSB_Speech_Lab_v4_2_0/'
 APP_NAME = 'SSB Speech Lab.app'
 APPLICATIONS = Path('/Applications')
 REL = Path('Contents/Resources/Receiver')
+OFFICIAL = 'app-only'  # approved releases
+TEST = 'app-test'  # every application change on main, before approval
 ARCHIVED_CHECKPOINTS = {
     'ssb/suppression/neural/models/vad_v7_cnn_gru.pt': 'e5b5b7eb56dc6278c689cb2f6811fad000580ec4ea82bacd617ec194b7eb63f0',
     'ssb/suppression/neural/models/vad_v12_norm.pt': '4e4c99475f4a06bab4df27ab5672ac3fd1bdefa2c64f164a60a1b69a00b40605',
@@ -99,42 +101,15 @@ def runtime_rows(repo, policy):
     return found
 
 
-def snapshot_commit(repo, main_sha, work):
-    """Return the snapshot's source commit if it still matches main, else None."""
-    source = (repo/'SOURCE_COMMIT').read_text().strip()
-    if source == main_sha:
-        return source
-    # main may only have gained documentation or research. Compare file ids using
-    # a clone without file contents; listing the tree never fetches any.
-    index = work/'main-index'
-    run('git', 'clone', '--quiet', '--filter=blob:none', '--no-checkout', '--depth=1',
-        '--single-branch', '--branch', 'main', REPO, index)
-    policy = load_module('snapshot_policy', repo/TOOLS[0])
-    return source if runtime_rows(repo, policy) == runtime_rows(index, policy) else None
-
-
-def clone_runtime(work):
+def clone_runtime(work, branch=OFFICIAL):
+    """Download the official or test snapshot. Never fall back to main: its
+    newest application may not have been tested and approved yet."""
     if not shutil.which('git'):
         raise RuntimeError('Git is required. Install the macOS Command Line Tools with xcode-select --install.')
     repo = work/'repo'
-    main_sha = run('git', 'ls-remote', REPO, 'refs/heads/main', capture=True).decode().split()[0]
-    # A shallow checkout of app-only contains no research blobs or history.
-    sha = None
-    try:
-        run('git', 'clone', '--depth=1', '--single-branch', '--branch', 'app-only', REPO, repo)
-        sha = snapshot_commit(repo, main_sha, work)
-    except (OSError, RuntimeError, subprocess.CalledProcessError):
-        pass
-    if sha is None:
-        # Use a shallow clone of main and check out only the allowlisted runtime
-        # files. Do not use --filter=blob:none here: Git may then fetch every file
-        # separately and exceed the macOS limit of 256 open files.
-        if repo.exists():
-            shutil.rmtree(repo)
-        print('App-only snapshot unavailable or out of date; downloading the current main snapshot instead.')
-        run('git', 'clone', '--no-checkout', '--depth=1', '--single-branch', '--branch', 'main', REPO, repo)
-        sha = run('git', 'rev-parse', 'HEAD', cwd=repo, capture=True).decode().strip()
-        run('git', 'checkout', '--quiet', 'HEAD', '--', *TOOLS, cwd=repo)
+    # These branches contain no research files or history.
+    run('git', 'clone', '--depth=1', '--single-branch', '--branch', branch, REPO, repo)
+    sha = (repo/'SOURCE_COMMIT').read_text().strip()
     policy = load_module('runtime_policy', repo/TOOLS[0])
     sys.modules['runtime_policy'] = policy
     paths = []
@@ -157,10 +132,6 @@ def clone_runtime(work):
     m['commit'] = sha  # source revision, not distribution snapshot revision
     m['build'] = 'v'+version+'-build.git.'+sha[:12]
     return updater, policy, m, data
-
-
-def version_tuple(text):
-    return tuple(int(x) for x in text.strip().split('.'))
 
 
 def retain_local_models(root, old, new, data):
@@ -278,16 +249,14 @@ def cleanup(target, policy):
             raise RuntimeError('Unexpected RNNoise package status')
 
 
-def install_or_update(target):
+def install_or_update(target, branch=OFFICIAL):
     root = target_receiver(target)
     fresh = not target.exists()
     with tempfile.TemporaryDirectory(prefix='ssb-manager-') as temp:
         work = Path(temp)
-        updater, policy, new, data = clone_runtime(work)
+        updater, policy, new, data = clone_runtime(work, branch)
         if target.exists():
             old, _ = updater.current(root)
-            if version_tuple(new['version']) < version_tuple(old['version']):
-                raise RuntimeError('Refusing to downgrade the installed application')
             retain_local_models(root, old, new, data)
             bundle = work/'incoming.zip'
             updater.write_bundle(bundle, new, data)
@@ -322,17 +291,19 @@ def main():
     copies = installed_copies()
     target = copies[0] if copies else default_target()
     target_receiver(target)
-    print('SSB Speech Lab Manager 1.5')
+    print('SSB Speech Lab Manager 1.6')
     print('Installed at:' if copies else 'Will be installed at:', target)
     for other in copies[1:]:
         print('Another copy, which will not be changed:', other)
-    print('1. Install / Update and clean unused files\n2. Uninstall application\n3. Exit')
+    print('1. Install / Update and clean unused files\n2. Uninstall application\n3. Install the test version (option 1 returns to the official version)\n4. Exit')
     choice = input('Choose action [1]: ').strip() or '1'
     if choice == '1':
         install_or_update(target)
     elif choice == '2':
         uninstall(target)
-    elif choice != '3':
+    elif choice == '3':
+        install_or_update(target, TEST)
+    elif choice != '4':
         print('No changes made.')
 
 

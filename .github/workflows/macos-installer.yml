@@ -25,11 +25,12 @@ jobs:
           resources="$RUNNER_TEMP/manager/SSB Speech Lab Manager.app/Contents/Resources"
           git clone --quiet --bare --no-local . "$RUNNER_TEMP/origin.git"
           git -C "$RUNNER_TEMP/origin.git" update-ref refs/heads/main "$GITHUB_SHA"
+          git remote set-url origin "file://$RUNNER_TEMP/origin.git"
+          python3 tools/distribution/publish_app_branch.py app-only
           export PATH=/usr/bin:/bin:/usr/sbin:/sbin
           source "$resources/ensure_python.zsh"
           python="$(ssb_ensure_python)"
           ulimit -n 256
-          # There is no app-only branch here, so this exercises the main fallback.
           # The second run checks updating an existing installation.
           manage() {
             print 1 | "$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import manager; manager.REPO = sys.argv[2]; manager.main()' \

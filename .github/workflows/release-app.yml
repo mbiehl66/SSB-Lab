@@ -1,4 +1,4 @@
-name: Publish application-only release
+name: Publish test release
 on:
   push:
     branches: [main]
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: app-release-main
+  group: app-release
   cancel-in-progress: false
 
 jobs:
@@ -47,9 +47,10 @@ jobs:
           python tools/distribution/build_platform_managers.py
           cp tools/distribution/download/SSB_Speech_Lab_Manager.zip* .
           sha256sum -c SSB_Speech_Lab_Manager.zip.sha256
-      - name: Publish application-only branch
-        run: python tools/distribution/publish_app_branch.py
-      - name: Publish immutable build and mark latest
+      - name: Publish the test snapshot
+        run: python tools/distribution/publish_app_branch.py app-test
+      # Installers and updaters ignore pre-releases. approve-release.yml makes one official.
+      - name: Publish immutable build as a test version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -60,4 +61,4 @@ jobs:
             exit 0
           fi
           gh release create "$TAG" SSB_Speech_Lab_Installer.sh SSB_Speech_Lab_Installer.ps1 SSB_Speech_Lab_Manager.zip SSB_Speech_Lab_Manager.zip.sha256 SSB_Speech_Lab.zip SSB_Speech_Lab.zip.sha256 \
-            --target "$GITHUB_SHA" --title "SSB Speech Lab $TAG" --generate-notes --latest
+            --target "$GITHUB_SHA" --title "SSB Speech Lab $TAG" --generate-notes --prerelease --latest=false

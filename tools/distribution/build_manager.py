@@ -9,7 +9,7 @@ import stat
 import zipfile
 
 HERE = Path(__file__).resolve().parent
-VERSION = '1.5'
+VERSION = '1.6'
 NAME = 'SSB Speech Lab Manager.app'
 ASSET = 'SSB_Speech_Lab_Manager.zip'
 DOWNLOAD = HERE / 'download' / ASSET
@@ -24,7 +24,7 @@ def bundle():
         'CFBundleVersion': VERSION, 'LSMinimumSystemVersion': '10.15',
     })
     launcher = b'#!/bin/zsh\nHERE="${0:A:h}"\nexec /usr/bin/open -a Terminal "$HERE/../Resources/Manage.command"\n'
-    readme = b'''SSB Speech Lab Manager (macOS)\n\nExtract this ZIP and open SSB Speech Lab Manager.app. Quit the receiver before\ninstalling, updating or uninstalling. Press Enter for Install/Update. The same\nManager handles future application updates; no other project download is needed.\n\nThe Manager obtains application runtime files and inference models from GitHub,\nnot the research repository's datasets, experiments or training checkpoints.\nIt uses a private app-local Python environment. Both VAD models run on ONNX;\nPyTorch is no longer required. The application is installed\nin the Applications folder. You can move it; updates find it again.\n\nThe launcher checks macOS and CPU architecture. If compatible Python is\nmissing, it downloads a checksum-verified private Python 3.11 runtime. Git is\nrequired. No GitHub account or sign-in is needed.\nIf the unsigned local launcher is blocked, use the normal macOS approval flow\nfor a trusted app, or run Contents/Resources/Manage.command in Terminal.\nDo not disable macOS security features.\n\nPersonal data outside the app bundle is not removed. Uninstall moves the app\nbundle to Trash. Existing custom models and modified managed files are protected.\n'''
+    readme = b'''SSB Speech Lab Manager (macOS)\n\nExtract this ZIP and open SSB Speech Lab Manager.app. Quit the receiver before\ninstalling, updating or uninstalling. Press Enter for Install/Update. Option 3\ninstalls the newest test version; option 1 returns to the official one. The same\nManager handles future application updates; no other project download is needed.\n\nThe Manager obtains application runtime files and inference models from GitHub,\nnot the research repository's datasets, experiments or training checkpoints.\nIt uses a private app-local Python environment. Both VAD models run on ONNX;\nPyTorch is no longer required. The application is installed\nin the Applications folder. You can move it; updates find it again.\n\nThe launcher checks macOS and CPU architecture. If compatible Python is\nmissing, it downloads a checksum-verified private Python 3.11 runtime. Git is\nrequired. No GitHub account or sign-in is needed.\nIf the unsigned local launcher is blocked, use the normal macOS approval flow\nfor a trusted app, or run Contents/Resources/Manage.command in Terminal.\nDo not disable macOS security features.\n\nPersonal data outside the app bundle is not removed. Uninstall moves the app\nbundle to Trash. Existing custom models and modified managed files are protected.\n'''
     entries = {
         contents+'Info.plist': (plist, 0o644),
         contents+'MacOS/launch': (launcher, 0o755),
