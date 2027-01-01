@@ -1,0 +1,10 @@
+{
+  "name": "Elecraft KX2",
+  "profile": "kx2",
+  "model": 2044,
+  "backend": "kenwood",
+  "device": "",
+  "baud": 38400,
+  "capabilities": {"vfo": true, "mode": true, "ptt": true, "meter": true, "scope": false},
+  "notes": "KXUSB serial port; set the device with POST /api/radio/hamlib/start or settings."
+}

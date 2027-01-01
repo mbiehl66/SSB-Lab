@@ -1,0 +1,2 @@
+# Optional VAD installed on first launch or --retry-neural. DPDFNet is vendored.
+webrtcvad-wheels>=2.0,<3

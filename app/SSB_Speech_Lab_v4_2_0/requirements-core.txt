@@ -1,0 +1,13 @@
+# Required for the complete conventional DSP, file I/O and CNN-GRU v7 VAD.
+# Installed into this release's private .venv at first launch.
+numpy>=1.26,<3
+scipy>=1.11,<2
+soundfile>=0.12,<1
+sounddevice>=0.4.6,<1
+onnxruntime>=1.16.3,<2
+
+# WebSocket framing for dedicated neural transport.
+wsproto>=1.2,<2
+
+# Windows COM-port transport for CI-V.
+pyserial>=3.5,<4; sys_platform == 'win32'
