@@ -7,6 +7,14 @@ Version 0.3.2 of `native/ssb-radio-host`, on the branch `claude/project-thread-t
 - Version 0.3.1 serves the corrected DPDF stage and Noise S display, described below, also to installed applications of an earlier version.
 - Test: `tests/interface.cjs` checks both starts with a stand-in for the browser on Linux. Not tested with a real desktop on macOS or Windows.
 
+## No second voice with DPDF on weak signals, and Noise S below the radio's range — 2026-12-31
+
+- **Fixed: a weak second voice behind the DPDF voice.** With Wet at 95%, 5% of the unfiltered sound is mixed in. It must be delayed as much as DPDF delays its own output. That delay was estimated from the sound by correlation. It was taken as 0 for the first seconds or until a clear voice came, and jumped to wrong values on weak signals. The unfiltered voice was then up to 67 ms away from the filtered one, and as loud as or louder than it where DPDF attenuated strongly.
+- The delay of DPDF is constant: 2654 samples (55.3 ms), for DPDF-8 and DPDF-2, blocks of 20, 30 and 40 ms, and strong and weak voices. This value is now used from the first sample. The estimate and its code are removed, also from `kernel.c`. Models, Wet setting, filters and total delay are unchanged. Blocks that arrive too late are also replaced with aligned sound.
+- **Noise S** showed 0.0 when the band noise is below what the radio's S-meter can show. Published measurements of the IC-7300 give no reading below about -98 dBm with the preamp off. The page now shows `<0.5`. The estimate itself is unchanged, and correct with a simulated radio at S3 to S4. That this is the cause at the owner's radio is not confirmed.
+- Tests: `tests/test_dpdf_native.py` measures the delay of the real models; `tests/kernel.test.cjs` checks that mixed sound is aligned to the sample from the start. With speech in noise and the real models, the previous version had the second voice displaced in 4 of 57 half seconds with speech, the new one in none of 58. In Chromium the output of the complete interface has one voice path.
+- Limitations: tested with recorded speech in generated noise, not with a radio. The remaining 5% of unfiltered sound is still there on purpose; Wet at 100% removes it.
+
 ## Shorter credits — 2026-12-31
 
 - Credits lists only the models, adapted code and radio programs that the application uses, each with one short line. The programming language and general libraries (Python, NumPy, SciPy, ONNX Runtime, the audio libraries and similar) are no longer listed, and neither are the application's own parts.
