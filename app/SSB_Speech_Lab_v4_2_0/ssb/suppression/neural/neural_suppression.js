@@ -20,9 +20,15 @@ class DpdfInputPeakGuard {
   }
 }
 
-// Order: Neural in kernel.c. The first 17 are changed there.
-const NEURAL_FIELDS=['samples','packetIndex','lagFade','inputPeak','checked','misses','playedSamples','missingSamples','dropoutRuns','inDropout','packetAvailableMix',
-  'softLP','softLP2','blendRawPower','blendNeuralPower','blendSmooth','mix','fs','packetSize','delay','lagSamples','previousLag','packetMixAlpha','blendEnergyAlpha','blendWetAlpha','bypass','adaptiveWet','wet'];
+// Delay of the model output against its input, in samples at 48 kHz. It is the
+// same for DPDF-8 and DPDF-2, all block sizes and all signals: 254 for the two
+// rate converters, 2400 for the 20 ms window, the models and the first padded
+// block. tests/test_dpdf_native.py measures it. RNNoise: two 480-sample frames.
+const MODEL_DELAY={dpdfnet:2654,rnnoise:960};
+
+// Order: Neural in kernel.c. The first 16 are changed there.
+const NEURAL_FIELDS=['samples','packetIndex','inputPeak','checked','misses','playedSamples','missingSamples','dropoutRuns','inDropout','packetAvailableMix',
+  'softLP','softLP2','blendRawPower','blendNeuralPower','blendSmooth','mix','fs','packetSize','delay','lagSamples','packetMixAlpha','blendEnergyAlpha','blendWetAlpha','bypass','adaptiveWet','wet'];
 class NeuralSuppressionCore extends AudioWorkletProcessor {
   constructor(opts) {
     super();
@@ -41,7 +47,7 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
     if (this.kernel) {
       this.blockIn = array('in', Float64Array, 128); this.blockOut = array('out', Float32Array, 128); this.blockRef = array('reference', Float32Array, 128);
       this.received = array('received', Float32Array, this.packetSize); this.values = array('values', Float64Array, NEURAL_FIELDS.length + 10);
-      this.fields = new KernelFields(this.values, 0, NEURAL_FIELDS, 17, ['inDropout']);
+      this.fields = new KernelFields(this.values, 0, NEURAL_FIELDS, 16, ['inDropout']);
     }
     this.samples = 0; this.packetIndex = 0; this.activated = false;
     this.bypass = false; this.wet = 1;
@@ -51,16 +57,11 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
     this.blendWetAlpha=1-Math.exp(-1/(this.fs*.25));this.effectiveWet=1;
     this.engine = opts.processorOptions?.engine || 'dpdfnet';
     this.dpdfInputGuard=false;this.inputGuard=new DpdfInputPeakGuard(this.fs);
-    this.rmsMode = 'speech'; // Alignment is mandatory for every model.
-
-    // RNNoise has two 480-sample frames (~20 ms at 48 kHz) of known
-    // algorithmic latency. Align the dry path deterministically from frame 1;
-    // correlation with aggressively denoised audio is unreliable on HF SSB.
-    this.fixedRNLag=this.engine==='rnnoise'?960:0;
-    this.lagSamples=this.fixedRNLag;this.previousLag=this.fixedRNLag;
-    this.lagFade=0;this.correlation=this.fixedRNLag?1:0;this.bestLag=0;
-    this.alignNext=Math.round(this.fs*.9);this.alignmentScan=null;
-    this.crossfade = 1; this.mix = 1; this.misses = 0; this.checked = 0; this.inputPeak = 0;
+    // Unfiltered sound that is mixed in must have exactly the model's delay.
+    // Measuring it by correlation failed on weak signals: the voice was then
+    // heard a second time, up to 67 ms away from the filtered one.
+    this.lagSamples=MODEL_DELAY[this.engine];
+    this.mix = 1; this.misses = 0; this.checked = 0; this.inputPeak = 0;
     this.packetAvailableMix=0;this.packetMixAlpha=1-Math.exp(-1/(this.fs*.022));
     this.latePackets=0;this.lateSamples=0;this.receivedPackets=0;
     this.missingSamples=0;this.playedSamples=0;this.dropoutRuns=0;this.inDropout=false;
@@ -110,56 +111,6 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
           }
         }
   }
-  // Incremental cross-correlation, spread over successive audio callbacks.
-  // 1-sample lag precision WITHOUT a computational spike in the audio thread.
-  // A full scan completes in roughly 100-200 ms without any audio buffering.
-  alignmentTick() {
-    if(this.fixedRNLag)return; // Fixed algorithmic offset; no unstable updates.
-    if(!this.alignmentScan && this.samples>=this.alignNext) {
-      this.alignNext=this.samples+Math.round(this.fs*.9);
-      const last=this.samples-this.delay-this.packetSize*2;
-      if(last>=12000)this.alignmentScan={last,phase:'coarse',lag:-Math.round(this.fs*.012),
-        end:Math.round(this.fs*.085),best:-1,bestLag:this.lagSamples};
-    }
-    const state=this.alignmentScan;
-    if(!state)return;
-    const corr=(lag,step)=>{
-      if(this.kernel)return this.kernel.run.correlate(state.last,lag,step,this.mask,this.raw.byteOffset,this.enhanced.byteOffset,this.stamps.byteOffset);
-      let xy=0,xx=0,yy=0,n=0;
-      for(let j=0;j<6000;j+=step){
-        const t=state.last-j,k=t&this.mask;
-        if(this.stamps[k]!==t)continue;
-        const x=this.raw[(t-lag)&this.mask],y=this.enhanced[k];
-        xy+=x*y;xx+=x*x;yy+=y*y;n++;
-      }
-      return n>6000/step*.8?xy/Math.sqrt(xx*yy+1e-18):0;
-    };
-    // Coarse examines every possible integer offset but only ~63 sample
-    // pairs per lag. This distributes CPU load across ~60 callbacks.
-    const budget=state.phase==='coarse'?80:12;
-    for(let j=0;j<budget&&state.lag<=state.end;j++,state.lag++){
-      const c=corr(state.lag,state.phase==='coarse'?96:16);
-      if(c>state.best){state.best=c;state.bestLag=state.lag;}
-    }
-    if(state.lag>state.end){
-      if(state.phase==='coarse'){
-        state.phase='fine';state.lag=state.bestLag-48;
-        state.end=state.bestLag+48;state.best=-1;
-      }else{
-        const candidate=state.bestLag;
-        const best=state.best;
-        const zero=corr(0,16);
-        this.correlation=best;
-        if(best>.16 && best>Math.max(0,zero)+.035 &&
-          Math.abs(this.lagSamples-candidate)>4){
-          this.previousLag=this.lagSamples;
-          this.lagSamples=candidate;
-          this.lagFade=Math.round(.020*this.fs);
-        }
-        this.alignmentScan=null;
-      }
-    }
-  }
   sendPacket(audio) {
     if(this.transportPort)this.transportPort.postMessage({type:'chunk', start: this.samples - this.packetSize, audio:audio.buffer}, [audio.buffer]);
     this.packetIndex = 0;
@@ -187,7 +138,6 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
     const out = outputs[0]?.[0];
     if (!out) return true;
     if (!this.activated) { out.fill(0); return true; }
-    this.alignmentTick();
     // Decide from PREVIOUS audio block; protects against unbounded per-sample logs.
     // High signal-loss ratios may include missing speech OR correctly removed noise;
     // therefore this safeguard is optional, not the default operator setting.
@@ -219,12 +169,6 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
       if (index >= 0) {
         const k = index & this.mask;
         original = this.raw[(index-this.lagSamples)&this.mask];
-        if(this.lagFade>0){
-          const old=this.raw[(index-this.previousLag)&this.mask];
-          const fraction=this.lagFade/(this.fs*.020);
-          original=original*(1-fraction)+old*fraction;
-          this.lagFade--;
-        }
         available = this.stamps[k] === index;
         processed = available ? this.enhanced[k] : original;
         if (index % this.packetSize === 0) {
@@ -267,7 +211,7 @@ class NeuralSuppressionCore extends AudioWorkletProcessor {
     }
     if (this.samples % 24000 < out.length) {
       this.port.postMessage({type:'monitor', missing:this.misses, checked:this.checked,
-        rms_demod_db:this.front.rms(0),rms_stage12_db:this.front.rms(1),alignment_ms:Math.round(1000*this.lagSamples/this.fs*10)/10,adaptive_wet:this.adaptiveWet,effective_wet_pct:Math.round(this.effectiveWet*1000)/10,alignment_corr:this.fixedRNLag?null:Math.round(this.correlation*100)/100,alignment_source:this.fixedRNLag?'fixed RNNoise model delay':'adaptive correlation',sharedImpulses:this.front.impulses,sharedNotches:this.front.notches.length,delayMs:Math.round(this.delay/this.fs*1000), inputPeakDb: +(20*Math.log10(Math.max(this.inputPeak,1e-7))).toFixed(1),inputGuardDb: +(20*Math.log10(Math.max(this.inputGuard.lastGain,1e-7))).toFixed(1),inputGuardSoftSamples:this.inputGuard.limited,
+        rms_demod_db:this.front.rms(0),rms_stage12_db:this.front.rms(1),alignment_ms:Math.round(1000*this.lagSamples/this.fs*10)/10,adaptive_wet:this.adaptiveWet,effective_wet_pct:Math.round(this.effectiveWet*1000)/10,alignment_source:'fixed model delay',sharedImpulses:this.front.impulses,sharedNotches:this.front.notches.length,delayMs:Math.round(this.delay/this.fs*1000), inputPeakDb: +(20*Math.log10(Math.max(this.inputPeak,1e-7))).toFixed(1),inputGuardDb: +(20*Math.log10(Math.max(this.inputGuard.lastGain,1e-7))).toFixed(1),inputGuardSoftSamples:this.inputGuard.limited,
         latePackets:this.latePackets,receivedPackets:this.receivedPackets,
         dropoutRuns:this.dropoutRuns,missingSamples:this.missingSamples,
         playedSamples:this.playedSamples,

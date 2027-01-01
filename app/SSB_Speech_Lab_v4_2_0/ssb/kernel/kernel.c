@@ -472,21 +472,11 @@ void EXPORT(output)(const float *in, const float *reference, int n, Output *s, B
   }
 }
 
-/* neural_suppression.js: alignment search and playback blend */
-double EXPORT(correlate)(double last, int lag, int step, int mask, const float *raw, const float *enhanced, const double *stamps) {
-  double xy = 0, xx = 0, yy = 0; int n = 0;
-  for (int j = 0; j < 6000; j += step) {
-    const i64 t = (i64)last - j; const int k = t & mask;
-    if (stamps[k] != t) continue;
-    const double x = raw[(t - lag) & mask], y = enhanced[k];
-    xy += x * y; xx += x * x; yy += y * y; n++;
-  }
-  return n > 6000. / step * .8 ? xy / SQRT(xx * yy + 1e-18) : 0;
-}
+/* neural_suppression.js: playback blend */
 /* Field order: NEURAL_FIELDS in neural_suppression.js. */
 typedef struct {
-  double samples, packetIndex, lagFade, inputPeak, checked, misses, played, missing, dropouts, inDropout, availableMix, softLP, softLP2, rawPower, neuralPower, blend, mix;
-  double fs, packetSize, delay, lag, previousLag, availableAlpha, energyAlpha, wetAlpha, bypass, adaptive, wet;
+  double samples, packetIndex, inputPeak, checked, misses, played, missing, dropouts, inDropout, availableMix, softLP, softLP2, rawPower, neuralPower, blend, mix;
+  double fs, packetSize, delay, lag, availableAlpha, energyAlpha, wetAlpha, bypass, adaptive, wet;
   double guardGain, guardLimited, guardAttack, guardRelease;
   double guard, soft, softAlpha, softAmount, aim, mixAlpha;
 } Neural;
@@ -511,10 +501,6 @@ int EXPORT(neural)(const double *in, int from, int n, Neural *s, int mask, float
     if (index >= 0) {
       const int k = index & mask;
       original = raw[(index - (i64)s->lag) & mask];
-      if (s->lagFade > 0) {
-        const double old = raw[(index - (i64)s->previousLag) & mask], fraction = s->lagFade / (s->fs * .020);
-        original = original * (1 - fraction) + old * fraction; s->lagFade--;
-      }
       available = stamps[k] == index; processed = available ? enhanced[k] : original;
       if (index % (i64)s->packetSize == 0) { s->checked++; if (!available) s->misses++; }
     }

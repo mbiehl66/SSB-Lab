@@ -129,8 +129,19 @@ test('neural engine: packets, late and missing results, alignment and mixing',()
  }});
  const [a,b]=make2;assert.equal(a.packets.length,200);
  a.packets.forEach((x,i)=>assert.deepEqual(Buffer.from(x.buffer),Buffer.from(b.packets[i].buffer)));
- assert.ok(a.missingSamples>0);assert.ok(a.lagSamples>200,'alignment found the delay');
+ assert.ok(a.missingSamples>0);
  assert.equal(JSON.stringify(a.sent),JSON.stringify(b.sent));
+});
+test('unfiltered sound is mixed in with exactly the delay of the DPDF model, from the start and on weak signals',()=>{
+ // A model that only delays: any other alignment gives the voice a second time.
+ for(const p of pair('ssb-neural-monitor',[{type:'activate'},{type:'settings',wet:.8,bypass:false,artifactMode:'off'}],{bufferMs:240,packetMs:40,engine:'dpdfnet'})){
+  const delay=2654,sent=[],out=[],dry=[];let line=new Float32Array(delay);
+  p.sendPacket=function(a){const all=new Float32Array(delay+1920);all.set(line);all.set(a,delay);line=all.slice(1920);sent.push(...a);
+   this.receiveNeuralResult({start:this.samples-1920,audio:all.slice(0,1920).buffer});this.packetIndex=0;};
+  for(let k=0;k<1500;k++){const o=[block(),block(),block()];const x=new Float32Array(128);for(let i=0;i<128;i++)x[i]=.002*random();p.process([[x]],o);out.push(...o[0][0]);dry.push(...o[0][1]);}
+  let worst=0;const d=delay+p.delay;for(let i=d;i<out.length;i++)worst=Math.max(worst,Math.abs(out[i]-sent[i-d]),Math.abs(dry[i]-sent[i-d]));
+  assert.ok(worst<1e-9,`difference ${worst}`);
+ }
 });
 test('IF decoder: audio, 12 kHz IF, both sidebands and the way back',()=>{
  const [a,b]=pair('ssb-if-auto');
