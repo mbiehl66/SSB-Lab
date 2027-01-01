@@ -579,7 +579,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <button type="button" id="wf-band" onclick="setWaterfallView('scope')">Band scope</button>
 <button type="button" id="wf-audio" onclick="setWaterfallView('audio')">Audio</button></div>
 <div class="scope-head"><button type="button" class="tune-arrow" id="tune-down-fast" onpointerdown="tuneFastStart(-1,event)" onpointerup="tuneFastStop()" onpointercancel="tuneFastStop()" onlostpointercapture="tuneFastStop()" aria-label="Tune down fast" title="Hold: 1 kHz per step, repeating while held" disabled>◀◀</button><button type="button" class="tune-arrow" id="tune-down" onclick="tuneRigBy(-100)" aria-label="Tune down 0.1 kHz" title="Tune down 0.1 kHz" disabled>◀</button><span class="scope-freq" id="scope-freq">—</span><button type="button" class="tune-arrow" id="tune-up" onclick="tuneRigBy(100)" aria-label="Tune up 0.1 kHz" title="Tune up 0.1 kHz" disabled>▶</button><button type="button" class="tune-arrow" id="tune-up-fast" onpointerdown="tuneFastStart(1,event)" onpointerup="tuneFastStop()" onpointercancel="tuneFastStop()" onlostpointercapture="tuneFastStop()" aria-label="Tune up fast" title="Hold: 1 kHz per step, repeating while held" disabled>▶▶</button></div>
-<div class="scope-meta"><span class="rig-meter-row" title="Estimated noise floor: fifth percentile of the last 60 seconds of valid receive S-meter samples"><span>Noise S</span><span id="rig-noise-meter" class="rig-meter">—</span></span><span class="rig-meter-row"><span>Signal S</span><span id="rig-meter" class="rig-meter">—</span></span></div>
+<div class="scope-meta"><span class="rig-meter-row" title="Estimated noise floor: fifth percentile of the last 60 seconds of valid receive S-meter samples. &lt;0.5: the noise is below what the radio's own S-meter can show; PreAmp 1 or 2 raises it"><span>Noise S</span><span id="rig-noise-meter" class="rig-meter">—</span></span><span class="rig-meter-row"><span>Signal S</span><span id="rig-meter" class="rig-meter">—</span></span></div>
 </div>
 <div class="scope-wrap" id="scope-wrap"><canvas id="panadapter" width="760" height="128" role="img" aria-label="Radio band scope waterfall from the transceiver, newest row at the top" hidden></canvas><div class="scope-cursor" id="scope-cursor" hidden></div></div>
 <div class="rig-band-track" id="rig-band-track" hidden><div class="rig-band-zone" id="rig-band-zone"></div><div class="rig-band-tick" id="rig-band-tick"></div><div class="rig-band-cursor" id="rig-band-cursor"></div></div>
@@ -1496,6 +1496,8 @@ function setTxControl(name,value){
 const RADIO_METER_POLL_MS=250;
 let meterPollBusy=false;
 const NOISE_S_WINDOW_MS=60000;
+// The meter of the IC-7300 has no reading below about -98 dBm (preamp off).
+const NOISE_S_BELOW='<0.5';
 let noiseSSamples=[],noiseSContext=null,noiseSTxUntil=0;
 function formatSReading(s,over=0){
  return Math.max(0,Math.min(9,Math.round(s*2)/2)).toFixed(1)+(over>0?' +'+Math.round(over)+' dB':'');
@@ -1511,7 +1513,8 @@ function noiseSReading(m,now,context){
  if(!noiseSSamples.length)return '—';
  const sorted=noiseSSamples.slice().sort((a,b)=>a.s-b.s||a.over-b.over);
  const floor=sorted[Math.floor(.05*(sorted.length-1))];
- return formatSReading(floor.s,floor.over);
+ const text=formatSReading(floor.s,floor.over);
+ return text==='0.0'?NOISE_S_BELOW:text;
 }
 function paintRadioMeters(m){
  if(typeof m?.tx==='boolean'){
@@ -2307,7 +2310,7 @@ function showLiveMeters(m,neural=false){
  const speech=live.outputMeter?.rms_mode==='classic'?'classic matching':(live.outputMeter?.speech_active?'probable speech':'no confident speech / gain held');
  const vadMeter=live.outputMeter?.vad_enabled && live.outputMeter.vad_fraction!=null && live.outputMeter.vad_age_ms<500?' · VAD speech state '+Math.round(live.outputMeter.vad_fraction*100)+'%':'';
  const gainGuard=live.outputMeter?.vad_gain_inhibit?' · VAD: noise-gain hold':'';
- const align=neural?' · dry-path alignment '+(m.alignment_ms??0)+' ms ('+(m.alignment_source||'measured')+(m.alignment_corr==null?'':', correlation '+m.alignment_corr)+')':'';
+ const align=neural?' · dry-path alignment '+(m.alignment_ms??0)+' ms ('+(m.alignment_source||'measured')+')':'';
  const activity=$('rms-activity');
  if(fixedSsbOutput()){
   const o=live.outputMeter||{};activity.classList.remove('distortion-warning');
