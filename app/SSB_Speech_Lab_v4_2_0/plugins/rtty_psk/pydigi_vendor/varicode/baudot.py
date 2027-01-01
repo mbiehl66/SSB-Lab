@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Original: ckoval7/pydigi, pydigi/varicode/baudot.py at 99646af82ab2ddb7b274bc731ace64ec792bc883
-# SSB Lab vendoring 2026-11-20. GPLv3+ obligations apply (see ../LICENSE).
+# SSB Lab vendoring 2026-11-20. GPLv3+ obligations apply (see ../../LICENSE).
 """
 Baudot (ITA-2 and US-TTY) character encoding for RTTY.
 

@@ -5,7 +5,8 @@ from pathlib import Path
 import numpy as np
 APP=Path(__file__).resolve().parents[1]/'app'/'SSB_Speech_Lab_v4_2_0'
 sys.path.insert(0,str(APP))
-from pydigi_vendor.transmit import psk_encode,rtty_encode
+from ssb.digital import modem_plugin
+from ssb.digital.modem_plugin import transmit_audio
 from ssb.digital.native_rx import build_receiver,estimate_native_tone
 
 class NativeApproximateTune(unittest.TestCase):
@@ -19,12 +20,7 @@ class NativeApproximateTune(unittest.TestCase):
         ]
         for mode,carrier,clicked in cases:
             with self.subTest(mode=mode):
-                if mode=='rtty':
-                    audio=rtty_encode(msg,tone_hz=carrier)
-                else:
-                    audio=psk_encode(msg,modulation='qpsk' if mode.startswith('qpsk') else 'bpsk',
-                                      speed=63 if mode.endswith('63') else 31,
-                                      tone_hz=carrier)
+                audio=transmit_audio(msg,mode,carrier)
                 hz,quality,locked=estimate_native_tone(audio[:72000],mode,clicked)
                 self.assertTrue(locked,f'{mode}: SNR {quality}, estimate {hz}')
                 self.assertLess(abs(hz-carrier),10.0,(mode,hz,carrier))
@@ -45,12 +41,15 @@ class NativeApproximateTune(unittest.TestCase):
         self.assertEqual(rx.tone_hz,1100)
 
     def test_short_audio_buffer_is_flushed(self):
-        audio=psk_encode('CQ DE TEST',tone_hz=1000.0)
+        audio=transmit_audio('CQ DE TEST','psk31',1000.0)
         rx=build_receiver('psk31',1000,auto_tune=True)
         rx.process(audio[:12000])
         self.assertEqual(rx.tune_state,'acquiring')
         rx.finish()
         self.assertNotEqual(rx.tune_state,'acquiring')
+
+def tearDownModule():
+    modem_plugin.PLUGIN.stop()
 
 if __name__=='__main__':
     unittest.main()

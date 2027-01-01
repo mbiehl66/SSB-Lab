@@ -90,8 +90,9 @@ establish a precise on-air error rate, but it fails the clean-release gate.
 ## Licensing and distribution
 
 **GPLv3-or-later obligations carry over** from pydigi, as with
-fldigi-derived code. See `LICENSE` for the license text, preserved per-file
+fldigi-derived code. See `../LICENSE` for the license text, preserved per-file
 origin notices and modification dates. Before distributing combined
 application binaries/source, confirm that the overall distribution,
 corresponding source, copyright notices and any bundled dependencies comply
-with GPLv3+; the absence of a top-level SSB-Lab LICENSE is not an exemption.
+with GPLv3+. SSB Speech Lab itself has a different licence and runs this code only
+as a separate program.

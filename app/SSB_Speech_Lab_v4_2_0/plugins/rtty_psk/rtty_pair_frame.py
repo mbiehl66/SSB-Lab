@@ -13,7 +13,7 @@ This guard does not prove unique transmitter identity: overlapping stations,
 5-20-Hz offsets, mid-transmission station changes and very weak frames can
 remain ambiguous. The selected-vs-competitor metric is a spectral proxy,
 not calibrated RF SNR. This file uses pydigi-derived GPLv3+ code through
-pydigi_vendor; see its LICENSE.
+pydigi_vendor; see LICENSE in this folder.
 """
 from __future__ import annotations
 

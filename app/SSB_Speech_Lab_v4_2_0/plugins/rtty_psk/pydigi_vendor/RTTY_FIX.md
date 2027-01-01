@@ -46,7 +46,7 @@ before promoting this draft branch into a tagged production release.
 **Licensing.** The corrected code and copied Baudot tables retain
 GPL-3.0-or-later attribution and license obligations, the same obligations
 that arise from fldigi-derived code elsewhere in the project. The full
-license is at `pydigi_vendor/LICENSE`; the overall redistributable bundle
+license is at `../LICENSE`; the overall redistributable bundle
 needs its corresponding licensing review.
 
 ## Actual on-air audio benchmark (2026-11-20)

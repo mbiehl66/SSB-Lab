@@ -66,7 +66,7 @@ Less noise does not always mean clearer speech. Compare with **Off** when a weak
 |---|---|---|
 | CI-V | Icom IC-7300 | Also band scope, RF gain, preamp and attenuator, and transmit meters |
 | flrig | Radios supported by flrig | flrig is installed separately |
-| Hamlib | Elecraft KX2 and KX3 | Hamlib is included for Apple Silicon Macs. Other computers need `rigctld` installed |
+| Hamlib | Elecraft KX2 and KX3; others with a small settings file | Hamlib is installed separately: choose **Set up Hamlib…** under **Interface** |
 
 On Windows, set the CI-V port before starting; see the [Windows instructions](https://github.com/mbiehl66/SSB-Lab/blob/main/docs/WINDOWS_INSTALL.md).
 
@@ -83,6 +83,8 @@ Press **Digital** at the top of the page.
 | QPSK31, QPSK63 | Built in, experimental | Built in |
 | RTTY 45.45 baud, 170 Hz | Built in; three further receivers are experimental | Built in |
 | Other modes | In fldigi, installed separately | In fldigi |
+
+PSK and RTTY use the included [plugin](plugins/rtty_psk/README.md), a separate program under GPL-3.0-or-later.
 
 **CW speed** affects transmit only. Enter sends the text and Esc stops it. Text transmission stops after 120 s at the latest. A contact can be logged to RUMlogNG. JS8Call can be detected and installed, but it is not connected to the application.
 

@@ -1,12 +1,13 @@
-"""Native streaming PSK and RTTY receiver lifecycle.
+"""Streaming PSK and RTTY receiver lifecycle.
 
-The session owns audio threads/queues. This module owns modem construction,
-stateful sample processing and output conversion, independent of HTTP and UI.
+The session owns audio threads/queues. This module owns one-time tuning and
+receiver construction, independent of HTTP and UI. The modems themselves run in
+the separate RTTY/PSK plugin.
 """
 from __future__ import annotations
 
-from .psk import PSK_VARIANTS, psk_receiver
-from .rtty import rtty_receiver
+from .modem_plugin import PluginReceiver
+from .psk import PSK_VARIANTS
 
 NATIVE_RX_MODES = (*PSK_VARIANTS, 'rtty', 'rtty_pair', 'rtty_selective', 'rtty_locked')
 
@@ -104,7 +105,6 @@ class AutoTunedNativeReceiver:
         self.tune_state = 'locked' if found else 'approximate'
         self._receiver = build_receiver(self.mode,hz,self.reverse,
                                         self.qpsk_tracking,auto_tune=False)
-        self.decoder = getattr(self._receiver,'decoder',None)
         self._buffer.clear()
         return self._receiver.process(samples) if samples.size else ''
 
@@ -140,18 +140,7 @@ def build_receiver(mode, tone_hz=1000.0, reverse=False, qpsk_tracking=False,
         raise ValueError('Locked RTTY variants require manual receiver centre')
     if auto_tune:
         return AutoTunedNativeReceiver(mode,tone_hz,reverse,qpsk_tracking)
-    if mode in PSK_VARIANTS:
-        return psk_receiver(mode, tone_hz, reverse, qpsk_tracking=qpsk_tracking)
-    if mode == 'rtty_pair':
-        from .rtty_pair_frame import PairFrameRTTY
-        return PairFrameRTTY(tone_hz=tone_hz)
-    if mode == 'rtty_selective':
-        from .rtty_selective import SelectiveRttyStream
-        return SelectiveRttyStream(tone_hz=tone_hz)
-    if mode == 'rtty_locked':
-        from .rtty_contest import ContestRttyStream
-        return ContestRttyStream(tone_hz=tone_hz)
-    return rtty_receiver(tone_hz)
+    return PluginReceiver(mode, tone_hz, reverse, qpsk_tracking)
 
 
 def decode_block(receiver, block):

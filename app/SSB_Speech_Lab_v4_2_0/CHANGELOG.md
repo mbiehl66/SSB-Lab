@@ -159,6 +159,13 @@ Less work:
 - The other improvements from that update stay: less drawing work, the Rescan fix and the USB audio codec fix. Received audio, noise reduction and automatic notches are unchanged.
 - Not yet tested with a radio on macOS.
 
+## Licence, RTTY/PSK plugin and separate Hamlib — 2026-12-28
+
+- License the application's own code under the PolyForm Noncommercial License 1.0.0 (`LICENSE.md`).
+- Move the RTTY and PSK modems into `plugins/rtty_psk/`, a separate program under GPL-3.0-or-later that runs in its own process. Decoding, tuning and transmit audio are unchanged: synthetic signals with and without noise gave the same text and samples before and after. Not yet tested on the air.
+- Stop including Hamlib. The Interface menu has a new entry with instructions for installing it, and any radio that Hamlib supports can be added with a small settings file. macOS updates through the Manager keep an existing copy.
+- Add wsproto and pySerial to `THIRD_PARTY_NOTICES.md`. List fldigi, flrig, Hamlib, BlackHole and RUMlogNG as integrations with separate programs.
+
 ## Radio audio found after connecting, live audio by default — 2026-12-28
 
 - **Rescan** now looks for connected devices again. Previously it repeated the list from when the application started, so a radio connected or switched on later was never found. Starting live audio also rescans when the USB audio codec is missing. Both are refused while other audio is in use, because refreshing would interrupt it.

@@ -29,7 +29,7 @@ Do not use Code → Download ZIP for application installation.
 - **Interference removal:** impulse blanking, automatic and manual notches, adjustable bandpass, and experimental comb filters for solar inverter and furnace noise.
 - **Two listening modes:** Contest for the lowest delay, Casual for fuller processing.
 - **Displays:** input and output spectrum, audio waterfall, IC-7300 band scope, estimated S/N and level bars.
-- **Radio control and voice transmit:** CI-V for the Icom IC-7300, flrig for other radios, and Hamlib for the Elecraft KX2 and KX3. PTT, VOX, power, SWR and tuner controls depend on the radio.
+- **Radio control and voice transmit:** CI-V for the Icom IC-7300, flrig for other radios, and Hamlib, which is installed separately, for the Elecraft KX2 and KX3 and others. PTT, VOX, power, SWR and tuner controls depend on the radio.
 - **Digital modes:** built-in CW, PSK31/63 and RTTY receive and transmit. QPSK and some RTTY receivers are experimental. Other modes work through fldigi, which is installed separately.
 - **Use from another device:** listen and operate from a tablet, phone or second computer in the local network, protected by an access key.
 
@@ -52,4 +52,8 @@ SSB Speech Lab is also a research platform for evaluating speech intelligibility
 
 [Development rules](https://github.com/mbiehl66/SSB-Lab/blob/main/AGENTS.md) · [Cross-project research index](https://github.com/mbiehl66/SSB-Lab/blob/main/docs/CROSS_PROJECT_INDEX.md)
 
-Third-party models, libraries and datasets retain their respective licensing terms. Review those terms before redistribution.
+## Licence
+
+Copyright 2026 Markus Biehl, VA3MQS. You may use, change and share SSB Speech Lab for noncommercial purposes under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). For commercial use, ask first.
+
+The [RTTY and PSK plugin](app/SSB_Speech_Lab_v4_2_0/plugins/rtty_psk/README.md) is a separate program under GPL-3.0-or-later. [Other components](app/SSB_Speech_Lab_v4_2_0/THIRD_PARTY_NOTICES.md), models and datasets keep their own licences.

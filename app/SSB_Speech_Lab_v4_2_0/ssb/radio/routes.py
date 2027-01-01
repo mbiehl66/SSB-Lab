@@ -58,15 +58,19 @@ def rig_tuner(self, u):
 @ROUTER.get('/api/radio/owner')
 def radio_owner_get(self, u):
     return self._respond_json({'owner': ownership.radio_owner(),
-                               'preferred': str(config.setting('radio_owner', 'auto'))})
+                               'preferred': str(config.setting('radio_owner', 'auto')),
+                               'hamlib_installed': hamlib.HAMLIB.installed,
+                               'hamlib_folder': str(hamlib.USER_PROFILE_DIR),
+                               # The IC-7300 uses direct CI-V, which also provides its band scope.
+                               'hamlib_radios': [
+                                   {'profile': p['profile'], 'name': str(p.get('name') or p['profile'].upper())}
+                                   for p in hamlib.HAMLIB.profiles() if p['profile'] != 'ic7300']})
 
 
 @ROUTER.post('/api/radio/owner')
 def radio_owner_post(self, u):
     obj = self._read_json()
     owner = str(obj.get('owner', '')).lower()
-    if owner not in ('civ', 'flrig', 'kx2', 'kx3'):
-        raise ValueError('owner must be civ, flrig, kx2 or kx3')
     ownership.set_radio_owner(owner, obj.get('device'))
     return self._respond_json({'owner': ownership.radio_owner(), 'rig': rig_status()})
 
@@ -240,7 +244,7 @@ def rig_ensure(self, u):
     if CIV.available:
         return self._respond_json({'available': True, 'starting': False, 'error': '', 'source': 'ci-v'})
     pref = str(config.setting('radio_owner', 'auto'))
-    if pref in ownership.HAMLIB_PROFILES:
+    if ownership.is_hamlib(pref):
         try:
             hamlib.HAMLIB.start(pref)
         except Exception as e:
