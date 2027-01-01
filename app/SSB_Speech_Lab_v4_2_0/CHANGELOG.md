@@ -88,6 +88,12 @@ Less work:
 - New route for a browser whose audio callback cannot keep up: the same processors run in a worker and Firefox plays the finished sound (`worker_audio.js`, `dsp_worker.js`). It is selected after the sound check measures a slow audio clock, and kept for that browser version. It adds a buffer of 50 ms in Contest and 120 ms in Casual, which grows up to 400 ms after gaps. Computers that keep up are not affected. Audio files still use the normal route.
 - Not yet tested on the owner's Mac.
 
+## Only one app page at a time — 2026-12-29
+
+- An earlier app page no longer wakes up beside the new one. After **Quit**, its tab used to stay alive, reload when the app started again and process the radio audio a second time. A tab that Firefox restores at start did the same.
+- **Quit** now replaces the page with a short notice. When a new app page opens on this computer, an older one stops its sound and any transmission, and shows a notice that the app is open in another tab. Reloading the only page works as before. Pages on other devices are not affected.
+- Tested in Chromium with a simulated radio. Not yet tested in Firefox or on macOS.
+
 ## The app runs until Quit — 2026-12-28
 
 - Closing the browser tab no longer leads to the app shutting itself down. **Auto-off**, which ended the app after 10 minutes without a focused window, is removed. Only **Quit** or closing its Terminal window stops the app.
