@@ -1,6 +1,7 @@
 """Native DPDFNet runtime tests: no upstream package needed except reference test."""
 import importlib.util
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -53,6 +54,26 @@ class NativeRuntimeTest(unittest.TestCase):
                     backend.close()
         for package in ('dpdfnet','librosa','numba','llvmlite','torch'):
             self.assertNotIn(package,sys.modules)
+
+    def test_delay_used_for_the_unfiltered_sound(self):
+        # The browser mixes unfiltered sound in with this fixed delay.
+        script = (Path(n.__file__).parent/'neural_suppression.js').read_text()
+        delay = int(re.search(r'MODEL_DELAY=\{dpdfnet:(\d+)', script)[1])
+        t = np.arange(48000*6)/48000
+        rng = np.random.default_rng(5)
+        pitch = 2*np.pi*np.cumsum(120+25*np.sin(2*np.pi*.6*t))/48000
+        voice = sum(np.sin(k*pitch)/k for k in range(3, 22))*(np.sin(2*np.pi*2.1*t) > -.3)
+        for level, noise in ((.1, .001), (.004, .0005)):
+            x = (level*voice+noise*rng.normal(size=len(t))).astype(np.float32)
+            for key in n.DPDF_MODEL_FILES:
+                for ms in (20, 30, 40):
+                    backend = n.StreamBackend('dpdfnet', packet_ms=ms, dpdf_model=key)
+                    size = backend.packet_size
+                    used = len(x)//size*size
+                    y = np.concatenate([backend.process(x[i:i+size]) for i in range(0, used, size)])
+                    backend.close()
+                    c = np.fft.irfft(np.fft.rfft(y, 2**20)*np.conj(np.fft.rfft(x[:used], 2**20)))
+                    self.assertLessEqual(abs(int(np.argmax(c[:9600]))-delay), 1, (key, ms, level))
 
     def test_models_load_once_and_streams_stay_independent(self):
         # Loading holds the interpreter on ONNX Runtime 1.16.3 (macOS 10.15).
