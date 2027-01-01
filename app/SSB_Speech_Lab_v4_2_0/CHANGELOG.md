@@ -1,3 +1,10 @@
+## Shorter credits — 2026-12-31
+
+- Credits lists only the models, adapted code and radio programs that the application uses, each with one short line. The programming language and general libraries (Python, NumPy, SciPy, ONNX Runtime, the audio libraries and similar) are no longer listed, and neither are the application's own parts.
+- The libraries and their licences are recorded in `THIRD_PARTY_NOTICES.md`. All licence files stay in the application.
+- Receiving, transmitting and settings are unchanged.
+- Test: `tests/test_credits.py`, and the section in Chromium.
+
 ## CW text appears sooner — 2026-12-31
 
 - Built-in CW text appears about 0.5 s after each letter instead of about 2.5 s. The decoder already produced this text, but the app waited until it was final. The newest letters are now shown dimmed and turn bright when final, 2 to 3 s after they were sent. A dimmed letter can still change, mostly the last one.

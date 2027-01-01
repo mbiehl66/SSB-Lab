@@ -742,7 +742,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 <div id="version-status" class="selected" style="margin:22px 0 4px">Checking running app version…</div>
 <div id="lan-address" class="fine" style="margin:0 0 4px"></div>
 <div class="fine" style="margin:0 0 4px">(C) 2026 Markus Biehl, VA3MQS</div>
-<details id="credits" class="advanced"><summary>Credits and software versions</summary><div id="credits-list" class="fine">Loading installed versions…</div><p class="fine">Vendored license and provenance notices are retained in the distribution.</p></details>
+<details id="credits" class="advanced"><summary>Credits</summary><div id="credits-list" class="fine">Loading credits…</div><p class="fine">Licences and changes are listed in THIRD_PARTY_NOTICES.md in the application folder.</p></details>
 </main>
 <script src="/solar_comb.js?v=3.34"></script>
 <script src="/furnace_comb.js?v=4"></script>
@@ -2559,8 +2559,8 @@ async function toggleNetworkAccess(){
 async function loadCredits(){
  const dest=$('credits-list');try{
   const data=await api('/api/credits');dest.replaceChildren();
-  for(const item of data.credits||[]){const row=document.createElement('div'),link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener';link.textContent=item.name;row.style.margin='5px 0';row.append(link,document.createTextNode(' · '+item.version+' — '+item.role));dest.append(row);}
- }catch(e){dest.textContent='Could not retrieve installed versions: '+e.message;}
+  for(const item of data.credits||[]){const row=document.createElement('div'),link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener';link.textContent=item.name;row.style.margin='5px 0';row.append(link,document.createTextNode((item.version?' · '+item.version:'')+' — '+item.role));dest.append(row);}
+ }catch(e){dest.textContent='Could not load the credits: '+e.message;}
 }
 async function checkVersion(){
  const el=$('version-status');
