@@ -1,0 +1,41 @@
+name: Approve release
+# Makes a tested build official. Approving an older build returns users to it.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Build to approve, e.g. v4.6.02-build.105.1 (empty: the newest)'
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-release  # never while a build is being published
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the build official
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName')
+          fi
+          [[ "$TAG" =~ ^v[0-9.]+-build\.[0-9]+\.[0-9]+$ ]] || { echo "Not an application build: $TAG"; exit 1; }
+          gh release download "$TAG" --pattern 'SSB_Speech_Lab.zip*'
+          sha256sum -c SSB_Speech_Lab.zip.sha256
+          git fetch --depth=1 origin "refs/tags/$TAG"
+          COMMIT=$(git rev-parse 'FETCH_HEAD^{commit}')
+          BUILT=$(unzip -p SSB_Speech_Lab.zip '*/RELEASE.json' | jq -r .commit)
+          [ "$BUILT" = "$COMMIT" ] || { echo "The archive was built from $BUILT, not $COMMIT"; exit 1; }
+          python3 tools/distribution/publish_app_branch.py app-only --commit "$COMMIT"
+          gh release edit "$TAG" --prerelease=false --latest
+          echo "Official version: $TAG" >> "$GITHUB_STEP_SUMMARY"
